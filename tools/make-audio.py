@@ -1,6 +1,6 @@
 """Makes the audio files for the spelling words and dictation sentences in words.js.
 
-  python tools/make-audio.py             only what is missing, or whose text or voice has changed
+  python tools/make-audio.py             only what is missing, or whose text has changed
   python tools/make-audio.py --all       everything again
   python tools/make-audio.py cake a5     new takes for these files only
 
@@ -18,24 +18,14 @@ from misaki import en
 from mlx_audio.tts.utils import load_model
 from scipy.signal import resample_poly
 
-# ---------- The voice. To change it, change VOICE and run this script again. ----------
+# ---------- The voice ----------
+# Nobody's real voice: Qwen3-TTS-12Hz-1.7B-VoiceDesign made tools/voice-teacher.wav from this description, reading REF_TEXT.
+# "A warm, patient Australian woman in her thirties, a primary school teacher reading aloud to young children. Natural Australian accent,
+#  gentle smile in the voice, clear pronunciation, lively natural ups and downs in pitch, unhurried pace."
+# The same seed does not give the same voice again, so the file is kept. The Base model reads everything in that voice.
 VOICE = 'teacher'
-QWEN = 'mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16'
-VOICES = {
-    # Nobody's real voice: Qwen3-TTS-12Hz-1.7B-VoiceDesign made tools/voice-<name>.wav from the description, reading REF_TEXT.
-    # The same seed does not give the same voice again, so the file is kept. The Base model reads everything in that voice.
-    # "A warm, patient Australian woman in her thirties, a primary school teacher reading aloud to young children. Natural Australian accent,
-    #  gentle smile in the voice, clear pronunciation, lively natural ups and downs in pitch, unhurried pace."
-    'teacher': dict(model=QWEN),
-    # "A friendly young British woman reading a picture book to children. Soft southern English accent, bright and expressive, playful intonation,
-    #  clear and natural, unhurried pace."
-    'storyteller': dict(model=QWEN),
-    # Comes with the model
-    'imogen': dict(model='mlx-community/ZONOS3-Mini', word=dict(voice='imogen', condition_values=dict(speaking_rate=10.5, fmax=20000, loudness=-20)),
-                   sentence=dict(voice='imogen', condition_values=dict(speaking_rate=10, fmax=20000, loudness=-20))),
-}
+MODEL = 'mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16'
 REF_TEXT = 'Hello everyone! Come and sit down with me. Today we are going to read a lovely story, and then we will write some words together. Are you ready?'
-# --------------------------------------------------------------------------------------
 
 ROOT = Path(__file__).resolve().parent.parent
 AUDIO, LIST = ROOT / 'audio', ROOT / 'audio' / 'list.json'
@@ -45,7 +35,6 @@ SR, TAKES, MOST = 24000, 3, 12
 # Every sentence is slowed down to it, never sped up. Below SLOWEST the voice sounds thin. More than FASTEST is too fast to write along.
 PACE, SLOWEST = 3.54, .72
 FASTEST = PACE * 1.15
-voice = VOICES[VOICE]
 
 
 # ---------- Listening ----------
@@ -110,21 +99,19 @@ def examine(a, text):
 # ---------- Speaking ----------
 speaker = None
 
-def speak(text, how, seed):
+def speak(text, seed):
     global speaker
-    if not speaker: speaker = load_model(voice['model'])
-    how = voice.get(how) or dict(ref_audio=str(ROOT / 'tools' / f'voice-{VOICE}.wav'), ref_text=REF_TEXT, lang_code='english')
+    if not speaker: speaker = load_model(MODEL)
     mx.random.seed(seed)
-    parts = list(speaker.generate(text=text, **how))
-    a = np.concatenate([np.asarray(p.audio, np.float32).reshape(-1) for p in parts])
-    return a if parts[0].sample_rate == SR else resample_poly(a, SR, parts[0].sample_rate).astype(np.float32)
+    parts = list(speaker.generate(text=text, ref_audio=str(ROOT / 'tools' / f'voice-{VOICE}.wav'), ref_text=REF_TEXT, lang_code='english'))
+    return np.concatenate([np.asarray(p.audio, np.float32).reshape(-1) for p in parts])
 
 def take(name, text, n):
     """One reading, cut into its pieces and checked. A word is read as "Cake. We put six candles on the cake. Cake."."""
     file = WORK / f'{name}-{n}.json'
     if file.exists(): return json.loads(file.read_text())
     word = isinstance(text, list)
-    a = speak(f'{text[0].capitalize()}. {text[1]} {text[0].capitalize()}.' if word else text, 'word' if word else 'sentence', 1000 + n)
+    a = speak(f'{text[0].capitalize()}. {text[1]} {text[0].capitalize()}.' if word else text, 1000 + n)
     e = levels(a)
     out = dict(cut=bool(max(e[:2].max(), e[-2:].max()) > e.max() * .05), pieces=[])
     pieces = [(text, a)]
@@ -173,6 +160,15 @@ def choose(takes, single, middle, dictation=None):
             options.append((len(wrong), -p['ok'], off / 3 - p['sure'] + extra, p['file'], wrong))
     return min(options) if options else (9, 0, 0, None, ['no usable take'])
 
+def breathless(a):
+    """Cuts a long breath before the first sound down to 0.15 s."""
+    e, f = levels(a), SR // 100
+    start = int(np.argmax(e >= e.max() * .03))
+    if start <= 30: return a
+    a = a[(start - 15) * f:].copy()
+    a[:5 * f] *= np.linspace(0, 1, 5 * f)
+    return a
+
 def even(a):
     """Same loudness for every piece. Short words are repeated for measuring, which needs 0.4 s."""
     long = np.concatenate([a] * int(np.ceil(SR / len(a))))
@@ -186,7 +182,7 @@ def build(name, text, files):
         if isinstance(text, str) and (tempo := slowing(f, text)[1]) < 1:
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', WORK / f, '-af', f'atempo={tempo:.4f}', WORK / 'slow.wav'], check=True)
             a = sf.read(WORK / 'slow.wav', dtype='float32')[0]
-        parts.append(even(a))
+        parts.append(even(breathless(a)))
     order, gap = (parts + parts[:1], .65) if isinstance(text, list) else (parts * 2, 1.85) # each piece has about 0.15 s of quiet of its own
     out = [np.zeros(int(SR * .1))]
     for i, p in enumerate(order): out += [np.zeros(int(SR * gap))] * bool(i) + [p]

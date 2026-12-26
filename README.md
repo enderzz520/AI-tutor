@@ -27,7 +27,7 @@
 
 ## 朗读
 
-朗读是 AI 合成的，不是真人录音，也没有克隆任何真人的声音。声音是用一段文字描述设计出来的：先由 [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) 生成一段参考音（`tools/voice-*.wav`），再由 [Qwen3-TTS Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) 照着这个声音读。两个模型的许可都是 Apache 2.0。
+朗读是 AI 合成的，不是真人录音，也没有克隆任何真人的声音。声音是用一段文字描述设计出来的：先由 [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) 生成一段参考音（`tools/voice-teacher.wav`），再由 [Qwen3-TTS Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) 照着这个声音读。两个模型的许可都是 Apache 2.0。
 
 录音放不出来时，网页会改用 iPad 自带的声音。
 
@@ -38,8 +38,6 @@ python tools/make-audio.py          # 只补缺的和改过的
 python tools/make-audio.py --all    # 全部重做
 python tools/make-audio.py cake a5  # 只重录这几个
 ```
-
-换声音只改脚本开头的 `VOICE`，再运行一次，网页代码不用动。
 
 ## 测试
 
