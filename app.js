@@ -1,0 +1,316 @@
+const KEY = 'ai-tutor';
+const app = document.getElementById('app');
+const today = () => dateStr(new Date());
+let state, broken = false, saveFailed = false;
+let screen = 'start', typed = '', renderedAt = 0, noVoice = false;
+
+// ---------- Saving ----------
+function load() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(KEY);
+    if (!raw) { state = newState(); return; }
+    const { v, session } = JSON.parse(raw);
+    // Records from the first sample had no check-up. Keep them aside and start with one.
+    if (v === 1) { localStorage.setItem(KEY + '-v1', raw); state = newState(); save(); return; }
+    state = importBackup(raw);
+    if (session && session.date === today()) state.session = session;
+  } catch {
+    state = newState();
+    // Unreadable records are set aside, never thrown away.
+    if (raw) { broken = true; try { localStorage.setItem(KEY + '-broken', raw); } catch { saveFailed = true; } }
+    else saveFailed = true;
+  }
+}
+// Keeps a dated copy next to the current records. Only ever touches keys that start with KEY.
+const SAVED = KEY + '-saved-';
+function setAside(raw) {
+  try { localStorage.setItem(`${SAVED}${today()} ${new Date().toTimeString().slice(0, 8)}`, raw); return true; }
+  catch { return false; }
+}
+function savedCopies() {
+  try { return Object.keys(localStorage).filter(k => k.startsWith(SAVED)).sort().reverse(); }
+  catch { return []; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); saveFailed = false; }
+  catch { saveFailed = true; }
+}
+
+// ---------- Reading aloud ----------
+const voice = () => {
+  const all = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  const find = lang => all.find(v => v.lang.replace('_', '-').startsWith(lang));
+  return find('en-AU') || find('en-GB') || find('en');
+};
+let speaking = []; // keeps the utterances alive while Safari reads them
+function hush() { if (window.speechSynthesis) speechSynthesis.cancel(); }
+function say(texts, rate) {
+  const v = voice();
+  noVoice = !v;
+  if (!v) return;
+  hush();
+  speaking = texts.map(text => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = v; u.lang = v.lang; u.rate = rate;
+    u.onerror = e => {
+      if (e.error === 'canceled' || e.error === 'interrupted' || !speaking.includes(u)) return;
+      noVoice = true;
+      if (screen === 'work') render();
+    };
+    return u;
+  });
+  speaking.forEach(u => speechSynthesis.speak(u));
+}
+const sentence = q => SENTENCES.find(s => s.id === q.id).text;
+function readAloud(q) {
+  if (q.kind === 'word') say([q.id, WORDS[q.id], q.id], 0.8);
+  else { const text = sentence(q).replace(/[“”]/g, '').replace(/’/g, "'"); say([text, text], 0.6); } // speech marks are not read out
+}
+// Voices can arrive late. Clear the "no voice" note once they do.
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {
+  if (noVoice && voice()) { noVoice = false; if (screen === 'work') render(); }
+};
+
+// ---------- Screens ----------
+const grownups = '<button class="grownups" data-hold>Grown-ups: hold for 3 seconds</button>';
+const current = () => state.session.items[state.session.pos];
+
+function render() {
+  renderedAt = Date.now();
+  app.innerHTML = { start: startView, work: workView, end: endView, parent: parentView }[screen]();
+  scrollTo(0, 0);
+}
+const startView = () => `<div class="plain">
+  <h1>Hello!</h1>
+  ${state.placement.done ? '' : '<p class="big">First, let us find out what you know. Some questions will be hard. That is OK.</p>'}
+  <button class="go" data-do="start">${state.session || (!state.placement.done && state.placement.skill) ? 'Keep going' : 'Start'}</button>
+  ${broken || saveFailed ? '<p class="warn">Please get a grown-up before you start. This iPad has a problem with saved work.</p>' : '<p>Get your whiteboard and pen.</p>'}
+  ${grownups}</div>`;
+const endView = () => `<div class="plain">
+  <h1>All done for today.</h1>
+  <p>You can put your whiteboard away.</p>
+  ${grownups}</div>`;
+
+function workView() {
+  const q = current();
+  return { math: mathView, think: mathView, word: wordView, dict: dictView }[q.kind](q);
+}
+const work = (show, act) => `<div class="work"><section class="show">${show}</section><section class="do">${act}</section></div>`;
+const checking = () => state.session.kind === 'check';
+const dontKnow = () => checking() ? '<button data-do="unsure">I don’t know yet</button>' : '';
+
+// Keeps each sum in an explanation on one line.
+const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+ = \d+/g, '<span class="eq">$&</span>');
+
+// Number questions: sums and thinking questions
+function mathView(q) {
+  const answered = q.ok !== undefined, slot = `<span class="slot">${answered ? q.answer : typed}</span>`;
+  const show = q.kind === 'math'
+    ? `<p class="sum ${q.text.length > 12 ? 'long' : ''}">${q.text.replace('?', slot)}</p>`
+    : `<p class="story">${q.text}</p><p class="sum small">${q.unit === '$' ? '$ ' : ''}${slot}${q.unit === '$' ? '' : ` <span class="unit">${q.unit}</span>`}</p>`;
+  if (answered) return work(show, `<div role="status">
+      <p class="verdict ${q.ok ? '' : 'again'}">${q.ok ? 'Yes, that is right.' : `You wrote ${q.given}. The answer is ${q.answer}.`}</p>
+      ${q.ok ? '' : q.steps ? `<ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>` : `<p class="hint">${keepSums(q.hint)}</p>`}</div>
+      <button class="go" data-do="next">Next</button>`);
+  const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-key="${n}">${n}</button>`).join('');
+  return work(show, `${q.kind === 'think' ? '<p>Work it out on your whiteboard.</p>' : ''}<div class="keys">${keys}
+      <button class="small" data-key="clear">Clear</button><button data-key="0">0</button><button class="small" data-key="back">Delete</button>
+      <button class="go" data-do="check" ${typed ? '' : 'disabled'}>Check</button></div>${dontKnow()}`);
+}
+
+// Listening questions: words and whole sentences
+function listenView(q, ask, hidden) {
+  return work(`<p class="big">${ask}</p>
+      ${noVoice ? `<p class="warn">This iPad cannot read aloud. Ask a grown-up to read it to you.</p>
+        ${q.peek ? `<p class="sentence">${hidden}</p>` : '<button data-do="peek">Grown-up: see what to read</button>'}` : ''}`,
+    `<button data-do="again">Hear it again</button><button class="go" data-do="show">Show the answer</button>${dontKnow()}`);
+}
+function wordView(q) {
+  if (!q.shown) return listenView(q, 'Listen. Write the word on your whiteboard.', `${q.id}. ${WORDS[q.id]}`);
+  return work(`<p class="word">${q.id}</p><p class="sentence">${WORDS[q.id]}</p>`,
+    `<p class="big">Look at your word. Is it the same?</p>
+      <button class="go" data-do="right">Right</button><button data-do="wrong">Not yet</button>`);
+}
+function dictView(q) {
+  if (!q.shown) return listenView(q, 'Listen. Write the whole sentence on your whiteboard.', sentence(q));
+  const asks = ['Is every word right?', 'Are the capital letters right?', 'Is the punctuation right?'];
+  return work(`<p class="whole">${sentence(q)}</p>`, asks.map((ask, i) => `<div class="mark" role="group" aria-label="${ask}"><p>${ask}</p>
+      ${[[true, 'Right'], [false, 'Not yet']].map(([v, label]) => `<button data-mark="${i}" data-value="${v}" aria-pressed="${q.marks[i] === v}">${label}</button>`).join('')}</div>`).join('')
+    + `<button class="go" data-do="marked" ${q.marks.includes(null) ? 'disabled' : ''}>Next</button>`);
+}
+
+const byId = (list, id) => list.find(x => x.id === id);
+function placementText() {
+  const p = state.placement;
+  if (!p.done) return p.skill || p.missed ? '<p>摸底还没做完，下次从停下的地方接着做。</p>' : '<p>还没有摸底。第一次练习就是摸底。</p>';
+  const names = list => list.map(x => `「${x}」`).join('、');
+  const skill = p.notYet.length ? byId(SKILLS, p.notYet[0]).name : null, groups = p.groupsNotYet.map(g => WORD_GROUPS[g][0]);
+  return `<p>${p.date} 完成。</p><ul>
+    <li>算术：会 ${p.skill - p.notYet.length} 项。${skill ? `从「${skill}」开始练。还不会的是${names(p.notYet.map(id => byId(SKILLS, id).name))}。` : '摸底的题全都会。'}</li>
+    <li>拼写：会 ${p.group - groups.length} 组。${groups.length ? `从「${groups[0]}」这一组开始练。还不会的是${names(groups)}。` : '摸底的词全都会。'}</li></ul>`;
+}
+function parentView() {
+  const last = (key, line) => {
+    const items = state.log.filter(e => e[key]).slice(-6).reverse();
+    return items.length ? `<ul>${items.map(e => `<li>${e.date}：${line(e[key])}</li>`).join('')}</ul>` : '<p>还没有做过。</p>';
+  };
+  const rows = state.log.slice(-12).reverse().map(e =>
+    `<tr><td>${e.date}</td><td>${e.kind === 'check' ? '摸底' : '练习'}</td><td>${Math.max(1, Math.round(e.seconds / 60))} 分钟</td><td>${e.done ? '做完' : '没做完'}</td></tr>`).join('');
+  const status = r => !r ? '还没学' : r.stage === KNOWN ? '会了' : r.stage ? '在练' : '在练，上次做错';
+  const allKnown = (ids, records) => ids.every(id => records[id] && records[id].stage === KNOWN);
+  const top = '<p class="top">已经到顶，需要加新内容。</p>';
+  const wrongWords = WORD_IDS.filter(w => state.words[w] && state.words[w].stage === 0);
+  const count = f => WORD_IDS.filter(w => f(state.words[w])).length;
+  const saved = savedCopies();
+  return `<div class="parent" lang="zh-CN">
+    <header><h1>家长页</h1><button data-do="home">返回</button></header>
+    ${broken ? '<p class="warn">这台设备上的旧记录读不出来，原文已另存，没有删除。如果有备份，请在下面粘贴恢复。</p>' : ''}
+    ${saveFailed ? '<p class="warn">浏览器不让保存记录。请检查是否开了无痕浏览，或存储空间是否已满。</p>' : ''}
+    <h2>摸底结果</h2>${placementText()}
+    <h2>最近的练习</h2>
+    ${rows ? `<table><thead><tr><th>日期</th><th>内容</th><th>用时</th><th>结果</th></tr></thead><tbody>${rows}</tbody></table>` : '<p>还没有练习记录。</p>'}
+    <h2>算术</h2>${allKnown(SKILL_IDS, state.math) ? top : ''}
+    <ul class="skills">${SKILLS.map(s => `<li><span>${s.name}</span><span>${status(state.math[s.id])}</span></li>`).join('')}</ul>
+    <h2>思考题</h2>
+    ${state.think.help.map(id => `<p class="warn">「${byId(THINK, id).name}」这一类需要大人一起看。</p>`).join('')}
+    ${last('think', t => `${byId(THINK, t.id).name}，${t.ok ? '做对' : '做错'}`)}
+    <h2>拼写</h2>${allKnown(WORD_IDS, state.words) ? top : ''}
+    <p>会了 ${count(r => r && r.stage === KNOWN)} 个，在练 ${count(r => r && r.stage < KNOWN)} 个，还没学 ${count(r => !r)} 个。${wrongWords.length ? `上次写错：${wrongWords.join('、')}。` : ''}</p>
+    <h2>听写整句</h2>${SENTENCE_IDS.every(id => state.dict.records[id]?.ok) ? top : `<p>现在在第 ${state.dict.level} 级，共 3 级。</p>`}
+    ${last('dict', d => d.marks.every(Boolean) ? '全对' : ['单词', '大写', '标点'].filter((_, i) => !d.marks[i]).join('、') + '有错')}
+    <h2>备份</h2>
+    <p>记录只存在这台设备的浏览器里。建议每周复制一次，存到备忘录。</p>
+    <button data-do="copy">复制备份</button>
+    <label>备份内容<textarea id="backup" readonly>${exportBackup(state)}</textarea></label>
+    <p role="status" id="copied"></p>
+    <h2>恢复</h2>
+    <label>把备份内容粘贴到这里<textarea id="paste" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea></label>
+    ${saved.map(k => `<button data-saved="${k}">放入 ${k.slice(SAVED.length)} 另存的记录</button>`).join('')}
+    <button data-do="restore">粘贴恢复</button>
+    <p role="status" id="restored"></p>
+    <h2>重新摸底</h2>
+    <p>从头找一次起点。现在的记录会先自动另存，之后可以在上面「恢复」里放回来。</p>
+    <button data-do="restart">重新摸底</button>
+    <p role="status" id="restarted"></p></div>`;
+}
+
+// ---------- Actions ----------
+function enterQuestion() {
+  typed = '';
+  if (!state.session) { screen = 'end'; return; }
+  screen = 'work';
+  const q = current();
+  if (q.kind === 'word' || q.kind === 'dict') { if (!q.shown) readAloud(q); }
+}
+function answer(ok) { record(state, ok, today()); }
+function advance() { hush(); next(state, today()); enterQuestion(); }
+
+// The check-up gives no feedback and goes straight on.
+function finish(ok) { answer(ok); if (checking()) advance(); }
+
+const actions = {
+  start() {
+    if (state.session && state.session.date !== today()) state.session = null;
+    if (!state.session) startSession(state, today());
+    enterQuestion();
+  },
+  check() { if (!typed) return; current().given = Number(typed); finish(Number(typed) === current().answer); },
+  unsure() { finish(false); },
+  next: advance,
+  again() { readAloud(current()); },
+  peek() { current().peek = true; },
+  show() { hush(); current().shown = true; },
+  right() { answer(true); advance(); },
+  wrong() { answer(false); advance(); },
+  marked() { answer(current().marks.every(Boolean)); advance(); },
+  home() { screen = 'start'; },
+};
+
+async function copyBackup() {
+  const box = document.getElementById('backup');
+  let ok = false;
+  try { await navigator.clipboard.writeText(box.value); ok = true; }
+  catch { box.focus(); box.select(); ok = document.execCommand('copy'); } // plain http has no clipboard API
+  document.getElementById('copied').textContent = ok ? '已复制。' : '没能自动复制。请长按上面的内容，全选后拷贝。';
+}
+function restore() {
+  const say = text => { document.getElementById('restored').textContent = text; };
+  let incoming;
+  try { incoming = importBackup(document.getElementById('paste').value.trim()); }
+  catch { say('备份内容不完整或不正确。现有记录没有改动。'); return; }
+  const last = incoming.log.length ? `，最近一次是 ${incoming.log[incoming.log.length - 1].date}` : '';
+  if (!confirm(`备份里有 ${incoming.log.length} 次练习${last}。\n这台设备现有 ${state.log.length} 次练习，会被备份替换。继续吗？`)) { say('已取消。现有记录没有改动。'); return; }
+  const old = state;
+  state = incoming;
+  save();
+  if (saveFailed) { state = old; say('没能保存。现有记录没有改动。'); return; }
+  broken = false;
+  render();
+  say('已恢复。');
+}
+
+function restart() {
+  const say = text => { document.getElementById('restarted').textContent = text; };
+  if (!confirm('重新摸底会从头找起点，算术、思考题和拼写的进度都重新开始。\n现在的记录会先另存。确定吗？')) { say('已取消。现有记录没有改动。'); return; }
+  if (!setAside(exportBackup(state))) { say('没能另存，所以没有重新摸底。现有记录没有改动。'); return; }
+  state = restartPlacement(state);
+  save();
+  render();
+  document.getElementById('restarted').textContent = '好了。下次练习就是摸底。';
+}
+
+app.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const { key, mark, value, saved, do: action } = b.dataset;
+  if (key) {
+    typed = key === 'clear' ? '' : key === 'back' ? typed.slice(0, -1) : (typed + key).slice(0, 3);
+    app.querySelector('.slot').textContent = typed;
+    app.querySelector('[data-do=check]').disabled = !typed;
+  } else if (mark) {
+    const { marks } = current();
+    marks[mark] = value === 'true';
+    for (const x of app.querySelectorAll(`[data-mark="${mark}"]`)) x.setAttribute('aria-pressed', x === b);
+    app.querySelector('[data-do=marked]').disabled = marks.includes(null);
+    save();
+  } else if (saved) {
+    document.getElementById('paste').value = localStorage.getItem(saved);
+    document.getElementById('restored').textContent = '已放入。点「粘贴恢复」才会生效。';
+  } else if (action === 'copy') copyBackup();
+  else if (action === 'restart') restart();
+  else if (action === 'restore') restore();
+  else if (action && Date.now() - renderedAt > 350) { // a double tap must not press the next screen's button
+    actions[action]();
+    if (action !== 'home') save();
+    render();
+  }
+});
+
+// Hold for 3 seconds to open the parent page.
+let hold;
+const release = () => { clearTimeout(hold); app.querySelector('.holding')?.classList.remove('holding'); };
+app.addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-hold]');
+  if (!b) return;
+  b.classList.add('holding');
+  hold = setTimeout(() => { screen = 'parent'; render(); }, 3000);
+});
+for (const type of ['pointerup', 'pointercancel', 'pointerout']) app.addEventListener(type, release);
+app.addEventListener('contextmenu', e => { if (e.target.closest('[data-hold]')) e.preventDefault(); });
+
+// Practice time only counts while a question is on screen.
+let lastTick = Date.now();
+setInterval(() => {
+  const now = Date.now(), step = Math.min((now - lastTick) / 1000, 2);
+  lastTick = now;
+  if (screen !== 'work' || document.hidden) return;
+  state.log[state.log.length - 1].seconds += step;
+  save();
+}, 1000);
+
+// Two tabs open: the one that did not write goes back to the start with the newest records.
+addEventListener('storage', e => { if (e.key === KEY) { hush(); load(); screen = 'start'; render(); } });
+
+load();
+render();
