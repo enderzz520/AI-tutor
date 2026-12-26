@@ -42,9 +42,17 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .heroes img { display: block; height: 116px; margin: 0 auto 4px; }
 .heroes [aria-pressed=true] { background: #fdeeb5; border-color: var(--go); }
 .heroes [aria-pressed=true]::after { content: "✓"; position: absolute; right: 6px; top: 6px; width: 34px; border-radius: 50%; background: var(--go); color: #fff; line-height: 34px; }
-.meet { display: flex; align-items: flex-end; gap: 20px; }
-.meet img { height: 138px; }
-.meet img + img { height: 100px; }
+.end { position: relative; justify-content: flex-start; padding-top: 8vh; }
+.meet { --x: 50%; position: absolute; left: var(--x); bottom: 14%; transform: translateX(-50%); display: flex; align-items: flex-end; }
+.meet img { height: 180px; }
+.meet .smarthog { height: 160px; } /* a small picture: larger would blur */
+.meet img + img { height: 130px; margin-left: -12px; }
+/* These islands have water in the middle. Move closer to the land on the left and stand there: beach, snow, jetty. */
+.end:is(.archipelago, .crystal, .volcano) { background-size: auto 140%; background-position: left bottom; }
+.archipelago .meet { --x: calc(.13 * 249dvh); bottom: 23%; }
+.crystal .meet { --x: calc(.09 * 249dvh); bottom: 11%; }
+.volcano .meet { --x: calc(.185 * 249dvh); bottom: 30%; }
+@media (min-height: 780px) { .heroes img { height: 120px; } }
 
 /* The island road along the top */
 .road { --high: 96px; grid-column: 1 / -1; position: relative; height: var(--high); overflow: hidden; background-size: cover; background-position: center 46%; border-bottom: 2px solid var(--line); }
@@ -72,7 +80,7 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .tools { align-self: stretch; display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
 .tools p { flex: 1; text-align: left; font-weight: 600; }
 .listen .tools p { font-size: 28px; line-height: 1.25; }
-.tools button { min-height: 56px; padding: 6px 22px; }
+.tools button { min-height: 56px; padding: 6px 18px; white-space: nowrap; }
 .pad { flex: 1 1 0; align-self: stretch; min-height: 140px; position: relative; touch-action: none; }
 .pad:has(.fixed) { min-height: 110px; }
 .show [data-do=peek] { margin-bottom: 10px; }

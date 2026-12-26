@@ -150,7 +150,7 @@ app.addEventListener('contextmenu', e => { if (e.target.closest('.pad')) e.preve
 // rows: 0 is a blank box for working out, more is that many ruled lines. After the answer the writing can only be looked at.
 const pad = (rows, fixed) => fixed && !strokes.length ? '' :
   `<div class="pad ${['', 'ruled one', 'ruled'][Math.min(rows, 2)]}" style="--rows:${rows || 1}"><canvas class="${fixed ? 'fixed' : ''}" role="img" aria-label="${fixed ? 'Your writing' : 'Write here'}"></canvas></div>`;
-const tools = text => `<div class="tools"><p>${text}</p><button data-pad="undo" disabled>Undo</button><button data-pad="clear" disabled>Clear</button></div>`;
+const tools = text => `<div class="tools"><p>${text}</p><button data-pad="undo" disabled>Undo</button><button data-pad="clear" disabled>Rub out all</button></div>`;
 
 // ---------- Heroes and islands ----------
 const HEROES = { smarthog: 'SmartHog', rosebud: 'Rosebud', lucy: 'Lucy', marble: 'Eggyman' };
@@ -199,10 +199,10 @@ const startView = () => `<div class="plain island" ${scene()}><div class="card">
   <button class="go" data-do="start">${state.session || (!state.placement.done && state.placement.skill) ? 'Keep going' : 'Start'}</button>
   ${broken || saveFailed ? '<p class="warn">Please get a grown-up before you start. This iPad has a problem with saved work.</p>' : '<p>Get your pencil.</p>'}</div>
   ${grownups}</div>`;
-const endView = () => `<div class="plain island" ${scene()}><div class="card">
+const endView = () => `<div class="plain island end ${island()}" ${scene()}><div class="card">
   <h1>You made it! All done for today.</h1>
   <p>You can put your pencil away.</p></div>
-  <div class="meet">${art('hero-' + hero)}${art('buddy-pebble')}</div>
+  <div class="meet">${art('hero-' + hero, `class="${hero}"`)}${art('buddy-pebble')}</div>
   ${grownups}</div>`;
 
 function workView() {

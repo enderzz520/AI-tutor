@@ -62,6 +62,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
         }
         const loose = [...document.querySelectorAll('.hint, .steps li')].map(el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join('|')).join('|');
         if (/\d [+−×÷] \d/.test(loose)) out.push('sum not kept together: ' + loose);
+        for (const b of document.querySelectorAll('.tools button')) if (b.offsetHeight > 60) out.push('button text on two lines: ' + b.textContent);
         const c = document.querySelector('.pad canvas');
         if (c) {
           const r = c.getBoundingClientRect(), p = c.parentNode.getBoundingClientRect(), rows = Number(c.parentNode.style.getPropertyValue('--rows'));
@@ -493,6 +494,17 @@ async function heroes(browser, engine, size, base) {
   const seen = await page.evaluate(() => Array.from({ length: 10 }, (_, n) => { state.log = Array(n).fill({ done: true }); screen = 'start'; const a = island(); state.log = Array(n + 1).fill({ done: true }); screen = 'end'; return [a, island()]; }));
   assert.equal(new Set(seen.map(s => s[0])).size, 9); assert.equal(seen[9][0], seen[0][0]);
   for (const [a, b] of seen) assert.equal(a, b);
+  // End screen on every island: hero and Pebble whole on the screen, clear of the text and the button
+  for (const id of ['smarthog', 'rosebud', 'lucy', 'marble']) for (let n = 1; n < 10; n++) {
+    const end = await page.evaluate(async ([id, n]) => {
+      hero = id; state.log = Array(n).fill({ done: true }); screen = 'end'; render();
+      await Promise.all([...document.images].map(i => i.decode()));
+      const [a, b, card, button] = ['.meet img', '.meet img + img', '.card', '.grownups'].map(s => document.querySelector(s).getBoundingClientRect());
+      const hits = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
+      return { high: [a.height, b.height], ok: a.left >= 0 && b.right <= innerWidth && ![a, b].some(p => hits(p, card) || hits(p, button)) };
+    }, [id, n]);
+    assert.deepEqual(end, { high: [id === 'smarthog' ? 160 : 180, 130], ok: true }, `end ${id} ${n}`);
+  }
   assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), '{"heroId":"rosebud","xp":3}');
   await t.close();
 
