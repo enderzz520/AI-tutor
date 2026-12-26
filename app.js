@@ -195,7 +195,7 @@ const pad = (rows, fixed) => fixed && !strokes.length ? '' :
 const tools = text => `<div class="tools"><p>${text}</p><button data-pad="undo" disabled>Undo</button><button data-pad="clear" disabled>Rub out all</button></div>`;
 
 // ---------- Heroes and islands ----------
-const HEROES = { smarthog: 'SmartHog', rosebud: 'Rosebud', sunny: 'Sunny', marble: 'Eggyman' };
+const HEROES = { smarthog: 'SmartHog', rosebud: 'Rosebud', lucy: 'Lucy', marble: 'Eggyman' };
 const ISLANDS = ['archipelago', 'meadow', 'reef', 'grove', 'market', 'crystal', 'ruins', 'circuit', 'volcano'];
 const HERO_KEY = KEY + '-hero', SMARTHOG_KEY = 'marble_island_run_save_v1'; // SmartHog's own record: read only, never written
 const isHero = id => Object.keys(HEROES).includes(id);

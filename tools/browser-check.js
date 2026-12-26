@@ -231,7 +231,7 @@ async function practice(browser, engine, size, base) {
     s.dict.records.a1 = { ok: true, date: day(-5) }; s.dict.streak = 1;
     s.log = [{ date: day(-9), seconds: 780, done: true, kind: 'check' }, { date: day(-5), seconds: 610, done: true, kind: 'practice', think: { id: 'moreThan', ok: false }, dict: { id: 'a1', marks: [true, true, true] } }];
     if (innerWidth < innerHeight) s.log.unshift({ date: day(-16), seconds: 600, done: true, kind: 'practice' }, { date: day(-14), seconds: 640, done: true, kind: 'practice' }); // another island for the screenshots`);
-  await page.tap(`[data-hero=${size.startsWith('portrait') ? 'sunny' : 'rosebud'}]`);
+  await page.tap(`[data-hero=${size.startsWith('portrait') ? 'lucy' : 'rosebud'}]`);
   await press('[data-do=start]');
   const plan = (await saved()).session.items;
   assert.deepEqual(plan.map(i => i.kind).join(' '), 'math math math math math math think word word word dict');
@@ -550,7 +550,7 @@ async function heroes(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press } = t, KEY = 'marble_island_run_save_v1';
   const chosen = () => page.getAttribute('[data-hero][aria-pressed=true]', 'data-hero');
   assert.equal(await chosen(), 'smarthog');
-  for (const [raw, want] of [['{"heroId":"marble","coins":5}', 'marble'], ['{"heroId":"sunny"}', 'sunny'], ['{oops', 'smarthog'], ['null', 'smarthog'], ['7', 'smarthog'], ['{"heroId":"constructor"}', 'smarthog'], ['{"heroId":["x"]}', 'smarthog'], ['{"heroId":"rosebud","xp":3}', 'rosebud']]) {
+  for (const [raw, want] of [['{"heroId":"marble","coins":5}', 'marble'], ['{"heroId":"lucy"}', 'lucy'], ['{oops', 'smarthog'], ['null', 'smarthog'], ['7', 'smarthog'], ['{"heroId":"constructor"}', 'smarthog'], ['{"heroId":["x"]}', 'smarthog'], ['{"heroId":"rosebud","xp":3}', 'rosebud']]) {
     await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, raw]); await page.reload();
     assert.equal(await chosen(), want, raw);
     assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), raw);
@@ -589,7 +589,7 @@ async function heroes(browser, engine, size, base) {
   assert.equal(new Set(seen.map(s => s[0])).size, 9); assert.equal(seen[9][0], seen[0][0]);
   for (const [a, b] of seen) assert.equal(a, b);
   // End screen on every island: hero and Pebble whole on the screen, clear of the text and the button
-  for (const id of ['smarthog', 'rosebud', 'sunny', 'marble']) for (let n = 1; n < 10; n++) {
+  for (const id of ['smarthog', 'rosebud', 'lucy', 'marble']) for (let n = 1; n < 10; n++) {
     const end = await page.evaluate(async ([id, n]) => {
       hero = id; state.log = Array(n).fill({ done: true }); screen = 'end'; render();
       await Promise.all([...document.images].map(i => i.decode()));
