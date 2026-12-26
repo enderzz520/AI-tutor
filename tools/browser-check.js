@@ -1,5 +1,5 @@
 // Walks through real practices in WebKit and Chromium at four iPad sizes, and saves screenshots.
-// Silent: Chromium is muted, and speechSynthesis is replaced by a stub that only records calls.
+// Silent: Chromium is muted, and speechSynthesis and Audio are replaced by stubs that only record calls.
 // Playwright is not part of this repo. Run:  NODE_PATH=<folder>/node_modules node tools/browser-check.js
 const assert = require('node:assert/strict');
 const http = require('node:http');
@@ -8,7 +8,8 @@ const path = require('node:path');
 const { chromium, webkit } = require('playwright');
 
 const root = path.join(__dirname, '..'), shots = path.join(root, 'docs', 'screenshots');
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp' };
+const RECORDINGS = fs.readdirSync(path.join(root, 'audio')).filter(f => f.endsWith('.m4a')).map(f => path.join(root, 'audio', f));
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.m4a': 'audio/mp4' };
 const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 }, // room left for Safari's bars
   'landscape-full': { width: 1080, height: 810 }, 'portrait-full': { width: 810, height: 1080 } };
 
@@ -29,6 +30,19 @@ const stubSpeech = voices => {
   window.SpeechSynthesisUtterance = function (text) { this.text = text; };
   Object.defineProperty(window, 'speechSynthesis', { value: {
     getVoices: () => voices, cancel() {}, speak(u) { window.spoken.push(u.text); } } });
+  // audioMode: ok, refuse (play fails) or stuck (nothing ever arrives)
+  window.played = []; window.audioMode = 'ok'; window.blobs = {}; window.RealAudio = window.Audio;
+  window.Audio = function () {
+    return window.fakeAudio = { src: '', paused: true, pause() { this.paused = true; }, play() {
+      window.played.push(this.src);
+      if (window.audioMode === 'refuse') return Promise.reject(new Error('refused'));
+      if (window.audioMode === 'stuck') return new Promise(() => {});
+      this.paused = false; this.onplaying?.();
+      return Promise.resolve();
+    } };
+  };
+  const make = URL.createObjectURL.bind(URL);
+  URL.createObjectURL = blob => { const url = make(blob); window.blobs[url] = blob; return url; };
 };
 const AU = [{ name: 'US', lang: 'en-US' }, { name: 'AU', lang: 'en-AU' }];
 
@@ -38,7 +52,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
   const page = await context.newPage(), problems = [];
   const cdp = engine === 'chromium' ? await context.newCDPSession(page) : null;
   page.on('pageerror', e => problems.push(e.message));
-  page.on('request', r => { if (!r.url().startsWith(base)) problems.push('outside request ' + r.url()); });
+  page.on('request', r => { if (!r.url().replace('blob:', '').startsWith(base)) problems.push('outside request ' + r.url()); });
   const t = {
     page,
     press: async sel => { await page.waitForTimeout(360); await page.tap(sel); },
@@ -49,6 +63,9 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       await page.evaluate(([f, arg]) => { const s = JSON.parse(localStorage.getItem('ai-tutor')) || newState(); new Function('s', 'arg', f)(s, arg); localStorage.setItem('ai-tutor', JSON.stringify(s)); }, [f, arg]);
       await page.reload();
     },
+    // Recordings played so far, by name. "ahead" when the file had been downloaded before.
+    heard: async () => (await page.evaluate(() => Promise.all(played.map(async src => blobs[src] ? [...new Uint8Array(await blobs[src].arrayBuffer())] : src)))).map(x =>
+      typeof x === 'string' ? path.basename(x, '.m4a') : 'ahead ' + path.basename(RECORDINGS.find(f => fs.readFileSync(f).equals(Buffer.from(x))), '.m4a')),
     layout: async where => {
       const bad = await page.evaluate(() => {
         const out = [], scroller = document.scrollingElement, parent = !!document.querySelector('.parent');
@@ -174,7 +191,9 @@ async function checkUp(browser, engine, size, base) {
   await answer(true); // skill 5
   await press('[data-do=unsure]'); await press('[data-do=unsure]'); // skill 6: third "not yet", on to spelling
   assert.match(await page.innerText('.tools'), /Listen\. Write the word\./);
-  assert.equal(await page.evaluate(() => window.spoken.length), 3);
+  const first = (await saved()).session.items.at(-1).id;
+  assert.deepEqual((await t.heard()).map(x => x.replace('ahead ', '')), [first]);
+  assert.equal(await page.evaluate(() => window.spoken.length), 0);
   await layout('check-up word');
   await press('[data-do=show]'); await press('[data-do=right]');
   for (let i = 0; i < 2; i++) { await press('[data-do=show]'); await press('[data-do=wrong]'); }
@@ -251,8 +270,8 @@ async function practice(browser, engine, size, base) {
 
   // Spelling
   for (let i = 0; i < 3; i++) {
-    const word = plan[7 + i].id, heard = await page.evaluate(() => window.spoken.splice(0));
-    assert.equal(heard[0], word); assert.equal(heard.length, 3);
+    const word = plan[7 + i].id, heard = await t.heard();
+    assert.equal(heard.length, i + 1); assert.equal(heard[i], 'ahead ' + word);
     assert.ok(!(await page.innerText('#app')).toLowerCase().includes(word), 'the word must stay hidden');
     await layout('word');
     if (!i) { await t.write(word); await t.shot('6-spelling'); }
@@ -263,10 +282,9 @@ async function practice(browser, engine, size, base) {
   }
 
   // Whole sentence
-  let heard = await page.evaluate(() => window.spoken.splice(0));
-  assert.deepEqual(heard, ['We had soup for lunch.', 'We had soup for lunch.']);
   await press('[data-do=again]');
-  assert.equal(await page.evaluate(() => window.spoken.splice(0).length), 2);
+  assert.deepEqual((await t.heard()).slice(3), ['ahead a2', 'ahead a2']);
+  assert.equal(await page.evaluate(() => window.spoken.length), 0);
   await t.write('We had soup', 'for lunch.');
   await t.shot('8-sentence');
   await press('[data-do=show]');
@@ -327,8 +345,8 @@ async function fits(browser, engine, size, base) {
   for (const item of items) { await show(item, item.id); await show({ ...item, ok: false, given: 888 }, item.id + ' wrong'); }
   for (const id of await page.evaluate(() => SENTENCE_IDS)) for (const shown of [false, true]) await show({ kind: 'dict', id, shown, marks: [null, null, null] }, id);
   for (const id of await page.evaluate(() => WORD_IDS)) await show({ kind: 'word', id, shown: true }, id);
-  // What is read aloud has no speech marks
-  const spoken = await page.evaluate(() => { window.spoken.length = 0; SENTENCE_IDS.forEach(id => readAloud({ kind: 'dict', id })); return window.spoken; });
+  // What the system voice reads aloud has no speech marks
+  const spoken = await page.evaluate(() => { window.spoken.length = 0; SENTENCE_IDS.forEach(id => readBySystem({ kind: 'dict', id })); return window.spoken; });
   assert.equal(spoken.length, 80);
   for (const s of spoken) assert.match(s, /^[A-Za-z' ,.?!]+$/);
 
@@ -342,9 +360,10 @@ async function fits(browser, engine, size, base) {
   assert.equal((await t.saved()).v, 2);
   await t.close();
 
-  // No English voice: say so, and let a grown-up read
+  // No recording and no English voice: say so, and let a grown-up read
   const q = await open(browser, engine, size, base, [{ name: 'ZH', lang: 'zh-CN' }]);
   await q.edit("s.placement.done = true; s.log = [{ date: dateStr(new Date()), seconds: 0, done: false, kind: 'practice' }]; s.session = { date: dateStr(new Date()), kind: 'practice', pos: 0, items: [{ kind: 'dict', id: 'c3', marks: [null, null, null] }] };");
+  await q.page.evaluate(() => { audioMode = 'refuse'; });
   await q.press('[data-do=start]');
   assert.match(await q.page.innerText('.warn'), /cannot read aloud/);
   await q.layout('no voice');
@@ -352,6 +371,81 @@ async function fits(browser, engine, size, base) {
   assert.match(await q.page.innerText('.sentence'), /Come and look/);
   await q.layout('no voice, shown');
   await q.close();
+}
+
+// Recordings: the right file, from the tap itself, stopping, downloading ahead, and the system voice when one fails.
+async function sound(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, press } = t, asked = [];
+  page.on('request', r => { if (r.url().includes('/audio/')) asked.push(path.basename(r.url())); });
+  const items = [{ kind: 'math', id: 'add20', text: '8 + 5 = ?', answer: 13, hint: '8 + 2 = 10' }, { kind: 'word', id: 'neighbour' }, { kind: 'word', id: 'right', last: true }, { kind: 'dict', id: 'c3', marks: [null, null, null] }];
+  const reset = async (mode, list = items) => {
+    await t.edit("s.placement.done = true; s.log = [{ date: dateStr(new Date()), seconds: 0, done: false, kind: 'practice' }]; s.session = { date: dateStr(new Date()), kind: 'practice', pos: 0, items: arg };", list);
+    await page.evaluate(mode => { audioMode = mode; }, mode);
+  };
+  const last = async () => (await t.heard()).at(-1);
+  const count = () => page.evaluate(() => played.length), quiet = () => page.evaluate(() => fakeAudio.paused), spoken = () => page.evaluate(() => spoken);
+  const ready = n => page.waitForFunction(n => Object.keys(blobs).length === n, n);
+  // Presses a button and reports whether play() was called before the tap was over
+  const tap = async sel => { await page.waitForTimeout(360); return page.evaluate(sel => { const n = played.length; document.querySelector(sel).click(); return played.length === n + 1; }, sel); };
+
+  await reset('ok');
+  assert.equal(asked.length, 0); // nothing before the practice starts
+  await press('[data-do=start]'); await ready(3);
+  assert.deepEqual(asked.sort(), ['c3.m4a', 'neighbour.m4a', 'right.m4a']); // only what this practice needs, once
+  assert.equal(await count(), 0);
+  await t.type(13); await press('[data-do=check]');
+  assert.ok(await tap('[data-do=next]')); assert.equal(await last(), 'ahead neighbour'); assert.equal(await quiet(), false);
+  assert.ok(await tap('[data-do=again]')); assert.equal(await count(), 2); assert.equal(await last(), 'ahead neighbour');
+  await press('[data-do=show]'); assert.equal(await quiet(), true);
+  assert.ok(await tap('[data-do=right]')); assert.equal(await last(), 'ahead right');
+
+  // Going to the background stops it. Coming back stays quiet.
+  const hide = hidden => page.evaluate(hidden => { Object.defineProperty(document, 'hidden', { value: hidden, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
+  await hide(true); assert.equal(await quiet(), true);
+  await hide(false); await page.waitForTimeout(100); assert.equal(await quiet(), true); assert.equal(await count(), 3);
+
+  // Changing question and going back to the start page stop it at once
+  await press('[data-do=again]'); assert.equal(await quiet(), false);
+  await page.evaluate(() => { state.session.items[2].shown = true; state.session.items[3].kind = 'math'; state.session.items[3].text = '1 + 1 = ?'; actions.right(); render(); });
+  assert.equal(await quiet(), true);
+  await page.evaluate(() => { readAloud({ kind: 'word', id: 'right' }); }); assert.equal(await quiet(), false);
+  await page.evaluate(() => { actions.home(); render(); }); assert.equal(await quiet(), true);
+
+  // A sentence plays its own file too
+  await reset('ok', items.slice(3)); await press('[data-do=start]'); await ready(1);
+  assert.ok(await tap('[data-do=again]')); assert.equal(await last(), 'ahead c3');
+  assert.deepEqual(await spoken(), []); // the system voice was never needed
+
+  // Download fails: the system voice reads, from the tap itself, and the recording is used once it arrives
+  await page.route('**/audio/**', r => r.abort());
+  await reset('ok'); await press('[data-do=start]'); await page.waitForFunction(() => clips.right === null && clips.neighbour === null);
+  await t.type(13); await press('[data-do=check]'); await press('[data-do=next]');
+  assert.equal(await count(), 0); assert.deepEqual(await spoken(), ['neighbour', 'Our neighbour has a noisy parrot.', 'neighbour']);
+  assert.equal(await page.locator('.warn').count(), 0);
+  await page.unroute('**/audio/**');
+  await press('[data-do=again]'); await page.waitForFunction(() => clips.neighbour);
+  assert.ok(await tap('[data-do=again]')); assert.equal(await last(), 'ahead neighbour');
+
+  // It cannot be played, or nothing arrives for 5 seconds: the system voice reads. Not after it was stopped.
+  for (const mode of ['refuse', 'stuck']) {
+    await reset(mode, items.slice(3)); await press('[data-do=start]');
+    await page.waitForFunction(() => spoken.length === 2, null, { timeout: 8000 });
+    assert.deepEqual(await spoken(), Array(2).fill('Come and look at this, said Emma.'));
+    assert.equal(await page.locator('.warn').count(), 0);
+  }
+  await reset('stuck', items.slice(3)); await press('[data-do=start]'); await press('[data-do=show]');
+  await page.waitForTimeout(5200); assert.deepEqual(await spoken(), []);
+
+  // Safari's engine can open every recording, straight from the server and downloaded ahead. Loaded only, never played.
+  if (engine === 'webkit' && size === 'landscape') {
+    const lengths = await page.evaluate(names => Promise.all(names.flatMap(name => [false, true].map(async ahead => {
+      const src = ahead ? URL.createObjectURL(await (await fetch(name)).blob()) : name;
+      return new Promise((ok, no) => { const a = new RealAudio(); a.muted = true; a.preload = 'metadata'; a.onloadedmetadata = () => ok(a.duration); a.onerror = () => no(new Error(name)); a.src = src; a.load(); });
+    }))), RECORDINGS.map(f => 'audio/' + path.basename(f)));
+    for (const s of lengths) assert.ok(s > 3 && s < 20, `length ${s}`);
+    console.log(`${lengths.length / 2} recordings open, straight and downloaded ahead, ${Math.min(...lengths).toFixed(1)} to ${Math.max(...lengths).toFixed(1)} s`);
+  }
+  await t.close();
 }
 
 async function writing(browser, engine, size, base) {
@@ -524,14 +618,18 @@ async function heroes(browser, engine, size, base) {
   const server = http.createServer((req, res) => {
     const file = path.join(root, req.url === '/' ? 'index.html' : path.normalize(decodeURIComponent(req.url)));
     if (!file.startsWith(root) || !fs.existsSync(file)) { res.writeHead(404).end(); return; }
-    res.writeHead(200, { 'content-type': types[path.extname(file)] || 'text/plain' }).end(fs.readFileSync(file));
+    const body = fs.readFileSync(file), type = { 'content-type': types[path.extname(file)] || 'text/plain' };
+    const part = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''); // Safari's engine plays sound only from a server that can send parts, like GitHub Pages
+    if (!part) { res.writeHead(200, type).end(body); return; }
+    const from = +part[1], to = Math.min(part[2] ? +part[2] : Infinity, body.length - 1);
+    res.writeHead(206, { ...type, 'content-range': `bytes ${from}-${to}/${body.length}` }).end(body.subarray(from, to + 1));
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}/`;
   const [only, onlySize] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [checkUp, practice, fits, writing, heroes].map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [checkUp, practice, fits, sound, writing, heroes].map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

@@ -21,8 +21,25 @@
 - `questions.js`：算术题和思考题的生成
 - `core.js`：摸底、复习规则、备份
 - `app.js`、`style.css`、`index.html`：界面
+- `audio/`：拼写词和听写句子的录音，`list.json` 记着每个文件读的是什么
 - `art/`：英雄、伙伴、怪物和 9 座岛的图片，来自 [SmartHog](https://github.com/enderzz520/smarthog-adventure) 的 `smarthog-v1` 分支，已压缩
 - `fonts/`：Edu SA Beginner 字体和它的许可（SIL Open Font License 1.1）
+
+## 朗读
+
+朗读是 AI 合成的，不是真人录音，也没有克隆任何真人的声音。声音是用一段文字描述设计出来的：先由 [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) 生成一段参考音（`tools/voice-*.wav`），再由 [Qwen3-TTS Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) 照着这个声音读。两个模型的许可都是 Apache 2.0。
+
+录音放不出来时，网页会改用 iPad 自带的声音。
+
+改了 `words.js` 里的词或句子，要重新生成对应的录音，不然 `node --test` 会失败。需要 Apple 芯片的 Mac，安装方法写在脚本开头：
+
+```sh
+python tools/make-audio.py          # 只补缺的和改过的
+python tools/make-audio.py --all    # 全部重做
+python tools/make-audio.py cake a5  # 只重录这几个
+```
+
+换声音只改脚本开头的 `VOICE`，再运行一次，网页代码不用动。
 
 ## 测试
 

@@ -44,7 +44,12 @@ const voice = () => {
   return find('en-AU') || find('en-GB') || find('en');
 };
 let speaking = []; // keeps the utterances alive while Safari reads them
-function hush() { if (window.speechSynthesis) speechSynthesis.cancel(); }
+function hush() {
+  clearTimeout(waiting);
+  playing = null;
+  player.pause();
+  if (window.speechSynthesis) speechSynthesis.cancel();
+}
 function say(texts, rate) {
   const v = voice();
   noVoice = !v;
@@ -63,10 +68,47 @@ function say(texts, rate) {
   speaking.forEach(u => speechSynthesis.speak(u));
 }
 const sentence = q => SENTENCES.find(s => s.id === q.id).text;
-function readAloud(q) {
+function readBySystem(q) {
   if (q.kind === 'word') say([q.id, WORDS[q.id], q.id], 0.8);
   else { const text = sentence(q).replace(/[“”]/g, '').replace(/’/g, "'"); say([text, text], 0.6); } // speech marks are not read out
 }
+
+// The recordings in audio/ are read first. The system voice steps in when one cannot be loaded or played.
+const player = new Audio(), clips = {}; // id: address of the downloaded file, '' while it downloads, null when that failed
+let playing = null, waiting;
+const clipFile = id => `audio/${id}.m4a`;
+async function fetchClip(id) {
+  if ((clips[id] ?? null) !== null || location.protocol === 'file:') return; // a page opened by double click cannot fetch, but it can play
+  clips[id] = '';
+  try {
+    const r = await fetch(clipFile(id));
+    if (!r.ok) throw new Error(r.status);
+    clips[id] = URL.createObjectURL(await r.blob());
+  } catch { clips[id] = null; }
+}
+function fetchClips() {
+  if (state.session) for (const q of state.session.items.slice(state.session.pos)) if (q.kind === 'word' || q.kind === 'dict') fetchClip(q.id);
+}
+// Safari only lets sound start straight from a tap, so nothing may be awaited before play().
+function readAloud(q) {
+  hush();
+  noVoice = false;
+  if (clips[q.id] === null) { fetchClip(q.id); readBySystem(q); return; } // the next tap may have the recording
+  const turn = playing = {};
+  const giveUp = () => {
+    if (playing !== turn) return; // stopped, or already reading something else
+    clips[q.id] = null;
+    hush();
+    readBySystem(q);
+    if (noVoice && screen === 'work') render();
+  };
+  player.onerror = giveUp;
+  player.onplaying = () => clearTimeout(waiting);
+  player.src = clips[q.id] || clipFile(q.id);
+  waiting = setTimeout(giveUp, 5000);
+  player.play().catch(giveUp);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); }); // coming back stays quiet
 // Voices can arrive late. Clear the "no voice" note once they do.
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {
   if (noVoice && voice()) { noVoice = false; if (screen === 'work') render(); }
@@ -319,7 +361,7 @@ function enterQuestion() {
   if (q.kind === 'word' || q.kind === 'dict') { if (!q.shown) readAloud(q); }
 }
 function answer(ok) { record(state, ok, today()); }
-function advance() { hush(); next(state, today()); enterQuestion(); }
+function advance() { hush(); next(state, today()); enterQuestion(); fetchClips(); }
 
 // The check-up gives no feedback and goes straight on.
 function finish(ok) { answer(ok); if (checking()) advance(); }
@@ -330,6 +372,7 @@ const actions = {
     if (state.session && state.session.date !== today()) state.session = null;
     if (!state.session) startSession(state, today());
     enterQuestion();
+    fetchClips();
   },
   check() { if (!typed) return; current().given = Number(typed); finish(Number(typed) === current().answer); },
   unsure() { finish(false); },
@@ -340,7 +383,7 @@ const actions = {
   right() { answer(true); advance(); },
   wrong() { answer(false); advance(); },
   marked() { answer(current().marks.every(Boolean)); advance(); },
-  home() { screen = 'start'; },
+  home() { hush(); screen = 'start'; },
 };
 
 async function copyBackup() {

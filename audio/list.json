@@ -1,0 +1,449 @@
+{
+ "voice": "teacher",
+ "middle": {
+  "pitch": 216.05094292731724,
+  "pace": 0.09158333333333332
+ },
+ "files": {
+  "cake": [
+   "cake",
+   "We put six candles on the cake."
+  ],
+  "snake": [
+   "snake",
+   "The snake slid under a log."
+  ],
+  "rain": [
+   "rain",
+   "I can hear rain on the roof."
+  ],
+  "train": [
+   "train",
+   "The train stops at every station."
+  ],
+  "play": [
+   "play",
+   "Let us play outside after lunch."
+  ],
+  "green": [
+   "green",
+   "The frog is small and green."
+  ],
+  "sleep": [
+   "sleep",
+   "The puppy likes to sleep in a box."
+  ],
+  "three": [
+   "three",
+   "I found three shells."
+  ],
+  "beach": [
+   "beach",
+   "We dug a big hole at the beach."
+  ],
+  "clean": [
+   "clean",
+   "Please clean your shoes at the door."
+  ],
+  "bike": [
+   "bike",
+   "My bike has a loud bell."
+  ],
+  "smile": [
+   "smile",
+   "Her joke made me smile."
+  ],
+  "night": [
+   "night",
+   "Owls hunt for food at night."
+  ],
+  "light": [
+   "light",
+   "Turn on the light so we can read."
+  ],
+  "right": [
+   "right",
+   "I hold my pencil in my right hand."
+  ],
+  "home": [
+   "home",
+   "We walked home in the sun."
+  ],
+  "stone": [
+   "stone",
+   "He kicked a stone along the path."
+  ],
+  "boat": [
+   "boat",
+   "The boat rocked on the waves."
+  ],
+  "road": [
+   "road",
+   "Look both ways before you cross the road."
+  ],
+  "snow": [
+   "snow",
+   "The snow was cold and soft."
+  ],
+  "moon": [
+   "moon",
+   "The moon is very bright tonight."
+  ],
+  "spoon": [
+   "spoon",
+   "Stir the soup with a spoon."
+  ],
+  "book": [
+   "book",
+   "This book is about whales."
+  ],
+  "cube": [
+   "cube",
+   "A cube has six flat faces."
+  ],
+  "grew": [
+   "grew",
+   "The bean plant grew very tall."
+  ],
+  "farm": [
+   "farm",
+   "There are ten goats on the farm."
+  ],
+  "shark": [
+   "shark",
+   "The shark swam past the reef."
+  ],
+  "garden": [
+   "garden",
+   "We grow carrots in the garden."
+  ],
+  "storm": [
+   "storm",
+   "The storm shook the windows."
+  ],
+  "short": [
+   "short",
+   "My pencil is too short."
+  ],
+  "her": [
+   "her",
+   "She put on her hat."
+  ],
+  "bird": [
+   "bird",
+   "A bird made a nest in our tree."
+  ],
+  "first": [
+   "first",
+   "I was first in the line."
+  ],
+  "turn": [
+   "turn",
+   "It is your turn to roll the dice."
+  ],
+  "nurse": [
+   "nurse",
+   "The nurse put a bandage on my knee."
+  ],
+  "cloud": [
+   "cloud",
+   "That cloud looks like a rabbit."
+  ],
+  "house": [
+   "house",
+   "Our house has a red door."
+  ],
+  "brown": [
+   "brown",
+   "The brown horse ate an apple."
+  ],
+  "coin": [
+   "coin",
+   "I found a gold coin in my pocket."
+  ],
+  "enjoy": [
+   "enjoy",
+   "I enjoy swimming in the pool."
+  ],
+  "little": [
+   "little",
+   "The little ant carried a crumb."
+  ],
+  "happy": [
+   "happy",
+   "The dog is happy to see us."
+  ],
+  "rabbit": [
+   "rabbit",
+   "The rabbit hid in the long grass."
+  ],
+  "summer": [
+   "summer",
+   "It is hot here in summer."
+  ],
+  "yellow": [
+   "yellow",
+   "I drew a yellow sun."
+  ],
+  "jumped": [
+   "jumped",
+   "The frog jumped into the pond."
+  ],
+  "hopped": [
+   "hopped",
+   "The magpie hopped along the fence."
+  ],
+  "running": [
+   "running",
+   "We are running to the gate."
+  ],
+  "making": [
+   "making",
+   "I am making a paper plane."
+  ],
+  "cried": [
+   "cried",
+   "The baby cried for his bottle."
+  ],
+  "knee": [
+   "knee",
+   "I bumped my knee on the step."
+  ],
+  "know": [
+   "know",
+   "I know how to tie my laces."
+  ],
+  "write": [
+   "write",
+   "Please write your answer on the board."
+  ],
+  "lamb": [
+   "lamb",
+   "The lamb followed its mother."
+  ],
+  "walk": [
+   "walk",
+   "We walk to the park with the dog."
+  ],
+  "mum": [
+   "mum",
+   "The baby koala held on to its mum."
+  ],
+  "colour": [
+   "colour",
+   "What colour is your bag?"
+  ],
+  "favourite": [
+   "favourite",
+   "Mango is my favourite fruit."
+  ],
+  "grey": [
+   "grey",
+   "The grey kangaroo hopped away."
+  ],
+  "metre": [
+   "metre",
+   "The plank is one metre long."
+  ],
+  "catch": [
+   "catch",
+   "Can you catch the ball with one hand?"
+  ],
+  "kitchen": [
+   "kitchen",
+   "Something smells good in the kitchen."
+  ],
+  "watch": [
+   "watch",
+   "We watch the boats from the hill."
+  ],
+  "bridge": [
+   "bridge",
+   "The bridge goes over the river."
+  ],
+  "badge": [
+   "badge",
+   "She pinned the badge to her shirt."
+  ],
+  "city": [
+   "city",
+   "The city is full of tall buildings."
+  ],
+  "circle": [
+   "circle",
+   "We sat in a circle on the grass."
+  ],
+  "pencil": [
+   "pencil",
+   "My pencil needs to be sharp."
+  ],
+  "giant": [
+   "giant",
+   "The giant had very big boots."
+  ],
+  "magic": [
+   "magic",
+   "He showed us a magic trick."
+  ],
+  "babies": [
+   "babies",
+   "The babies are asleep."
+  ],
+  "stories": [
+   "stories",
+   "We told funny stories by the fire."
+  ],
+  "berries": [
+   "berries",
+   "The birds ate all the berries."
+  ],
+  "leaves": [
+   "leaves",
+   "The leaves turn red in autumn."
+  ],
+  "wolves": [
+   "wolves",
+   "The wolves ran through the snow."
+  ],
+  "unhappy": [
+   "unhappy",
+   "The cat was unhappy in the rain."
+  ],
+  "untie": [
+   "untie",
+   "Please untie this knot for me."
+  ],
+  "return": [
+   "return",
+   "I must return my library book."
+  ],
+  "rebuild": [
+   "rebuild",
+   "We had to rebuild the sandcastle."
+  ],
+  "disagree": [
+   "disagree",
+   "It is fine to disagree with a friend."
+  ],
+  "careful": [
+   "careful",
+   "Be careful on the wet floor."
+  ],
+  "helpful": [
+   "helpful",
+   "The map was very helpful."
+  ],
+  "useless": [
+   "useless",
+   "A broken umbrella is useless."
+  ],
+  "quickly": [
+   "quickly",
+   "The lizard ran quickly under a rock."
+  ],
+  "slowly": [
+   "slowly",
+   "The snail moved slowly up the wall."
+  ],
+  "station": [
+   "station",
+   "The bus stops near the station."
+  ],
+  "question": [
+   "question",
+   "That is a very good question."
+  ],
+  "action": [
+   "action",
+   "The film was full of action."
+  ],
+  "picture": [
+   "picture",
+   "I drew a picture of a volcano."
+  ],
+  "nature": [
+   "nature",
+   "We learn about nature at the creek."
+  ],
+  "eight": [
+   "eight",
+   "An octopus has eight arms."
+  ],
+  "neighbour": [
+   "neighbour",
+   "Our neighbour has a noisy parrot."
+  ],
+  "daughter": [
+   "daughter",
+   "The queen has one daughter."
+  ],
+  "thought": [
+   "thought",
+   "I thought it was going to rain."
+  ],
+  "enough": [
+   "enough",
+   "There is enough soup for everyone."
+  ],
+  "because": [
+   "because",
+   "We stayed inside because it was wet."
+  ],
+  "people": [
+   "people",
+   "Many people came to the fair."
+  ],
+  "different": [
+   "different",
+   "These two socks are different."
+  ],
+  "believe": [
+   "believe",
+   "I cannot believe how tall you are."
+  ],
+  "special": [
+   "special",
+   "Today is a special day."
+  ],
+  "a1": "The dog ran up the hill.",
+  "a2": "We had soup for lunch.",
+  "a3": "My shoes are wet and cold.",
+  "a4": "A small bird sat on the gate.",
+  "a5": "The boat is on the lake.",
+  "a6": "I can see a star in the sky.",
+  "a7": "She put the milk in the fridge.",
+  "a8": "They played a game in the park.",
+  "a9": "The old clock is very loud.",
+  "a10": "We found a crab under a rock.",
+  "a11": "He read a book in the sun.",
+  "a12": "The train was late this morning.",
+  "a13": "My coat has three big buttons.",
+  "a14": "It rained all day on the farm.",
+  "b1": "Emma and Tom went to the beach.",
+  "b2": "Where did you put the glue?",
+  "b3": "We flew to Sydney on Monday.",
+  "b4": "I need eggs, milk, flour and butter.",
+  "b5": "Does Sam like hot soup?",
+  "b6": "Jack lives near Green River.",
+  "b7": "Can we visit Japan one day?",
+  "b8": "The flag is red, white, black and gold.",
+  "b9": "My friend Ben was born in July.",
+  "b10": "Have you seen the lions, bears and monkeys?",
+  "b11": "On Friday we saw Max at the shop.",
+  "b12": "Is Paris a long way from here?",
+  "b13": "Emma packed a hat, a towel and a drink.",
+  "c1": "I don’t want to be late.",
+  "c2": "It’s too hot to play outside.",
+  "c3": "“Come and look at this,” said Emma.",
+  "c4": "We can’t find the key.",
+  "c5": "“Where is my hat?” asked Tom.",
+  "c6": "They’re going to the zoo on Sunday.",
+  "c7": "Jack said, “I love this song.”",
+  "c8": "“That’s my bike,” said Sam.",
+  "c9": "She didn’t see the puddle.",
+  "c10": "“Stop!” shouted the driver.",
+  "c11": "You’re the first one here today.",
+  "c12": "Max asked, “Can I help you?”",
+  "c13": "“We’re nearly there,” said Ben."
+ }
+}
