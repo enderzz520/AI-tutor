@@ -1,4 +1,4 @@
-// Walks through real practices in WebKit and Chromium at two iPad sizes, and saves screenshots.
+// Walks through real practices in WebKit and Chromium at four iPad sizes, and saves screenshots.
 // Silent: Chromium is muted, and speechSynthesis is replaced by a stub that only records calls.
 // Playwright is not part of this repo. Run:  NODE_PATH=<folder>/node_modules node tools/browser-check.js
 const assert = require('node:assert/strict');
@@ -8,8 +8,21 @@ const path = require('node:path');
 const { chromium, webkit } = require('playwright');
 
 const root = path.join(__dirname, '..'), shots = path.join(root, 'docs', 'screenshots');
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf' };
-const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 } }; // room left for Safari's bars
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp' };
+const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 }, // room left for Safari's bars
+  'landscape-full': { width: 1080, height: 810 }, 'portrait-full': { width: 810, height: 1080 } };
+
+// Single-line letters for the made-up handwriting. Base line 0, middle line 1, top line 2, tails below 0.
+const LETTERS = {
+  a: '.8,.9 .4,1 .05,.6 .15,.1 .5,0 .8,.4|.8,1 .8,.3 .95,0', b: '.1,2 .1,1 .1,0|.1,.6 .5,1 .85,.6 .6,.05 .1,.1', c: '.8,.85 .45,1 .05,.6 .2,.05 .55,0 .85,.2',
+  d: '.8,.8 .4,1 .05,.5 .3,0 .8,.4|.8,2 .8,1 .85,0', e: '.1,.5 .8,.55 .6,1 .2,.9 .05,.4 .35,0 .8,.2', f: '.8,1.8 .5,2 .35,1.5 .35,0|.05,1 .7,1', h: '.1,2 .1,1 .1,0|.1,.6 .5,1 .8,.7 .8,0',
+  i: '.2,1 .2,0|.2,1.4 .22,1.45', k: '.1,2 .1,1 .1,0|.7,1 .15,.5 .75,0', l: '.2,2 .2,.5 .4,0', m: '.05,1 .05,0|.05,.6 .35,1 .5,.7 .5,0|.5,.6 .8,1 .98,.7 .98,0', n: '.1,1 .1,0|.1,.6 .5,1 .8,.7 .8,0',
+  o: '.5,1 .1,.8 .1,.2 .5,0 .85,.3 .8,.8 .45,1', p: '.1,1 .1,0 .1,-.9|.1,.6 .5,1 .85,.6 .6,.05 .1,.1', r: '.1,1 .1,0|.1,.6 .4,1 .7,.9', s: '.75,.85 .4,1 .15,.75 .7,.35 .5,0 .1,.1', t: '.3,1.6 .3,.3 .6,0|.05,1 .6,1',
+  u: '.1,1 .1,.3 .4,0 .8,.4|.8,1 .8,.4 .85,0', v: '.05,1 .4,0 .4,0 .8,1', w: '.02,1 .25,0 .25,0 .5,.8 .5,.8 .75,0 .75,0 .98,1', y: '.1,1 .15,.4 .5,.2 .8,.5|.8,1 .75,-.6 .3,-.9', H: '.1,2 .1,1 .1,0|.85,2 .85,1 .85,0|.1,1 .85,1',
+  W: '0,2 .25,0 .25,0 .5,1.5 .5,1.5 .75,0 .75,0 1,2', '.': '.1,.02 .14,.04', ',': '.2,.1 .1,-.3', '?': '.1,1.6 .4,2 .75,1.6 .4,1 .4,.6|.4,.02 .43,.05',
+  0: '.5,2 .1,1.4 .1,.5 .5,0 .85,.6 .85,1.4 .5,2', 1: '.4,2 .4,1 .4,0', 2: '.1,1.6 .5,2 .8,1.5 .1,0 .1,0 .85,0', 3: '.1,1.8 .6,2 .7,1.3 .3,1 .85,.7 .6,0 .1,.2', 4: '.6,2 .1,.7 .1,.7 .9,.7|.65,1.2 .65,0', 5: '.8,2 .2,2 .2,2 .15,1.1 .7,1.2 .8,.4 .4,0 .1,.2',
+  6: '.7,2 .2,1.2 .1,.4 .5,0 .8,.5 .5,1 .15,.6', 7: '.1,2 .85,2 .85,2 .35,0', 8: '.5,1 .15,1.5 .5,2 .8,1.5 .2,.6 .5,0 .85,.5 .5,1', 9: '.8,1.6 .4,2 .1,1.4 .5,1 .8,1.6 .7,0', '+': '.1,1 .9,1|.5,1.5 .5,.5', '×': '.1,1.4 .8,.6|.8,1.4 .1,.6', '=': '.1,1.2 .9,1.2|.1,.7 .9,.7',
+};
 
 const stubSpeech = voices => {
   window.spoken = [];
@@ -19,10 +32,11 @@ const stubSpeech = voices => {
 };
 const AU = [{ name: 'US', lang: 'en-US' }, { name: 'AU', lang: 'en-AU' }];
 
-async function open(browser, engine, size, base, voices = AU) {
-  const context = await browser.newContext({ viewport: SIZES[size], hasTouch: true });
+async function open(browser, engine, size, base, voices = AU, more = {}) {
+  const context = await browser.newContext({ viewport: SIZES[size], hasTouch: true, ...more });
   await context.addInitScript(stubSpeech, voices);
   const page = await context.newPage(), problems = [];
+  const cdp = engine === 'chromium' ? await context.newCDPSession(page) : null;
   page.on('pageerror', e => problems.push(e.message));
   page.on('request', r => { if (!r.url().startsWith(base)) problems.push('outside request ' + r.url()); });
   const t = {
@@ -48,6 +62,17 @@ async function open(browser, engine, size, base, voices = AU) {
         }
         const loose = [...document.querySelectorAll('.hint, .steps li')].map(el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join('|')).join('|');
         if (/\d [+−×÷] \d/.test(loose)) out.push('sum not kept together: ' + loose);
+        const c = document.querySelector('.pad canvas');
+        if (c) {
+          const r = c.getBoundingClientRect(), p = c.parentNode.getBoundingClientRect(), rows = Number(c.parentNode.style.getPropertyValue('--rows'));
+          if (r.left < p.left - 1 || r.right > p.right + 1 || r.bottom > p.bottom + 1 || p.bottom > innerHeight) out.push('writing area sticks out');
+          // Room to write: ruled lines at least 80 px apart, less only while a grown-up reads the sentence out from the screen
+          if (!c.matches('.fixed') && rows > 1 && r.height / rows < (document.querySelector('.warn') ? 50 : 80)) out.push('lines too close: ' + r.height / rows);
+          for (const el of document.querySelectorAll('button, .show p')) {
+            const b = el.getBoundingClientRect(), gap = Math.max(b.left - r.right, r.left - b.right, b.top - r.bottom, r.top - b.bottom);
+            if (gap < (el.matches('button') ? 24 : 0)) out.push(`too close to the writing area (${gap}): ${el.textContent}`);
+          }
+        }
         for (const b of document.querySelectorAll('button')) {
           if (parent) b.scrollIntoView({ block: 'center' });
           const r = b.getBoundingClientRect();
@@ -60,9 +85,39 @@ async function open(browser, engine, size, base, voices = AU) {
       assert.deepEqual(bad, [], `${engine} ${size} ${where}`);
     },
     shot: async name => {
+      await page.evaluate(() => Promise.all([...document.getAnimations().map(a => a.finished), ...[...document.images].map(i => i.decode())]));
       await t.layout(name);
-      if (engine === 'webkit') await page.screenshot({ path: path.join(shots, `${size}-${name}.png`), fullPage: name.endsWith('parent') });
+      if (engine === 'webkit' && !size.endsWith('full')) await page.screenshot({ path: path.join(shots, `${size}-${name}.png`), fullPage: name.endsWith('parent') });
     },
+    // Chromium gets real pen and finger input. WebKit has no way to send a pen, so it gets pointer events made by hand.
+    draw: async (type, lines) => {
+      if (cdp) for (const line of lines) {
+        const send = (step, p) => type === 'pen'
+          ? cdp.send('Input.dispatchMouseEvent', { type: ['mousePressed', 'mouseMoved', 'mouseReleased'][step], x: p[0], y: p[1], button: 'left', buttons: step === 2 ? 0 : 1, clickCount: 1, pointerType: 'pen' })
+          : cdp.send('Input.dispatchTouchEvent', { type: ['touchStart', 'touchMove', 'touchEnd'][step], touchPoints: step === 2 ? [] : [{ x: p[0], y: p[1] }] });
+        await Promise.all([send(0, line[0]), ...line.slice(1).map(p => send(1, p)), send(2, line.at(-1))]);
+      } else await page.evaluate(([type, lines]) => lines.forEach(line => {
+        const send = (name, [x, y]) => (document.elementFromPoint(x, y) || document.body).dispatchEvent(new PointerEvent(name, { pointerType: type, pointerId: 7, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+        send('pointerdown', line[0]); line.slice(1).forEach(p => send('pointermove', p)); send('pointerup', line.at(-1));
+      }), [type, lines]);
+    },
+    // Writes on the ruled lines (or large in the blank box) with the pen, a new line of text for every row.
+    write: async (...rows) => {
+      const box = await page.locator('.pad canvas').boundingBox(), ruled = await page.locator('.pad.ruled').count();
+      const high = box.height / (ruled ? await page.locator('.pad').evaluate(p => +p.style.getPropertyValue('--rows')) : rows.length), unit = ruled ? high * .3 : Math.min(high * .3, 26);
+      const wide = Math.min(unit * .95, (box.width - 40) / Math.max(...rows.map(r => r.length)));
+      await t.draw('pen', rows.flatMap((row, i) => [...row].flatMap((ch, n) => ch === ' ' ? [] : LETTERS[ch].split('|').map(line =>
+        line.split(' ').map(p => p.split(',').map(Number)).map(([x, y]) => [box.x + 20 + (n + x * .75) * wide, box.y + (i + .7) * high - y * unit])))));
+    },
+    // What is on the canvas: amount of ink and where it is, in parts of the canvas
+    ink: () => page.evaluate(() => {
+      const c = document.querySelector('.pad canvas');
+      if (!c) return null;
+      const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+      let n = 0, l = c.width, r = 0, top = c.height, b = 0;
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (data[(y * c.width + x) * 4 + 3]) { n++; l = Math.min(l, x); r = Math.max(r, x); top = Math.min(top, y); b = Math.max(b, y); }
+      return { n, shape: (r - l) / (b - top), inside: l > 0 && top > 0 && r < c.width - 1 && b < c.height - 1, sharp: Math.abs(c.width / c.clientWidth - devicePixelRatio) < .02 };
+    }),
     type: async n => { for (const d of String(n)) await page.tap(`[data-key="${d}"]`); },
     // Works out a sum from the text on screen, not from the app's own answer.
     solve: async () => {
@@ -76,7 +131,7 @@ async function open(browser, engine, size, base, voices = AU) {
     openParent: async () => {
       const box = await page.locator('[data-hold]').boundingBox();
       await page.mouse.move(box.x + 20, box.y + 20);
-      await page.mouse.down(); await page.waitForSelector('.parent', { timeout: 4500 }); await page.mouse.up();
+      await page.mouse.down(); await page.waitForSelector('.parent', { timeout: 10000 }); await page.mouse.up();
     },
     close: async () => { assert.deepEqual(problems, []); await context.close(); },
   };
@@ -117,7 +172,7 @@ async function checkUp(browser, engine, size, base) {
   for (let i = 0; i < 2; i++) { await answer(false); await press('[data-do=unsure]'); } // skills 3 and 4: not yet
   await answer(true); // skill 5
   await press('[data-do=unsure]'); await press('[data-do=unsure]'); // skill 6: third "not yet", on to spelling
-  assert.match(await page.innerText('.big'), /Write the word/);
+  assert.match(await page.innerText('.tools'), /Listen\. Write the word\./);
   assert.equal(await page.evaluate(() => window.spoken.length), 3);
   await layout('check-up word');
   await press('[data-do=show]'); await press('[data-do=right]');
@@ -154,7 +209,9 @@ async function practice(browser, engine, size, base) {
     for (const w of WORD_IDS.slice(0, 25)) s.words[w] = known;
     s.think.help = ['moreThan']; s.think.at = 2;
     s.dict.records.a1 = { ok: true, date: day(-5) }; s.dict.streak = 1;
-    s.log = [{ date: day(-9), seconds: 780, done: true, kind: 'check' }, { date: day(-5), seconds: 610, done: true, kind: 'practice', think: { id: 'moreThan', ok: false }, dict: { id: 'a1', marks: [true, true, true] } }];`);
+    s.log = [{ date: day(-9), seconds: 780, done: true, kind: 'check' }, { date: day(-5), seconds: 610, done: true, kind: 'practice', think: { id: 'moreThan', ok: false }, dict: { id: 'a1', marks: [true, true, true] } }];
+    if (innerWidth < innerHeight) s.log.unshift({ date: day(-16), seconds: 600, done: true, kind: 'practice' }, { date: day(-14), seconds: 640, done: true, kind: 'practice' }); // another island for the screenshots`);
+  await page.tap(`[data-hero=${size.startsWith('portrait') ? 'lucy' : 'rosebud'}]`);
   await press('[data-do=start]');
   const plan = (await saved()).session.items;
   assert.deepEqual(plan.map(i => i.kind).join(' '), 'math math math math math math think word word word dict');
@@ -162,7 +219,7 @@ async function practice(browser, engine, size, base) {
 
   // Sums: first one wrong, refresh on the feedback, then half an answer and refresh
   const right = await t.solve();
-  await t.type(right + 1); await press('[data-do=check]');
+  await t.type(right + 1); await t.write(`${right + 1}`); await press('[data-do=check]');
   const wrote = `You wrote ${right + 1}. The answer is ${right}.`;
   assert.equal(await page.innerText('.verdict'), wrote);
   await t.shot('3-sum-wrong');
@@ -181,6 +238,7 @@ async function practice(browser, engine, size, base) {
   // Thinking question, wrong, with the steps. The story here is the "groupsPlus" type.
   const [n, each, extra] = (await page.innerText('.story')).match(/\d+/g).map(Number);
   await t.type(n * each + extra + 1);
+  await t.write(`${n} × ${each} = ${n * each}`, `${n * each} + ${extra} = ${n * each + extra + 1}`);
   await t.shot('4-think');
   await press('[data-do=check]');
   assert.equal(await page.innerText('.verdict'), `You wrote ${n * each + extra + 1}. The answer is ${n * each + extra}.`);
@@ -196,9 +254,10 @@ async function practice(browser, engine, size, base) {
     assert.equal(heard[0], word); assert.equal(heard.length, 3);
     assert.ok(!(await page.innerText('#app')).toLowerCase().includes(word), 'the word must stay hidden');
     await layout('word');
+    if (!i) { await t.write(word); await t.shot('6-spelling'); }
     await press('[data-do=show]');
     assert.equal(await page.innerText('.word'), word);
-    if (!i) await t.shot('6-spelling-answer');
+    if (!i) await t.shot('7-spelling-answer');
     await press(i ? '[data-do=right]' : '[data-do=wrong]');
   }
 
@@ -207,26 +266,27 @@ async function practice(browser, engine, size, base) {
   assert.deepEqual(heard, ['We had soup for lunch.', 'We had soup for lunch.']);
   await press('[data-do=again]');
   assert.equal(await page.evaluate(() => window.spoken.splice(0).length), 2);
-  await t.shot('7-sentence');
+  await t.write('We had soup', 'for lunch.');
+  await t.shot('8-sentence');
   await press('[data-do=show]');
   assert.equal(await page.innerText('.whole'), 'We had soup for lunch.');
+  await t.shot('9-sentence-answer');
   assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('.whole')).fontFamily), /Edu SA Beginner/);
   assert.ok(await page.isDisabled('[data-do=marked]'));
   await page.tap('[data-mark="0"][data-value=true]'); await page.tap('[data-mark="1"][data-value=true]');
   await page.reload(); await press('[data-do=start]');
   assert.equal(await page.locator('[aria-pressed=true]').count(), 2);
   await page.tap('[data-mark="2"][data-value=false]');
-  await t.shot('8-sentence-answer');
   await press('[data-do=marked]');
   await page.waitForSelector('text=All done for today.');
-  await layout('end');
+  await t.shot('10-end');
 
   // Parent page: records, bad and good restore
   const after = await saved();
   await t.openParent();
   const text = await page.innerText('.parent');
   for (const part of ['从「5 和 10 的乘法」开始练', '「比多少」这一类需要大人一起看', '几组再加几个，做错', '标点有错', '会了 25 个，在练 2 个']) assert.ok(text.includes(part), part);
-  await t.shot('9-parent');
+  await t.shot('11-parent');
   const backup = await page.inputValue('#backup');
   await press('[data-do=copy]');
   await page.waitForFunction(() => document.getElementById('copied').textContent);
@@ -254,7 +314,9 @@ async function practice(browser, engine, size, base) {
 async function fits(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, layout } = t;
   const show = async (item, where) => {
-    await page.evaluate(item => { state.session = { date: today(), kind: 'practice', pos: 0, items: [item] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }]; screen = 'work'; typed = '888'; render(); }, item);
+    await page.evaluate(item => { state.session = { date: today(), kind: 'practice', pos: 0, items: [item] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }]; screen = 'work'; typed = '888'; strokes = []; stepShown = null;
+      const { ok, shown } = item; delete item.ok; delete item.shown; render(); // written first, then answered
+      if (ok !== undefined || shown) { strokes = [{ pts: [[20, 20], [60, 60]] }]; item.ok = ok; item.shown = shown; render(); } }, item);
     await layout(where);
   };
   const items = await page.evaluate(() => {
@@ -262,7 +324,7 @@ async function fits(browser, engine, size, base) {
     return [...SKILLS.map(s => ({ kind: 'math', id: s.id, ...longest(s.make) })), ...THINK.map(s => ({ kind: 'think', id: s.id, ...longest(s.make) }))];
   });
   for (const item of items) { await show(item, item.id); await show({ ...item, ok: false, given: 888 }, item.id + ' wrong'); }
-  for (const id of await page.evaluate(() => SENTENCE_IDS)) await show({ kind: 'dict', id, shown: true, marks: [null, null, null] }, id);
+  for (const id of await page.evaluate(() => SENTENCE_IDS)) for (const shown of [false, true]) await show({ kind: 'dict', id, shown, marks: [null, null, null] }, id);
   for (const id of await page.evaluate(() => WORD_IDS)) await show({ kind: 'word', id, shown: true }, id);
   // What is read aloud has no speech marks
   const spoken = await page.evaluate(() => { window.spoken.length = 0; SENTENCE_IDS.forEach(id => readAloud({ kind: 'dict', id })); return window.spoken; });
@@ -291,6 +353,160 @@ async function fits(browser, engine, size, base) {
   await q.close();
 }
 
+async function writing(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base, AU, { deviceScaleFactor: 2 }), { page, press, ink, draw } = t;
+  const start = async items => {
+    await t.edit("s.placement.done = true; s.log = [{ date: dateStr(new Date()), seconds: 0, done: false, kind: 'practice' }]; s.session = { date: dateStr(new Date()), kind: 'practice', pos: 0, items: arg };", items);
+    await press('[data-do=start]');
+  };
+  const sum = { kind: 'math', id: 'add20', text: '8 + 5 = ?', answer: 13, hint: '8 + 2 = 10' };
+  await start([{ kind: 'dict', id: 'c3', marks: [null, null, null] }, { kind: 'word', id: 'neighbour' }, sum, { ...sum, last: true }]);
+  const line = async (n, dx = 0) => { const b = await page.locator('.pad canvas').boundingBox(); return Array.from({ length: 12 }, (_, i) => [b.x + 60 + dx + i * 12, b.y + 40 + n * 70 + i * 3]); };
+  const off = async () => [await page.isDisabled('[data-pad=undo]'), await page.isDisabled('[data-pad=clear]')];
+  const before = await page.evaluate(() => [scrollX, scrollY, visualViewport.scale]);
+
+  assert.equal((await ink()).n, 0); assert.deepEqual(await off(), [true, true]);
+  await draw('touch', [await line(0)]); // a finger can write until the pen is seen
+  const finger = (await ink()).n;
+  assert.ok(finger > 500, `finger line ${finger}`); assert.deepEqual(await off(), [false, false]);
+  await draw('pen', [await line(1)]);
+  const two = (await ink()).n;
+  assert.ok(two > finger * 1.8 && (await ink()).sharp);
+  await draw('touch', [await line(2)]);
+  assert.equal((await ink()).n, two, 'a finger after the pen must leave nothing');
+  await draw('pen', [await line(2)]);
+  await press('[data-pad=undo]');
+  assert.equal((await ink()).n, two, 'Undo takes one line away');
+  await press('[data-pad=clear]');
+  assert.equal((await ink()).n, 0); assert.deepEqual(await off(), [true, true]);
+
+  // The palm lands first, then the pen: only the pen line stays. While the pen writes, buttons do nothing.
+  await page.evaluate(() => {
+    penSeen = false;
+    const c = document.querySelector('.pad canvas'), b = c.getBoundingClientRect();
+    const send = (name, type, id, x, y) => c.dispatchEvent(new PointerEvent(name, { pointerType: type, pointerId: id, clientX: b.left + x, clientY: b.top + y, bubbles: true }));
+    send('pointerdown', 'touch', 1, 200, 60); send('pointermove', 'touch', 1, 260, 60);
+    send('pointerdown', 'pen', 2, 20, 20); send('pointermove', 'touch', 1, 300, 60); send('pointermove', 'pen', 2, 40, 40);
+    document.querySelector('[data-pad=clear]').click();
+    send('pointerup', 'pen', 2, 40, 40);
+  });
+  assert.equal(await page.evaluate(() => strokes.length === 1 && strokes[0].pen), true);
+  await press('[data-pad=clear]');
+
+  // The longest sentence, then turning the iPad and back
+  await t.write('Have you seen', 'the lions, bears', 'and monkeys?');
+  const wrote = await ink(), turned = { width: SIZES[size].height, height: SIZES[size].width };
+  assert.ok(wrote.inside, 'the longest sentence fits');
+  await t.layout('longest sentence');
+  for (const view of [turned, SIZES[size]]) {
+    await page.setViewportSize(view); await page.waitForTimeout(150);
+    const now = await ink();
+    assert.ok(now.n > 1000 && now.inside && now.sharp && Math.abs(now.shape / wrote.shape - 1) < .03, `turned ${JSON.stringify([wrote, now])}`);
+    await t.layout('turned');
+  }
+
+  // Next to the answer, and fixed
+  await press('[data-do=show]');
+  const [answer, mine] = [await page.locator('.whole').boundingBox(), await page.locator('.pad canvas').boundingBox()];
+  assert.ok(answer.y >= 0 && answer.y + answer.height <= mine.y && mine.y + mine.height <= SIZES[size].height, 'answer above, writing below');
+  const shown = await ink();
+  assert.ok(shown.n > 1000 && shown.inside);
+  await draw('pen', [await line(0)]);
+  assert.equal((await ink()).n, shown.n, 'no writing after the answer');
+  assert.equal(await page.locator('[data-pad]').count(), 0);
+  await t.layout('longest sentence, answer');
+
+  // Only the usual records are stored
+  const stored = await page.evaluate(async () => [Object.keys(localStorage), sessionStorage.length, (await indexedDB.databases()).length, localStorage.getItem('ai-tutor')]);
+  assert.deepEqual(stored.slice(0, 3), [['ai-tutor'], 0, 0]);
+  assert.deepEqual(Object.keys(JSON.parse(stored[3]).session.items[0]).sort(), ['id', 'kind', 'marks', 'shown']);
+  assert.ok(stored[3].length < 1500);
+
+  // Next question: empty, and still pen only
+  for (const i of [0, 1, 2]) await page.tap(`[data-mark="${i}"][data-value=true]`);
+  await press('[data-do=marked]');
+  assert.equal((await ink()).n, 0);
+  await draw('touch', [await line(0)]);
+  assert.equal((await ink()).n, 0);
+  await t.write('neighbour'.replace('g', 'y'));
+  assert.ok((await ink()).inside, 'the longest word fits');
+
+  // Refresh: writing gone, question kept, a finger works again
+  await page.reload(); await press('[data-do=start]');
+  assert.equal((await t.saved()).session.pos, 1);
+  assert.equal((await ink()).n, 0);
+  await draw('touch', [await line(0)]);
+  assert.ok((await ink()).n > 500);
+  await press('[data-do=again]'); await press('[data-do=show]'); await press('[data-do=right]');
+
+  // Working out a sum is optional
+  await t.write('8 + 5');
+  await t.type(12); await press('[data-do=check]');
+  assert.ok((await ink()).n > 300);
+  await press('[data-do=next]');
+  assert.equal((await ink()).n, 0);
+  await t.type(13); await press('[data-do=check]');
+  assert.equal(await ink(), null, 'no empty box after the answer');
+  assert.deepEqual(await page.evaluate(() => [scrollX, scrollY, visualViewport.scale]), before);
+  await t.close();
+}
+
+async function heroes(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, press } = t, KEY = 'marble_island_run_save_v1';
+  const chosen = () => page.getAttribute('[data-hero][aria-pressed=true]', 'data-hero');
+  assert.equal(await chosen(), 'smarthog');
+  for (const [raw, want] of [['{"heroId":"marble","coins":5}', 'marble'], ['{"heroId":"lucy"}', 'lucy'], ['{oops', 'smarthog'], ['null', 'smarthog'], ['7', 'smarthog'], ['{"heroId":"constructor"}', 'smarthog'], ['{"heroId":["x"]}', 'smarthog'], ['{"heroId":"rosebud","xp":3}', 'rosebud']]) {
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, raw]); await page.reload();
+    assert.equal(await chosen(), want, raw);
+    assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), raw);
+  }
+  await page.tap('[data-hero=marble]'); await page.reload();
+  assert.equal(await chosen(), 'marble', 'own choice wins and is remembered');
+  assert.equal(await page.evaluate(() => localStorage.getItem('ai-tutor-hero')), 'marble');
+
+  // Check-up: right and wrong look the same
+  const roads = await page.evaluate(() => [true, false].map(ok => {
+    state = newState(); startSession(state, today()); stepShown = null; screen = 'work'; render();
+    finish(ok); render();
+    return app.querySelector('.road').outerHTML + document.getAnimations().map(a => a.animationName);
+  }));
+  assert.equal(roads[0], roads[1]);
+  assert.match(roads[0], /walk/); assert.doesNotMatch(roads[0], /hop/);
+
+  // Practice: a step for right and for wrong, a hop only for right, all of it short
+  const play = () => page.evaluate(() => [true, false].map(ok => {
+    state = newState(); state.placement.done = true; startSession(state, today()); stepShown = null; screen = 'work'; render();
+    const at = () => +app.querySelector('.hero').style.getPropertyValue('--at'), from = at();
+    answer(ok); render();
+    const moves = document.getAnimations();
+    return { step: at() - from, names: moves.map(a => a.animationName).join(' '), longest: Math.max(0, ...moves.map(a => a.effect.getComputedTiming().endTime)) };
+  }));
+  const [right, wrong] = await play();
+  assert.ok(right.step > 0 && right.step === wrong.step);
+  assert.deepEqual([right.names, wrong.names], ['walk hop', 'walk']);
+  assert.ok(right.longest <= 1000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const still = await play();
+  assert.deepEqual(still.map(s => s.names), ['', '']); assert.equal(still[0].step, right.step);
+
+  // Nine islands in turn, and the end screen stays on the island of the practice
+  const seen = await page.evaluate(() => Array.from({ length: 10 }, (_, n) => { state.log = Array(n).fill({ done: true }); screen = 'start'; const a = island(); state.log = Array(n + 1).fill({ done: true }); screen = 'end'; return [a, island()]; }));
+  assert.equal(new Set(seen.map(s => s[0])).size, 9); assert.equal(seen[9][0], seen[0][0]);
+  for (const [a, b] of seen) assert.equal(a, b);
+  assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), '{"heroId":"rosebud","xp":3}');
+  await t.close();
+
+  // First visit: pictures under 800 KB, one island only
+  const first = await open(browser, engine, size, base), files = new Set();
+  first.page.on('response', r => { if (r.url().endsWith('.webp')) files.add(path.basename(r.url())); });
+  await first.page.reload(); await first.press('[data-do=start]'); await first.page.waitForSelector('.road');
+  await first.page.evaluate(() => Promise.all([...document.images].map(i => i.decode())));
+  const bytes = [...files].reduce((n, f) => n + fs.statSync(path.join(root, 'art', f)).size, 0);
+  assert.equal([...files].filter(f => f.startsWith('bg-')).length, 1); assert.ok(files.size >= 8 && bytes < 800000, `${[...files]} ${bytes}`);
+  if (engine === 'webkit' && size === 'landscape') console.log(`first visit: ${files.size} pictures, ${bytes} bytes`);
+  await first.close();
+}
+
 (async () => {
   fs.mkdirSync(shots, { recursive: true });
   const server = http.createServer((req, res) => {
@@ -300,15 +516,18 @@ async function fits(browser, engine, size, base) {
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}/`;
-  const browsers = { webkit: await webkit.launch(), chromium: await chromium.launch({ args: ['--mute-audio'] }) };
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).flatMap(size => [checkUp, practice, fits].map(async f => {
+  const [only, onlySize] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait
+  if (only !== 'chromium') browsers.webkit = await webkit.launch();
+  if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [checkUp, practice, fits, writing, heroes].map(async f => {
+    const from = Date.now();
     await f(b, name, size, base);
-    console.log(`ok  ${name} ${size} ${f.name}`);
+    console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);
   })));
   const results = await Promise.allSettled(jobs);
 
   // Opening the file by double click works too
-  const page = await browsers.webkit.newPage();
+  const page = await Object.values(browsers)[0].newPage();
   await page.addInitScript(stubSpeech, AU);
   await page.goto('file://' + path.join(root, 'index.html'));
   await page.waitForTimeout(400); await page.tap?.('[data-do=start]').catch(() => page.click('[data-do=start]'));

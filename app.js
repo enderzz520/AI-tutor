@@ -72,6 +72,115 @@ if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {
   if (noVoice && voice()) { noVoice = false; if (screen === 'work') render(); }
 };
 
+// ---------- Writing on the screen ----------
+// The writing stays in memory only. It is never saved, sent or marked.
+const INK = 5;
+let strokes = [], stroke = null, sheet = null, penSeen = false;
+const canvas = () => app.querySelector('.pad canvas');
+const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+// One smooth piece of line up to point i. Curves run between the middles of neighbouring points.
+function inkTo(ctx, pts, i) {
+  ctx.beginPath();
+  if (!i) { ctx.arc(...pts[0], INK / 2, 0, 7); ctx.fill(); return; }
+  ctx.moveTo(...(i > 1 ? mid(pts[i - 2], pts[i - 1]) : pts[0]));
+  ctx.quadraticCurveTo(...pts[i - 1], ...mid(pts[i - 1], pts[i]));
+  ctx.stroke();
+}
+function inkEnd(ctx, pts) {
+  if (pts.length < 2) return;
+  ctx.beginPath(); ctx.moveTo(...mid(pts.at(-2), pts.at(-1))); ctx.lineTo(...pts.at(-1)); ctx.stroke();
+}
+// The sheet takes its size when it is empty. After that it is only scaled as a whole, so writing keeps its shape and its lines.
+function drawPad() {
+  const c = canvas();
+  if (!c) return;
+  const { clientWidth: w, clientHeight: h } = c.parentNode;
+  if (!strokes.length) sheet = { w, h };
+  const scale = Math.min(w / sheet.w, h / sheet.h), ctx = c.getContext('2d');
+  c.style.width = sheet.w * scale + 'px'; c.style.height = sheet.h * scale + 'px';
+  c.width = Math.round(sheet.w * scale * devicePixelRatio); c.height = Math.round(sheet.h * scale * devicePixelRatio);
+  ctx.scale(c.width / sheet.w, c.height / sheet.h);
+  ctx.lineWidth = INK; ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.strokeStyle = ctx.fillStyle = '#1d2f3f';
+  for (const { pts } of strokes) { pts.forEach((_, i) => inkTo(ctx, pts, i)); inkEnd(ctx, pts); }
+  for (const b of app.querySelectorAll('[data-pad]')) b.disabled = !strokes.length;
+}
+const padSize = new ResizeObserver(drawPad);
+function setUpPad() {
+  stroke = null;
+  padSize.disconnect();
+  if (canvas()) { drawPad(); padSize.observe(canvas().parentNode); }
+}
+function addPoint(e) {
+  const c = canvas(), box = c.getBoundingClientRect(), k = sheet.w / box.width;
+  stroke.pts.push([(e.clientX - box.left) * k, (e.clientY - box.top) * k]);
+  inkTo(c.getContext('2d'), stroke.pts, stroke.pts.length - 1);
+}
+document.addEventListener('pointerdown', e => {
+  const pen = e.pointerType === 'pen';
+  if (pen) penSeen = true;
+  if (pen && stroke && !stroke.pen) { strokes.pop(); stroke = null; drawPad(); } // that was the palm
+  if (stroke || e.button || !e.target.matches('.pad canvas:not(.fixed)') || (penSeen && !pen)) return;
+  stroke = { id: e.pointerId, pen, pts: [] };
+  strokes.push(stroke);
+  addPoint(e);
+  for (const b of app.querySelectorAll('[data-pad]')) b.disabled = false;
+});
+document.addEventListener('pointermove', e => {
+  if (e.pointerId !== stroke?.id) return;
+  const all = e.getCoalescedEvents?.() ?? [];
+  for (const x of all.length ? all : [e]) addPoint(x);
+});
+document.addEventListener('pointerup', e => {
+  if (e.pointerId !== stroke?.id) return;
+  inkEnd(canvas().getContext('2d'), stroke.pts);
+  stroke = null;
+});
+document.addEventListener('pointercancel', e => {
+  if (e.pointerId !== stroke?.id) return;
+  if (!stroke.pen) strokes.pop(); // iPad cancels a touch when it turns out to be a palm
+  stroke = null;
+  drawPad();
+});
+// Safari: no scrolling, zooming, magnifier or menu from the writing area, or from a palm next to it while writing.
+for (const type of ['touchstart', 'touchmove']) document.addEventListener(type, e => { if (stroke || e.target.closest?.('.pad')) e.preventDefault(); }, { passive: false });
+app.addEventListener('contextmenu', e => { if (e.target.closest('.pad')) e.preventDefault(); });
+
+// rows: 0 is a blank box for working out, more is that many ruled lines. After the answer the writing can only be looked at.
+const pad = (rows, fixed) => fixed && !strokes.length ? '' :
+  `<div class="pad ${['', 'ruled one', 'ruled'][Math.min(rows, 2)]}" style="--rows:${rows || 1}"><canvas class="${fixed ? 'fixed' : ''}" role="img" aria-label="${fixed ? 'Your writing' : 'Write here'}"></canvas></div>`;
+const tools = text => `<div class="tools"><p>${text}</p><button data-pad="undo" disabled>Undo</button><button data-pad="clear" disabled>Clear</button></div>`;
+
+// ---------- Heroes and islands ----------
+const HEROES = { smarthog: 'SmartHog', rosebud: 'Rosebud', lucy: 'Lucy', marble: 'Eggyman' };
+const ISLANDS = ['archipelago', 'meadow', 'reef', 'grove', 'market', 'crystal', 'ruins', 'circuit', 'volcano'];
+const HERO_KEY = KEY + '-hero', SMARTHOG_KEY = 'marble_island_run_save_v1'; // SmartHog's own record: read only, never written
+const isHero = id => Object.keys(HEROES).includes(id);
+function firstHero() {
+  try { const own = localStorage.getItem(HERO_KEY); if (isHero(own)) return own; } catch {}
+  try { const { heroId } = JSON.parse(localStorage.getItem(SMARTHOG_KEY)); if (isHero(heroId)) return heroId; } catch {}
+  return Object.keys(HEROES)[0];
+}
+let hero = firstHero();
+const art = (name, more = '') => `<img src="art/${name}.webp" alt="" decoding="sync" draggable="false" ${more}>`;
+// A new island after every finished practice. The end screen is still on the island of the practice that just finished.
+const island = () => ISLANDS[(state.log.filter(e => e.done).length - (screen === 'end' ? 1 : 0)) % ISLANDS.length];
+const scene = () => `style="background-image:url(art/bg-${island()}.webp)"`;
+
+let stepShown = null; // where the hero stood on the last screen
+function roadView() {
+  const { items, pos, kind } = state.session, check = kind === 'check';
+  const step = pos + (items[pos].ok === undefined ? 0 : 1), before = stepShown ?? step, moved = step !== before;
+  stepShown = step;
+  // The check-up has no fixed length. Its road only counts questions, so it cannot give away right or wrong.
+  const at = n => check ? 1 - 0.94 ** n : n / items.length;
+  const hop = moved && !check && items[step - 1].ok;
+  const monster = (name, n) => art(name, `class="monster ${step >= n ? 'aside' : ''} ${moved && step >= n && before < n ? 'moving' : ''}" style="--at:${at(n + .5)}"`);
+  return `<div class="road" aria-hidden="true" ${scene()}>${monster('monster-t1', 3)}${monster('monster-t3', 7)}${art('buddy-pebble', 'class="pebble"')}
+    ${art('hero-' + hero, `class="hero ${moved ? 'walk' : ''} ${hop ? 'hop' : ''}" style="--at:${at(step)};--from:${at(before)}"`)}</div>`;
+}
+
 // ---------- Screens ----------
 const grownups = '<button class="grownups" data-hold>Grown-ups: hold for 3 seconds</button>';
 const current = () => state.session.items[state.session.pos];
@@ -79,24 +188,28 @@ const current = () => state.session.items[state.session.pos];
 function render() {
   renderedAt = Date.now();
   app.innerHTML = { start: startView, work: workView, end: endView, parent: parentView }[screen]();
+  setUpPad();
   scrollTo(0, 0);
 }
-const startView = () => `<div class="plain">
+const startView = () => `<div class="plain island" ${scene()}><div class="card">
   <h1>Hello!</h1>
   ${state.placement.done ? '' : '<p class="big">First, let us find out what you know. Some questions will be hard. That is OK.</p>'}
+  <p>Pick a friend to come with you.</p>
+  <div class="heroes" role="group" aria-label="Pick a friend">${Object.entries(HEROES).map(([id, name]) => `<button data-hero="${id}" aria-pressed="${id === hero}">${art('hero-' + id)}${name}</button>`).join('')}</div>
   <button class="go" data-do="start">${state.session || (!state.placement.done && state.placement.skill) ? 'Keep going' : 'Start'}</button>
-  ${broken || saveFailed ? '<p class="warn">Please get a grown-up before you start. This iPad has a problem with saved work.</p>' : '<p>Get your whiteboard and pen.</p>'}
+  ${broken || saveFailed ? '<p class="warn">Please get a grown-up before you start. This iPad has a problem with saved work.</p>' : '<p>Get your pencil.</p>'}</div>
   ${grownups}</div>`;
-const endView = () => `<div class="plain">
-  <h1>All done for today.</h1>
-  <p>You can put your whiteboard away.</p>
+const endView = () => `<div class="plain island" ${scene()}><div class="card">
+  <h1>You made it! All done for today.</h1>
+  <p>You can put your pencil away.</p></div>
+  <div class="meet">${art('hero-' + hero)}${art('buddy-pebble')}</div>
   ${grownups}</div>`;
 
 function workView() {
   const q = current();
   return { math: mathView, think: mathView, word: wordView, dict: dictView }[q.kind](q);
 }
-const work = (show, act) => `<div class="work"><section class="show">${show}</section><section class="do">${act}</section></div>`;
+const work = (show, act, kind = '') => `<div class="work ${kind}">${roadView()}<section class="show">${show}</section><section class="do">${act}</section></div>`;
 const checking = () => state.session.kind === 'check';
 const dontKnow = () => checking() ? '<button data-do="unsure">I don’t know yet</button>' : '';
 
@@ -106,38 +219,39 @@ const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+ = \d+/g, '<span c
 // Number questions: sums and thinking questions
 function mathView(q) {
   const answered = q.ok !== undefined, slot = `<span class="slot">${answered ? q.answer : typed}</span>`;
-  const show = q.kind === 'math'
+  const box = pad(0, answered), help = answered ? '' : tools(q.kind === 'think' ? 'Work it out in the box.' : '');
+  const show = help + (q.kind === 'math'
     ? `<p class="sum ${q.text.length > 12 ? 'long' : ''}">${q.text.replace('?', slot)}</p>`
-    : `<p class="story">${q.text}</p><p class="sum small">${q.unit === '$' ? '$ ' : ''}${slot}${q.unit === '$' ? '' : ` <span class="unit">${q.unit}</span>`}</p>`;
+    : `<p class="story">${q.text}</p><p class="sum small">${q.unit === '$' ? '$ ' : ''}${slot}${q.unit === '$' ? '' : ` <span class="unit">${q.unit}</span>`}</p>`) + box;
   if (answered) return work(show, `<div role="status">
       <p class="verdict ${q.ok ? '' : 'again'}">${q.ok ? 'Yes, that is right.' : `You wrote ${q.given}. The answer is ${q.answer}.`}</p>
       ${q.ok ? '' : q.steps ? `<ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>` : `<p class="hint">${keepSums(q.hint)}</p>`}</div>
       <button class="go" data-do="next">Next</button>`);
   const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-key="${n}">${n}</button>`).join('');
-  return work(show, `${q.kind === 'think' ? '<p>Work it out on your whiteboard.</p>' : ''}<div class="keys">${keys}
+  return work(show, `<div class="keys">${keys}
       <button class="small" data-key="clear">Clear</button><button data-key="0">0</button><button class="small" data-key="back">Delete</button>
       <button class="go" data-do="check" ${typed ? '' : 'disabled'}>Check</button></div>${dontKnow()}`);
 }
 
 // Listening questions: words and whole sentences
-function listenView(q, ask, hidden) {
-  return work(`<p class="big">${ask}</p>
+function listenView(q, ask, hidden, rows) {
+  return work(`${tools(ask)}
       ${noVoice ? `<p class="warn">This iPad cannot read aloud. Ask a grown-up to read it to you.</p>
-        ${q.peek ? `<p class="sentence">${hidden}</p>` : '<button data-do="peek">Grown-up: see what to read</button>'}` : ''}`,
-    `<button data-do="again">Hear it again</button><button class="go" data-do="show">Show the answer</button>${dontKnow()}`);
+        ${q.peek ? `<p class="sentence">${hidden}</p>` : '<button data-do="peek">Grown-up: see what to read</button>'}` : ''}${pad(rows)}`,
+    `<button data-do="again">Hear it again</button><button class="go" data-do="show">Show the answer</button>${dontKnow()}`, 'listen');
 }
 function wordView(q) {
-  if (!q.shown) return listenView(q, 'Listen. Write the word on your whiteboard.', `${q.id}. ${WORDS[q.id]}`);
-  return work(`<p class="word">${q.id}</p><p class="sentence">${WORDS[q.id]}</p>`,
+  if (!q.shown) return listenView(q, 'Listen. Write the word.', `${q.id}. ${WORDS[q.id]}`, 1);
+  return work(`<p class="word">${q.id}</p><p class="sentence">${WORDS[q.id]}</p>${pad(1, true)}`,
     `<p class="big">Look at your word. Is it the same?</p>
-      <button class="go" data-do="right">Right</button><button data-do="wrong">Not yet</button>`);
+      <button class="go" data-do="right">Right</button><button data-do="wrong">Not yet</button>`, 'listen');
 }
 function dictView(q) {
-  if (!q.shown) return listenView(q, 'Listen. Write the whole sentence on your whiteboard.', sentence(q));
+  if (!q.shown) return listenView(q, 'Listen. Write the whole sentence.', sentence(q), 3);
   const asks = ['Is every word right?', 'Are the capital letters right?', 'Is the punctuation right?'];
-  return work(`<p class="whole">${sentence(q)}</p>`, asks.map((ask, i) => `<div class="mark" role="group" aria-label="${ask}"><p>${ask}</p>
+  return work(`<p class="whole">${sentence(q)}</p>${pad(3, true)}`, asks.map((ask, i) => `<div class="mark" role="group" aria-label="${ask}"><p>${ask}</p>
       ${[[true, 'Right'], [false, 'Not yet']].map(([v, label]) => `<button data-mark="${i}" data-value="${v}" aria-pressed="${q.marks[i] === v}">${label}</button>`).join('')}</div>`).join('')
-    + `<button class="go" data-do="marked" ${q.marks.includes(null) ? 'disabled' : ''}>Next</button>`);
+    + `<button class="go" data-do="marked" ${q.marks.includes(null) ? 'disabled' : ''}>Next</button>`, 'listen');
 }
 
 const byId = (list, id) => list.find(x => x.id === id);
@@ -198,6 +312,7 @@ function parentView() {
 // ---------- Actions ----------
 function enterQuestion() {
   typed = '';
+  strokes = [];
   if (!state.session) { screen = 'end'; return; }
   screen = 'work';
   const q = current();
@@ -211,6 +326,7 @@ function finish(ok) { answer(ok); if (checking()) advance(); }
 
 const actions = {
   start() {
+    stepShown = null;
     if (state.session && state.session.date !== today()) state.session = null;
     if (!state.session) startSession(state, today());
     enterQuestion();
@@ -262,9 +378,16 @@ function restart() {
 
 app.addEventListener('click', e => {
   const b = e.target.closest('button');
-  if (!b) return;
-  const { key, mark, value, saved, do: action } = b.dataset;
-  if (key) {
+  if (!b || stroke) return; // a palm must not press a button while the pen is writing
+  const { key, mark, value, saved, pad: tool, hero: id, do: action } = b.dataset;
+  if (tool) {
+    if (tool === 'undo') strokes.pop(); else strokes = [];
+    drawPad();
+  } else if (id) {
+    hero = id;
+    try { localStorage.setItem(HERO_KEY, id); } catch {}
+    for (const x of app.querySelectorAll('[data-hero]')) x.setAttribute('aria-pressed', x === b);
+  } else if (key) {
     typed = key === 'clear' ? '' : key === 'back' ? typed.slice(0, -1) : (typed + key).slice(0, 3);
     app.querySelector('.slot').textContent = typed;
     app.querySelector('[data-do=check]').disabled = !typed;
