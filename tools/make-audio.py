@@ -26,12 +26,12 @@ VOICES = {
     # The same seed does not give the same voice again, so the file is kept. The Base model reads everything in that voice.
     # "A warm, patient Australian woman in her thirties, a primary school teacher reading aloud to young children. Natural Australian accent,
     #  gentle smile in the voice, clear pronunciation, lively natural ups and downs in pitch, unhurried pace."
-    'teacher': dict(model=QWEN, tempo=.86),
+    'teacher': dict(model=QWEN),
     # "A friendly young British woman reading a picture book to children. Soft southern English accent, bright and expressive, playful intonation,
     #  clear and natural, unhurried pace."
-    'storyteller': dict(model=QWEN, tempo=.86),
+    'storyteller': dict(model=QWEN),
     # Comes with the model
-    'imogen': dict(model='mlx-community/ZONOS3-Mini', tempo=1, word=dict(voice='imogen', condition_values=dict(speaking_rate=10.5, fmax=20000, loudness=-20)),
+    'imogen': dict(model='mlx-community/ZONOS3-Mini', word=dict(voice='imogen', condition_values=dict(speaking_rate=10.5, fmax=20000, loudness=-20)),
                    sentence=dict(voice='imogen', condition_values=dict(speaking_rate=10, fmax=20000, loudness=-20))),
 }
 REF_TEXT = 'Hello everyone! Come and sit down with me. Today we are going to read a lovely story, and then we will write some words together. Are you ready?'
@@ -41,6 +41,10 @@ ROOT = Path(__file__).resolve().parent.parent
 AUDIO, LIST = ROOT / 'audio', ROOT / 'audio' / 'list.json'
 WORK = Path(tempfile.gettempdir()) / 'ai-tutor-audio' / VOICE
 SR, TAKES, MOST = 24000, 3, 12
+# Dictation pace in syllables a second, pauses left out: "The old clock is very loud." in the sample the parents heard.
+# Every sentence is slowed down to it, never sped up. Below SLOWEST the voice sounds thin. More than FASTEST is too fast to write along.
+PACE, SLOWEST = 3.54, .72
+FASTEST = PACE * 1.15
 voice = VOICES[VOICE]
 
 
@@ -76,6 +80,15 @@ def pauses(a):
     e = levels(a)
     on = np.flatnonzero(e >= e.max() * .03)
     return [(int(q - p - 1), int(p + q) // 2) for p, q in zip(on, on[1:]) if q - p > 1]
+
+SYLLABLE = '[ɪʊ]ə|[AIOQWYɑɒɐəɛɜɪiuʊʌɔæaᵊᵻ]|(?<=t)n(?=z|$)' # vowels, and the end of buttons
+
+def rate(a, text):
+    """Syllables a second while speaking. Silences of 0.15 s or more are pauses; shorter ones belong to sounds like t and k."""
+    e = levels(a)
+    on = np.flatnonzero(e >= e.max() * .03)
+    speaking = on[-1] - on[0] + 1 - sum(p for p, _ in pauses(a) if p >= 15)
+    return len(re.findall(SYLLABLE, sounds(text))) / speaking * 100
 
 def trim(a):
     e = levels(a)
@@ -130,8 +143,13 @@ def take(name, text, n):
 
 
 # ---------- Choosing ----------
-def choose(takes, single, middle):
-    """The best piece and what is wrong with it. single: a word on its own, otherwise a sentence."""
+def slowing(file, text):
+    """How fast this take is, and how much to slow it down for dictation."""
+    fast = rate(sf.read(WORK / file, dtype='float32')[0], text)
+    return fast, min(1, max(SLOWEST, PACE / fast))
+
+def choose(takes, single, middle, dictation=None):
+    """The best piece and what is wrong with it. single: a word on its own, otherwise a sentence. dictation: the text, if it is one."""
     options = []
     for t in takes:
         if not t['pieces']: continue
@@ -144,9 +162,15 @@ def choose(takes, single, middle):
             if t['cut']: wrong.append('may be cut off')
             if off > 3: wrong.append(f'pitch {off:.1f} semitones away')
             if single and not .3 <= p['seconds'] <= 1.4: wrong.append(f'length {p["seconds"]:.2f} s')
-            if not single and not .7 <= p['pace'] / middle['pace'] <= 1.4: wrong.append(f'speed {middle["pace"] / p["pace"]:.2f} times the usual')
+            extra = 0
+            if dictation:
+                fast, tempo = slowing(p['file'], dictation)
+                extra = 2 * (1 - tempo) + 30 * max(0, fast * tempo / PACE - 1) # the less slowing down, the better it sounds
+                if fast * tempo > FASTEST: wrong.append(f'{fast * tempo:.2f} syllables a second')
+                if fast < PACE * .7: wrong.append(f'only {fast:.2f} syllables a second')
+            elif not single and not .7 <= p['pace'] / middle['pace'] <= 1.4: wrong.append(f'speed {middle["pace"] / p["pace"]:.2f} times the usual')
             if not single and p['gap'] > 60: wrong.append(f'pause of {p["gap"] / 100:.1f} s')
-            options.append((len(wrong), -p['ok'], off / 3 - p['sure'], p['file'], wrong))
+            options.append((len(wrong), -p['ok'], off / 3 - p['sure'] + extra, p['file'], wrong))
     return min(options) if options else (9, 0, 0, None, ['no usable take'])
 
 def even(a):
@@ -159,8 +183,8 @@ def build(name, text, files):
     parts = []
     for f in files:
         a = sf.read(WORK / f, dtype='float32')[0]
-        if isinstance(text, str) and voice['tempo'] != 1:
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', WORK / f, '-af', f'atempo={voice["tempo"]}', WORK / 'slow.wav'], check=True)
+        if isinstance(text, str) and (tempo := slowing(f, text)[1]) < 1:
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', WORK / f, '-af', f'atempo={tempo:.4f}', WORK / 'slow.wav'], check=True)
             a = sf.read(WORK / 'slow.wav', dtype='float32')[0]
         parts.append(even(a))
     order, gap = (parts + parts[:1], .65) if isinstance(text, list) else (parts * 2, 1.85) # each piece has about 0.15 s of quiet of its own
@@ -170,12 +194,15 @@ def build(name, text, files):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', WORK / 'whole.wav', '-af', 'alimiter=limit=0.84:level=false', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags', '+bitexact',
                     '-ac', '1', '-c:a', 'aac', '-b:a', '64k', '-movflags', '+faststart', AUDIO / f'{name}.m4a'], check=True)
 
-def recheck(name, text):
-    """Listen once more to the finished file."""
+def finished(name, text):
+    """The finished file. Of a sentence only the first reading: Whisper writes a repeated sentence only once."""
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', AUDIO / f'{name}.m4a', WORK / 'done.wav'], check=True)
     a = sf.read(WORK / 'done.wav', dtype='float32')[0]
-    if isinstance(text, str): a = a[:len(a) // 2] # Whisper writes a repeated sentence only once
-    heard, want = hear(a), sounds(f'{text[0]} {text[1]} {text[0]}' if isinstance(text, list) else text)
+    return a[:len(a) // 2] if isinstance(text, str) else a
+
+def recheck(name, text):
+    """Listen once more to the finished file."""
+    heard, want = hear(finished(name, text)), sounds(f'{text[0]} {text[1]} {text[0]}' if isinstance(text, list) else text)
     return [] if any(sounds(t) == want for t, _ in heard) else ['finished file heard as ' + ' / '.join(t for t, _ in heard)]
 
 
@@ -208,7 +235,7 @@ def main():
 
     unsure, more = {}, []
     for n in todo:
-        pick = lambda: [choose(takes[n], single, middle) for single in ((True, False) if isinstance(texts[n], list) else (False,))]
+        pick = lambda: [choose(takes[n], single, middle) for single in (True, False)] if isinstance(texts[n], list) else [choose(takes[n], False, middle, texts[n])]
         best = pick()
         if any(b[4] for b in best): more.append(n)
         while any(b[4] for b in best) and len(takes[n]) < MOST:
@@ -222,7 +249,13 @@ def main():
         if f.stem not in texts: f.unlink()
 
     size = sum(f.stat().st_size for f in AUDIO.glob('*.m4a'))
-    print(f'{len(todo)} made, {len(todo) - len(more)} from the first {TAKES} takes, {len(more)} needed more: {" ".join(more)}\n{size / 1e6:.2f} MB in all\nPlease listen to {len(unsure)}:')
+    print(f'{len(todo)} made, {len(todo) - len(more)} from the first {TAKES} takes, {len(more)} needed more: {" ".join(more)}\n{size / 1e6:.2f} MB in all')
+    speeds = {n: rate(finished(n, t), t) for n, t in done.items() if isinstance(t, str)}
+    order = sorted(speeds, key=speeds.get)
+    show = lambda names: ', '.join(f'{n} {speeds[n]:.2f}' for n in names)
+    print(f'Dictation in syllables a second, {PACE} wanted, {FASTEST:.2f} at most. Slowest: {show(order[:3])}. Fastest: {show(order[-3:])}.')
+    print(f'Too fast: {show([n for n in order if speeds[n] > FASTEST]) or "none"}')
+    print(f'Please listen to {len(unsure)}:')
     for n, wrong in unsure.items(): print(f'  {n}.m4a: {"; ".join(wrong)}')
 
 
