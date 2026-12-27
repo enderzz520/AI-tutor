@@ -6,6 +6,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium, webkit } = require('playwright');
+const { pretendChild } = require('./pretend-child.js');
 
 const root = path.join(__dirname, '..'), shots = path.join(root, 'docs', 'screenshots');
 const RECORDINGS = fs.readdirSync(path.join(root, 'audio')).filter(f => f.endsWith('.m4a')).map(f => path.join(root, 'audio', f));
@@ -108,8 +109,8 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
     },
     shot: async name => {
       await page.evaluate(() => Promise.all([...document.getAnimations().map(a => a.finished), ...[...document.images].map(i => i.decode())]));
-      await t.layout(name);
-      if (engine === 'webkit' && !size.endsWith('full') && !(name.startsWith('lesson') && size === 'portrait')) await page.screenshot({ path: path.join(shots, `${size}-${name}.png`), fullPage: name.endsWith('parent') });
+      if (!name.includes('map')) await t.layout(name); // tools/map-check.js looks at the map
+      if (engine === 'webkit' && !size.endsWith('full') && !/^(picture-|empty)/.test(name) && !(name.startsWith('lesson') && size === 'portrait')) await page.screenshot({ path: path.join(shots, `${size}-${name}.png`), fullPage: name.endsWith('parent') });
     },
     // Chromium gets real pen and finger input. WebKit has no way to send a pen, so it gets pointer events made by hand.
     draw: async (type, lines) => {
@@ -239,8 +240,8 @@ async function practice(browser, engine, size, base) {
   await page.tap(`[data-hero=${size.startsWith('portrait') ? 'lucy' : 'rosebud'}]`);
   await press('[data-do=start]');
   const plan = (await saved()).session.items;
-  assert.deepEqual(plan.map(i => i.kind).join(' '), 'math math math math math math think word word word dict');
-  assert.deepEqual([...new Set(plan.slice(0, 6).map(i => i.id))], ['times5and10', 'sub3', 'add3']);
+  assert.deepEqual(plan.map(i => i.kind).join(' '), 'math math math math made made made think word word word dict');
+  assert.equal(plan[0].id, 'times5and10');
 
   // Sums: first one wrong, refresh on the feedback, then half an answer and refresh
   const right = await t.solve();
@@ -254,35 +255,60 @@ async function practice(browser, engine, size, base) {
   const second = await page.innerText('.sum');
   await t.type(9); await page.reload(); await press('[data-do=start]');
   assert.equal(await page.innerText('.sum'), second);
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 3; i++) {
     await t.type(await t.solve()); await layout('sum'); await press('[data-do=check]');
     assert.match(await page.innerText('.verdict'), /that is right/);
     await press('[data-do=next]');
   }
 
-  // Thinking question, wrong, with the steps. The story here is the "groupsPlus" type.
-  const [n, each, extra] = (await page.innerText('.story')).match(/\d+/g).map(Number);
-  await t.type(n * each + extra + 1);
-  await t.write(`${n} × ${each} = ${n * each}`, `${n * each} + ${extra} = ${n * each + extra + 1}`);
-  await t.shot('4-think');
+  // Questions with a drawing: a finger and the pen both write, the first one is wrong and explained, a refresh keeps the explanation
+  for (let i = 4; i < 7; i++) {
+    const q = plan[i], given = i > 4 ? q.answer : q.choices ? (q.answer + 1) % q.choices.length : q.answer + 1;
+    assert.equal(await page.innerText('.story'), q.text);
+    assert.ok(await page.isDisabled('[data-do=check]'));
+    const box = await page.locator('.pad canvas').boundingBox(), line = n => [[0, 1, 2, 3].map(k => [box.x + 30 + k * 25, box.y + box.height * n / 3 + k * 2])];
+    await t.later(5000); await t.draw('touch', line(1)); const one = (await t.ink()).n;
+    await t.draw('pen', line(2)); assert.ok(one > 100 && (await t.ink()).n > one + 100, 'finger and pen write');
+    if (q.choices) await page.tap(`[data-pick="${given}"]`); else await t.type(given);
+    assert.ok((await t.ink()).n > one, 'choosing keeps the writing');
+    await t.shot(i === 4 ? '4-picture' : 'picture-' + i); await press('[data-do=check]');
+    const verdict = await page.innerText('.verdict');
+    if (i > 4) assert.equal(verdict, 'Yes, that is right.');
+    else {
+      assert.match(verdict, /^You (chose|wrote) .+\. The answer is .+\.$/);
+      assert.equal(await page.locator('.steps li').count(), q.steps.length); assert.ok(await page.locator('.picture svg').count());
+      await t.shot('5-picture-wrong');
+      await page.reload(); await press('[data-do=start]');
+      assert.equal(await page.innerText('.verdict'), verdict);
+      const { topics, log } = await saved();
+      assert.deepEqual([topics[q.id].stage, log.at(-1).wrong], [0, ['mt_HhuSDxwDNM', q.id]]);
+    }
+    await press('[data-do=next]');
+  }
+
+  // Thinking question, wrong, with the steps. The one that was wrong last time comes back: "moreThan".
+  const [n, more] = (await page.innerText('.story')).match(/\d+/g).map(Number), all = n + n + more;
+  await t.type(all + 1);
+  await t.write(`${n} + ${more} = ${n + more}`, `${n + more} + ${n} = ${all + 1}`);
+  await t.shot('6-think');
   await press('[data-do=check]');
-  assert.equal(await page.innerText('.verdict'), `You wrote ${n * each + extra + 1}. The answer is ${n * each + extra}.`);
+  assert.equal(await page.innerText('.verdict'), `You wrote ${all + 1}. The answer is ${all}.`);
   assert.equal(await page.locator('.steps li').count(), 2);
-  await t.shot('5-think-wrong');
+  await t.shot('7-think-wrong');
   await page.reload(); await press('[data-do=start]');
   assert.equal(await page.locator('.steps li').count(), 2);
   await press('[data-do=next]');
 
   // Spelling
   for (let i = 0; i < 3; i++) {
-    const word = plan[7 + i].id, heard = await t.heard();
+    const word = plan[8 + i].id, heard = await t.heard();
     assert.equal(heard.length, i + 1); assert.equal(heard[i], 'ahead ' + word);
     assert.ok(!(await page.innerText('#app')).toLowerCase().includes(word), 'the word must stay hidden');
     await layout('word');
-    if (!i) { await t.write(word); await t.shot('6-spelling'); }
+    if (!i) { await t.write(word); await t.shot('8-spelling'); }
     await press('[data-do=show]');
     assert.equal(await page.innerText('.word'), word);
-    if (!i) await t.shot('7-spelling-answer');
+    if (!i) await t.shot('9-spelling-answer');
     await press(i ? '[data-do=right]' : '[data-do=wrong]');
   }
 
@@ -291,10 +317,10 @@ async function practice(browser, engine, size, base) {
   assert.deepEqual((await t.heard()).slice(3), ['ahead a2', 'ahead a2']);
   assert.equal(await page.evaluate(() => window.spoken.length), 0);
   await t.write('We had soup', 'for lunch.');
-  await t.shot('8-sentence');
+  await t.shot('10-sentence');
   await press('[data-do=show]');
   assert.equal(await page.innerText('.whole'), 'We had soup for lunch.');
-  await t.shot('9-sentence-answer');
+  await t.shot('11-sentence-answer');
   assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('.whole')).fontFamily), /Edu SA Beginner/);
   assert.ok(await page.isDisabled('[data-do=marked]'));
   await page.tap('[data-mark="0"][data-value=true]'); await page.tap('[data-mark="1"][data-value=true]');
@@ -303,14 +329,14 @@ async function practice(browser, engine, size, base) {
   await page.tap('[data-mark="2"][data-value=false]');
   await press('[data-do=marked]');
   await page.waitForSelector('text=All done for today.');
-  await t.shot('10-end');
+  await t.shot('12-end');
 
   // Parent page: records, bad and good restore
   const after = await saved();
   await t.openParent();
   const text = await page.innerText('.parent');
-  for (const part of ['从「5 和 10 的乘法」开始练', '「比多少」这一类需要大人一起看', '几组再加几个，做错', '标点有错', '会了 25 个，在练 2 个']) assert.ok(text.includes(part), part);
-  await t.shot('11-parent');
+  for (const part of ['从「5 和 10 的乘法」开始练', '「比多少」这一类需要大人一起看', '比多少，做错', '标点有错', '会了 25 个，在练 2 个']) assert.ok(text.includes(part), part);
+  await t.shot('13-parent');
   const backup = await page.inputValue('#backup');
   await press('[data-do=copy]');
   await page.waitForFunction(() => document.getElementById('copied').textContent);
@@ -322,15 +348,55 @@ async function practice(browser, engine, size, base) {
   await press('[data-do=home]'); await press('[data-do=start]');
   const again = (await saved()).session.items;
   assert.equal(again[0].id, 'times5and10');
-  assert.equal(again.find(i => i.kind === 'word').id, plan[7].id);
+  assert.equal(again.find(i => i.kind === 'word').id, plan[8].id);
   const think = again.find(i => i.kind === 'think');
-  assert.equal(think.id, 'groupsPlus');
+  assert.equal(think.id, 'moreThan');
+  assert.ok(again.some(i => i.id === plan[4].id));
   assert.equal(again.at(-1).id, 'a2');
 
   // 15 minutes are up: this question can be finished, then it ends
   await t.edit('s.log.at(-1).seconds = 900;'); await press('[data-do=start]');
   await t.type(await t.solve()); await press('[data-do=check]'); await press('[data-do=next]');
   await page.waitForSelector('text=All done for today.');
+  await t.close();
+}
+
+// Parent page and map: only for grown-ups, real progress, and a way back without holding the button again.
+async function progress(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, press, shot } = t, map = base + 'map.html';
+  await page.goto(map);
+  assert.equal(await page.innerText('h1'), '请大人从家长页打开星图。');
+  assert.equal(await page.locator('.card').count(), 0);
+  await page.goto(base + '#parent'); assert.equal(await page.innerText('h1'), 'Hello!', 'the address alone does not open the parent page');
+
+  // Nothing recorded yet
+  await t.openParent();
+  assert.match(await page.innerText('.parent'), /先让孩子做一次摸底/);
+  await press('[data-do=map]'); await page.waitForSelector('#legend li', { state: 'attached' });
+  assert.match(await page.innerText('h1'), /先让孩子做一次摸底/); assert.equal(await page.locator('.card').count(), 0);
+  await shot('empty-map');
+  await page.click('.leave'); await page.waitForSelector('.parent'); await press('[data-do=home]');
+  await page.goto(map); assert.equal(await page.innerText('h1'), '请大人从家长页打开星图。', 'going home closes the map again');
+
+  // Five weeks of a pretend child
+  const child = pretendChild();
+  await page.goto(base); await page.evaluate(s => localStorage.setItem('ai-tutor', JSON.stringify(s)), child); await page.reload();
+  await t.openParent();
+  const text = await page.innerText('.parent');
+  for (const part of ['这周新会的', '下一步', '要用到它', '卡住的', '比较 120 以内的数']) assert.ok(text.includes(part), part);
+  assert.ok(!/undefined|null|mt_/.test(text));
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('.parent h3 + ul')].every(u => u.children.length <= 3)));
+  await shot('14-progress-parent');
+  await press('[data-do=map]'); await page.waitForSelector('#legend li', { state: 'attached' }); await page.waitForTimeout(900);
+  const known = await page.evaluate(() => states(INDEX, progressOf(importBackup(localStorage.getItem('ai-tutor')))));
+  assert.ok((await page.innerText('h1')).startsWith(`已掌握 ${Object.values(known).filter(x => x === 'mastered').length} 个`));
+  assert.deepEqual([...new Set(Object.values(known))].sort(), ['assumed', 'learning', 'locked', 'mastered', 'next', 'none']);
+  await shot('15-map');
+  await page.locator('.card').first().click(); await page.waitForFunction(() => document.getElementById('stops').classList.contains('shown')); await page.waitForTimeout(900);
+  assert.match(await page.innerText('#panel'), /下一步可以学[^]*网页上哪些题练它/);
+  await shot('16-map-road');
+  await page.click('#home'); await page.click('.leave'); await page.waitForSelector('.parent');
+  assert.deepEqual(await t.saved(), JSON.parse(JSON.stringify(child)), 'looking changes nothing');
   await t.close();
 }
 
@@ -376,6 +442,32 @@ async function fits(browser, engine, size, base) {
   assert.match(await q.page.innerText('.sentence'), /Come and look/);
   await q.layout('no voice, shown');
   await q.close();
+}
+
+// Every kind of question with a drawing, at every level: the longest words, the longest steps and a few by chance, asked and answered wrong.
+async function drawings(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page } = t, bad = [];
+  const items = await page.evaluate(() => MAKERS.flatMap(k => [1, 2, 3].flatMap(level => {
+    const some = Array.from({ length: 150 }, () => k.make(Math.random, level)), long = f => [...some].sort((a, b) => f(b) - f(a))[0];
+    return [...new Set([long(q => q.text.length), long(q => q.steps.join('').length), ...some.slice(0, 3)])].map(({ then, ...q }) => ({ kind: 'made', id: q.topic, level, name: k.id, ...q }));
+  })));
+  for (const item of items) for (const done of [false, true]) {
+    await page.evaluate(([item, done]) => {
+      state.session = { date: today(), kind: 'practice', pos: 0, items: [item] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }]; screen = 'work'; strokes = []; stepShown = null;
+      typed = item.choices ? String((item.answer + 1) % item.choices.length) : '888';
+      if (done) { item.ok = false; item.given = Number(typed); }
+      render();
+    }, [item, done]);
+    const where = `${item.name} ${item.level} ${done ? 'answered' : 'asked'}: ${item.text}`;
+    await t.layout(where).catch(e => bad.push(e.message.split('\n')[0] + JSON.stringify(e.actual)));
+    // The drawing is there, large enough, and inside its box
+    const [n, low, room] = await page.evaluate(() => { const all = [...document.querySelectorAll('.picture > svg, .tiles svg')].map(x => x.getBoundingClientRect()); const pad = document.querySelector('.pad'); return [all.length, Math.min(...all.map(r => r.height)), pad ? pad.clientHeight : null]; });
+    if (!n || low < 50) bad.push(`${where}: drawing ${low} high`);
+    if (!done && room < 85) bad.push(`${where}: only ${room} to write on`);
+    if (/[一-鿿]/.test(await page.innerText('#app'))) bad.push(`${where}: Chinese words`);
+  }
+  assert.deepEqual(bad.slice(0, 12), [], `${engine} ${size}: ${bad.length} of ${items.length * 2}`);
+  await t.close();
 }
 
 // Recordings: the right file, from the tap itself, stopping, downloading ahead, and the system voice when one fails.
@@ -581,7 +673,7 @@ async function everyQuestion(browser, engine, size, base) {
       }
       // Two sums and the first word wrong, so the check-up is long and the practice has something of everything
       const right = part === 'practice' || !['sub20', 'add2d1d'].includes(q.id) && !(q.kind === 'word' && kinds.check.word === 1);
-      if (q.kind === 'math' || q.kind === 'think') {
+      if (['math', 'think', 'made'].includes(q.kind)) {
         await page.evaluate(([q, right]) => { typed = String(q.answer + !right); app.querySelector('[data-do=check]').disabled = false; }, [q, right]);
         await press('[data-do=check]');
         if (part === 'practice') await press('[data-do=next]');
@@ -597,7 +689,7 @@ async function everyQuestion(browser, engine, size, base) {
   if (made !== 1) bad.push(`${made} canvases made`);
   if (size === 'landscape') console.log(`${engine} every question: ${JSON.stringify(kinds)}`);
   assert.deepEqual(bad, []);
-  assert.ok(kinds.check.math && kinds.check.word && ['math', 'think', 'word', 'dict'].every(k => kinds.practice[k]), JSON.stringify(kinds));
+  assert.ok(kinds.check.math && kinds.check.word && ['math', 'made', 'think', 'word', 'dict'].every(k => kinds.practice[k]), JSON.stringify(kinds));
   await t.close();
 }
 
@@ -689,7 +781,7 @@ async function heroes(browser, engine, size, base) {
   const play = () => page.evaluate(() => [true, false].map(ok => {
     state = newState(); state.placement.done = true; startSession(state, today()); stepShown = null; screen = 'work'; render();
     const at = () => +app.querySelector('.hero').style.getPropertyValue('--at'), from = at();
-    answer(ok); render();
+    current().given = 0; answer(ok); render();
     const moves = document.getAnimations();
     return { step: at() - from, names: moves.map(a => a.animationName).join(' '), longest: Math.max(0, ...moves.map(a => a.effect.getComputedTiming().endTime)) };
   }));
@@ -902,7 +994,7 @@ async function smallLesson(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait smallLesson
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [checkUp, practice, fits, sound, writing, everyQuestion, cutOff, heroes, smallLesson].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [checkUp, practice, progress, fits, drawings, sound, writing, everyQuestion, cutOff, heroes, smallLesson].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

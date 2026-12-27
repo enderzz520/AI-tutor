@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { KINDS } = require('../pictures.js');
+const { KINDS, verdict } = require('../pictures.js');
 
 function seeded(a) {
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -456,7 +456,21 @@ test('every kind has curriculum codes, and asks about every knowledge point it l
   }
 });
 
-test('the sample page is not linked, and the daily practice does not load it', () => {
+test('the sample page is not linked from the daily practice', () => {
   const root = path.join(__dirname, '..');
-  for (const f of ['index.html', 'app.js', 'core.js', 'questions.js', 'words.js']) assert.doesNotMatch(fs.readFileSync(path.join(root, f), 'utf8'), /pictures/);
+  for (const f of ['index.html', 'map.html', 'app.js', 'core.js', 'questions.js', 'words.js']) assert.doesNotMatch(fs.readFileSync(path.join(root, f), 'utf8'), /pictures(-page|\.html)/);
+});
+
+test('after the answer: a choice inside a sentence starts with a small letter, names keep their capital', () => {
+  const rng = seeded(5), said = given => (q => verdict(q, given))({ choices: [{ text: 'The apple' }, { text: 'The drum' }, { text: 'Tuesday' }, { text: 'Line A' }, { text: 'Ben' }, { text: 'B3' }, { text: 'They are the same' }, { text: 'May' }], answer: 1 });
+  assert.deepEqual([0, 2, 3, 4, 5, 6, 7].map(i => said(i).match(/chose (.*?)\. The answer is the drum\.$/)[1]), ['the apple', 'Tuesday', 'Line A', 'Ben', 'B3', 'they are the same', 'May']);
+  assert.equal(said(1), 'Yes, that is right.');
+  assert.equal(verdict({ answer: 5, unit: '$' }, 6), 'You wrote $6. The answer is $5.');
+  assert.equal(verdict({ choices: [{ pic: '<svg>' }, { pic: '<svg>' }], answer: 1 }, 0), 'You chose A. The answer is B.');
+  const capitals = new Set();
+  for (const kind of KINDS) for (const level of [1, 2, 3]) for (let i = 0; i < 1000; i++) {
+    const q = kind.make(rng, level);
+    if (q.choices) q.choices.forEach((c, i) => { if (i !== q.answer) for (const [, word] of verdict(q, i).matchAll(/(?:chose|answer is) ([A-Z][a-z]\w*)/g)) capitals.add(word); });
+  }
+  for (const word of capitals) assert.match(word, /^(\w+day|Line|Ben|Tom|Sam|Max|Emma|Jack|Grace|Ruby|January|February|March|April|May|June|July|August|September|October|November|December)$/);
 });

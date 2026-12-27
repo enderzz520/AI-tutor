@@ -19,15 +19,9 @@ const menu = () => `<div class="menu">
   <div class="kinds">${PICTURES.KINDS.map((k, i) => `<button data-kind="${i}"><span class="mini" aria-hidden="true">${samples[i]}</span>${k.name}</button>`).join('')}</div></div>`;
 
 // Keeps each sum on one line.
-const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+ = \d+/g, '<span class="eq">$&</span>');
-const letter = i => 'ABCD'[i];
-const right = () => q.choices ? picked === q.answer : Number(typed) === q.answer;
-function verdict() {
-  if (right()) return 'Yes, that is right.';
-  const unit = n => q.unit === '$' ? `$${n}` : n;
-  if (!q.choices) return `You wrote ${unit(typed)}. The answer is ${unit(q.answer)}.`;
-  return q.choices[0].pic ? `You chose ${letter(picked)}. The answer is ${letter(q.answer)}.` : `You chose ${q.choices[picked].text}. The answer is ${q.choices[q.answer].text}.`;
-}
+const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+(?: = \d+)?/g, '<span class="eq">$&</span>');
+const { letter } = PICTURES, given = () => q.choices ? picked : Number(typed);
+const right = () => PICTURES.isRight(q, given());
 function question() {
   const pics = q.choices && q.choices[0].pic;
   const button = (c, i) => `<button data-pick="${i}" aria-pressed="${picked === i}" ${done ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === picked ? 'wrong' : ''}">${c.pic ? `<b>${letter(i)}</b>${c.pic}` : c.text}</button>`;
@@ -36,7 +30,7 @@ function question() {
     ${pics ? `${q.picture && !done ? `<div class="picture ${q.strip ? '' : 'side'}">${q.picture}</div>` : ''}<div class="tiles ${q.strip ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}
     ${done ? `<div class="picture">${q.explain}</div>` : pics ? '' : `<div class="picture">${q.picture}</div>`}${q.choices ? '' : slot}`;
   const check = ready => `<button class="go" data-do="check" ${ready ? '' : 'disabled'}>Check</button>`;
-  const act = done ? `<div role="status"><p class="verdict ${right() ? '' : 'again'}">${verdict()}</p><ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol></div><button class="go" data-do="next">Next</button>`
+  const act = done ? `<div role="status"><p class="verdict ${right() ? '' : 'again'}">${PICTURES.verdict(q, given())}</p><ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol></div><button class="go" data-do="next">Next</button>`
     : pics ? `<div class="tap">${HERO}<p>Tap a picture.</p></div>${check(picked !== null)}`
     : q.choices ? `<div class="options">${q.choices.map(button).join('')}</div>${check(picked !== null)}`
     : `<div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-key="${n}">${n}</button>`).join('')}<button class="small" data-key="clear">Clear</button><button data-key="0">0</button><button class="small" data-key="back">Delete</button>${check(typed)}</div>`;

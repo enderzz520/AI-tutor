@@ -6,7 +6,17 @@ if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js
 // Each entry is { id, name, topics, make(rng, level) } and each question says its own topic, as in pictures.js.
 // To add more: load the file in index.html and map.html, require it above, and add its KINDS here.
 const MAKERS = [...PICTURES.KINDS];
-// Left out for now, the map has no such point: mt_IL86kadLSS (what time will it be), mt_UooUHC_V7U and mt_Xt1cRqaBOW (which object or shape am I).
+// Points of theirs that are not on the map (test/daily.test.js finds any that are missing here). They are practised, but the map
+// leaves them out and the parent page shows them by kind of question. The list says what has to be mastered first.
+const OFF_MAP = {
+  mt_19j_5AuuQI: ['mt_M5PPDJStGm'], // where a number up to 120 sits on a line
+  mt_IL86kadLSS: ['mt_4emC463IyW'], // what time will it be
+  mt_UooUHC_V7U: ['mt_zuOGOGFAKb'], mt_Xt1cRqaBOW: ['mt_Mnodea7mG_'], // which shape, which object am I
+  mt_61Pa4Eksva: [], mt_w4cUnN_SsQ: ['mt_61Pa4Eksva'], mt_HX8VtJRt0Y: ['mt_61Pa4Eksva'], // squares with letters and numbers: name them, paths, compass and scale
+  mt_hR2Y7NhMSY: ['mt_sBcRdUfAzV'], mt_hRZyKvz1KN: ['mt_hR2Y7NhMSY'], // the other half, fold lines
+};
+// Year 4 in the Australian Curriculum, though Year 3 papers ask it. Only when most of the other picture questions are past level 1.
+const LATE = ['mt_61Pa4Eksva', 'mt_hR2Y7NhMSY'];
 
 // ---------- Everything else ----------
 const SKILL_TOPIC = {
@@ -52,8 +62,8 @@ const WORD_TOPIC = Object.fromEntries(WORD_GROUPS.flatMap(([group, list]) => lis
 // ---------- Lookups ----------
 const ON_MAP = new Set(MAP.topics.map(t => t.id));
 const makersOf = topic => MAKERS.filter(k => k.topics.includes(topic));
-const MADE = [...new Set(MAKERS.flatMap(k => k.topics))].filter(id => ON_MAP.has(id)); // points with questions from MAKERS
-const COVERED = new Set([...MADE, ...[SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC].flatMap(Object.values)].filter(Boolean));
+const MADE = [...new Set(MAKERS.flatMap(k => k.topics))]; // points with questions from MAKERS, on the map or not
+const COVERED = new Set([...MADE, ...[SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC].flatMap(Object.values)].filter(id => ON_MAP.has(id))); // points on the map with questions
 
 const topicOf = ({ kind, id }) => kind === 'made' ? id : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind][id];
 
@@ -70,4 +80,4 @@ function makeQuestion(topic, level, rng) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { MAKERS, SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };
+if (typeof module !== 'undefined') module.exports = { MAKERS, OFF_MAP, LATE, SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };

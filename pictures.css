@@ -1,7 +1,7 @@
-/* Only for pictures.html. The colours, buttons and number keys come from style.css. */
-svg[role=img] { display: block; width: 100%; height: auto; margin: auto; fill: var(--ink); }
-svg text { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; font-weight: 700; text-anchor: middle; }
-svg .halo { paint-order: stroke; stroke: #fffdf8; stroke-width: 5px; stroke-linejoin: round; }
+/* Questions with a drawing: in the daily practice (.made) and on pictures.html. The colours, buttons and number keys come from style.css. */
+.menu svg, .sheet svg { display: block; width: 100%; height: auto; margin: auto; fill: var(--ink); }
+.menu svg text, .sheet svg text { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; font-weight: 700; text-anchor: middle; }
+.menu svg .halo, .sheet svg .halo { paint-order: stroke; stroke: #fffdf8; stroke-width: 5px; stroke-linejoin: round; }
 
 .menu { --line: #d8c7a6; --panel: #f8f0de; min-height: 100dvh; padding: 20px 32px 32px; background: #fffdf8; font-family: system-ui, "PingFang SC", sans-serif; }
 .menu > * { max-width: 960px; margin: 0 auto; }
@@ -108,4 +108,25 @@ svg .halo { paint-order: stroke; stroke: #fffdf8; stroke-width: 5px; stroke-line
   .done .tiles button > svg { height: 62px; }
   .tap { font-size: 21px; }
   .tap .hero { height: 64px; }
+}
+
+/* In the daily practice the drawing shares its place with the box for working out. A palm needs 24 px between the box and any button. */
+.made .show { padding: 12px 28px 18px; gap: 8px; }
+.made .tools { margin: 0 0 16px; }
+.made .tools p { font-size: 20px; font-weight: 500; color: var(--soft); }
+.made .tools button { min-height: 44px; padding: 4px 14px; font-size: 19px; }
+.made .pad { min-height: 90px; }
+.made .tap { font-weight: 600; }
+.made .do { padding: 16px 24px; gap: 24px; }
+.made.choose .do { justify-content: flex-start; }
+.made.choose .tools { margin: 0; }
+.made .do [role=status] + .go { margin-top: 0; }
+@media (min-width: 601px) {
+  .made:not(.done) .picture { flex-grow: 2.2; min-height: 150px; }
+  .made:not(.done) .picture.side { flex: none; min-height: 0; }
+}
+@media (orientation: portrait) {
+  .made.choose:not(.done) .do { min-height: 350px; }
+  .made .keys button { min-height: 62px; }
+  .made .keys .go { min-height: 0; }
 }

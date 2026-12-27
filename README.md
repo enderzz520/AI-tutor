@@ -13,6 +13,8 @@
 
 进入家长页：在开始页按住右下角的 Grown-ups 按钮 3 秒。
 
+家长页最上面写着这周新会的、下一步学什么、卡住的。点「打开星图」看全部知识点和真实进度；星图只能从家长页进。
+
 家长页里可以试一节小课「两位数减法」：先看老师做，再一起做，再自己做，最后讲给大人听。随时可以点 Stop 退出。小课不进平常的练习，也不记进度。
 
 在 Mac 上改完代码想先看一眼，双击 `index.html` 就能打开。到拼写和听写时会出声朗读。
@@ -21,14 +23,16 @@
 
 - `words.js`：拼写词、例句和听写句子
 - `questions.js`：算术题和思考题的生成
-- `core.js`：摸底、复习规则、备份
-- `pictures.js`：带图的数学题，16 类，每类 3 档，图和出题在一起。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号。还没有接进每天的练习
+- `core.js`：摸底、每天练什么、复习规则、备份
+- `topics.js`：对照表，写明每类题练哪个知识点。加新的题，也在这里登记
+- `pictures.js`：带图的数学题，16 类，每类 3 档，图和出题在一起。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号。每天的练习从这里出 2 到 3 道
 - `pictures.html`、`pictures-page.js`、`pictures.css`：看这些题样子的页面，没有从别处链接，也不保存记录
 - `lesson.js`：小课「两位数减法」，包括老师说的每一句话、规则和界面
 - `app.js`、`style.css`、`index.html`：界面
 - `audio/`：拼写词、听写句子和小课的录音，`list.json` 记着每个文件读的是什么
 - `art/`：英雄、伙伴、怪物和 9 座岛的图片，来自 [SmartHog](https://github.com/enderzz520/smarthog-adventure) 的 `smarthog-v1` 分支，已压缩
-- `map.html`、`map.css`、`map.js`、`map-rules.js`：知识点星图，还在试看，用的是示例进度
+- `map.html`、`map.css`、`map.js`：知识点星图，从家长页打开，读这台设备上的练习记录
+- `map-rules.js`：一个知识点开不开、算不算会、下一步学什么
 - `data/`：星图的知识点和先后关系，出处和许可见 [data/README.md](data/README.md)
 - `fonts/`：Edu SA Beginner 字体和它的许可（SIL Open Font License 1.1）
 
@@ -71,13 +75,18 @@ NODE_PATH=/tmp/pw/node_modules node tools/pictures-check.js webkit landscape   #
 node tools/single-file.js /tmp/pictures.html                                   # 只要单文件版本，不联网也能用
 ```
 
-## 知识点星图
-
-星图要读 `data/` 里的文件，不能直接双击打开。在本文件夹运行 `python3 -m http.server`，再打开 http://localhost:8000/map.html 。
+练习和星图也能合成单文件，里面是一个假孩子的记录，不会碰到真的记录。两个放在同一个文件夹，互相能打开：
 
 ```sh
-python3 tools/make-map.py                 # 重新生成 data/map.json，并检查
+mkdir -p /tmp/try
+node tools/single-file.js /tmp/try/index.html index.html
+node tools/single-file.js /tmp/try/map.html map.html
+```
+
+## 知识点星图
+
+```sh
+python3 tools/make-map.py                 # 重新生成 data/map.js，并检查
 python3 tools/make-map.py --report        # 再列出没对上的课纲条目、可疑的关系和改过的关系
-python3 tools/map-single.py /tmp/map.html # 合成一个文件，双击就能看，不用联网
 NODE_PATH=/tmp/pw/node_modules node tools/map-check.js webkit phone  # 浏览器检查，可以同时开几个
 ```

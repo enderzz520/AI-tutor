@@ -23,7 +23,8 @@ a { color: inherit; }
 #top { position: absolute; inset: 0 0 auto; padding: calc(16px + env(safe-area-inset-top)) 28px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; pointer-events: none; transition: opacity .4s; }
 #top button { pointer-events: auto; }
 .say { min-width: 0; }
-.sample { display: inline-block; padding: 1px 10px; border: 1px dashed #ffffff70; border-radius: 6px; font-size: 14px; color: var(--soft); }
+.leave { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #0d172bb0; color: var(--soft); text-decoration: none; pointer-events: auto; }
+.shut #next, .shut .filter { display: none; }
 h1 { margin-top: 6px; font: 500 24px/1.4 var(--title); text-wrap: pretty; text-shadow: 0 1px 18px var(--night); }
 h1 span { white-space: nowrap; }
 .filter { flex: none; display: flex; border: 1px solid var(--line); border-radius: 12px; background: #0d172bb0; }

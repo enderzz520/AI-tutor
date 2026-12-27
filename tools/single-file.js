@@ -1,17 +1,30 @@
-// Puts the sample page for the picture questions into one HTML file that works without a network.
-// Run:  node tools/single-file.js /tmp/pictures.html
+// Puts one page into one HTML file that works without a network. Keep the file outside this repo.
+//   node tools/single-file.js /tmp/pictures.html                     the picture questions
+//   node tools/single-file.js /tmp/try/index.html index.html         the daily practice, with the records of a pretend child
+//   node tools/single-file.js /tmp/try/map.html map.html             the knowledge map of the same child. Next to index.html the buttons between the two work
+// The practice and the map keep their records under a name of their own, so a real child's records stay untouched. The recordings are left out.
 const fs = require('node:fs');
 const path = require('node:path');
+const { pretendChild } = require('./pretend-child.js');
 
-const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f)), LIMIT = 480 * 1024;
+const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f)), LIMIT = { 'pictures.html': 480 * 1024 };
 const types = { '.ttf': 'font/ttf', '.webp': 'image/webp' };
-const inline = text => text.replace(/(?:fonts|art)\/[\w-]+\.(?:ttf|webp)/g, f => `data:${types[path.extname(f)]};base64,${read(f).toString('base64')}`);
-const out = process.argv[2];
-if (!out) throw new Error('Say where the file goes: node tools/single-file.js <file.html>');
-const html = read('pictures.html').toString()
+const data = f => `data:${types[path.extname(f)]};base64,${read(f).toString('base64')}`;
+const [out, page = 'pictures.html'] = process.argv.slice(2);
+if (!out) throw new Error('Say where the file goes: node tools/single-file.js <file.html> [page]');
+const sample = page !== 'pictures.html';
+let first = '';
+if (page === 'index.html') first = `const ART = ${JSON.stringify(Object.fromEntries(fs.readdirSync(path.join(root, 'art')).filter(f => f.endsWith('.webp')).map(f => [f.slice(0, -5), data(`art/${f}`)])))};\n`;
+if (sample) first += `if (!localStorage.getItem('ai-tutor')) localStorage.setItem('ai-tutor', ${JSON.stringify(JSON.stringify(pretendChild()))});\n`;
+if (page === 'map.html') first += "sessionStorage.setItem('ai-tutor-grownup', '1');\n";
+const inline = text => (sample ? text.replaceAll("'ai-tutor", "'ai-tutor-sample") : text)
+  .replaceAll('art/${name}.webp', '${ART[name]}').replaceAll('art/bg-${island()}.webp', "${ART['bg-' + island()]}")
+  .replace(/(?:fonts|art)\/[\w-]+\.(?:ttf|webp)/g, data);
+const html = read(page).toString()
   .replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, f) => `<style>\n${inline(read(f).toString())}</style>`)
+  .replace('<script src=', () => first ? `<script>\n${inline(first).replaceAll('</', '<\\/')}</script>\n<script src=` : '<script src=')
   .replace(/<script src="([^"]+)"><\/script>/g, (_, f) => `<script>\n${inline(read(f).toString())}</script>`);
-if (/(?:src|href)="(?!data:)/.test(html.replace(/<script>[\s\S]*?<\/script>/g, ''))) throw new Error('Something still points to another file.');
-if (Buffer.byteLength(html) >= LIMIT) throw new Error(`Too big: ${Buffer.byteLength(html)} bytes.`);
+if (/(?:src|href)="(?!data:|https:|index\.html)/.test(html.replace(/<script>[\s\S]*?<\/script>/g, '')) || /art\/\$/.test(html)) throw new Error('Something still points to another file.');
+if (Buffer.byteLength(html) >= LIMIT[page]) throw new Error(`Too big: ${Buffer.byteLength(html)} bytes.`);
 fs.writeFileSync(out, html);
 console.log(`${out}: ${Math.round(Buffer.byteLength(html) / 1024)} KB`);

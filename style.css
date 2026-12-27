@@ -169,6 +169,8 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .parent header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .parent h1 { font-size: 30px; }
 .parent h2 { font-size: 21px; margin: 36px 0 8px; }
+.parent h3 { font-size: 18px; margin: 16px 0 4px; }
+.parent small { font-size: 16px; color: var(--soft); }
 .parent button { min-height: 52px; padding: 8px 22px; margin-top: 10px; }
 .parent table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 .parent th, .parent td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }

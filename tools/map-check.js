@@ -17,7 +17,7 @@ const args = process.argv.slice(2), file = args.find(a => a.endsWith('.html'));
 const engines = Object.entries({ webkit, chromium }).filter(([n]) => !args.some(a => a === 'webkit' || a === 'chromium') || args.includes(n));
 const sizes = Object.entries(SIZES).filter(([n]) => !args.some(a => a in SIZES) || args.includes(n));
 
-const { topics, links } = JSON.parse(fs.readFileSync(path.join(root, 'data', 'map.json')));
+const { topics, links } = require('../data/map.js'), child = JSON.stringify(require('./pretend-child.js').pretendChild());
 const busy = t => links.filter(l => l.to === t.id || l.from === t.id).length;
 // The 12 busiest, the 6 longest names, and 12 spread over the rest
 const CHOSEN = [...new Set([...[...topics].sort((a, b) => busy(b) - busy(a)).slice(0, 12), ...[...topics].sort((a, b) => b.name.length - a.name.length).slice(0, 6),
@@ -64,13 +64,14 @@ async function check(browser, engine, size, base) {
       const real = window.requestAnimationFrame.bind(window); window.frames = []; let before = 0;
       window.requestAnimationFrame = f => real(t => { const s = performance.now(); f(t); window.frames.push([t - before, performance.now() - s]); before = t; });
     });
+    if (!file) await page.addInitScript(s => { localStorage.setItem('ai-tutor', s); sessionStorage.setItem('ai-tutor-grownup', '1'); }, child);
     await page.goto(base); await page.waitForSelector('#legend li', { state: 'attached' });
     return page;
   };
   const page = await open();
   if (args.includes('--time')) { await page.waitForTimeout(500); return time(page, label, width); }
   assert.match(await page.textContent('#now'), /^已掌握 \d+ 个，正在学 /);
-  assert.match(await page.textContent('#sample'), /示例进度/);
+  assert.equal(await page.locator('#legend li').count(), 6);
   const cards = await page.locator('.card').count();
   assert.ok(cards >= 1 && cards <= 3);
   await page.waitForTimeout(700);

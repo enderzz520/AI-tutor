@@ -140,9 +140,11 @@ function plan(state, today, rng) {
     const left = ids.filter(id => !records[id]);
     return left.filter((id, i) => { const topic = topicOf({ kind, id }); return topic ? isOpen(INDEX, progress, topic, known) : i === 0; });
   };
-  const order = recommend(INDEX, progress, Infinity).map(x => x.id), rank = id => (order.indexOf(id) + 1 || Infinity);
+  const order = recommend(INDEX, progress, Infinity).map(x => x.id), rank = id => (order.indexOf(id) + 1 || order.length + 1);
   const sure = id => known.has(id) || isMastered(progress, id);
-  const made = MADE.filter(id => !state.topics[id] && isOpen(INDEX, progress, id, known));
+  const others = Object.entries(state.topics).filter(([id]) => ON_MAP.has(id)), past = others.filter(([, r]) => r.level > 1).length;
+  const offOpen = id => (OFF_MAP[id] || []).every(i => sure(i) || state.topics[i] && state.topics[i].stage >= MASTERED) && (!LATE.includes(id) || past >= 3 && past * 2 >= others.length);
+  const made = MADE.filter(id => !state.topics[id] && (ON_MAP.has(id) ? isOpen(INDEX, progress, id, known) : offOpen(id)));
   const byStage = made.filter(id => !sure(id)).sort((a, b) => !progress[a] - !progress[b] || rank(a) - rank(b));
   const { level, records } = state.dict, later = SENTENCES.filter(s => !records[s.id]);
   const sentences = [...later.filter(s => s.level >= level), ...later.filter(s => s.level < level)]; // the ones skipped on the way up come last
@@ -265,7 +267,7 @@ function next(state, today, rng = Math.random) {
 }
 
 // ---------- For the grown-ups ----------
-// { mastered, next, stuck }: topic ids for the parent page.
+// { mastered, next, stuck }: topic ids for the parent page. Points that are not on the map are only in `stuck`.
 function summary(state, today) {
   const week = addDays(today, -7), progress = progressOf(state);
   // The records as they were a week ago, as far as it matters here: a second right answer since then is taken back.
@@ -273,11 +275,11 @@ function summary(state, today) {
   const then = progressOf({ ...state, math: back(state.math), words: back(state.words), topics: back(state.topics), log: state.log.filter(e => e.date <= week) });
   const missed = {}; // topic id: the last two weeks' days with something wrong
   for (const { date, wrong = [], think, dict } of state.log) if (date > addDays(today, -14))
-    for (const id of [...wrong, think && !think.ok && THINK_TOPIC[think.id], dict && dict.marks.includes(false) && SENTENCE_TOPIC[dict.id]]) if (id && INDEX.byId[id]) (missed[id] ??= new Set()).add(date);
+    for (const id of [...wrong, think && !think.ok && THINK_TOPIC[think.id], dict && dict.marks.includes(false) && SENTENCE_TOPIC[dict.id]]) if (ON_MAP.has(id) || state.topics[id] && makersOf(id).length) (missed[id] ??= new Set()).add(date);
   return {
     mastered: Object.keys(progress).filter(id => isMastered(progress, id) && !isMastered(then, id)),
     next: recommend(INDEX, progress),
-    stuck: Object.keys(missed).filter(id => missed[id].size >= 3 && !isMastered(progress, id)).sort((a, b) => missed[b].size - missed[a].size),
+    stuck: Object.keys(missed).filter(id => missed[id].size >= 3 && !isMastered(ON_MAP.has(id) ? progress : state.topics, id)).sort((a, b) => missed[b].size - missed[a].size),
   };
 }
 

@@ -20,12 +20,24 @@ const topicIds = new Set(MAP.topics.map(t => t.id));
 test('table: every kind of question is listed, on a real knowledge point or on none', () => {
   assert.deepEqual(Object.keys(T.SKILL_TOPIC).sort(), SKILLS.map(s => s.id).sort());
   assert.deepEqual(Object.keys(T.THINK_TOPIC).sort(), THINK.map(t => t.id).sort());
-  assert.deepEqual(Object.keys(T.GROUP_TOPIC), WORD_GROUPS.map(g => g[0]));
+  assert.deepEqual(Object.keys(T.GROUP_TOPIC).sort(), WORD_GROUPS.map(g => g[0]).sort());
   assert.deepEqual(Object.keys(T.SENTENCE_TOPIC), SENTENCES.map(s => s.id));
   for (const table of [T.SKILL_TOPIC, T.THINK_TOPIC, T.GROUP_TOPIC, T.SENTENCE_TOPIC]) for (const [key, id] of Object.entries(table)) assert.ok(id === null || topicIds.has(id), key);
   assert.ok([...T.COVERED].every(id => topicIds.has(id)));
   assert.equal(T.topicOf({ kind: 'word', id: 'cake' }), T.GROUP_TOPIC['a_e, ai, ay']);
   assert.equal(T.topicOf({ kind: 'made', id: T.MADE[0] }), T.MADE[0]);
+});
+
+test('table: points that are not on the map are all known, and never count on it', () => {
+  const rng = seeded(1), asked = new Set(T.MAKERS.flatMap(k => k.topics));
+  for (const kind of T.MAKERS) for (const level of [1, 2, 3]) for (let i = 0; i < 300; i++) asked.add(kind.make(rng, level).topic);
+  assert.deepEqual([...asked].filter(id => !topicIds.has(id)).sort(), Object.keys(T.OFF_MAP).sort());
+  for (const id of [...Object.values(T.OFF_MAP).flat(), ...T.LATE]) assert.ok(T.MADE.includes(id), id);
+  const s = C.newState();
+  for (const id in T.OFF_MAP) s.topics[id] = { stage: 3, due: START, level: 3, run: 0 };
+  assert.deepEqual(C.progressOf(s), {});
+  assert.deepEqual(C.summary(s, START).mastered, []);
+  assert.ok(Object.values(M.states(C.INDEX, C.progressOf(s))).every(x => x !== 'mastered' && x !== 'assumed'));
 });
 
 test('table: every point with picture questions can give one, at every level asked for', () => {
@@ -66,8 +78,14 @@ function month(isRight, { seed = 1, knows = 6, days = 30 } = {}) {
       // Never something new before what it needs.
       const met = new Set([...s.placement.notYet.map(id => T.SKILL_TOPIC[id]), ...s.placement.groupsNotYet.map(g => T.GROUP_TOPIC[WORD_GROUPS[g][0]])]);
       const topics = [...new Set(items.map(T.topicOf).filter(Boolean))];
-      for (const id of topics) if (!progress[id] && !sure.has(id)) for (const i of needed(id)) assert.ok(good(i) || sure.has(i), `${id} came before ${i}`);
-      assert.ok(topics.filter(id => !progress[id] && !sure.has(id) && !met.has(id)).length <= 2, 'more than 2 new points in a day');
+      for (const id of topics) if (topicIds.has(id) && !progress[id] && !sure.has(id)) for (const i of needed(id)) assert.ok(good(i) || sure.has(i), `${id} came before ${i}`);
+      // Not on the map: what it needs first is there, and the Year 4 ones wait for level 2.
+      for (const id of topics) if (!topicIds.has(id) && !old.topics[id]) {
+        for (const i of T.OFF_MAP[id]) assert.ok(good(i) || sure.has(i) || old.topics[i] && old.topics[i].stage >= 2, `${id} came before ${i}`);
+        const levels = Object.entries(old.topics).filter(([i]) => topicIds.has(i)).map(x => x[1].level);
+        if (T.LATE.includes(id)) assert.ok(levels.filter(l => l > 1).length * 2 >= levels.length && levels.length >= 3, `${id} came too early`);
+      }
+      assert.ok(topics.filter(id => !progress[id] && !old.topics[id] && !sure.has(id) && !met.has(id)).length <= 2, 'more than 2 new points in a day');
       // Wrong last time: back in the very next practice.
       for (const [k, records] of [['math', old.math], ['word', old.words], ['made', old.topics]])
         for (const id in records) if (records[id].stage === 0) assert.ok(of(k).some(i => i.id === id), `${id} did not come back`);
@@ -116,6 +134,7 @@ for (const knows of [0, 3, 6, 12, 18]) {
 
 test('a year, everything right: every point with questions is mastered, so nothing on the way is locked for good', () => {
   const { s } = month(() => true, { knows: 0, days: 150 });
+  assert.deepEqual(T.MADE.filter(id => !s.topics[id]), []);
   const states = M.states(C.INDEX, C.progressOf(s));
   assert.deepEqual([...T.COVERED].filter(id => !['mastered', 'learning'].includes(states[id])), []);
 });

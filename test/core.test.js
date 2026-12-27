@@ -375,7 +375,8 @@ test('time up at random points: limits hold and wrong ones still return', () => 
 test('thinking: a new kind each time, wrong repeats, 3 wrong in a row waits a week and asks for help', () => {
   const s = C.newState(), texts = [];
   s.placement.done = true;
-  s.math = known(18, 3, C.addDays(START, 300)); // everything needed first is there
+  s.math = known(18, 3, C.addDays(START, 300)); // everything needed first is there,
+  s.topics.mt_VAWV_l7J0D = { stage: 3, due: C.addDays(START, 300), level: 1, run: 0 }; // one-step word problems too
   let day = START;
   const go = ok => { const q = run(s, day, i => i.kind !== 'think' || ok, seeded(texts.length)).items.find(i => i.kind === 'think'); texts.push(q.text); day = C.addDays(day, 1); return q.id; };
   assert.equal(go(true), 'gainLose');

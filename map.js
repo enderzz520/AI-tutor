@@ -10,9 +10,10 @@ const DOMAINS = {
 const STATES = {
   mastered: ['已掌握', '学会以后，隔几天复习还是答对。'],
   learning: ['正在学', '已经开始，还没过隔几天的复习。'],
-  next: ['下一步可以学', '必须先会的都掌握了，可以开始。'],
+  assumed: ['应该会了', '后面要用到它的已经掌握，所以多半会了，不过没有真的做过。'],
+  next: ['下一步可以学', '必须先会的里，网页有题的都会了，可以开始。'],
   locked: ['还没开', '前面还有必须先会的没掌握。'],
-  untested: ['还没测', '还不知道会不会，先测一测。'],
+  none: ['网页还没有这类题', '看不出会不会，也不会挡住后面的。'],
 };
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
@@ -87,9 +88,14 @@ function drawState(c, state, [r, g, b]) {
     c.lineWidth = 3; for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); c.beginPath(); c.moveTo(0, -19); c.lineTo(0, -26); c.stroke(); }
   } else if (state === 'locked') {
     dot(6.5, colour(.5));
+  } else if (state === 'assumed') { // the shape of a mastered star, but hollow
+    glow(24, .22);
+    c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = colour(.95); c.beginPath(); c.moveTo(0, -23);
+    for (const [x, y] of [[23, 0], [0, 23], [-23, 0], [0, -23]]) c.quadraticCurveTo(0, 0, x, y);
+    c.stroke();
   } else {
-    c.lineWidth = 2.6; c.strokeStyle = colour(.75); c.setLineDash([5, 5]);
-    c.beginPath(); c.moveTo(0, -13); c.lineTo(13, 0); c.lineTo(0, 13); c.lineTo(-13, 0); c.closePath(); c.stroke();
+    c.lineWidth = 2.6; c.strokeStyle = colour(.55); c.setLineDash([4, 5]);
+    c.beginPath(); c.moveTo(0, -11); c.lineTo(11, 0); c.lineTo(0, 11); c.lineTo(-11, 0); c.closePath(); c.stroke();
   }
 }
 function stateCanvas(state, colour, size = SPRITE) {
@@ -100,17 +106,15 @@ function stateCanvas(state, colour, size = SPRITE) {
 }
 const icon = (state, colour) => { const c = stateCanvas(state, colour, 78); c.ariaHidden = 'true'; c.style.cssText = 'transform: scale(1.25)'; return c; };
 
-async function read(name) {
-  const inside = $(`data-${name}`); // the single-file version carries its data
-  if (inside) return JSON.parse(inside.textContent);
-  const answer = await fetch(`data/${name}.json`);
-  if (!answer.ok) throw new Error(`${name}: ${answer.status}`);
-  return answer.json();
-}
+// Which questions of ours are about this point
+const questionsFor = id => [
+  ...SKILLS.filter(s => SKILL_TOPIC[s.id] === id).map(s => `算术「${s.name}」`), ...THINK.filter(t => THINK_TOPIC[t.id] === id).map(t => `思考题「${t.name}」`),
+  ...makersOf(id).map(k => `带图题「${k.name}」`), ...Object.keys(GROUP_TOPIC).filter(g => GROUP_TOPIC[g] === id).map(g => `拼写「${g}」`),
+  ...(Object.values(SENTENCE_TOPIC).includes(id) ? ['听写整句'] : []),
+];
 
-async function start() {
-  const [map, sample] = await Promise.all([read('map'), read('progress-sample')]);
-  const index = indexMap(map), progress = sample.topics, state = states(index, progress);
+function start(saved) {
+  const map = MAP, index = INDEX, progress = progressOf(saved), known = assumed(index, progress), state = states(index, progress), tested = saved.placement.done;
   const stars = placeStars(index), star = Object.fromEntries(stars.map(s => [s.id, s]));
   const topic = id => index.byId[id];
   const lines = map.links.filter(l => l.strength === 'hard' && topic(l.to).domain === topic(l.from).domain);
@@ -196,7 +200,7 @@ async function start() {
 
   // ---------- Drawing ----------
   const inView = s => !subject || s.subject === subject;
-  const SIZE = { mastered: 33, learning: 36, next: 25, locked: 21, untested: 22 };
+  const SIZE = { mastered: 33, learning: 36, next: 25, locked: 21, assumed: 26, none: 18 };
   const drawStar = (s, x, y, size, alpha) => { c.globalAlpha = alpha; c.drawImage(sprites[s.tint + state[s.id]], x - size / 2, y - size / 2, size, size); };
   const edge = id => state[id] === 'locked' ? .14 : .3; // from the middle of a star to where its line starts
   const curve = (a, b) => { const m = (a.x + b.x) / 2; c.moveTo(a.x, a.y); c.bezierCurveTo(m, a.y, m, b.y, b.x, b.y); };
@@ -494,7 +498,7 @@ async function start() {
     const t = topic(id), { colour, name } = SUBJECTS[t.subject], panel = $('panel'), s = state[id];
     const soft = reminders(index, progress, id), before = index.before[id], after = index.after[id];
     const hard = before.filter(l => l.strength === 'hard'), helpful = before.filter(l => l.strength === 'soft');
-    const missing = hard.filter(l => !isMastered(progress, l.from)).length;
+    const missing = needs(index, id).filter(i => !isMastered(progress, i) && !known.has(i)).length, asked = questionsFor(id);
     const about = { locked: `还差 ${missing} 个必须先会的。`, learning: soft.length ? '' : STATES.learning[1] }[s] ?? STATES[s][1];
     const where = t.year !== null ? `澳洲课纲 ${YEARS[t.year]}` : t.codes.length ? '澳洲课纲到 Year 4 以后才写到，这里是为了后面先学' : '澳洲课纲没有直接对应';
     const list = (title, links, other, why) => links.length ? [el('h3', { textContent: title }), el('ul', {}, ...links.map(l => item(l, l[other], why(l))))] : [];
@@ -507,13 +511,14 @@ async function start() {
       el('p', { textContent: about + (soft.length && ['next', 'learning'].includes(s) ? `有 ${soft.length} 个最好先会的还没掌握，不影响开始。` : '') }),
       el('p', { className: 'zh', textContent: t.zh }),
       el('h3', { textContent: '怎样算会了' }), el('p', { textContent: t.done }),
+      el('h3', { textContent: '网页上哪些题练它' }), el('p', { textContent: asked.length ? `${asked.join('、')}。` : '还没有这类题。' }),
       ...list('之前学了什么：必须先会', hard, 'from', l => l.zh + late(l)),
       ...list('之前学了什么：最好先会', helpful, 'from', l => l.zh + late(l)),
       ...(before.length ? [] : [el('h3', { textContent: '之前学了什么' }), el('p', { textContent: '不用先学别的，可以直接开始。' })]),
       ...list('学会后能开', after.filter(l => l.strength === 'hard'), 'to', l => l.zh),
       ...list('也会帮到', after.filter(l => l.strength === 'soft'), 'to', l => l.zh),
       ...(after.length ? [] : [el('h3', { textContent: '学会后能开' }), el('p', { textContent: '到 Year 3 为止，后面没有接着它的。' })]),
-      el('p', { className: 'more', textContent: `${sample.label}进度。${t.codes.length ? `课纲编号 ${t.codes.join('、')}。` : ''}` }),
+      el('p', { className: 'more', textContent: t.codes.length ? `课纲编号 ${t.codes.join('、')}。` : '' }),
     );
     panel.scrollTop = 0; panel.focus({ preventScroll: true });
   }
@@ -523,19 +528,19 @@ async function start() {
     const own = index.topics.filter(t => !subject || t.subject === subject), count = s => own.filter(t => state[t.id] === s).length;
     const learning = own.filter(t => state[t.id] === 'learning');
     const some = [...learning].sort((a, b) => progress[b.id].stage - progress[a.id].stage).slice(0, W < 800 ? 0 : W < 1200 ? 1 : 2);
-    $('sample').textContent = `${sample.label}进度，不是真实记录`;
-    $('now').replaceChildren(`已掌握 ${count('mastered')} 个，`, ...(learning.length ? ['正在学 ', ...some.flatMap((t, n) => [n ? '、' : '', english('span', t.name)]), some.length === learning.length ? '。' : `${some.length ? ' 等 ' : ''}${learning.length} 个。`] : ['现在没有正在学的。']));
-    const list = recommend(index, progress, 3, subject || null);
+    if (!tested) $('now').textContent = '先让孩子做一次摸底，这里才有进度。';
+    else $('now').replaceChildren(`已掌握 ${count('mastered')} 个，`, ...(learning.length ? ['正在学 ', ...some.flatMap((t, n) => [n ? '、' : '', english('span', t.name)]), some.length === learning.length ? '。' : `${some.length ? ' 等 ' : ''}${learning.length} 个。`] : ['现在没有正在学的。']));
+    const list = tested ? recommend(index, progress, 3, subject || null) : [];
     picks = list.map(x => x.id);
     $('cards').replaceChildren(...list.map(x => {
-      const why = el('span', {}, '因为已经会了 '), t = topic(x.id);
+      const why = el('span', {}, !x.because.length ? index.before[x.id].some(l => l.strength === 'hard') ? '前面要先会的，网页还没有题，先不等' : '不用先学别的' : x.because.every(i => isMastered(progress, i)) ? '因为已经会了 ' : '因为前面的应该会了：'), t = topic(x.id);
       x.because.slice(0, 2).forEach((i, n) => why.append(n ? ' 和 ' : '', el('i', { lang: 'en', textContent: topic(i).name })));
       if (x.because.length > 2) why.append(` 等 ${x.because.length} 个`);
       const card = el('button', { type: 'button', className: `card ${t.subject}` }, icon('next', SUBJECTS[t.subject].colour), english('b', t.name), why, el('span', { textContent: x.leadsTo ? `后面有 ${x.leadsTo} 个要用到它` : '' }));
       card.dataset.id = x.id; card.onclick = () => open(x.id);
       return card;
     }));
-    if (!list.length) $('cards').append(el('p', { className: 'none', textContent: '现在没有新的可以开。先把正在学的学会，或测一测还没测的。' }));
+    if (!list.length) $('cards').append(el('p', { className: 'none', textContent: tested ? '现在没有新的可以开。先把正在学的学会。' : '回到孩子的首页，点 Start，第一次练习就是摸底。做完再打开星图，就能看到会了什么、下一步学什么。' }));
     $('legend').replaceChildren(...Object.entries(STATES).map(([s, [name]]) => el('li', {}, icon(s, subject ? SUBJECTS[subject].colour : [225, 232, 245]), `${name} ${count(s)}`)));
     document.querySelectorAll('.filter button').forEach(b => b.ariaPressed = b.dataset.subject === subject);
   }
@@ -554,4 +559,15 @@ async function start() {
   document.fonts?.ready.then(setArea);
   requestAnimationFrame(frame);
 }
-start().catch(error => { console.error(error); $('now').textContent = '星图没有打开。请刷新再试一次。'; });
+
+// Only from the parent page, see app.js. Without a record everything is still there to look at.
+const shut = text => { document.body.className = 'shut'; $('now').textContent = text; };
+try {
+  if (!sessionStorage.getItem('ai-tutor-grownup')) shut('请大人从家长页打开星图。');
+  else {
+    const raw = localStorage.getItem('ai-tutor');
+    let saved;
+    try { saved = raw ? importBackup(raw) : newState(); } catch { shut('记录读不出来。请回家长页看看。'); }
+    if (saved) start(saved);
+  }
+} catch (error) { console.error(error); shut('星图没有打开。请刷新再试一次。'); }

@@ -1,5 +1,5 @@
 // Maths questions with pictures. Everything is drawn here as SVG, and every answer comes from the same numbers as the drawing.
-// Not part of the daily practice yet: only pictures.html uses this file.
+// The daily practice takes its picture questions from here (see topics.js), and pictures.html shows them all.
 //
 // PICTURES.KINDS[i].make(rng, level) gives one question. level: 1 = start of Year 2, 2 = end of Year 2, 3 = Year 3.
 //   text     what the child reads
@@ -1227,7 +1227,19 @@ const PICTURES = (() => {
     { id: 'mass', name: '轻重和天平', codes: ['AC9M2M01', 'AC9M3M01', 'AC9M3M02'], topics: ['mt_-P1kdZhHbL', 'mt_zd0YkB3xNj', 'mt_bnwHo5wfCD', 'mt_6oxQPNLHNv'], make: mass },
     { id: 'symmetry', name: '对称', codes: ['AC9M2SP01', 'AC9M4SP03'], topics: ['mt_sBcRdUfAzV', 'mt_hR2Y7NhMSY', 'mt_hRZyKvz1KN'], make: symmetry },
   ];
-  return { KINDS };
+
+  // ---------- After the answer ----------
+  const letter = i => 'ABCD'[i];
+  // "The apple" inside a sentence: the apple. Names, days, months, Line A and squares like B3 keep their capital letter.
+  const CAPITALS = new RegExp(`^(${[...NAMES, ...WEEK, ...MONTHS.map(m => m[0]), 'Line [A-D]'].join('|')})\\b`);
+  const inside = text => /^[A-Z][a-z]/.test(text) && !CAPITALS.test(text) ? text[0].toLowerCase() + text.slice(1) : text;
+  const isRight = (q, given) => given === q.answer; // given: the number, or the place of the choice
+  function verdict(q, given) {
+    if (isRight(q, given)) return 'Yes, that is right.';
+    const say = x => q.choices ? q.choices[x].pic ? letter(x) : inside(q.choices[x].text) : q.unit === '$' ? `$${x}` : x;
+    return `You ${q.choices ? 'chose' : 'wrote'} ${say(given)}. The answer is ${say(q.answer)}.`;
+  }
+  return { KINDS, letter, isRight, verdict };
 })();
 
 if (typeof module !== 'undefined') module.exports = PICTURES;

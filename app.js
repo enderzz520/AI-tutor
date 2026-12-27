@@ -274,14 +274,14 @@ const endView = () => `<div class="plain island end ${island()}" ${scene()}><div
 
 function workView() {
   const q = current();
-  return { math: mathView, think: mathView, word: wordView, dict: dictView }[q.kind](q);
+  return { math: mathView, think: mathView, made: madeView, word: wordView, dict: dictView }[q.kind](q);
 }
 const work = (show, act, kind = '') => `<div class="work ${kind}">${roadView()}<section class="show">${show}</section><section class="do">${act}</section></div>`;
 const checking = () => state.session.kind === 'check';
 const dontKnow = () => checking() ? '<button data-do="unsure">I don’t know yet</button>' : '';
 
 // Keeps each sum in an explanation on one line.
-const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+ = \d+/g, '<span class="eq">$&</span>');
+const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+(?: = \d+)?/g, '<span class="eq">$&</span>');
 
 const keypad = () => `<div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-key="${n}">${n}</button>`).join('')}
       <button class="small" data-key="clear">Clear</button><button data-key="0">0</button><button class="small" data-key="back">Delete</button>
@@ -299,6 +299,23 @@ function mathView(q) {
       ${q.ok ? '' : q.steps ? `<ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>` : `<p class="hint">${keepSums(q.hint)}</p>`}</div>
       <button class="go" data-do="next">Next</button>`);
   return work(show, keypad() + dontKnow());
+}
+
+// Questions from MAKERS, with a drawing. What is typed is the number, or the place of the choice.
+function madeView(q) {
+  const done = q.ok !== undefined, pics = q.choices && q.choices[0].pic, given = done ? q.given : typed === '' ? null : Number(typed);
+  const button = (c, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${done ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === given ? 'wrong' : ''}">${c.pic ? `<b>${PICTURES.letter(i)}</b>${c.pic}` : c.text}</button>`;
+  const slot = q.choices ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${done ? q.answer : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${q.unit}</span>` : ''}</p>`;
+  const kind = `sheet made ${pics ? 'choose' : ''} ${done ? 'done' : ''}`, scratch = done ? '' : tools('Work it out here.') + pad(0);
+  const drawing = done ? q.explain : q.picture;
+  const show = `<p class="story">${q.text}</p>
+    ${drawing ? `<div class="picture ${pics && !done && !q.strip ? 'side' : ''}">${drawing}</div>` : ''}
+    ${pics ? `<div class="tiles ${q.strip ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}${slot}${pics ? '' : scratch}`;
+  if (done) return work(show, `<div role="status"><p class="verdict ${q.ok ? '' : 'again'}">${PICTURES.verdict(q, given)}</p>
+      <ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol></div><button class="go" data-do="next">Next</button>`, kind);
+  if (!q.choices) return work(show, keypad(), kind);
+  return work(show, `${pics ? `<p class="tap">Tap a picture.</p>${scratch}` : `<div class="options">${q.choices.map(button).join('')}</div>`}
+      <button class="go" data-do="check" ${typed ? '' : 'disabled'}>Check</button>`, kind);
 }
 
 // Listening questions: words and whole sentences
@@ -332,6 +349,17 @@ function placementText() {
     <li>算术：会 ${p.skill - p.notYet.length} 项。${skill ? `从「${skill}」开始练。还不会的是${names(p.notYet.map(id => byId(SKILLS, id).name))}。` : '摸底的题全都会。'}</li>
     <li>拼写：会 ${p.group - groups.length} 组。${groups.length ? `从「${groups[0]}」这一组开始练。还不会的是${names(groups)}。` : '摸底的词全都会。'}</li></ul>`;
 }
+// This week, next and stuck, from the same records as the map
+const topicName = id => ON_MAP.has(id) ? `「${INDEX.byId[id].zh.replace(/。$/, '')}」` : `带图题「${makersOf(id)[0].name}」`;
+function progressText() {
+  if (!state.placement.done) return '<p>先让孩子做一次摸底。做完以后，这里会写会了什么、下一步学什么。</p>';
+  const { mastered, next, stuck } = summary(state, today()), progress = progressOf(state);
+  const list = (title, ids, line, none) => `<h3>${title}</h3>${ids.length ? `<ul>${ids.slice(0, 3).map(x => `<li>${line(x)}</li>`).join('')}</ul>${ids.length > 3 ? `<p>还有 ${ids.length - 3} 个，见星图。</p>` : ''}` : `<p>${none}</p>`}`;
+  const why = x => `${x.because.length ? x.because.slice(0, 2).map((id, n) => `${n ? '' : '因为'}${topicName(id)}${isMastered(progress, id) ? '已经会了' : '应该会了'}`).join('，') : INDEX.before[x.id].some(l => l.strength === 'hard') ? '前面要先会的，网页还没有题，先不等' : '不用先学别的'}${x.leadsTo ? `，后面有 ${x.leadsTo} 个要用到它` : ''}。`;
+  return list('这周新会的', mastered, topicName, '这周还没有新掌握的。隔几天复习还答对，才算会了。')
+    + list('下一步', next, x => `${topicName(x.id)}<br><small>${why(x)}</small>`, '现在没有新的可以开，先把正在学的学会。')
+    + list('卡住的', stuck, id => `${topicName(id)}<br><small>两周里有 3 天以上做错，大人可以一起看看。</small>`, '没有。');
+}
 function parentView() {
   const last = (key, line) => {
     const items = state.log.filter(e => e[key]).slice(-6).reverse();
@@ -340,6 +368,10 @@ function parentView() {
   const rows = state.log.slice(-12).reverse().map(e =>
     `<tr><td>${e.date}</td><td>${e.kind === 'check' ? '摸底' : '练习'}</td><td>${Math.max(1, Math.round(e.seconds / 60))} 分钟</td><td>${e.done ? '做完' : '没做完'}</td></tr>`).join('');
   const status = r => !r ? '还没学' : r.stage === KNOWN ? '会了' : r.stage ? '在练' : '在练，上次做错';
+  const madeStatus = k => {
+    const own = k.topics.map(id => state.topics[id]).filter(Boolean), good = own.filter(r => r.stage >= MASTERED).length;
+    return own.length ? [good && `会了 ${good} 项`, own.length > good && `在练 ${own.length - good} 项`].filter(Boolean).join('，') : '还没做过';
+  };
   const allKnown = (ids, records) => ids.every(id => records[id] && records[id].stage === KNOWN);
   const top = '<p class="top">已经到顶，需要加新内容。</p>';
   const wrongWords = WORD_IDS.filter(w => state.words[w] && state.words[w].stage === 0);
@@ -349,6 +381,8 @@ function parentView() {
     <header><h1>家长页</h1><button data-do="home">返回</button></header>
     ${broken ? '<p class="warn">这台设备上的旧记录读不出来，原文已另存，没有删除。如果有备份，请在下面粘贴恢复。</p>' : ''}
     ${saveFailed ? '<p class="warn">浏览器不让保存记录。请检查是否开了无痕浏览，或存储空间是否已满。</p>' : ''}
+    <h2>学到哪了</h2>${progressText()}
+    <button data-do="map">打开星图</button>
     ${lessonParent()}
     <h2>摸底结果</h2>${placementText()}
     <h2>最近的练习</h2>
@@ -358,6 +392,8 @@ function parentView() {
     <h2>思考题</h2>
     ${state.think.help.map(id => `<p class="warn">「${byId(THINK, id).name}」这一类需要大人一起看。</p>`).join('')}
     ${last('think', t => `${byId(THINK, t.id).name}，${t.ok ? '做对' : '做错'}`)}
+    <h2>带图题</h2>
+    <ul class="skills">${MAKERS.map(k => `<li><span>${k.name}</span><span>${madeStatus(k)}</span></li>`).join('')}</ul>
     <h2>拼写</h2>${allKnown(WORD_IDS, state.words) ? top : ''}
     <p>会了 ${count(r => r && r.stage === KNOWN)} 个，在练 ${count(r => r && r.stage < KNOWN)} 个，还没学 ${count(r => !r)} 个。${wrongWords.length ? `上次写错：${wrongWords.join('、')}。` : ''}</p>
     <h2>听写整句</h2>${SENTENCE_IDS.every(id => state.dict.records[id]?.ok) ? top : `<p>现在在第 ${state.dict.level} 级，共 3 级。</p>`}
@@ -410,8 +446,11 @@ const actions = {
   right() { answer(true); advance(); },
   wrong() { answer(false); advance(); },
   marked() { answer(current().marks.every(Boolean)); advance(); },
-  home() { hush(); screen = 'start'; },
+  home() { hush(); grownup(false); screen = 'start'; },
+  map() { grownup(true); location.href = 'map.html'; },
 };
+// The map only opens from here, and only from there does #parent come back without holding the button.
+function grownup(yes) { try { if (yes) sessionStorage.setItem(KEY + '-grownup', '1'); else sessionStorage.removeItem(KEY + '-grownup'); } catch {} }
 
 async function copyBackup() {
   const box = document.getElementById('backup');
@@ -449,7 +488,7 @@ function restart() {
 app.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || stroke) return; // a palm must not press a button while the pen is writing
-  const { key, mark, value, saved, pad: tool, hero: id, do: action } = b.dataset;
+  const { key, pick: choice, mark, value, saved, pad: tool, hero: id, do: action } = b.dataset;
   if (tool) {
     if (tool === 'undo') strokes.pop(); else strokes = [];
     drawPad();
@@ -461,6 +500,10 @@ app.addEventListener('click', e => {
     typed = key === 'clear' ? '' : key === 'back' ? typed.slice(0, -1) : (typed + key).slice(0, 3);
     app.querySelector('.now .slot, .sum .slot').textContent = typed; // in the lesson, the row being worked on
     app.querySelector('[data-do=check]').disabled = !typed;
+  } else if (choice) {
+    typed = choice;
+    for (const x of app.querySelectorAll('[data-pick]')) x.setAttribute('aria-pressed', x === b);
+    app.querySelector('[data-do=check]').disabled = false;
   } else if (mark) {
     const { marks } = current();
     marks[mark] = value === 'true';
@@ -507,4 +550,6 @@ setInterval(() => {
 addEventListener('storage', e => { if (e.key === KEY) { hush(); load(); screen = 'start'; render(); } });
 
 load();
+try { if (location.hash === '#parent' && sessionStorage.getItem(KEY + '-grownup')) screen = 'parent'; } catch {}
+if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 render();
