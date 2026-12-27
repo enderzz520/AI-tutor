@@ -168,10 +168,11 @@ function checkDay(old, s, today) {
   }
 }
 
-function sixty(isRight, seed, { days = 60, state } = {}) {
+function sixty(isRight, seed, { days = 60, state, doors = 0 } = {}) {
   const rng = seeded(seed), seen = { reading: 0, language: 0, levels: [], seconds: [], said: [] };
   let s = state ?? C.newState(), day = START;
   for (let d = 0; d < days; d++, day = C.addDays(day, seed % 3 === 2 && d % 9 === 8 ? 8 : 1)) { // some children have a week off now and then
+    for (let n = 0; n < doors; n++) live(s, day, i => isRight(i, rng), rng, rng() < .2 ? 3 : Infinity, Object.keys(C.DOORS)[Math.floor(rng() * 4)]); // sometimes the time runs out
     const old = copy(s);
     C.startSession(s, day, seeded(seed * 1000 + d));
     const { kind } = s.session, entry = s.log.at(-1);
@@ -201,6 +202,14 @@ for (const [name, isRight] of Object.entries(CHILDREN)) test(`60 days, ${name}: 
       assert.ok(name.startsWith('strong maths') ? n[0] > n[1] : n[1] > n[0], `${n}`);
     }
     if (seed === 1) t.diagnostic(`${mastered(s)} mastered, ${Object.keys(s.reading.texts).length} texts, reading level ${seen.levels[2]} to ${s.reading.level}, ${Math.round(Math.min(...seen.seconds) / 60)} to ${Math.round(Math.max(...seen.seconds) / 60)} minutes`);
+  }
+});
+
+test('60 days with two doors before every practice: the same rules hold for every child', () => {
+  for (const isRight of Object.values(CHILDREN)) for (let seed = 1; seed <= 3; seed++) {
+    const { s, seen } = sixty(isRight, seed, { doors: 2 });
+    assert.ok(Math.abs(seen.reading - seen.language) <= 1, 'the doors do not change whose turn it is');
+    assert.equal(s.log.filter(e => e.door).length, 120);
   }
 });
 
