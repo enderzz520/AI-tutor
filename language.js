@@ -315,7 +315,7 @@ const LANGUAGE = (() => {
     { id: 'pron', name: '代词', codes: ['AC9E2LA04'], topics: ['mt_sZXPK1FnRB', 'mt_9yFAtUkoYr'], make: pronoun },
     { id: 'prep', name: '介词', codes: ['AC9E4LA08'], topics: ['mt_B8JOz79O6t'], make: preposition },
   ];
-  return { KINDS, slips, NOT_SLIPS, spfix: byLength };
+  return { KINDS, slips, NOT_SLIPS, spfix: byLength, tools: { oneOf, shuffle, choose, gap, finish, cap, low } }; // tools: for language-2.js
 })();
 
 if (typeof module !== 'undefined') module.exports = LANGUAGE;

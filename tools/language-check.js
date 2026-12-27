@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const playwright = require('playwright');
-const { KINDS } = require('../language.js');
+const KINDS = [...require('../language.js').KINDS, ...require('../language-2.js').KINDS];
 
 const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 }, phone: { width: 390, height: 700 } };
 const [name = 'webkit', size = 'landscape', folder = path.join(os.tmpdir(), 'language-questions')] = process.argv.slice(2);
@@ -46,9 +46,9 @@ function faults(tablet) {
     await page.goto('file://' + file);
     await page.evaluate(() => document.fonts.ready);
     if (!k) { assert.equal(await page.locator('[data-kind]').count(), KINDS.length); problems.push(...(await page.evaluate(faults, false)).map(f => `menu: ${f}`)); await page.screenshot({ path: path.join(folder, `${name}-${size}-menu.png`), fullPage: true }); }
-    for (const level of [1, 2, 3]) {
+    for (const level of kind.levels ?? [1, 2, 3]) {
       await page.locator(`[data-level="${level}"]`).tap();
-      if (level === 1) await page.locator(`[data-kind="${k}"]`).tap();
+      if (level === (kind.levels ?? [1])[0]) await page.locator(`[data-kind="${k}"]`).tap();
       for (let round = 0; round < ROUNDS; round++) {
         const look = async what => {
           problems.push(...(await page.evaluate(faults, size !== 'phone')).map(f => `${kind.id} ${level} ${what}: ${f}`));
@@ -85,5 +85,5 @@ function faults(tablet) {
   await browser.close();
   assert.deepEqual(asked, [], 'the one-file page asks for nothing else');
   if (problems.length) throw new Error([...new Set(problems)].join('\n'));
-  console.log(`${name} ${size}: ${KINDS.length * 3 * ROUNDS} questions, no faults. Screenshots: ${folder}`);
+  console.log(`${name} ${size}: ${KINDS.flatMap(k => k.levels ?? [1, 2, 3]).length * ROUNDS} questions, no faults. Screenshots: ${folder}`);
 })().catch(e => { console.error(e); process.exit(1); });
