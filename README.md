@@ -27,6 +27,9 @@
 - `topics.js`：对照表，写明每类题练哪个知识点。加新的题，也在这里登记
 - `pictures.js`：带图的数学题，16 类，每类 3 档，图和出题在一起。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号。每天的练习从这里出 2 到 3 道
 - `pictures.html`、`pictures-page.js`、`pictures.css`：看这些题样子的页面，没有从别处链接，也不保存记录
+- `core.js`：摸底、复习规则、备份
+- `language.js`、`language-data.js`：语言题，8 类，每类 3 档：找错词再写对、写对错词、动词、句首和句末、名字的大写、词的种类、代词、介词。句子都是自己写的，错词由程序从对的词生成。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号。还没有接进每天的练习
+- `language.html`、`language-page.js`、`language.css`：看这些题样子的页面，没有从别处链接，也不保存记录
 - `lesson.js`：小课「两位数减法」，包括老师说的每一句话、规则和界面
 - `app.js`、`style.css`、`index.html`：界面
 - `audio/`：拼写词、听写句子和小课的录音，`list.json` 记着每个文件读的是什么
@@ -89,4 +92,9 @@ node tools/single-file.js /tmp/try/map.html map.html
 python3 tools/make-map.py                 # 重新生成 data/map.js，并检查
 python3 tools/make-map.py --report        # 再列出没对上的课纲条目、可疑的关系和改过的关系
 NODE_PATH=/tmp/pw/node_modules node tools/map-check.js webkit phone  # 浏览器检查，可以同时开几个
+语言题另有一个检查，不出声，截图存在仓库外面。它打开的是单文件版本：
+
+```sh
+NODE_PATH=/tmp/pw/node_modules node tools/language-check.js webkit landscape   # 或 chromium；portrait、phone
+node tools/language-single.js /tmp/language.html                               # 只要单文件版本，不联网也能用
 ```

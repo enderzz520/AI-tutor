@@ -1,0 +1,116 @@
+/* Only for language.html. The colours, buttons and the writing box come from style.css. */
+.menu { --line: #d8c7a6; --panel: #f8f0de; min-height: 100dvh; padding: 0 32px 32px; background: #fffdf8; font-family: system-ui, "PingFang SC", sans-serif; }
+.menu > * { max-width: 960px; margin: 0 auto; }
+.menu header { max-width: none; margin: 0 -32px; padding: 16px max(32px, calc(50% - 480px)) 0; min-height: 170px; display: flex; align-items: flex-end; gap: 20px; background: url(art/bg-meadow.webp) center 62% / cover; border-bottom: 2px solid var(--line); }
+.menu header div { align-self: center; padding: 10px 24px; background: #fffdf8f2; border: 2px solid var(--line); border-radius: 26px 20px 28px 18px / 20px 27px 18px 25px; }
+.menu .hero { height: 140px; }
+.menu h1 { font-size: 34px; line-height: 1.2; }
+.menu button, .sheet button { border-radius: 20px 15px 22px 14px / 15px 21px 14px 19px; }
+.levels { display: flex; gap: 10px; }
+.menu .levels { margin: 18px auto; }
+.menu .levels button { flex: 1; min-height: 64px; padding: 6px; line-height: 1.25; }
+.levels small { display: block; font-size: 16px; font-weight: 500; }
+.levels [aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.kinds button { padding: 10px 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+.mini { flex: 1; width: 100%; min-height: 112px; padding: 6px; display: block; align-content: center; font: 500 32px/1.25 "Edu SA Beginner"; border-radius: 14px 10px 16px 9px / 10px 15px 9px 13px; background: #fdeeb5; }
+.kinds button:nth-child(4n+2) .mini { background: #d9efd0; }
+.kinds button:nth-child(4n+3) .mini { background: #d6ebf5; }
+.kinds button:nth-child(4n+4) .mini { background: #fbdccf; }
+.mini b { color: var(--go); font-weight: 700; }
+.mini s { text-decoration: line-through 3px var(--again); }
+u { text-decoration: underline wavy 3px var(--again); text-underline-offset: .18em; }
+.kind-pron u { text-decoration: underline 4px var(--go); }
+
+.sheet { grid-template-columns: 1fr minmax(340px, 36%); }
+.sheet nav { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 24px; border-bottom: 2px solid var(--line); background: url(art/bg-meadow.webp) center 78% / cover; font-family: system-ui, "PingFang SC", sans-serif; }
+.sheet nav button { min-height: 48px; padding: 4px 20px; font-size: 20px; }
+.sheet nav .levels button { width: 54px; padding: 0; }
+.sheet nav button:not([aria-pressed=true]) { background: #fffdf8; }
+.sheet .show { padding: 20px 28px; gap: 18px; touch-action: manipulation; }
+.ask { align-self: stretch; text-align: left; font-size: 28px; font-weight: 600; line-height: 1.3; }
+.paper { width: 100%; margin: auto 0; padding: 26px 28px; font: 500 42px/1.5 "Edu SA Beginner"; text-align: left; text-wrap: pretty; background: #fff; border: 2px solid var(--line); border-radius: 26px 20px 28px 18px / 20px 27px 18px 25px; }
+.paper span { white-space: nowrap; }
+.paper b { font-weight: 700; color: var(--go); }
+.paper .slot { min-width: 2.6em; text-align: center; line-height: 1.15; }
+.kind-end .paper .slot { min-width: 1em; margin-left: .15em; }
+.words { padding: 20px; line-height: 1.75; }
+.words button { min-width: 48px; min-height: 60px; padding: 0 12px; font: inherit; line-height: 58px; border-width: 2px; }
+.words [aria-pressed=true], .options [aria-pressed=true], .lines [aria-pressed=true] { background: #fdeeb5; border-color: var(--go); }
+.lines { width: 100%; margin: auto 0; display: grid; gap: 14px; }
+.lines button { position: relative; min-height: 84px; padding: 10px 56px 10px 24px; font: 500 32px/1.3 "Edu SA Beginner"; text-align: left; border-width: 3px; }
+.sheet .lines button:disabled { background: #fff; color: var(--ink); }
+.sheet .lines .right { border-color: var(--go); background: #e4f3e6; }
+.sheet .lines .wrong { border-color: var(--again); background: #fbeadb; }
+.lines .right::after, .lines .wrong::after { content: "✓"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font: 700 32px/1 system-ui, sans-serif; color: var(--go); }
+.lines .wrong::after { content: "✗"; color: var(--again); }
+.picture { flex: 1 1 0; width: 100%; min-height: 200px; position: relative; }
+.picture svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.picture + .paper { margin: 0; padding: 16px 28px; }
+.options { display: grid; gap: 12px; }
+.options button { min-height: 72px; padding: 6px 8px; font-size: 30px; }
+.kind-end .options button { font-size: 44px; line-height: 1; }
+.options small { display: block; margin-top: 4px; font-size: 20px; font-weight: 500; }
+.sheet .do { padding: 20px 24px; }
+.sheet .do .go { min-height: 80px; }
+.sheet .verdict { font-size: 30px; line-height: 1.25; }
+.slip { margin-top: 8px; font-size: 26px; line-height: 1.35; }
+.why { margin: 14px 0 0; padding: 0; list-style: none; font-size: 26px; line-height: 1.35; }
+.compare .why { margin: 0; }
+.why li + li { margin-top: 10px; }
+.tip { text-align: center; font-size: 28px; }
+.tip .hero { height: 170px; }
+.sheet .word { font-size: 72px; line-height: 1.1; }
+.write .paper, .compare .paper { margin: 0; padding: 16px 24px; font-size: 34px; }
+.sheet .tools { margin: 0; }
+.sheet .pad { min-height: 150px; }
+
+@media (orientation: portrait) {
+  .kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sheet { grid-template-columns: 1fr; }
+  .sheet .do { min-height: 0; padding: 20px max(24px, 8vw) 24px; }
+  .sheet .options { grid-template-columns: 1fr 1fr; }
+  .kind-end .options { grid-template-columns: repeat(3, 1fr); }
+  .lines { gap: 10px; }
+  .lines button { font-size: 29px; }
+  .done .do { padding-top: 14px; gap: 14px; }
+  .done .lines button { min-height: 72px; }
+  .done .why li + li { margin-top: 6px; }
+  .tip { display: flex; align-items: center; justify-content: center; gap: 16px; }
+  .tip .hero { height: 110px; }
+}
+@media (max-width: 600px) {
+  .menu { padding: 0 14px 24px; }
+  .menu header { margin: 0 -14px; padding: 10px 14px 0; min-height: 120px; gap: 10px; }
+  .menu header div { padding: 6px 14px; }
+  .menu .hero { height: 96px; }
+  .menu h1 { font-size: 27px; }
+  .menu header p { font-size: 18px; }
+  .menu .levels button { font-size: 20px; }
+  .levels small { font-size: 13px; }
+  .kinds { gap: 9px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kinds button { padding: 8px 8px 10px; font-size: 19px; min-height: 0; }
+  .mini { min-height: 80px; font-size: 25px; }
+  .sheet nav { padding: 6px 12px; }
+  .sheet nav button { min-height: 44px; padding: 4px 12px; font-size: 18px; }
+  .sheet nav .levels button { width: 44px; }
+  .sheet .show { padding: 14px; gap: 12px; }
+  .ask { font-size: 22px; }
+  .paper { padding: 14px 16px; font-size: 30px; }
+  .words { padding: 10px; }
+  .words button { min-height: 48px; padding: 0 8px; line-height: 46px; }
+  .write .paper, .compare .paper, .picture + .paper { padding: 10px 14px; font-size: 26px; }
+  .lines { gap: 9px; }
+  .lines button { min-height: 60px; padding: 8px 40px 8px 14px; font-size: 24px; }
+  .lines .right::after, .lines .wrong::after { right: 12px; font-size: 24px; }
+  .sheet .do { padding: 12px 14px 14px; gap: 12px; }
+  .sheet .do .go { min-height: 60px; }
+  .options button { min-height: 56px; font-size: 24px; }
+  .options small { font-size: 16px; }
+  .sheet .verdict { font-size: 24px; }
+  .slip, .why { font-size: 21px; }
+  .tip { font-size: 21px; }
+  .tip .hero { height: 70px; }
+  .sheet .word { font-size: 52px; }
+  .sheet .tools button { min-height: 48px; font-size: 18px; }
+}

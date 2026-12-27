@@ -1,0 +1,117 @@
+// The sample page for language.js. Nothing is saved, and no other page links here.
+const app = document.getElementById('app');
+const LEVELS = ['Year 2 开头', 'Year 2 末', 'Year 3'];
+const HERO = '<img class="hero" src="art/hero-smarthog.webp" alt="" draggable="false">';
+// The small sample on each card
+const CARDS = {
+  spfind: 'my <u>bloo</u> hat', spfix: '<s>frend</s> friend', verb: 'he <b>runs</b><br>he <b>ran</b>', end: '<b>. ? !</b>', cap: '<s>t</s> <b>T</b>om',
+  class: 'a <b>tiny</b> frog', pron: '<b>she</b> or <b>her</b>', prep: 'wait <b>for</b> me',
+};
+// stage: ask, then write and compare for spelling, then done
+let kind = null, level = 1, q = null, picked = null, stage = 'ask';
+
+// ---------- Writing on the screen ----------
+// A short copy of the writing box in app.js, with the same lines. The daily practice will use the one in app.js.
+const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+let strokes = [], stroke = null, penAt = -Infinity, size = null;
+canvas.setAttribute('role', 'img');
+function drawPad() {
+  if (!canvas.isConnected) return;
+  const { clientWidth: w, clientHeight: h } = canvas.parentNode;
+  if (!strokes.length) size = { w, h };
+  const k = Math.min(w / size.w, h / size.h);
+  canvas.style.width = size.w * k + 'px'; canvas.style.height = size.h * k + 'px';
+  canvas.width = size.w * k * devicePixelRatio; canvas.height = size.h * k * devicePixelRatio;
+  ctx.scale(k * devicePixelRatio, k * devicePixelRatio);
+  ctx.lineWidth = 5; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#1d2f3f';
+  for (const pts of strokes) { ctx.beginPath(); pts.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(...pts.at(-1)); ctx.stroke(); }
+  for (const b of app.querySelectorAll('[data-pad]')) b.disabled = !strokes.length;
+}
+const point = e => { const r = canvas.getBoundingClientRect(), k = size.w / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
+canvas.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'pen') penAt = e.timeStamp;
+  if (stage !== 'write' || stroke || e.button || e.pointerType === 'touch' && e.timeStamp - penAt < 2000) return; // that is a palm
+  stroke = { id: e.pointerId, pts: [point(e)] };
+  strokes.push(stroke.pts);
+  canvas.setPointerCapture(e.pointerId);
+  drawPad();
+});
+canvas.addEventListener('pointermove', e => { if (e.pointerId === stroke?.id) { stroke.pts.push(point(e)); drawPad(); } });
+for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, e => { if (e.pointerId === stroke?.id) stroke = null; });
+new ResizeObserver(drawPad).observe(app);
+
+// ---------- Screens ----------
+const levels = long => `<div class="levels" role="group" aria-label="难度">${LEVELS.map((name, i) => `<button data-level="${i + 1}" aria-pressed="${level === i + 1}" aria-label="第 ${i + 1} 档，${name}">${long ? `第 ${i + 1} 档<small>${name}</small>` : i + 1}</button>`).join('')}</div>`;
+const menu = () => `<div class="menu">
+  <header>${HERO}<div><h1>语言题</h1><p>先选难度，再点一类。</p></div></header>
+  ${levels(true)}
+  <div class="kinds">${LANGUAGE.KINDS.map((k, i) => `<button data-kind="${i}"><span class="mini" lang="en-AU" aria-hidden="true">${CARDS[k.id]}</span>${k.name}</button>`).join('')}</div></div>`;
+
+const right = () => picked === q.answer;
+const state = i => stage === 'ask' ? '' : i === q.answer ? 'right' : i === picked ? 'wrong' : '';
+const button = (c, i) => `<button data-pick="${i}" aria-pressed="${picked === i}" ${stage === 'ask' ? '' : 'disabled'} class="${state(i)}">${c.text}${c.name ? `<small>${c.name}</small>` : ''}</button>`;
+function sentence() {
+  if (q.tap || q.write) {
+    const words = q.sentence.split(' ').map((w, i) => {
+      const { text } = q.choices[i], tail = w.slice(text.length);
+      if (q.tap && stage === 'ask') return button({ text }, i) + tail;
+      const shown = q.write && stage === 'compare' && i === q.answer ? `<b>${q.write}</b>` : i === q.answer ? (q.write ? `<u>${text}</u>` : `<b>${q.id === 'cap' ? text[0].toUpperCase() + text.slice(1) : text}</b>`) : text;
+      return `<span>${shown}${tail}</span>`;
+    });
+    return `<p class="paper ${q.tap && stage === 'ask' ? 'words' : ''}">${words.join(' ')}</p>`;
+  }
+  const word = stage === 'ask' ? picked === null ? '' : q.choices[picked].text : `<b>${q.choices[q.answer].text}</b>`;
+  return `<p class="paper">${q.sentence.replace(/(\S*)___(\S*)/, `<span>$1<span class="slot">${word}</span>$2</span>`).replace(/\*(\w+)/, stage === 'ask' ? '<u>$1</u>' : `<u>$1</u> <b>(${q.choices[q.answer].text})</b>`)}</p>`;
+}
+const say = (good, text) => `<p class="verdict ${good ? '' : 'again'}">${text}</p>`;
+function verdict() {
+  const mine = q.choices[picked], answer = q.choices[q.answer], name = c => c.name ? `the ${c.name}` : `“${c.text}”`;
+  if (right()) return say(true, 'Yes, that is right.');
+  if (!q.sentence) return say(false, 'Not that one.') + `<p class="slip">${mine.slip}</p>`;
+  return say(false, `You chose ${name(mine)}. The answer is ${name(answer)}.`);
+}
+const why = () => `<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul>`;
+function question() {
+  const lines = !q.sentence, check = `<button class="go" data-do="check" ${picked === null ? 'disabled' : ''}>Check</button>`;
+  const next = '<button class="go" data-do="next">Next</button>';
+  let ask = q.text, act, pad = '';
+  if (stage === 'ask') act = q.tap || lines ? `<div class="tip">${HERO}<p>${q.tap ? 'Tap a word.' : 'Tap a sentence.'}</p></div>${check}` : `<div class="options">${q.choices.map(button).join('')}</div>${check}`;
+  else if (stage === 'done') act = `<div role="status">${verdict()}${why()}</div>${next}`;
+  else {
+    const found = !q.tap ? '' : right() ? say(true, 'Yes, you found it.') : say(false, `“${q.choices[picked].text}” is right. The wrong word is “${q.choices[q.answer].text}”.`);
+    ask = stage === 'write' ? (q.tap ? 'Now write the right word.' : q.text) : 'Look at your word. Is it the same?';
+    pad = `${stage === 'write' ? '<div class="tools"><p></p><button data-pad="undo" disabled>Undo</button><button data-pad="clear" disabled>Rub out all</button></div>' : `<p class="word">${q.write}</p>`}
+      ${stage === 'write' || strokes.length ? `<div class="pad ruled one" style="--rows:1"></div>` : ''}`;
+    act = stage === 'write' ? `<div role="status">${found}</div><button class="go" data-do="show">Show the answer</button>`
+      : `${why()}<button class="go" data-do="next">Right</button><button data-do="next">Not yet</button>`;
+  }
+  return `<div class="work sheet kind-${q.id} ${stage}"><nav><button data-do="menu">返回</button>${levels()}<button data-do="another">换一题</button></nav>
+    <section class="show" lang="en-AU"><p class="ask">${ask}</p>${q.picture ? `<div class="picture">${q.picture}</div>` : ''}${lines ? `<div class="lines">${q.choices.map(button).join('')}</div>` : sentence()}${pad}</section>
+    <section class="do" lang="en-AU">${act}</section></div>`;
+}
+function render() {
+  app.innerHTML = q ? question() : menu();
+  const box = app.querySelector('.pad');
+  if (box) { box.append(canvas); canvas.className = stage === 'write' ? '' : 'fixed'; canvas.setAttribute('aria-label', stage === 'write' ? 'Write here' : 'Your writing'); drawPad(); }
+}
+function another() { q = { ...kind.make(Math.random, level), id: kind.id }; picked = null; strokes = []; stroke = null; stage = q.write && !q.tap ? 'write' : 'ask'; }
+
+app.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || stroke) return;
+  const { level: l, kind: k, pick, pad, do: action } = b.dataset;
+  if (pad) { if (pad === 'undo') strokes.pop(); else strokes = []; drawPad(); return; }
+  if (l) { level = Number(l); if (q) another(); }
+  else if (k) { kind = LANGUAGE.KINDS[k]; another(); }
+  else if (pick) picked = Number(pick);
+  else if (action === 'check') stage = q.write ? 'write' : 'done';
+  else if (action === 'show') stage = 'compare';
+  else if (action === 'another' || action === 'next') another();
+  else if (action === 'menu') q = null;
+  render();
+  if (l || k || action) scrollTo(0, 0);
+  // Drawing the page again drops the focus. Give it back to the same button for keyboards.
+  const [name, value] = Object.entries(b.dataset)[0];
+  app.querySelector(`[data-${name}="${value}"]`)?.focus({ preventScroll: true });
+});
+render();
