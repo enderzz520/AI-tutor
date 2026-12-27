@@ -530,12 +530,10 @@ function start(saved) {
     const some = [...learning].sort((a, b) => progress[b.id].stage - progress[a.id].stage).slice(0, W < 800 ? 0 : W < 1200 ? 1 : 2);
     if (!tested) $('now').textContent = '先让孩子做一次摸底，这里才有进度。';
     else $('now').replaceChildren(`已掌握 ${count('mastered')} 个，`, ...(learning.length ? ['正在学 ', ...some.flatMap((t, n) => [n ? '、' : '', english('span', t.name)]), some.length === learning.length ? '。' : `${some.length ? ' 等 ' : ''}${learning.length} 个。`] : ['现在没有正在学的。']));
-    const list = tested ? recommend(index, progress, 3, subject || null) : [];
+    const list = tested ? suggest(index, progress, 3, subject || null) : [];
     picks = list.map(x => x.id);
     $('cards').replaceChildren(...list.map(x => {
-      const why = el('span', {}, !x.because.length ? index.before[x.id].some(l => l.strength === 'hard') ? '前面要先会的，网页还没有题，先不等' : '不用先学别的' : x.because.every(i => isMastered(progress, i)) ? '因为已经会了 ' : '因为前面的应该会了：'), t = topic(x.id);
-      x.because.slice(0, 2).forEach((i, n) => why.append(n ? ' 和 ' : '', el('i', { lang: 'en', textContent: topic(i).name })));
-      if (x.because.length > 2) why.append(` 等 ${x.because.length} 个`);
+      const t = topic(x.id), why = el('span', {}, ...x.why.map(w => w.id ? el('i', { lang: 'en', textContent: topic(w.id).name }) : w.text));
       const card = el('button', { type: 'button', className: `card ${t.subject}` }, icon('next', SUBJECTS[t.subject].colour), english('b', t.name), why, el('span', { textContent: x.leadsTo ? `后面有 ${x.leadsTo} 个要用到它` : '' }));
       card.dataset.id = x.id; card.onclick = () => open(x.id);
       return card;

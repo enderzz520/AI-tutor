@@ -58,9 +58,23 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
   const cdp = engine === 'chromium' ? await context.newCDPSession(page) : null;
   page.on('pageerror', e => problems.push(e.message));
   page.on('request', r => { if (!r.url().replace('blob:', '').startsWith(base)) problems.push('outside request ' + r.url()); });
+  // Only go on when the scripts of the page have run
+  const ready = () => page.waitForFunction(() => { try { return document.readyState === 'complete' && (!document.getElementById('app') || !!state); } catch { return false; } });
+  for (const name of ['goto', 'reload']) { const go = page[name].bind(page); page[name] = async (...args) => { const r = await go(...args); await ready(); return r; }; }
   const t = {
     page,
     press: async sel => { await page.waitForTimeout(360); await page.tap(sel); },
+    // Turns the page and waits until the writing area has its new size and is drawn again
+    turn: async to => {
+      await page.setViewportSize(to);
+      await page.waitForFunction(({ width, height }) => {
+        const c = document.querySelector('.pad canvas');
+        if (innerWidth !== width || innerHeight !== height) return false;
+        if (!c) return true;
+        const { clientWidth: w, clientHeight: h } = c.parentNode, scale = Math.min(w / sheet.w, h / sheet.h);
+        return Math.abs(c.width - sheet.w * scale * devicePixelRatio) <= 1 && Math.abs(c.height - sheet.h * scale * devicePixelRatio) <= 1;
+      }, to);
+    },
     saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('ai-tutor'))),
     // Change the stored records while no question is on screen, then reload.
     edit: async (f, arg) => {
@@ -383,7 +397,7 @@ async function progress(browser, engine, size, base) {
   await page.goto(base); await page.evaluate(s => localStorage.setItem('ai-tutor', JSON.stringify(s)), child); await page.reload();
   await t.openParent();
   const text = await page.innerText('.parent');
-  for (const part of ['这周新会的', '下一步', '要用到它', '卡住的', '比较 120 以内的数']) assert.ok(text.includes(part), part);
+  for (const part of ['这周新会的', '下一步', '因为', '要用到它', '卡住的', '比较 120 以内的数']) assert.ok(text.includes(part), part);
   assert.ok(!/undefined|null|mt_/.test(text));
   assert.ok(await page.evaluate(() => [...document.querySelectorAll('.parent h3 + ul')].every(u => u.children.length <= 3)));
   await shot('14-progress-parent');
@@ -597,7 +611,7 @@ async function writing(browser, engine, size, base) {
   assert.ok(wrote.inside, 'the longest sentence fits');
   await t.layout('longest sentence');
   for (const view of [turned, SIZES[size]]) {
-    await page.setViewportSize(view); await page.waitForTimeout(150);
+    await t.turn(view);
     const now = await ink();
     assert.ok(now.n > 1000 && now.inside && now.sharp && Math.abs(now.shape / wrote.shape - 1) < .03, `turned ${JSON.stringify([wrote, now])}`);
     await t.layout('turned');
@@ -705,7 +719,7 @@ async function cutOff(browser, engine, size, base) {
   const cuts = {
     'next question': () => page.evaluate(() => { state.session.items[0].ok = true; state.session.pos++; enterQuestion(); render(); }),
     'drawn again': () => page.evaluate(() => render()),
-    turned: async () => { await page.setViewportSize(turned); await page.waitForTimeout(150); await send('pointermove', cuts.type, 90, 60); await send('pointerup', cuts.type, 90, 60); },
+    turned: async () => { await t.turn(turned); await send('pointermove', cuts.type, 90, 60); await send('pointerup', cuts.type, 90, 60); },
     cancelled: () => send('pointercancel', cuts.type, 60, 30),
     background: async () => {
       await hide(true);
@@ -716,7 +730,7 @@ async function cutOff(browser, engine, size, base) {
     'end never came': () => {},
   };
   for (const type of ['pen', 'touch']) for (const [name, cut] of Object.entries(cuts).filter(c => c[1].call)) for (const next of ['pen', 'touch', 'button']) {
-    await page.setViewportSize(SIZES[size]);
+    await t.turn(SIZES[size]);
     await page.evaluate(() => {
       const sum = { kind: 'math', id: 'add20', text: '8 + 5 = ?', answer: 13, hint: '8 + 2 = 10' };
       state = newState(); state.placement.done = true; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }];
@@ -1005,7 +1019,8 @@ async function smallLesson(browser, engine, size, base) {
   const page = await Object.values(browsers)[0].newPage();
   await page.addInitScript(stubSpeech, AU);
   await page.goto('file://' + path.join(root, 'index.html'));
-  await page.waitForTimeout(400); await page.tap?.('[data-do=start]').catch(() => page.click('[data-do=start]'));
+  await page.waitForFunction(() => { try { return !!state; } catch { return false; } });
+  await page.waitForTimeout(400); await page.tap?.('[data-do=start]').catch(() => page.click('[data-do=start]')); // buttons ignore the first moment
   await page.waitForSelector('.keys');
   await page.evaluate(() => document.fonts.ready);
   const font = await page.evaluate(() => [...document.fonts][0].status);

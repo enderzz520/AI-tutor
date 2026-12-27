@@ -278,7 +278,7 @@ function summary(state, today) {
     for (const id of [...wrong, think && !think.ok && THINK_TOPIC[think.id], dict && dict.marks.includes(false) && SENTENCE_TOPIC[dict.id]]) if (ON_MAP.has(id) || state.topics[id] && makersOf(id).length) (missed[id] ??= new Set()).add(date);
   return {
     mastered: Object.keys(progress).filter(id => isMastered(progress, id) && !isMastered(then, id)),
-    next: recommend(INDEX, progress),
+    next: suggest(INDEX, progress),
     stuck: Object.keys(missed).filter(id => missed[id].size >= 3 && !isMastered(ON_MAP.has(id) ? progress : state.topics, id)).sort((a, b) => missed[b].size - missed[a].size),
   };
 }

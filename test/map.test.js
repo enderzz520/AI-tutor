@@ -80,6 +80,21 @@ test('recommend: most opened first, both subjects, never more than asked', () =>
   assert.deepEqual(M.recommend(index, {}).map(x => x.id), ['a', 'e']);
 });
 
+test('suggest: a known topic before it comes first, then the start of a road, then the ones with nothing before them to go by', () => {
+  const index = M.indexMap({
+    topics: [...'abcnmsz'].map(id => topic(id)).concat(topic('q', 'english'), topic('r', 'english')),
+    links: [link('a', 'b'), link('b', 'c'), link('n', 'm'), link('m', 'z'), link('q', 'r')],
+  }, new Set([...'abcmszr']));
+  const words = x => x.why.map(w => w.id || w.text).join('');
+  const all = progress => M.suggest(index, progress, 9).map(x => [x.id, words(x)]);
+  assert.deepEqual(all({ a: done }), [['b', '因为已经会了 a'], ['s', '这条路从这里开始'], ['r', '前面的 q，网页还没有题，先直接试试看'], ['m', '前面的 n，网页还没有题，先直接试试看']]);
+  assert.deepEqual(M.suggest(index, { a: done }, 2).map(x => x.id), ['b', 'r'], 'both subjects');
+  assert.deepEqual(M.suggest(index, { a: done }, 2, 'maths').map(x => x.id), ['b', 's']);
+  const two = M.indexMap({ topics: [...'abcx'].map(id => topic(id)), links: [link('a', 'b'), link('a', 'x'), link('b', 'c')] });
+  assert.equal(words(M.suggest(two, { b: done, c: once })[0]), '因为 a 应该会了');
+  assert.deepEqual(M.recommend(index, { a: done }).map(x => x.id), ['b', 'r', 'm'], 'the daily practice keeps its own order');
+});
+
 test('map data: ids are unique, links join two different known topics once, no circles', () => {
   const ids = new Set(map.topics.map(t => t.id)), index = M.indexMap(map);
   assert.equal(ids.size, map.topics.length);

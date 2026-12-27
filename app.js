@@ -350,12 +350,13 @@ function placementText() {
     <li>拼写：会 ${p.group - groups.length} 组。${groups.length ? `从「${groups[0]}」这一组开始练。还不会的是${names(groups)}。` : '摸底的词全都会。'}</li></ul>`;
 }
 // This week, next and stuck, from the same records as the map
-const topicName = id => ON_MAP.has(id) ? `「${INDEX.byId[id].zh.replace(/。$/, '')}」` : `带图题「${makersOf(id)[0].name}」`;
+const english = id => `<span lang="en">${INDEX.byId[id].name}</span>`;
+const topicName = id => ON_MAP.has(id) ? `<b>${english(id)}</b>：${INDEX.byId[id].zh}` : `带图题「${makersOf(id)[0].name}」`;
 function progressText() {
   if (!state.placement.done) return '<p>先让孩子做一次摸底。做完以后，这里会写会了什么、下一步学什么。</p>';
-  const { mastered, next, stuck } = summary(state, today()), progress = progressOf(state);
+  const { mastered, next, stuck } = summary(state, today());
   const list = (title, ids, line, none) => `<h3>${title}</h3>${ids.length ? `<ul>${ids.slice(0, 3).map(x => `<li>${line(x)}</li>`).join('')}</ul>${ids.length > 3 ? `<p>还有 ${ids.length - 3} 个，见星图。</p>` : ''}` : `<p>${none}</p>`}`;
-  const why = x => `${x.because.length ? x.because.slice(0, 2).map((id, n) => `${n ? '' : '因为'}${topicName(id)}${isMastered(progress, id) ? '已经会了' : '应该会了'}`).join('，') : INDEX.before[x.id].some(l => l.strength === 'hard') ? '前面要先会的，网页还没有题，先不等' : '不用先学别的'}${x.leadsTo ? `，后面有 ${x.leadsTo} 个要用到它` : ''}。`;
+  const why = x => `${x.why.map(w => w.id ? english(w.id) : w.text).join('')}。${x.leadsTo ? `后面有 ${x.leadsTo} 个要用到它。` : ''}`;
   return list('这周新会的', mastered, topicName, '这周还没有新掌握的。隔几天复习还答对，才算会了。')
     + list('下一步', next, x => `${topicName(x.id)}<br><small>${why(x)}</small>`, '现在没有新的可以开，先把正在学的学会。')
     + list('卡住的', stuck, id => `${topicName(id)}<br><small>两周里有 3 天以上做错，大人可以一起看看。</small>`, '没有。');
