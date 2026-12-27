@@ -1,0 +1,87 @@
+/* The monthly test on exam.html. The questions look as they do on the other pages: pictures.css, language.css and reading.css. */
+.exam nav, .exam-page nav { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 24px; border-bottom: 2px solid #d8c7a6; background: #f8f0de; font-family: system-ui, "PingFang SC", sans-serif; }
+.exam nav button, .exam-page nav button { min-height: 48px; padding: 4px 18px; font-size: 20px; background: #fffdf8; }
+.at { font-size: 20px; font-weight: 600; }
+.clock { display: flex; align-items: center; gap: 8px; min-width: 108px; justify-content: flex-end; font-size: 18px; color: var(--soft); white-space: nowrap; }
+.clock svg { width: 38px; height: 38px; }
+.exam .clock svg { display: block; margin: 0; }
+.exam .move { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
+.exam .move button { min-height: 68px; padding: 6px; font-size: 24px; }
+.exam .move .go { position: static; box-shadow: none; }
+/* A long question scrolls, but the buttons are always there. */
+.read.exam .ask .move { position: sticky; bottom: 0; background: var(--panel); box-shadow: 0 0 0 6px var(--panel), 0 20px 0 6px var(--panel); }
+.exam .strip b { left: 9px; top: 0; font-size: 20px; }
+.exam .do { gap: 16px; padding-top: 14px; padding-bottom: 14px; }
+.exam .do .keys { gap: 10px; }
+.exam .do .keys button { min-height: 66px; }
+.exam .letters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+.exam .letters button { min-height: 58px; padding: 0; font: 500 30px/1 "Edu SA Beginner"; }
+.exam .letters .long { grid-column: span 4; font: 600 20px/1 system-ui, sans-serif; }
+.exam .typed .slot { min-width: 5em; min-height: 1.2em; }
+.exam.lang .show { justify-content: center; }
+.exam.lang .typed { margin-bottom: auto; }
+
+.exam-page { min-height: 100dvh; padding: 0 32px 32px; background: #fffdf8; font-family: system-ui, "PingFang SC", sans-serif; }
+.exam-page > * { max-width: 960px; margin-left: auto; margin-right: auto; }
+.exam-page > nav { max-width: none; margin: 0 -32px; }
+.exam-page button { border-radius: 20px 15px 22px 14px / 15px 21px 14px 19px; }
+.exam-page header { display: flex; align-items: center; gap: 16px; padding: 20px 0; }
+.exam-page .hero { height: 100px; }
+.exam-page h1 { font-size: 32px; line-height: 1.25; }
+.exam-page h2 { margin: 22px 0 6px; font-size: 21px; }
+.exam-page .note { margin-top: 12px; font-size: 18px; color: var(--soft); }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.cards button { min-height: 230px; padding: 16px 12px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; line-height: 1.25; border-width: 3px; background: #fdeeb5; }
+.cards button:nth-child(2) { background: #d9efd0; }
+.cards button:nth-child(3) { background: #d6ebf5; }
+.cards b { font: 700 42px/1.1 "Edu SA Beginner"; }
+.cards small, .cards span { font-size: 19px; font-weight: 500; }
+.cards i { padding: 8px 22px; border-radius: 16px; background: var(--go); color: #fff; font-style: normal; }
+.extra { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.extra button { min-height: 60px; padding: 6px; font-size: 19px; }
+.exam-page section { padding-top: 32px; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
+.exam-page section .go { min-width: 300px; }
+.numbers { display: grid; grid-template-columns: repeat(8, 72px); gap: 12px; }
+.numbers button { padding: 0; border-style: dashed; }
+.numbers .did { border-style: solid; border-color: var(--go); background: #e4f3e6; }
+.over .hero { height: 170px; }
+.exam-page > button { display: block; min-height: 48px; margin: 16px auto 12px; padding: 4px 20px; font-size: 20px; }
+.tables { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; align-items: start; }
+.tables p { font-size: 18px; }
+.exam-page table { width: 100%; border-collapse: collapse; font-size: 18px; }
+.exam-page th { color: var(--soft); font-weight: 500; }
+.exam-page td, .exam-page th { padding: 5px 6px; text-align: left; border-bottom: 1px solid #d8c7a6; }
+.exam-page td:not(:first-child) { white-space: nowrap; }
+.say.up { color: var(--go); font-weight: 700; }
+.say.down { color: var(--again); font-weight: 700; }
+.say.few { color: var(--soft); font-size: 15px; }
+
+@media (orientation: portrait) {
+  .exam .do { min-height: 0; padding: 14px max(24px, 8vw) 20px; }
+  .exam .letters { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .exam nav, .exam-page nav { padding: 5px 10px; gap: 6px; }
+  .exam nav button, .exam-page nav button { min-height: 44px; padding: 4px 10px; font-size: 16px; }
+  .at { font-size: 17px; }
+  .clock { min-width: 0; gap: 4px; font-size: 14px; }
+  .clock svg { width: 28px; height: 28px; }
+  .exam .do { padding: 10px 12px 12px; gap: 10px; }
+  .exam .move { gap: 8px; }
+  .exam .move button { min-height: 50px; font-size: 20px; }
+  .exam .do .keys button { min-height: 48px; }
+  .exam .letters { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .exam .letters button { min-height: 46px; font-size: 25px; }
+  .exam .letters .long { grid-column: span 2; font-size: 16px; }
+  .exam-page { padding: 0 14px 24px; }
+  .exam-page > nav { margin: 0 -14px; }
+  .exam-page .hero { height: 72px; }
+  .exam-page h1 { font-size: 25px; }
+  .cards { grid-template-columns: 1fr; gap: 10px; }
+  .cards button { min-height: 150px; padding: 10px; }
+  .cards b { font-size: 32px; }
+  .extra { grid-template-columns: 1fr 1fr; }
+  .numbers { grid-template-columns: repeat(4, 64px); }
+  .tables { grid-template-columns: minmax(0, 1fr); }
+  .exam-page table { font-size: 16px; }
+}

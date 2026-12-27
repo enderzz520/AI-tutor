@@ -49,6 +49,11 @@ const READING = (() => {
     const { ask, ...passage } = source;
     return question(id === 'start' ? passage : TEXTS.find(t => t.id === id), ask[n], rng);
   }
+  // Every question about a text that is not in the lists above, for exam.js. source: as in reading-data.js.
+  function all({ ask, ...text }, picture, rng) {
+    const passage = { ...text, title: text.body.find(([as]) => as === 'title')[1], picture };
+    return ask.map(q => question(passage, q, rng));
+  }
   function make(rng, level) {
     const some = TEXTS.filter(t => t.level === level);
     return ask(some[Math.floor(rng() * some.length)], rng);
@@ -80,7 +85,7 @@ const READING = (() => {
 
   // One kind, in the same shape as the kinds in the maths files. codes: the Australian Curriculum (version 9).
   const KINDS = [{ id: 'reading', name: '阅读', codes: ['AC9E2LY05', 'AC9E3LY05', 'AC9E2LY03', 'AC9E3LY03', 'AC9E2LE03', 'AC9E3LA10', 'AC9E2LA03', 'AC9E3LA04', 'AC9E3LE04', 'AC9E2LY01'], topics: [...new Set([...Object.values(TOPICS), ...data.flatMap(t => t.ask.map(q => q.topic).filter(Boolean))])], make }];
-  return { TEXTS, KINDS, make, ask, one, right, hint, page, sentences };
+  return { TEXTS, KINDS, make, ask, all, one, right, hint, page, sentences };
 })();
 
 if (typeof module !== 'undefined') module.exports = READING;

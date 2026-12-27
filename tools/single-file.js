@@ -1,6 +1,7 @@
 // Puts one page into one HTML file that works without a network. Keep the file outside this repo.
 //   node tools/single-file.js /tmp/pictures.html                     the picture questions
 //   node tools/single-file.js /tmp/challenge.html challenge.html    the challenge questions
+//   node tools/single-file.js /tmp/exam.html exam.html              the monthly test
 //   node tools/single-file.js /tmp/try/index.html index.html         the daily practice, with the records of a pretend child
 //   node tools/single-file.js /tmp/try/map.html map.html             the knowledge map of the same child. Next to index.html the buttons between the two work
 // The practice and the map keep their records under a name of their own, so a real child's records stay untouched. The recordings are left out.
@@ -13,7 +14,7 @@ const types = { '.ttf': 'font/ttf', '.webp': 'image/webp' };
 const data = f => `data:${types[path.extname(f)]};base64,${read(f).toString('base64')}`;
 const [out, page = 'pictures.html'] = process.argv.slice(2);
 if (!out) throw new Error('Say where the file goes: node tools/single-file.js <file.html> [page]');
-const sample = !['pictures.html', 'challenge.html'].includes(page);
+const sample = !['pictures.html', 'challenge.html', 'exam.html'].includes(page);
 let first = '';
 if (page === 'index.html') first = `const ART = ${JSON.stringify(Object.fromEntries(fs.readdirSync(path.join(root, 'art')).filter(f => f.endsWith('.webp')).map(f => [f.slice(0, -5), data(`art/${f}`)])))};\n`;
 if (sample) first += `if (!localStorage.getItem('ai-tutor')) localStorage.setItem('ai-tutor', ${JSON.stringify(JSON.stringify(pretendChild()))});\n`;

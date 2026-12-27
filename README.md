@@ -36,6 +36,8 @@
 - `language.js`、`language-data.js`：语言题，8 类，每类 3 档：找错词再写对、写对错词、动词、句首和句末、名字的大写、词的种类、代词、介词。句子都是自己写的，错词由程序从对的词生成。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号
 - `language-2.js`、`language-data-2.js`：语言题的另外 9 类，**还没接进每天的练习**：撇号、完整句子和断句、列举的逗号、引号、连词、a/an 和 each/some、读音相同的词、比较的词、不规则复数。撇号和引号没有第 1 档
 - `language.html`、`language-page.js`、`language.css`：看这些题样子的页面，没有从别处链接，也不保存记录
+- `exam.js`：每月小考，三张小卷，每次题型和档次一样、题目不一样，也负责算分和比较两次。**还没接进首页和家长页**。蓝图、怎么接、怎么换短文，见 [docs/exam.md](docs/exam.md)
+- `exam.html`、`exam-page.js`、`exam.css`：小考的样子页，没有从别处链接，记录单独存
 - `lesson.js`：小课「两位数减法」，包括老师说的每一句话、规则和界面
 - `app.js`、`style.css`、`index.html`：界面
 - `reading-data.js`、`reading-data-2.js`：阅读短文 24 篇和 143 道题（第一批 12 篇 70 题，第二批 12 篇 73 题），每题写着正确答案、证据句和每个错项错在哪
@@ -117,6 +119,13 @@ NODE_PATH=/tmp/pw/node_modules node tools/map-check.js webkit phone  # 浏览器
 ```sh
 NODE_PATH=/tmp/pw/node_modules node tools/language-check.js webkit landscape   # 或 chromium；portrait、phone
 node tools/language-single.js /tmp/language.html                               # 只要单文件版本，不联网也能用
+```
+
+每月小考另有一个检查，不出声，截图存在仓库外面。它打开的是单文件版本：
+
+```sh
+NODE_PATH=/tmp/pw/node_modules node tools/exam-check.js webkit landscape   # 或 chromium；portrait、phone
+node tools/single-file.js /tmp/exam.html exam.html                         # 只要单文件版本，不联网也能用
 ```
 
 阅读短文另有一个检查，不出声，截图存在仓库外面。它打开的是单文件版本：
