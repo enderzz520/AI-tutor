@@ -26,6 +26,10 @@ const LETTERS = {
 };
 
 const stubSpeech = voices => {
+  const now = performance.now.bind(performance); // the page's clock for "the pen was here a moment ago"; a check can move it on
+  window.clock = null; performance.now = () => window.clock ?? now();
+  window.canvases = new Set(); // every canvas that was ever on the page
+  new MutationObserver(() => document.querySelectorAll('canvas').forEach(c => canvases.add(c))).observe(document, { childList: true, subtree: true });
   window.spoken = [];
   window.SpeechSynthesisUtterance = function (text) { this.text = text; };
   Object.defineProperty(window, 'speechSynthesis', { value: {
@@ -119,6 +123,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
         send('pointerdown', line[0]); line.slice(1).forEach(p => send('pointermove', p)); send('pointerup', line.at(-1));
       }), [type, lines]);
     },
+    later: ms => page.evaluate(ms => { clock = performance.now() + ms; }, ms),
     // Writes on the ruled lines (or large in the blank box) with the pen, a new line of text for every row.
     write: async (...rows) => {
       const box = await page.locator('.pad canvas').boundingBox(), ruled = await page.locator('.pad.ruled').count();
@@ -461,7 +466,8 @@ async function writing(browser, engine, size, base) {
   const before = await page.evaluate(() => [scrollX, scrollY, visualViewport.scale]);
 
   assert.equal((await ink()).n, 0); assert.deepEqual(await off(), [true, true]);
-  await draw('touch', [await line(0)]); // a finger can write until the pen is seen
+  await page.evaluate(() => { clock = performance.now(); }); // time stands still, so a slow computer changes nothing
+  await draw('touch', [await line(0)]);
   const finger = (await ink()).n;
   assert.ok(finger > 500, `finger line ${finger}`); assert.deepEqual(await off(), [false, false]);
   await draw('pen', [await line(1)]);
@@ -469,6 +475,11 @@ async function writing(browser, engine, size, base) {
   assert.ok(two > finger * 1.8 && (await ink()).sharp);
   await draw('touch', [await line(2)]);
   assert.equal((await ink()).n, two, 'a finger after the pen must leave nothing');
+  await t.later(1900); await draw('touch', [await line(2)]);
+  assert.equal((await ink()).n, two, 'nor 1.9 seconds later');
+  await t.later(200); await draw('touch', [await line(2)]);
+  assert.ok((await ink()).n > two * 1.3, 'after 2 seconds a finger writes again');
+  await press('[data-pad=undo]');
   await draw('pen', [await line(2)]);
   await press('[data-pad=undo]');
   assert.equal((await ink()).n, two, 'Undo takes one line away');
@@ -477,7 +488,7 @@ async function writing(browser, engine, size, base) {
 
   // The palm lands first, then the pen: only the pen line stays. While the pen writes, buttons do nothing.
   await page.evaluate(() => {
-    penSeen = false;
+    clock += 3000;
     const c = document.querySelector('.pad canvas'), b = c.getBoundingClientRect();
     const send = (name, type, id, x, y) => c.dispatchEvent(new PointerEvent(name, { pointerType: type, pointerId: id, clientX: b.left + x, clientY: b.top + y, bubbles: true }));
     send('pointerdown', 'touch', 1, 200, 60); send('pointermove', 'touch', 1, 260, 60);
@@ -485,7 +496,7 @@ async function writing(browser, engine, size, base) {
     document.querySelector('[data-pad=clear]').click();
     send('pointerup', 'pen', 2, 40, 40);
   });
-  assert.equal(await page.evaluate(() => strokes.length === 1 && strokes[0].pen), true);
+  assert.equal(await page.evaluate(() => strokes.length === 1 && strokes[0].type === 'pen'), true);
   await press('[data-pad=clear]');
 
   // The longest sentence, then turning the iPad and back
@@ -517,10 +528,11 @@ async function writing(browser, engine, size, base) {
   assert.deepEqual(Object.keys(JSON.parse(stored[3]).session.items[0]).sort(), ['id', 'kind', 'marks', 'shown']);
   assert.ok(stored[3].length < 1500);
 
-  // Next question: empty, and still pen only
+  // Next question: empty, and a finger right after the pen still leaves nothing
   for (const i of [0, 1, 2]) await page.tap(`[data-mark="${i}"][data-value=true]`);
   await press('[data-do=marked]');
   assert.equal((await ink()).n, 0);
+  await draw('pen', [await line(0)]); await press('[data-pad=clear]');
   await draw('touch', [await line(0)]);
   assert.equal((await ink()).n, 0);
   await t.write('neighbour'.replace('g', 'y'));
@@ -543,6 +555,111 @@ async function writing(browser, engine, size, base) {
   await t.type(13); await press('[data-do=check]');
   assert.equal(await ink(), null, 'no empty box after the answer');
   assert.deepEqual(await page.evaluate(() => [scrollX, scrollY, visualViewport.scale]), before);
+  await t.close();
+}
+
+// A whole check-up and a whole practice: on every question a finger writes, then the pen, then a finger again.
+async function everyQuestion(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, draw } = t, bad = [], kinds = { check: {}, practice: {} };
+  const press = async sel => { await page.evaluate(() => { renderedAt = 0; }); await page.tap(sel); };
+  for (const part of ['check', 'practice']) {
+    await page.evaluate(() => { screen = 'start'; render(); });
+    await press('[data-do=start]');
+    for (let n = 1; await page.evaluate(() => screen === 'work'); n++) {
+      const q = await page.evaluate(() => current());
+      assert.equal((await t.saved()).session.kind, part);
+      kinds[part][q.kind] = (kinds[part][q.kind] || 0) + 1;
+      const box = await page.locator('.pad canvas').boundingBox();
+      let before = (await t.ink()).n;
+      if (before) bad.push(`${part} ${n} ${q.kind}: not empty`);
+      for (const [i, type] of ['touch', 'pen', 'touch'].entries()) {
+        await t.later(2100);
+        await draw(type, [[0, 1, 2, 3].map(k => [box.x + 30 + k * 25, box.y + box.height * (i + 1) / 4 + k * 2])]);
+        const { n: after } = await t.ink();
+        if (after < before + 100) bad.push(`${part} ${n} ${q.kind}: line ${i + 1}, ${type}, left no ink`);
+        before = after;
+      }
+      // Two sums and the first word wrong, so the check-up is long and the practice has something of everything
+      const right = part === 'practice' || !['sub20', 'add2d1d'].includes(q.id) && !(q.kind === 'word' && kinds.check.word === 1);
+      if (q.kind === 'math' || q.kind === 'think') {
+        await page.evaluate(([q, right]) => { typed = String(q.answer + !right); app.querySelector('[data-do=check]').disabled = false; }, [q, right]);
+        await press('[data-do=check]');
+        if (part === 'practice') await press('[data-do=next]');
+      } else {
+        await press('[data-do=show]');
+        if (!(await t.ink()).n) bad.push(`${part} ${n} ${q.kind}: writing gone next to the answer`);
+        if (q.kind === 'word') await press(right ? '[data-do=right]' : '[data-do=wrong]');
+        else { for (const i of [0, 1, 2]) await page.tap(`[data-mark="${i}"][data-value=true]`); await press('[data-do=marked]'); }
+      }
+    }
+  }
+  const made = await page.evaluate(() => canvases.size);
+  if (made !== 1) bad.push(`${made} canvases made`);
+  if (size === 'landscape') console.log(`${engine} every question: ${JSON.stringify(kinds)}`);
+  assert.deepEqual(bad, []);
+  assert.ok(kinds.check.math && kinds.check.word && ['math', 'think', 'word', 'dict'].every(k => kinds.practice[k]), JSON.stringify(kinds));
+  await t.close();
+}
+
+// A line that is cut off half way must never block the next line or the buttons.
+async function cutOff(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, ink } = t, bad = [];
+  const send = (name, type, x, y, id = 5) => page.evaluate(([name, type, x, y, id]) => {
+    const c = document.querySelector('.pad canvas'), b = c.getBoundingClientRect();
+    c.dispatchEvent(new PointerEvent(name, { pointerType: type, pointerId: id, isPrimary: true, clientX: b.left + x, clientY: b.top + y, bubbles: true }));
+  }, [name, type, x, y, id]);
+  const turned = { width: SIZES[size].height, height: SIZES[size].width };
+  const hide = hidden => page.evaluate(hidden => { Object.defineProperty(document, 'hidden', { value: hidden, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
+  const cuts = {
+    'next question': () => page.evaluate(() => { state.session.items[0].ok = true; state.session.pos++; enterQuestion(); render(); }),
+    'drawn again': () => page.evaluate(() => render()),
+    turned: async () => { await page.setViewportSize(turned); await page.waitForTimeout(150); await send('pointermove', cuts.type, 90, 60); await send('pointerup', cuts.type, 90, 60); },
+    cancelled: () => send('pointercancel', cuts.type, 60, 30),
+    background: async () => {
+      await hide(true);
+      await page.evaluate(() => { const c = document.querySelector('.pad canvas'); c.width = c.width; }); // the iPad may throw the picture away
+      await hide(false);
+      if (!(await ink()).n) bad.push(`${cuts.type}, background: writing gone`);
+    },
+    'end never came': () => {},
+  };
+  for (const type of ['pen', 'touch']) for (const [name, cut] of Object.entries(cuts).filter(c => c[1].call)) for (const next of ['pen', 'touch', 'button']) {
+    await page.setViewportSize(SIZES[size]);
+    await page.evaluate(() => {
+      const sum = { kind: 'math', id: 'add20', text: '8 + 5 = ?', answer: 13, hint: '8 + 2 = 10' };
+      state = newState(); state.placement.done = true; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }];
+      state.session = { date: today(), kind: 'practice', pos: 0, items: [sum, { ...sum }] };
+      stepShown = null; enterQuestion(); render();
+      clock = performance.now() + 10000;
+    });
+    cuts.type = type;
+    await send('pointerdown', type, 20, 20); await send('pointermove', type, 60, 30);
+    await cut();
+    await t.later(6000);
+    if (next === 'button') {
+      await page.tap('[data-key="7"]');
+      if (await page.innerText('.slot') !== '7') bad.push(`${type}, ${name}: buttons dead`);
+    } else {
+      const before = (await ink()).n;
+      await send('pointerdown', next, 20, 90, 6); await send('pointermove', next, 90, 95, 6); await send('pointerup', next, 90, 95, 6);
+      // A finger line that never ended counts as a palm when the pen comes, so it may go
+      if ((await ink()).n < (name === 'end never came' && type === 'touch' && next === 'pen' ? 200 : before + 200)) bad.push(`${type}, ${name}: ${next} cannot write`);
+    }
+  }
+  // Without any waiting: the same pen or finger coming back shows that its last line is over
+  for (const type of ['pen', 'touch']) {
+    await page.evaluate(() => { strokes = []; render(); }); await t.later(10000);
+    await send('pointerdown', type, 20, 20); await send('pointermove', type, 60, 30);
+    const before = (await ink()).n;
+    await send('pointerdown', type, 20, 90, 6); await send('pointermove', type, 90, 95, 6); await send('pointerup', type, 90, 95, 6);
+    if ((await ink()).n < before + 200) bad.push(`${type} back at once cannot write`);
+  }
+  // The pen is still writing after more than 2 seconds: a finger leaves nothing
+  await page.evaluate(() => { strokes = []; render(); }); await t.later(10000);
+  await send('pointerdown', 'pen', 20, 20); await t.later(3000); await send('pointerdown', 'touch', 20, 90, 6); await send('pointerup', 'touch', 20, 90, 6);
+  await send('pointermove', 'pen', 60, 30); await send('pointerup', 'pen', 60, 30);
+  if (await page.evaluate(() => strokes.length) !== 1) bad.push('a finger left a line while the pen was writing');
+  assert.deepEqual(bad, []);
   await t.close();
 }
 
@@ -629,7 +746,7 @@ async function heroes(browser, engine, size, base) {
   const [only, onlySize] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [checkUp, practice, fits, sound, writing, heroes].map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [checkUp, practice, fits, sound, writing, everyQuestion, cutOff, heroes].map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

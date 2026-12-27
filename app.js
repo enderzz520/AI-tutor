@@ -117,54 +117,75 @@ if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {
 // ---------- Writing on the screen ----------
 // The writing stays in memory only. It is never saved, sent or marked.
 const INK = 5;
-let strokes = [], stroke = null, sheet = null, penSeen = false;
-const canvas = () => app.querySelector('.pad canvas');
+const PEN_NEAR = 2000; // a finger is taken for a palm until this long after the pen was last on the screen
+const LOST = 5000; // a line that has not moved for this long has lost its end
+let strokes = [], stroke = null, sheet = null, penAt = -Infinity;
+// One canvas for the whole visit, moved from question to question. The iPad only has memory for so many.
+const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+canvas.setAttribute('role', 'img');
 const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 
 // One smooth piece of line up to point i. Curves run between the middles of neighbouring points.
-function inkTo(ctx, pts, i) {
+function inkTo(pts, i) {
   ctx.beginPath();
   if (!i) { ctx.arc(...pts[0], INK / 2, 0, 7); ctx.fill(); return; }
   ctx.moveTo(...(i > 1 ? mid(pts[i - 2], pts[i - 1]) : pts[0]));
   ctx.quadraticCurveTo(...pts[i - 1], ...mid(pts[i - 1], pts[i]));
   ctx.stroke();
 }
-function inkEnd(ctx, pts) {
+function inkEnd(pts) {
   if (pts.length < 2) return;
   ctx.beginPath(); ctx.moveTo(...mid(pts.at(-2), pts.at(-1))); ctx.lineTo(...pts.at(-1)); ctx.stroke();
 }
 // The sheet takes its size when it is empty. After that it is only scaled as a whole, so writing keeps its shape and its lines.
 function drawPad() {
-  const c = canvas();
-  if (!c) return;
+  const c = canvas;
+  if (!c.isConnected) return;
   const { clientWidth: w, clientHeight: h } = c.parentNode;
   if (!strokes.length) sheet = { w, h };
-  const scale = Math.min(w / sheet.w, h / sheet.h), ctx = c.getContext('2d');
+  const scale = Math.min(w / sheet.w, h / sheet.h);
   c.style.width = sheet.w * scale + 'px'; c.style.height = sheet.h * scale + 'px';
   c.width = Math.round(sheet.w * scale * devicePixelRatio); c.height = Math.round(sheet.h * scale * devicePixelRatio);
   ctx.scale(c.width / sheet.w, c.height / sheet.h);
   ctx.lineWidth = INK; ctx.lineCap = ctx.lineJoin = 'round';
   ctx.strokeStyle = ctx.fillStyle = '#1d2f3f';
-  for (const { pts } of strokes) { pts.forEach((_, i) => inkTo(ctx, pts, i)); inkEnd(ctx, pts); }
+  for (const { pts } of strokes) { pts.forEach((_, i) => inkTo(pts, i)); inkEnd(pts); }
   for (const b of app.querySelectorAll('[data-pad]')) b.disabled = !strokes.length;
 }
 const padSize = new ResizeObserver(drawPad);
 function setUpPad() {
   stroke = null;
   padSize.disconnect();
-  if (canvas()) { drawPad(); padSize.observe(canvas().parentNode); }
+  const box = app.querySelector('.pad');
+  if (!box) return;
+  const fixed = 'fixed' in box.dataset;
+  canvas.className = fixed ? 'fixed' : '';
+  canvas.setAttribute('aria-label', fixed ? 'Your writing' : 'Write here');
+  box.append(canvas);
+  drawPad();
+  padSize.observe(box);
 }
 function addPoint(e) {
-  const c = canvas(), box = c.getBoundingClientRect(), k = sheet.w / box.width;
+  const box = canvas.getBoundingClientRect(), k = sheet.w / box.width;
   stroke.pts.push([(e.clientX - box.left) * k, (e.clientY - box.top) * k]);
-  inkTo(c.getContext('2d'), stroke.pts, stroke.pts.length - 1);
+  stroke.at = performance.now();
+  inkTo(stroke.pts, stroke.pts.length - 1);
+}
+function endStroke() {
+  if (!stroke) return;
+  const { pts } = stroke;
+  stroke = null; // first of all: while a stroke is open, nothing else works
+  inkEnd(pts);
 }
 document.addEventListener('pointerdown', e => {
-  const pen = e.pointerType === 'pen';
-  if (pen) penSeen = true;
-  if (pen && stroke && !stroke.pen) { strokes.pop(); stroke = null; drawPad(); } // that was the palm
-  if (stroke || e.button || !e.target.matches('.pad canvas:not(.fixed)') || (penSeen && !pen)) return;
-  stroke = { id: e.pointerId, pen, pts: [] };
+  const type = e.pointerType, pen = type === 'pen', now = performance.now();
+  // The end of a line can get lost. The same pen or finger coming back, or a long silence, shows that it is over.
+  if (stroke && (stroke.type === type && e.isPrimary || now - stroke.at > LOST)) endStroke();
+  const palm = !pen && now - penAt < PEN_NEAR;
+  if (pen) penAt = now;
+  if (pen && stroke && stroke.type !== 'pen') { strokes.pop(); stroke = null; drawPad(); } // that was the palm
+  if (stroke || e.button || !e.target.matches('.pad canvas:not(.fixed)') || palm) return;
+  stroke = { id: e.pointerId, type, pts: [] };
   strokes.push(stroke);
   addPoint(e);
   for (const b of app.querySelectorAll('[data-pad]')) b.disabled = false;
@@ -175,23 +196,25 @@ document.addEventListener('pointermove', e => {
   for (const x of all.length ? all : [e]) addPoint(x);
 });
 document.addEventListener('pointerup', e => {
-  if (e.pointerId !== stroke?.id) return;
-  inkEnd(canvas().getContext('2d'), stroke.pts);
-  stroke = null;
+  if (e.pointerType === 'pen') penAt = performance.now();
+  if (e.pointerId === stroke?.id) endStroke();
 });
 document.addEventListener('pointercancel', e => {
+  if (e.pointerType === 'pen') penAt = performance.now();
   if (e.pointerId !== stroke?.id) return;
-  if (!stroke.pen) strokes.pop(); // iPad cancels a touch when it turns out to be a palm
+  if (stroke.type !== 'pen') strokes.pop(); // iPad cancels a touch when it turns out to be a palm
   stroke = null;
   drawPad();
 });
+// Leaving the page ends the line. The iPad may drop the picture meanwhile, so it is drawn again on the way back.
+document.addEventListener('visibilitychange', () => { endStroke(); drawPad(); });
 // Safari: no scrolling, zooming, magnifier or menu from the writing area, or from a palm next to it while writing.
 for (const type of ['touchstart', 'touchmove']) document.addEventListener(type, e => { if (stroke || e.target.closest?.('.pad')) e.preventDefault(); }, { passive: false });
 app.addEventListener('contextmenu', e => { if (e.target.closest('.pad')) e.preventDefault(); });
 
 // rows: 0 is a blank box for working out, more is that many ruled lines. After the answer the writing can only be looked at.
 const pad = (rows, fixed) => fixed && !strokes.length ? '' :
-  `<div class="pad ${['', 'ruled one', 'ruled'][Math.min(rows, 2)]}" style="--rows:${rows || 1}"><canvas class="${fixed ? 'fixed' : ''}" role="img" aria-label="${fixed ? 'Your writing' : 'Write here'}"></canvas></div>`;
+  `<div class="pad ${['', 'ruled one', 'ruled'][Math.min(rows, 2)]}" ${fixed ? 'data-fixed' : ''} style="--rows:${rows || 1}"></div>`;
 const tools = text => `<div class="tools"><p>${text}</p><button data-pad="undo" disabled>Undo</button><button data-pad="clear" disabled>Rub out all</button></div>`;
 
 // ---------- Heroes and islands ----------
