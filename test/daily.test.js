@@ -44,7 +44,7 @@ test('table: every point with picture questions can give one, at every level ask
 });
 
 // ---------- Records of a question with a picture ----------
-const ask = (s, id, more = {}) => { s.session = { date: START, kind: 'practice', pos: 0, items: [{ kind: 'made', id, fill: false, ...more }] }; s.log.push({ date: START, seconds: 0, done: false, kind: 'practice' }); };
+const ask = (s, id, more = {}) => { s.session = { date: START, door: 'today', kind: 'practice', pos: 0, items: [{ kind: 'made', id, fill: false, ...more }], at: s.log.length }; s.log.push({ date: START, seconds: 0, done: false, kind: 'practice' }); };
 test('pictures: right waits 3, 7, 14 days, wrong comes back, 2 in a row change the level', () => {
   const s = C.newState(), id = T.MADE[0];
   const go = (ok, day, more) => { ask(s, id, more); C.record(s, ok, day); const r = s.topics[id]; return [r.stage, r.due, r.level]; };
@@ -95,16 +95,6 @@ test('old records and old backups open with nothing lost, and count on the map',
   Object.assign(s, { session: null }).log.at(-1).done = true;
   C.startSession(s, '2027-02-08', seeded(1)); // the language day after it
   assert.ok(has('add20') && has('a2'), 'wrong comes first');
-});
-
-test('a practice begun in the version before this one can be finished', () => {
-  const s = C.importBackup(JSON.stringify(OLD)), sum = { text: '3 + 4 = ?', answer: 7, hint: '' };
-  s.session = { date: '2027-02-07', kind: 'practice', pos: 0, items: [{ kind: 'math', id: 'add20', fill: false, ...sum }, { kind: 'math', id: 'add20', fill: false, last: true, ...sum },
-    { kind: 'think', id: 'moreThan', text: '', answer: 1, unit: '', steps: [] }, { kind: 'word', id: 'home', fill: false, last: true }, { kind: 'dict', id: 'a2', marks: [true, true, true] }] };
-  s.log.push({ date: '2027-02-07', seconds: 0, done: false, kind: 'practice' });
-  while (s.session) { C.record(s, true, '2027-02-07'); C.next(s, '2027-02-07'); }
-  assert.deepEqual([s.math.add20.stage, s.words.home.stage, s.dict.records.a2.ok, s.think.help, s.log.at(-1).done], [1, 2, true, [], true]);
-  assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
 });
 
 test('empty records: nothing is known, and the parent page has nothing to say', () => {

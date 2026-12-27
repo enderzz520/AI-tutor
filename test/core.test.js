@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const C = require('../core.js');
 const { SKILLS, THINK } = require('../questions.js');
 const { WORD_GROUPS, WORDS, SENTENCES } = require('../words.js');
+const { MADE, LANGUAGE_TOPICS } = require('../topics.js');
 const { live, seeded } = require('../tools/pretend-child.js');
 
 const calc = (a, op, b) => op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b;
@@ -154,6 +155,9 @@ const START = '2027-02-01'; // a Monday
 const run = (state, day, isRight, rng, stopAfter) => { if (C.nextDay(state) === 'reading') state.log.push({ date: START, seconds: 1, done: true, kind: 'practice', day: 'reading' }); return live(state, day, isRight, rng, stopAfter); };
 const some = seed => { const s = C.newState(), rng = seeded(seed); for (let d = 0; d < 21; d++) live(s, C.addDays(START, d), () => rng() < 0.8, rng); return s; };
 
+// All pictures and English questions known, so no example takes time from the sums
+const calm = () => { const s = C.newState(); s.placement.done = true; for (const id of [...MADE, ...LANGUAGE_TOPICS]) s.topics[id] = { stage: 3, due: C.addDays(START, 300), level: 1, run: 0 }; return s; };
+
 // ---------- Review rules ----------
 const known = (n, stage, due) => Object.fromEntries(C.SKILL_IDS.slice(0, n).map(id => [id, { stage, due }]));
 const picked = (records, day = START) => C.pick(C.SKILL_IDS, records, { fresh: C.SKILL_IDS.filter(id => !records[id]).slice(0, 1), size: 3 }, day).map(p => C.SKILL_IDS.indexOf(p.id));
@@ -170,12 +174,12 @@ test('choosing: wrong first, new only when there is room, then checks, then the 
 });
 
 test('right answers go 3, 7, 14, 14 days', () => {
-  const s = C.newState();
-  Object.assign(s.placement, { done: true, notYet: ['within10'], groupsNotYet: [0] });
+  const s = calm();
+  Object.assign(s.placement, { notYet: ['within10'], groupsNotYet: [0] });
   let day = START;
   for (const gap of [3, 7, 14, 14]) {
-    s.math = s.math.within10 ? { within10: s.math.within10 } : {}; // on its own, so nothing competes for the 3 places
-    s.words = s.words.cake ? { cake: s.words.cake } : {};
+    s.math = { ...known(C.SKILL_IDS.length, 3, C.addDays(START, 300)), within10: s.math.within10 }; if (!s.math.within10) delete s.math.within10; // on its own, so nothing new competes for the place
+    s.words = { ...Object.fromEntries(C.WORD_IDS.map(id => [id, { stage: 3, due: C.addDays(START, 300) }])), cake: s.words.cake }; if (!s.words.cake) delete s.words.cake;
     run(s, day, () => true, seeded(1));
     assert.equal(s.math.within10.due, C.addDays(day, gap));
     assert.equal(s.words.cake.due, C.addDays(day, gap));
@@ -185,11 +189,10 @@ test('right answers go 3, 7, 14, 14 days', () => {
 
 test('one wrong of two goes back to the start, then 3 days again', () => {
   for (const wrongAt of [1, 2]) {
-    const s = C.newState();
-    s.placement.done = true;
+    const s = calm();
     s.math.within10 = { stage: 2, due: START };
     let n = 0;
-    run(s, START, () => ++n !== wrongAt, seeded(1));
+    run(s, START, i => i.kind !== 'math' || ++n !== wrongAt, seeded(1));
     assert.deepEqual(s.math.within10, { stage: 0, due: START });
     run(s, C.addDays(START, 2), () => true, seeded(1));
     assert.deepEqual(s.math.within10, { stage: 1, due: C.addDays(START, 5) });
@@ -197,10 +200,9 @@ test('one wrong of two goes back to the start, then 3 days again', () => {
 });
 
 test('fill questions: right changes nothing, wrong goes back to the start', () => {
-  const s = C.newState();
-  s.placement.done = true;
-  s.math = known(6, 3, C.addDays(START, 14));
-  for (const [, list] of WORD_GROUPS.slice(0, 6)) for (const [w] of list) s.words[w] = { stage: 3, due: C.addDays(START, 14) };
+  const s = calm();
+  s.math = known(C.SKILL_IDS.length, 3, C.addDays(START, 14));
+  for (const [, list] of WORD_GROUPS) for (const [w] of list) s.words[w] = { stage: 3, due: C.addDays(START, 14) };
   const day2 = C.addDays(START, 2), good = structuredClone(s), bad = structuredClone(s);
   const fills = run(good, day2, () => true, seeded(2)).items.filter(i => i.fill && ['math', 'word'].includes(i.kind));
   assert.deepEqual([...new Set(fills.map(i => i.kind))], ['math', 'word']);
@@ -214,16 +216,16 @@ test('fill questions: right changes nothing, wrong goes back to the start', () =
 
 test('time up after one of two: right changes nothing, wrong goes back; the rest is untouched', () => {
   for (const ok of [true, false]) {
-    const s = C.newState();
-    s.placement.done = true;
+    const s = calm();
     s.math = known(3, 2, START);
     s.words.cake = { stage: 1, due: START };
-    const before = structuredClone(s), [first] = C.pick(C.SKILL_IDS, s.math, { size: 2 }, START);
-    run(s, START, () => ok, seeded(1), 1);
+    const before = structuredClone(s), [first] = C.pick(C.SKILL_IDS, s.math, { size: 1 }, START);
+    const at = run(structuredClone(s), START, () => true, seeded(1)).items.findIndex(i => i.kind === 'math');
+    run(s, START, () => ok, seeded(1), at + 1);
     assert.equal(s.session, null);
     assert.deepEqual(s.math[first.id], ok ? before.math[first.id] : { stage: 0, due: START });
     delete s.math[first.id]; delete before.math[first.id];
-    assert.deepEqual([s.math, s.words, s.think, s.dict], [before.math, before.words, before.think, before.dict]);
+    assert.deepEqual([s.math, s.words, s.dict], [before.math, before.words, before.dict]);
   }
 });
 

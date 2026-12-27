@@ -16,17 +16,19 @@ const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return d
 const GAPS = [0, 3, 7, 14]; // days, by stage. Stage 0: got it wrong, comes back next practice.
 const KNOWN = GAPS.length - 1; // stage of things that only need a check now and then
 const LIMIT_SECONDS = 15 * 60;
-// A reading day and a language day take turns. How many of each: math counts skills (two sums each). Always one thinking question too.
+// A reading day and a language day take turns. How many of each: math counts skills (two sums each).
 const DAYS = {
-  reading: { math: 0, language: 0, made: 2, word: 2, dict: 0 }, // and one short text with all its questions
-  language: { math: 2, language: 4, made: 3, word: 3, dict: 1 },
+  reading: { made: 2, think: 1, word: 2 }, // and one short text with all its questions
+  language: { think: 1, math: 1, language: 4, made: 3, word: 2, dict: 1 },
 };
+// The doors of the home page: always open, one kind of thing each. Reading: one short text.
+const DOORS = { maths: { made: 5 }, reading: {}, language: { language: 5 }, listen: { word: 5, dict: 1 } };
 // A guess at the seconds a slow child needs. Change them here when real times are known. A language day that comes out too long loses sums first.
 const SECONDS = { math: 30, language: 40, write: 65, made: 75, think: 120, word: 40, dict: 120, example: 25 }; // write: find the wrong word and write it
 const READ_SECONDS = { 1: { text: 110, ask: 32 }, 2: { text: 150, ask: 38 }, 3: { text: 220, ask: 40 } }; // by level: 60 to 100, 100 to 180 and 180 to 280 words
 const NEW_TOPICS = 2; // knowledge points started in one day, at most. A short text comes by its level, so its questions do not count
 const STOP_AFTER = 3; // looking for the first words to learn stops after this many "not yet"
-const FIRST_WORDS = 10; // word groups on the first day of "where to start", the others on the second
+const START_WORDS = 2; // on each day of "where to start", at the end
 const TUNE = 5; // the levels found there move faster in this many practices afterwards
 const GOOD_TEXT = 0.8, HARD_TEXT = 0.5; // right on the first try: 2 good texts in a row are a level up, a hard one is a level down
 const REMEMBER = 40; // sentences of the English questions that do not come again soon
@@ -42,69 +44,71 @@ const newState = () => ({
   reading: { level: 1, good: 0, texts: {}, now: null }, // texts: { date, right, of, missed }. now: the text that is not finished, { id, seed, got, missed }
   said: [], // the last sentences of the English questions
   log: [],
-  session: null,
+  session: null, // what is on the screen: { date, door, kind, pos, items, at }. door: 'today' or one of DOORS. at: its place in the log
+  parked: {}, // the ones that were left for another door, by door
 });
+const entryOf = state => state.log[state.session.at];
 
 // ---------- Where to start (the first two practices) ----------
 const repeatable = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const lineDone = (p, id) => p.lines[id]?.got.length === 2;
-const wordsDone = (p, groups = WORD_GROUPS.length) => p.group >= groups || p.groupsNotYet.length >= STOP_AFTER;
+const known = ({ group, groupsNotYet: [hard = WORD_GROUPS.length] }) => [group, hard]; // the first groups are known, this one is not
 
-// The next question, or null when this day is finished: first the lines of the day, then words.
+// The next question, or null when this day is finished: first the lines of the day, then 2 words.
 function placementItem(state, rng) {
-  const p = state.placement, { items, half } = state.session, tail = items.slice(items.findLastIndex(i => i.easy) + 1).slice(-3);
-  if (tail.length === 3 && tail.every(i => i.ok === false)) return { kind: 'math', id: 'within10', easy: true, ...SKILLS[0].make(rng) }; // one they can do
+  const p = state.placement, { items, half } = state.session, easy = items.filter(i => i.easy).length, tail = items.slice(items.findLastIndex(i => i.easy) + 1).slice(-3);
   const line = START_ORDER.slice(0, half ? 5 : 10).find(id => !lineDone(p, id));
+  if (line && easy < 2 && tail.length === 3 && tail.every(i => i.ok === false)) return { kind: 'math', id: 'within10', easy: true, ...SKILLS[0].make(rng) }; // one they can do
   if (line) { const { got = [] } = p.lines[line] ?? {}, level = got.length ? got[0] ? 3 : 1 : 2; return { ...START_LINES[line].make(rng, level), line, level }; }
-  if (wordsDone(p, half ? FIRST_WORDS : undefined)) return null;
-  const list = WORD_GROUPS[p.group][1];
-  return { kind: 'word', id: list[Math.floor(rng() * list.length)][0] };
+  const [low, high] = known(p);
+  if (low >= high || items.filter(i => i.kind === 'word').length === START_WORDS) return null;
+  const group = Math.floor((low + high) / 2), list = WORD_GROUPS[group][1]; // always from the middle of what is open
+  return { kind: 'word', id: list[Math.floor(rng() * list.length)][0], group };
 }
 
 function recordPlacement(state, item, today) {
   const p = state.placement;
-  if (item.easy) return;
-  if (item.line) (p.lines[item.line] ??= { got: [], level: 1, run: 0, example: false }).got.push(item.ok);
-  else if (item.kind === 'word') {
-    if (item.ok) for (const [word] of WORD_GROUPS[p.group][1]) raise(state.words, word, KNOWN, today);
-    else p.groupsNotYet.push(p.group);
-    p.group++;
-  } else if (item.ok) raise(state.math, item.id, KNOWN, today); // a sum from the check-up before this one
+  if (item.line) {
+    const line = p.lines[item.line] ??= { got: [], level: 1, run: 0, example: false };
+    line.got.push(item.ok);
+    if (line.got.length === 2) setLine(state, item.line, today);
+  } else if (item.kind === 'word') {
+    if (!item.ok) { p.groupsNotYet = [item.group]; return; }
+    for (const [, list] of WORD_GROUPS.slice(p.group, item.group + 1)) for (const [word] of list) raise(state.words, word, KNOWN, today);
+    p.group = item.group + 1;
+  }
 }
 
 // Taken as known. Never takes away what is there already.
-function raise(records, id, stage, today, more) {
-  if (!records[id] || records[id].stage < stage) records[id] = { ...records[id], ...more, stage, due: addDays(today, stage === KNOWN ? GAPS[KNOWN] : GAPS[1]) };
+function raise(records, id, stage, today) {
+  if (!records[id] || records[id].stage < stage) records[id] = { ...records[id], stage, due: addDays(today, stage === KNOWN ? GAPS[KNOWN] : GAPS[1]) };
 }
 // Not as sure as it looked: asked again soon.
 function lower(records, id, today) { if (records[id] && records[id].stage >= MASTERED) Object.assign(records[id], { stage: 1, due: today }); }
 
-// Both days are finished: what the ten lines say about every knowledge point.
-function setStart(state, today) {
-  const { lines } = state.placement, sure = id => lines[id].got.every(Boolean);
-  for (const [id, line] of Object.entries(lines)) {
-    const [second, other] = line.got;
-    line.level = second ? 3 : other ? 2 : 1; // right on level 2: start with level 3
-    line.example = !sure(id); // begins with one that is done for them
-    START_LINES[id].rungs.forEach((topics, i) => topics.forEach(topic => {
-      if (i + 1 < line.level) raise(state.topics, topic, KNOWN, today, { level: line.level, run: 0 });
-      else if (sure(id)) raise(state.topics, topic, MASTERED, today, { level: line.level, run: 0 }); // and looked at again in 3 days
-    }));
+// A line has its two answers: what they say about every knowledge point.
+function setLine(state, id, today) {
+  const { lines } = state.placement, sure = id => lines[id].got.every(Boolean), line = lines[id], { rungs, topics } = START_LINES[id], [second, other] = line.got;
+  line.level = second ? 3 : other ? 2 : 1; // right on level 2: start with level 3
+  line.example = !sure(id); // begins with one that is done for them
+  rungs.forEach((points, i) => points.forEach(topic => {
+    if (i + 1 < line.level) raise(state.topics, topic, KNOWN, today);
+    else if (sure(id)) raise(state.topics, topic, MASTERED, today); // and looked at again in 3 days
+  }));
+  // The same point can be in two lines. Known in one of them is enough.
+  const known = new Set(Object.keys(lines).filter(id => lineDone(state.placement, id)).flatMap(id => START_LINES[id].rungs.filter((_, i) => i + 1 < lines[id].level || sure(id)).flat()));
+  for (const topic of rungs.flat()) if (!known.has(topic)) lower(state.topics, topic, today);
+  for (const topic of [...rungs.flat(), ...topics]) if (state.topics[topic]) Object.assign(state.topics[topic], { level: line.level, run: 0 });
+  if (id === 'add') { setSums(state, today); if (sure(id)) for (const sum of SUM_RUNGS[2]) raise(state.math, sum, MASTERED, today); }
+  if (id === 'place' && line.level === 3) raise(state.math, 'place3', KNOWN, today);
+  if (id === 'steps') {
+    if (line.level === 3) for (const sum of ['twos', 'times5and10']) raise(state.math, sum, KNOWN, today);
+    if (sure(id)) for (const sum of ['times3and4', 'divide']) raise(state.math, sum, MASTERED, today);
+    state.think.start = state.think.at = THINK_FROM[line.level - 1];
   }
-  // The same point can be in two lines. Known in one of them is enough, so this comes after all of them.
-  const known = new Set(Object.entries(lines).flatMap(([id, l]) => START_LINES[id].rungs.filter((_, i) => i + 1 < l.level || sure(id)).flat()));
-  for (const [id, line] of Object.entries(lines)) for (const topic of [...START_LINES[id].rungs.flat(), ...START_LINES[id].topics]) if (state.topics[topic]) {
-    if (!known.has(topic) && START_LINES[id].rungs.flat().includes(topic)) lower(state.topics, topic, today);
-    Object.assign(state.topics[topic], { level: line.level, run: 0 });
-  }
-  setSums(state, today);
-  if (sure('add')) for (const id of SUM_RUNGS[2]) raise(state.math, id, MASTERED, today);
-  if (lines.place.level === 3) raise(state.math, 'place3', KNOWN, today);
-  if (lines.steps.level === 3) for (const id of ['twos', 'times5and10']) raise(state.math, id, KNOWN, today);
-  if (sure('steps')) for (const id of ['times3and4', 'divide']) raise(state.math, id, MASTERED, today);
-  state.think.start = state.think.at = THINK_FROM[lines.steps.level - 1];
   // Long texts only when all four questions were right
-  Object.assign(state.reading, { level: sure('find') && sure('infer') ? 3 : Math.min(lines.find.level, lines.infer.level, 2), good: 0 });
+  const { find, infer = find } = lines;
+  if (id === 'find' || id === 'infer') Object.assign(state.reading, { level: lines.infer && sure('find') && sure('infer') ? 3 : Math.min(find.level, infer.level, 2), good: 0 });
 }
 // The sums below the level are known. The ones of the level itself are looked at again when it came down.
 function setSums(state, today) {
@@ -202,8 +206,9 @@ function pickSentence(state, fresh, today) {
   return oldest.reduce((a, b) => records[b].date < records[a].date ? b : a);
 }
 
-// Today's practice, as { math, language, made, word, think, dict }. size: one of DAYS. New things only where everything needed first is mastered, see map-rules.js.
-function plan(state, today, rng, size) {
+// Today's practice, as { math, language, made, word, think, dict }. some: one of DAYS or DOORS. New things only where everything needed first is mastered, see map-rules.js.
+function plan(state, today, rng, some) {
+  const size = { math: 0, language: 0, made: 0, think: 0, word: 0, dict: 0, ...some };
   const progress = progressOf(state), known = assumed(INDEX, progress), p = state.placement;
   const think = thinkRecords(state), from = state.think.start;
   // The things nobody has practised yet, in learning order. What is not on the map waits for everything before it in its own list.
@@ -230,7 +235,7 @@ function plan(state, today, rng, size) {
     made: newest(made),
     math: unseen('math', SKILL_IDS, state.math),
   };
-  for (const kind in size) if (!size[kind]) lists[kind] = [];
+  for (const kind in lists) if (!size[kind]) lists[kind] = [];
   // Started before, probably known, or already asked in the check-up: not new.
   const met = new Set([...p.notYet.map(id => SKILL_TOPIC[id]), ...p.groupsNotYet.map(g => GROUP_TOPIC[WORD_GROUPS[g][0]]),
     ...Object.entries(p.lines).flatMap(([id, l]) => [...START_LINES[id].rungs.slice(0, l.level).flat(), ...START_LINES[id].topics])]);
@@ -244,9 +249,9 @@ function plan(state, today, rng, size) {
   return {
     math: pick(SKILL_IDS, state.math, { fresh: lists.math.filter(may('math')).slice(0, 1), size: size.math, mix: hard }, today),
     language: pick(LANGUAGE_TOPICS, state.topics, { fresh: lists.language.filter(may('language')).slice(0, 2), confirm: language.filter(sure).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level), size: size.language, mix }, today),
-    made: pick(MADE, state.topics, { fresh: lists.made.filter(may('made')).slice(0, 1), confirm: made.filter(sure).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level), size: size.made, mix }, today),
-    word: pick(WORD_IDS, state.words, { fresh: lists.word.filter(may('word')).slice(0, 2), size: size.word, mix: hard }, today),
-    think: pick(THINK_IDS, think, { fresh: lists.think.filter(may('think')), size: 1, mix: list => mix(list).sort((a, b) => !think[a].stage - !think[b].stage) }, today), // the ones that wait for a week come last
+    made: pick(MADE, state.topics, { fresh: lists.made.filter(may('made')).slice(0, Math.max(1, size.made - 3)), confirm: made.filter(sure).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level), size: size.made, mix }, today),
+    word: pick(WORD_IDS, state.words, { fresh: lists.word.filter(may('word')).slice(0, Math.max(2, size.word)), size: size.word, mix: hard }, today),
+    think: pick(THINK_IDS, think, { fresh: lists.think.filter(may('think')), size: size.think, mix: list => mix(list).sort((a, b) => !think[a].stage - !think[b].stage) }, today), // the ones that wait for a week come last
     dict: size.dict ? pickSentence(state, lists.dict.filter(may('dict')), today) : null,
     sure,
   };
@@ -284,17 +289,46 @@ function readItems(state, rng) {
   }).slice(missed === undefined ? got.length : got.length - 1);
 }
 
-function startSession(state, today, rng = Math.random) {
-  const check = !state.placement.done, items = [], day = check ? null : nextDay(state), size = DAYS[day];
-  const chosen = check ? null : plan(state, today, rng, size);
-  state.session = { date: today, kind: check ? 'check' : 'practice', pos: 0, items };
-  state.log.push({ date: today, seconds: 0, done: false, kind: state.session.kind, ...(day && { day }) });
+// Opens a door: what was left there today goes on, else something new. What is on the screen now waits behind its own door.
+function openDoor(state, today, door = 'today', rng = Math.random) {
+  if (state.session?.date === today && state.session.door === door) return;
+  if (state.session) state.parked[state.session.door] = state.session;
+  const { [door]: own, ...others } = state.parked;
+  state.parked = others;
+  state.session = own?.date === today ? own : null;
+  if (!state.session) { startSession(state, today, rng, door); return; }
+  // The text may have been read on behind another door
+  const { items, pos } = state.session, { now } = state.reading, left = items.slice(pos), text = left.find(i => i.kind === 'read');
+  if (text && state.session.kind === 'practice') {
+    items.splice(pos, left.length, ...(now && now.id === text.id ? readItems(state, rng) : []), ...left.filter(i => i.kind !== 'read'));
+    if (pos === items.length) { entryOf(state).done = true; state.session = null; startSession(state, today, rng, door); }
+  }
+}
+
+// "Where to start" comes in two halves, on two days. After the first half today goes on like any other day.
+const toCheck = (state, today, door) => door === 'today' && !state.placement.done && !state.log.some(e => e.kind === 'check' && e.done && e.date === today);
+
+function startSession(state, today, rng = Math.random, door = 'today') {
+  const check = toCheck(state, today, door), items = [], day = check || door !== 'today' ? null : nextDay(state), size = DAYS[day] ?? DOORS[door];
+  state.log.push({ date: today, seconds: 0, done: false, kind: check ? 'check' : 'practice', ...(day && { day }), ...(door !== 'today' && { door }) });
+  state.session = { date: today, door, kind: check ? 'check' : 'practice', pos: 0, items, at: state.log.length - 1 };
   if (check) {
     if (!START_ORDER.slice(0, 5).every(id => lineDone(state.placement, id))) state.session.half = true;
     items.push(placementItem(state, rng));
     return;
   }
-  if (day === 'reading') items.push(...readItems(state, rng));
+  const chosen = plan(state, today, rng, size);
+  if (day === 'reading' || door === 'reading') items.push(...readItems(state, rng));
+  if (size.language) state.said = addSentences(state, items, chosen, size.language, rng);
+  const made = chosen.made.filter((x, i) => door === 'maths' || !x.fill || i < 2);
+  for (let i = 0; made.length && made.length < (door === 'maths' ? size.made : 2); i++) made.push({ ...made[i], fill: true }); // two questions about the same thing
+  for (const { id, fill } of made) {
+    let q;
+    for (let i = 0; i < 50 && (!q || items.some(x => x.text === q.text)); i++) q = makeQuestion(id, levelOf(state, { kind: 'made', id }), rng);
+    items.push({ kind: 'made', id, fill, ...(!state.topics[id] && chosen.sure(id) ? { confirm: true } : {}), ...q });
+  }
+  // A language day begins with a picture. Sums come late, listening comes last.
+  if (day === 'language') { const first = items.findIndex(i => i.kind === 'made'); if (first > 0) items.unshift(...items.splice(first, 1)); }
   for (const { id, fill } of chosen.math) {
     const make = SKILLS.find(s => s.id === id).make;
     const first = make(rng);
@@ -302,33 +336,25 @@ function startSession(state, today, rng = Math.random) {
     do second = make(rng); while (second.text === first.text);
     items.push({ kind: 'math', id, fill, ...first }, { kind: 'math', id, fill, last: true, ...second });
   }
-  if (chosen.dict) state.said = addSentences(state, items, chosen, rng);
-  const made = chosen.made.filter((x, i) => !x.fill || i < 2);
-  if (made.length === 1) made.push({ ...made[0], fill: true }); // two questions about the same thing
-  for (const { id, fill } of made) {
-    let q;
-    for (let i = 0; i < 50 && (!q || items.some(x => x.text === q.text)); i++) q = makeQuestion(id, levelOf(state, { kind: 'made', id }), rng);
-    items.push({ kind: 'made', id, fill, ...(!state.topics[id] && chosen.sure(id) ? { confirm: true } : {}), ...q });
-  }
-  const { id } = chosen.think[0];
-  items.push({ kind: 'think', id, ...THINK.find(t => t.id === id).make(rng) });
+  for (const { id } of chosen.think) items.push({ kind: 'think', id, ...THINK.find(t => t.id === id).make(rng) });
   for (const { id, fill } of chosen.word) items.push({ kind: 'word', id, fill, last: true });
   if (chosen.dict) items.push({ kind: 'dict', id: chosen.dict, marks: [null, null, null] });
   addExamples(state, items, chosen, rng);
-  // Too long: the second skill goes first, then the third picture question.
+  // Too long: the sums go first, then the third picture question, then the worked thinking question (that kind is not new).
   const drop = f => { if (estimate(items) > LIMIT_SECONDS) for (const x of items.filter(f)) items.splice(items.indexOf(x), 1); };
-  drop(i => i.kind === 'math' && i.id === chosen.math[1]?.id);
+  drop(i => i.kind === 'math');
   const third = items.filter(i => i.kind === 'made' && !i.example)[2];
-  drop(i => i === third);
+  drop(i => i === third || i.example && items[items.indexOf(i) + 1] === third);
+  drop(i => i.example && i.kind === 'think');
 }
 
 // The sentences that are read out today
 const dictated = ({ word, dict }) => [...word.map(w => WORDS[w.id]), ...(dict ? [SENTENCES.find(s => s.id === dict).text] : [])];
 
-// Four questions about English. No sentence comes twice in a day, not in the dictation either, and the last ones wait a while.
-function addSentences(state, items, chosen, rng) {
+// Questions about English. No sentence comes twice in a day, not in the dictation either, and the last ones wait a while.
+function addSentences(state, items, chosen, size, rng) {
   const topics = [...chosen.language], spoken = chosen.word.map(w => w.id), today = dictated(chosen);
-  for (let i = 0; topics.length && topics.length < DAYS.language.language; i++) topics.push({ id: topics[i].id, fill: true });
+  for (let i = 0; topics.length && topics.length < size; i++) topics.push({ id: topics[i].id, fill: true });
   let said = state.said;
   for (const { id, fill } of topics) {
     const level = levelOf(state, { kind: 'language', id }), q = makeLanguage(id, level, rng, new Set([...today, ...said]), spoken) ?? makeLanguage(id, level, rng, new Set(today), spoken);
@@ -340,27 +366,30 @@ function addSentences(state, items, chosen, rng) {
   return said;
 }
 
-// "Look how this one is done": before the first question of a line that was not right at the start. Two in a practice at most.
+// "Look how this one is done": before the first picture or English question about a point that is new, and before the first question
+// of a line that was not right at the start (two of those in a practice at most).
 function addExamples(state, items, chosen, rng) {
+  const shown = new Set();
   let left = 2;
   for (const item of [...items]) {
-    const line = state.placement.lines[lineOf(item)];
-    if (!left || !line?.example) continue;
+    const line = state.placement.lines[lineOf(item)], fresh = ['made', 'language'].includes(item.kind) && !state.topics[item.id] && !shown.has(item.id);
+    if (!fresh && !(left && line?.example)) continue;
     const { id, kind } = item, used = new Set([...items.flatMap(i => i.keys ?? []), ...dictated(chosen)]);
     let q;
     for (let i = 0; i < 50 && (!q || items.some(x => x.text === q.text && !x.keys)); i++) q = kind === 'math' ? SKILLS.find(s => s.id === id).make(rng) : kind === 'think' ? THINK.find(t => t.id === id).make(rng)
       : kind === 'made' ? makeQuestion(id, item.level, rng) : makeLanguage(id, item.level, rng, used, chosen.word.map(w => w.id));
-    line.example = false;
+    if (!fresh) left--;
+    if (line) line.example = false;
     if (!q) continue;
+    shown.add(id);
     items.splice(items.indexOf(item), 0, { kind, id, ...q, example: true, ok: true, given: q.answer });
-    left--;
   }
 }
 
 // ---------- Recording answers ----------
 // Record the first answer to the current question.
 function record(state, ok, today) {
-  const { items, pos, kind } = state.session, item = items[pos], entry = state.log.at(-1);
+  const { items, pos, kind } = state.session, item = items[pos], entry = entryOf(state);
   if (item.ok !== undefined) return;
   item.ok = ok;
   if (kind === 'practice') tuneLine(state, item, today);
@@ -431,19 +460,16 @@ function recordSentence(dict, id, ok, today) {
 
 // Move on. Ends the session after the last question, or once time is up. A text that was begun can be finished.
 function next(state, today, rng = Math.random) {
-  const entry = state.log.at(-1), { items, kind } = state.session, p = state.placement;
+  const entry = entryOf(state), { items, kind } = state.session, p = state.placement;
   if (kind === 'check') {
     const item = placementItem(state, rng);
     if (item) items.push(item);
-    else if (START_ORDER.every(id => lineDone(p, id)) && wordsDone(p)) {
-      Object.assign(p, { done: true, date: today, tune: TUNE });
-      setStart(state, today);
-    }
+    else if (START_ORDER.every(id => lineDone(p, id))) Object.assign(p, { done: true, date: today, tune: TUNE });
   }
   state.session.pos++;
   if (state.session.pos < items.length && (entry.seconds < LIMIT_SECONDS || items[state.session.pos].kind === 'read')) return;
   entry.done = true;
-  if (kind === 'practice' && p.tune) p.tune--;
+  if (entry.day && p.tune) p.tune--;
   state.session = null;
 }
 
@@ -468,7 +494,7 @@ function summary(state, today) {
 const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, reading: state.reading, said: state.said, log: state.log });
 
 // ---------- Backup ----------
-const exportBackup = ({ session, ...rest }) => JSON.stringify(rest);
+const exportBackup = ({ session, parked, ...rest }) => JSON.stringify(rest);
 
 // Returns a clean state, or throws. Never touches the current records.
 function importBackup(text) {
@@ -496,7 +522,7 @@ function importBackup(text) {
   const raw = obj(JSON.parse(text));
   need(raw.v === 2);
   const p = obj(raw.placement), t = obj(raw.think), d = obj(raw.dict);
-  return {
+  const state = {
     v: 2,
     placement: {
       done: bool(p.done), date: p.date === null ? null : date(p.date),
@@ -517,6 +543,7 @@ function importBackup(text) {
     log: list(raw.log, e => {
       need(isObj(e) && Number.isFinite(e.seconds) && e.seconds >= 0);
       const entry = { date: date(e.date), seconds: e.seconds, done: bool(e.done), kind: id(e.kind, ['check', 'practice']) };
+      if (e.door !== undefined) entry.door = id(e.door, Object.keys(DOORS)); // newer
       if (e.day !== undefined) entry.day = id(e.day, Object.keys(DAYS)); // newer
       if (e.think !== undefined) entry.think = { id: id(obj(e.think).id, THINK_IDS), ok: bool(e.think.ok) };
       if (e.dict !== undefined) { entry.dict = { id: id(obj(e.dict).id, SENTENCE_IDS), marks: list(e.dict.marks, bool) }; need(entry.dict.marks.length === 3); }
@@ -524,9 +551,13 @@ function importBackup(text) {
       return entry;
     }),
     session: null,
+    parked: {},
   };
+  // A check-up of the kind before "where to start" that was not finished: what was answered stays, and practice begins.
+  if (!p.done && !Object.keys(state.placement.lines).length && (p.skill || p.group || p.missed)) Object.assign(state.placement, { done: true, date: state.log.at(-1)?.date ?? null });
+  return state;
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { DAYS, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, restartPlacement, exportBackup, importBackup };
+  module.exports = { DAYS, DOORS, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, restartPlacement, exportBackup, importBackup };
 }

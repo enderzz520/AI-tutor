@@ -1,5 +1,7 @@
 // The knowledge map: a night sky on a canvas, and the road through one star. The rules are in map-rules.js.
 const SUBJECTS = { maths: { name: '数学', side: -1, colour: [158, 211, 255], tints: [[158, 211, 255], [136, 226, 234], [184, 194, 255]] }, english: { name: '英文', side: 1, colour: [255, 197, 136], tints: [[255, 197, 136], [255, 172, 152], [244, 218, 146]] } };
+// The child opens the map from the home page and sees it in English, with few words. Grown-ups come from the parent page, see app.js.
+const child = (() => { try { return !sessionStorage.getItem('ai-tutor-grownup'); } catch { return true; } })(), say = (zh, en) => child ? en : zh;
 const YEARS = ['Foundation', 'Year 1', 'Year 2', 'Year 3'];
 const DOMAINS = {
   'Counting & Cardinality': '数数', 'Number Representation & Place Value': '认数和数位', 'Addition & Subtraction': '加法和减法', 'Multiplication & Division': '乘法和除法',
@@ -15,6 +17,11 @@ const STATES = {
   locked: ['还没开', '前面还有必须先会的没掌握。'],
   none: ['网页还没有这类题', '看不出会不会，也不会挡住后面的。'],
 };
+if (child) {
+  for (const d in DOMAINS) DOMAINS[d] = d;
+  SUBJECTS.maths.name = 'Maths'; SUBJECTS.english.name = 'English';
+  Object.assign(STATES, { mastered: ['Got it', 'You got it right again some days later.'], learning: ['Growing', 'You have started this one.'], assumed: ['I think you know it', 'You can do harder ones.'], next: ['Next', 'You can start this one now.'], locked: ['Later', 'Some other stars come first.'], none: ['Not here yet', 'There are no questions for this one yet.'] });
+}
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const english = (tag, text) => el(tag, { lang: 'en', textContent: text });
@@ -114,7 +121,7 @@ const questionsFor = id => [
 ];
 
 function start(saved) {
-  const map = MAP, index = INDEX, progress = progressOf(saved), known = assumed(index, progress), state = states(index, progress), tested = saved.placement.done;
+  const map = MAP, index = INDEX, progress = progressOf(saved), known = assumed(index, progress), state = states(index, progress), tested = saved.placement.done || Object.keys(progress).length > 0;
   const stars = placeStars(index), star = Object.fromEntries(stars.map(s => [s.id, s]));
   const topic = id => index.byId[id];
   const lines = map.links.filter(l => l.strength === 'hard' && topic(l.to).domain === topic(l.from).domain);
@@ -434,13 +441,13 @@ function start(saved) {
         stops[e.dataset.id] = { x, y: y + (kind === 'self' ? 33 : 21), size: kind === 'self' ? 84 : small ? 42 : 48, late: kind === 'self' ? 0 : Math.min(.4, n * .06) };
         y += e.offsetHeight + gap;
       });
-      const note = left ? `还有 ${left} 个，见说明` : made.length ? '' : empty;
+      const note = left ? say(`还有 ${left} 个，见说明`, `and ${left} more`) : made.length ? '' : empty;
       if (note) put(el('p', { className: 'note', textContent: note }), x).style.top = `${made.length ? y - gap + 4 : from + room / 2 - 20}px`;
     };
-    if (second.length) stack(second, w * columns.older, '更早学的', '');
-    stack(before.map(l => l.from), w * columns.before, '之前学了什么', '不用先学别的，可以直接开始');
-    stack([id], w * columns.self, small ? '这一颗' : '你点的这一颗', '', 'self');
-    stack(after.map(l => l.to), w * columns.after, '学会后能开', '这条路先到这里');
+    if (second.length) stack(second, w * columns.older, say('更早学的', 'Even earlier'), '');
+    stack(before.map(l => l.from), w * columns.before, say('之前学了什么', 'Comes first'), say('不用先学别的，可以直接开始', 'Nothing. You can start here.'));
+    stack([id], w * columns.self, say(small ? '这一颗' : '你点的这一颗', 'This star'), '', 'self');
+    stack(after.map(l => l.to), w * columns.after, say('学会后能开', 'Opens next'), say('这条路先到这里', 'The road ends here.'));
     // Everything earlier still comes along, as a trail of small stars on the left
     const trail = older.filter(i => !stops[i]).sort((a, b) => chainBefore[a] - chainBefore[b]);
     trail.forEach((i, n) => { const t = (n + .5) / trail.length; stops[i] = { x: (small ? 9 : 22) + Math.sin(t * 9) * (small ? 3 : 8), y: mix(top + 30, bottom, t), size: small ? 13 : 19, alpha: .8, late: .3 * t }; });
@@ -496,6 +503,13 @@ function start(saved) {
   }
   function showPanel(id) {
     const t = topic(id), { colour, name } = SUBJECTS[t.subject], panel = $('panel'), s = state[id];
+    if (child) {
+      const all = (title, links, other) => links.length ? [el('h3', { textContent: title }), el('ul', {}, ...links.map(l => item(l, l[other], '')))] : [];
+      panel.className = t.subject; panel.hidden = false;
+      panel.replaceChildren(english('h2', t.name), el('p', { className: 'state' }, icon(s, colour), STATES[s][0]), el('p', { textContent: STATES[s][1] }), ...all('Comes first', index.before[id], 'from'), ...all('Opens next', index.after[id], 'to'));
+      panel.scrollTop = 0; panel.focus({ preventScroll: true });
+      return;
+    }
     const soft = reminders(index, progress, id), before = index.before[id], after = index.after[id];
     const hard = before.filter(l => l.strength === 'hard'), helpful = before.filter(l => l.strength === 'soft');
     const missing = needs(index, id).filter(i => !isMastered(progress, i) && !known.has(i)).length, asked = questionsFor(id);
@@ -528,24 +542,25 @@ function start(saved) {
     const own = index.topics.filter(t => !subject || t.subject === subject), count = s => own.filter(t => state[t.id] === s).length;
     const learning = own.filter(t => state[t.id] === 'learning');
     const some = [...learning].sort((a, b) => progress[b.id].stage - progress[a.id].stage).slice(0, W < 800 ? 0 : W < 1200 ? 1 : 2);
-    if (!tested) $('now').textContent = '先让孩子做一次「找起点」，这里才有进度。';
+    if (child) $('now').textContent = tested ? `You have got ${count('mastered')} ${count('mastered') === 1 ? 'star' : 'stars'}. ${learning.length} more ${learning.length === 1 ? 'is' : 'are'} growing.` : 'Every star is something to learn. Do some questions and they light up.';
+    else if (!tested) $('now').textContent = '还没有记录。先让孩子做几题，这里才有进度。';
     else $('now').replaceChildren(`已掌握 ${count('mastered')} 个，`, ...(learning.length ? ['正在学 ', ...some.flatMap((t, n) => [n ? '、' : '', english('span', t.name)]), some.length === learning.length ? '。' : `${some.length ? ' 等 ' : ''}${learning.length} 个。`] : ['现在没有正在学的。']));
     const list = tested ? suggest(index, progress, 3, subject || null) : [];
     picks = list.map(x => x.id);
     $('cards').replaceChildren(...list.map(x => {
-      const t = topic(x.id), why = el('span', {}, ...x.why.map(w => w.id ? el('i', { lang: 'en', textContent: topic(w.id).name }) : w.text));
-      const card = el('button', { type: 'button', className: `card ${t.subject}` }, icon('next', SUBJECTS[t.subject].colour), english('b', t.name), why, el('span', { textContent: x.leadsTo ? `后面有 ${x.leadsTo} 个要用到它` : '' }));
+      const t = topic(x.id), why = child ? '' : el('span', {}, ...x.why.map(w => w.id ? el('i', { lang: 'en', textContent: topic(w.id).name }) : w.text));
+      const card = el('button', { type: 'button', className: `card ${t.subject}` }, icon('next', SUBJECTS[t.subject].colour), english('b', t.name), why, el('span', { textContent: x.leadsTo ? say(`后面有 ${x.leadsTo} 个要用到它`, `Opens the way to ${x.leadsTo} more`) : '' }));
       card.dataset.id = x.id; card.onclick = () => open(x.id);
       return card;
     }));
-    if (!list.length) $('cards').append(el('p', { className: 'none', textContent: tested ? '现在没有新的可以开。先把正在学的学会。' : '回到孩子的首页，点 Start，第一次和第二次练习就是「找起点」。做完再打开星图，就能看到会了什么、下一步学什么。' }));
+    if (!list.length) $('cards').append(el('p', { className: 'none', textContent: tested ? say('现在没有新的可以开。先把正在学的学会。', 'Nothing new right now. Keep going with the ones that are growing.') : say('回到孩子的首页，点 Today 或任何一个门。做过题再打开星图，就能看到会了什么、下一步学什么。', 'Go back and pick Today or a door.') }));
     $('legend').replaceChildren(...Object.entries(STATES).map(([s, [name]]) => el('li', {}, icon(s, subject ? SUBJECTS[subject].colour : [225, 232, 245]), `${name} ${count(s)}`)));
     document.querySelectorAll('.filter button').forEach(b => b.ariaPressed = b.dataset.subject === subject);
   }
 
   document.querySelectorAll('.filter button').forEach(b => b.onclick = () => { subject = b.dataset.subject; seen.clear(); showHome(); setArea(); fly({ ...home(), yaw: cam.yaw }); });
   $('home').onclick = close;
-  $('fold').onclick = () => { const quiet = document.body.classList.toggle('quiet'); $('fold').textContent = quiet ? '下一步学什么' : '只看星空'; $('fold').ariaExpanded = !quiet; setArea(); };
+  $('fold').onclick = () => { const quiet = document.body.classList.toggle('quiet'); $('fold').textContent = quiet ? say('下一步学什么', 'What comes next') : say('只看星空', 'Just the stars'); $('fold').ariaExpanded = !quiet; setArea(); };
   document.querySelector('[data-credits]').onclick = () => $('credits').showModal();
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('credits').open) close(); });
   addEventListener('resize', () => { measure(); showHome(); setArea(); if (chosen) { road = { ...road, ...layRoad(chosen), from: {}, jump: true, t0: -1e6, wait: 0 }; } else cam = { ...home(), yaw: cam.yaw }; });
@@ -558,14 +573,20 @@ function start(saved) {
   requestAnimationFrame(frame);
 }
 
-// Only from the parent page, see app.js. Without a record everything is still there to look at.
+// The words that are in map.html
+if (child) {
+  document.documentElement.lang = 'en-AU'; document.title = 'My map';
+  const leave = document.querySelector('.leave'); leave.textContent = '← Home'; leave.href = 'index.html';
+  document.querySelectorAll('.filter button').forEach((b, i) => { b.textContent = ['All', 'Maths', 'English'][i]; });
+  $('next-title').textContent = 'You can start these'; $('fold').textContent = 'Just the stars'; $('home').textContent = '← Back to the stars';
+  document.querySelector('.lines .solid').textContent = 'must come first'; document.querySelector('.lines .dashed').textContent = 'helps';
+  document.querySelector('.source').firstChild.textContent = 'From: Marble Skill Taxonomy (v1), changed. '; document.querySelector('[data-credits]').textContent = 'About the map';
+  $('sky').setAttribute('aria-label', 'My map: Foundation at the bottom, Year 3 at the top');
+}
 const shut = text => { document.body.className = 'shut'; $('now').textContent = text; };
 try {
-  if (!sessionStorage.getItem('ai-tutor-grownup')) shut('请大人从家长页打开星图。');
-  else {
-    const raw = localStorage.getItem('ai-tutor');
-    let saved;
-    try { saved = raw ? importBackup(raw) : newState(); } catch { shut('记录读不出来。请回家长页看看。'); }
-    if (saved) start(saved);
-  }
-} catch (error) { console.error(error); shut('星图没有打开。请刷新再试一次。'); }
+  const raw = localStorage.getItem('ai-tutor');
+  let saved;
+  try { saved = raw ? importBackup(raw) : newState(); } catch { shut(say('记录读不出来。请回家长页看看。', 'Please get a grown-up. The saved work cannot be read.')); }
+  if (saved) start(saved);
+} catch (error) { console.error(error); shut(say('星图没有打开。请刷新再试一次。', 'The map did not open. Please get a grown-up.')); }

@@ -25,6 +25,7 @@ a { color: inherit; }
 .say { min-width: 0; }
 .leave { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #0d172bb0; color: var(--soft); text-decoration: none; pointer-events: auto; }
 .shut #next, .shut .filter { display: none; }
+.card span:empty { display: none; }
 h1 { margin-top: 6px; font: 500 24px/1.4 var(--title); text-wrap: pretty; text-shadow: 0 1px 18px var(--night); }
 h1 span { white-space: nowrap; }
 .filter { flex: none; display: flex; border: 1px solid var(--line); border-radius: 12px; background: #0d172bb0; }

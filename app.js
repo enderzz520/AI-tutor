@@ -10,11 +10,14 @@ function load() {
   try {
     raw = localStorage.getItem(KEY);
     if (!raw) { state = newState(); return; }
-    const { v, session } = JSON.parse(raw);
+    const { v, session, parked = {} } = JSON.parse(raw);
     // Records from the first sample had no check-up. Keep them aside and start with one.
     if (v === 1) { localStorage.setItem(KEY + '-v1', raw); state = newState(); save(); return; }
     state = importBackup(raw);
-    if (session && session.date === today()) state.session = session;
+    // Only what was begun today goes on. The practice of a version without doors does not: its answers are kept, and a new one is made.
+    const good = s => s?.date === today() && s.door && state.log[s.at];
+    if (good(session)) state.session = session;
+    state.parked = Object.fromEntries(Object.entries(parked).filter(([, s]) => good(s)));
   } catch {
     state = newState();
     // Unreadable records are set aside, never thrown away.
@@ -231,8 +234,8 @@ function firstHero() {
 }
 let hero = firstHero();
 const art = (name, more = '') => `<img src="art/${name}.webp" alt="" decoding="sync" draggable="false" ${more}>`;
-// A new island after every finished practice. The end screen is still on the island of the practice that just finished.
-const island = () => ISLANDS[(state.log.filter(e => e.done).length - (screen === 'end' ? 1 : 0)) % ISLANDS.length];
+// A new island after every finished practice
+const island = () => ISLANDS[state.log.filter(e => e.done).length % ISLANDS.length];
 const scene = () => `style="background-image:url(art/bg-${island()}.webp)"`;
 
 let stepShown = null; // where the hero stood on the last screen
@@ -256,28 +259,14 @@ const current = () => state.session.items[state.session.pos];
 function render() {
   renderedAt = Date.now();
   const pane = app.querySelector('.pane'), before = pane && { text: pane.dataset.text, top: pane.scrollTop };
-  app.innerHTML = { start: startView, work: workView, end: endView, parent: parentView, lesson: lessonView }[screen]();
+  app.innerHTML = { start: startView, work: workView, parent: parentView, lesson: lessonView }[screen]();
   setUpPad();
   setUpText(before);
   scrollTo(0, 0);
 }
-const startView = () => `<div class="plain island" ${scene()}><div class="card">
-  <h1>Hello!</h1>
-  ${state.placement.done ? '' : '<p class="big">First, let us find out what you know. Some questions will be hard. That is OK.</p>'}
-  <p>Pick a friend to come with you.</p>
-  <div class="heroes" role="group" aria-label="Pick a friend">${Object.entries(HEROES).map(([id, name]) => `<button data-hero="${id}" aria-pressed="${id === hero}">${art('hero-' + id)}${name}</button>`).join('')}</div>
-  <button class="go" data-do="start">${starting ? 'One moment …' : state.session || !state.placement.done && (state.placement.group || state.placement.skill || Object.keys(state.placement.lines).length) ? 'Keep going' : 'Start'}</button>
-  ${broken || saveFailed ? '<p class="warn">Please get a grown-up before you start. This iPad has a problem with saved work.</p>' : '<p>Get your pencil.</p>'}</div>
-  ${grownups}</div>`;
-const endView = () => `<div class="plain island end ${island()}" ${scene()}><div class="card">
-  <h1>You made it! All done for today.</h1>
-  <p>You can put your pencil away.</p></div>
-  <div class="meet">${art('hero-' + hero, `class="${hero}"`)}${art('buddy-pebble')}</div>
-  ${grownups}</div>`;
-
 function workView() {
   const q = current();
-  return { math: mathView, think: mathView, made: madeView, word: wordView, dict: dictView, language: languageView, read: readView }[q.kind](q);
+  return { math: mathView, think: mathView, made: madeView, word: wordView, dict: dictView, language: languageView, read: readView }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button><div class="road"');
 }
 const work = (show, act, kind = '') => `<div class="work ${kind}">${roadView()}<section class="show">${show}</section><section class="do">${act}</section></div>`;
 const checking = () => screen === 'work' && state.session.kind === 'check'; // the lesson uses the same keypad
@@ -346,31 +335,38 @@ function dictView(q) {
 function enterQuestion() {
   typed = '';
   strokes = [];
-  if (!state.session) { screen = 'end'; return; }
+  if (!state.session) { screen = 'start'; return; }
   screen = 'work';
   const q = current();
   if (q.kind === 'read') freshPick(q);
   if (q.kind === 'word' || q.kind === 'dict') { if (!q.shown) readAloud(q); }
 }
 function answer(ok) { record(state, ok, today()); }
-function advance() { hush(); next(state, today()); enterQuestion(); fetchClips(); }
+function advance() {
+  const { door, day } = entryOf(state);
+  hush();
+  next(state, today());
+  if (!state.session) cheer = door ? 'door' : day ? 'today' : 'check';
+  enterQuestion();
+  fetchClips();
+}
 
 // Finding where to start gives no feedback and goes straight on.
 function finish(ok) { answer(ok); if (checking()) advance(); }
 
 // The English questions and the short texts load after the start page. A start before that waits for them.
-let starting = false;
-document.addEventListener('DOMContentLoaded', () => { if (starting) { starting = false; actions.start(); save(); render(); } });
+let starting = null; // the door
+document.addEventListener('DOMContentLoaded', () => { if (starting) { const door = starting; starting = null; actions.start({ door }); save(); render(); } });
 const actions = {
-  start() {
+  start({ door }) {
     if (typeof LANGUAGE === 'undefined' || typeof READING === 'undefined') {
       if (document.readyState === 'complete') location.reload(); // one of them did not arrive
-      else starting = true;
+      else starting = door;
       return;
     }
     stepShown = null;
-    if (state.session && state.session.date !== today()) state.session = null;
-    if (!state.session) startSession(state, today());
+    cheer = null;
+    openDoor(state, today(), door);
     enterQuestion();
     fetchClips();
   },
@@ -393,8 +389,9 @@ const actions = {
   marked() { answer(current().marks.every(Boolean)); advance(); },
   home() { hush(); grownup(false); screen = 'start'; },
   map() { grownup(true); location.href = 'map.html'; },
+  stars() { grownup(false); location.href = 'map.html'; }, // the child's own view of the map
 };
-// The map only opens from here, and only from there does #parent come back without holding the button.
+// The map in Chinese only opens from the parent page, and only from there does #parent come back without holding the button.
 function grownup(yes) { try { if (yes) sessionStorage.setItem(KEY + '-grownup', '1'); else sessionStorage.removeItem(KEY + '-grownup'); } catch {} }
 
 async function copyBackup() {
@@ -463,7 +460,7 @@ app.addEventListener('click', e => {
   else if (action === 'restore') restore();
   else if (action && Date.now() - renderedAt > 350) { // a double tap must not press the next screen's button
     const inLesson = screen === 'lesson' || action === 'lesson'; // the lesson never saves anything
-    (inLesson ? lessonActions : actions)[action]();
+    (inLesson ? lessonActions : actions)[action](b.dataset);
     if (action !== 'home' && !inLesson) save();
     render();
   }
@@ -490,7 +487,7 @@ setInterval(() => {
   const now = Date.now(), step = Math.min((now - lastTick) / 1000, 2);
   lastTick = now;
   if (screen !== 'work' || document.hidden) return;
-  state.log[state.log.length - 1].seconds += step;
+  entryOf(state).seconds += step;
   save();
 }, 1000);
 

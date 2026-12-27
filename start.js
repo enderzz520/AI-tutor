@@ -1,5 +1,5 @@
 // "Where to start": the first two days. Ten lines, two questions each: first one of level 2, then level 3 if it was right, or level 1 if not.
-// What comes out is a level for every line (see startLevel in core.js). The short text here is only used for this, never in the daily practice.
+// What comes out is a level for every line (see setLine in core.js). The short text here is only used for this, never in the daily practice.
 const START_TEXT = { id: 'start', level: 1, type: 'story', body: [
   ['title', 'The Singing Shed'],
   ['p', 'Every night, a funny song came from Grandpa’s shed.', 'Max was sure it was a ghost.'],
@@ -46,18 +46,18 @@ const START_LINES = (() => {
   return {
     place: { name: '位值', rungs: [['mt_THl9GLxwoL'], ['mt_aPBzD28_mT', 'mt_8gy7uxRlF6'], ['mt_VFsuftfvYM']], topics: ['mt_ewmuMMPAzP'], make: picture('place', [['mt_THl9GLxwoL'], ['mt_aPBzD28_mT'], ['mt_aPBzD28_mT', 'mt_ewmuMMPAzP']], typed) },
     ends: { name: '大写和标点', rungs: [['mt_QEr24lqzvH'], ['mt_u1-UfD0rTH', 'mt_uM6q_KBWKy'], []], topics: [], make: language('end') },
-    add: { name: '进位加减', rungs: [[], [], []], topics: [], make: skill([['add2d1d'], ['add2d2dCarry', 'sub2d2dBorrow'], ['add3', 'sub3']]) },
-    verb: { name: '动词', rungs: [['mt_yBJyCfhtem', 'mt_u7Jxjjatkh'], ['mt_enj1sMcfOT'], ['mt_Of-WsrRQ8B']], topics: [], make: language('verb') },
+    find: { name: '找答案', rungs: [[], [], []], topics: [], make: text(0) },
     choose: { name: '选对算法', rungs: [['mt_VAWV_l7J0D', 'mt_PZ909yPrEC', 'mt_ezc2m_0dzN'], ['mt_yTWxkzzoOZ'], ['mt_gtTl3R5buH', 'mt_Zdv-b-iW5K']], topics: ['mt_iNdrM2-oJf'],
       make: picture('sums', [['mt_VAWV_l7J0D', 'mt_PZ909yPrEC'], ['mt_yTWxkzzoOZ'], ['mt_gtTl3R5buH', 'mt_Zdv-b-iW5K']], chosen) },
+    verb: { name: '动词', rungs: [['mt_yBJyCfhtem', 'mt_u7Jxjjatkh'], ['mt_enj1sMcfOT'], ['mt_Of-WsrRQ8B']], topics: [], make: language('verb') },
     graph: { name: '读图和单位', rungs: [['mt_c29FaCTNsx'], ['mt_VhBH8wrFC6'], ['mt_r8XnXwRA6g']], topics: [], make: picture('graph', [['mt_c29FaCTNsx', 'mt_VhBH8wrFC6'], ['mt_c29FaCTNsx', 'mt_VhBH8wrFC6'], ['mt_r8XnXwRA6g']], typed) },
     spell: { name: '改错词', rungs: [[], [], []], topics: ['mt_p_jxNLdus4', 'mt_FYK8m6eHQm', 'mt_Jq0MjURrRC', 'mt_37QCuGOxFe'], make: language('spfind') },
-    find: { name: '找答案', rungs: [[], [], []], topics: [], make: text(0) },
     infer: { name: '推原因', rungs: [[], [], []], topics: [], make: text(3) },
+    add: { name: '进位加减', rungs: [[], [], []], topics: [], make: skill([['add2d1d'], ['add2d2dCarry', 'sub2d2dBorrow'], ['add3', 'sub3']]) },
     steps: { name: '两步故事', rungs: [['mt_yTWxkzzoOZ'], ['mt_Zdv-b-iW5K'], ['mt_anAe11HAEH']], topics: [], make: think([['gainLose'], ['groupsPlus', 'shareRest'], ['backwards', 'timesAsMany', 'sumAndGap']]) },
   };
 })();
-// The first five lines are for the first day
+// The first five lines are for the first day: pictures, English and reading, no sums
 const START_ORDER = Object.keys(START_LINES);
 // Sums and thinking questions have their own order. What each level begins with:
 const SUM_RUNGS = [['within10', 'add20', 'sub20', 'add2d1d'], ['add2d2d', 'add2d2dCarry', 'sub2d2d', 'sub2d2dBorrow'], ['add3', 'sub3']];

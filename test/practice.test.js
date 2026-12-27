@@ -40,9 +40,11 @@ test('start: ten lines on two days, level 2 first, then 3 after right and 1 afte
     assert.deepEqual([lines(one).length, lines(two).length], [10, 10]);
     assert.deepEqual([...lines(one), ...lines(two)].map(i => [i.line, i.level]), START_ORDER.flatMap(id => [[id, 2], [id, right ? 3 : 1]]));
     assert.ok(s.placement.done && s.placement.tune === 5);
-    // Words as before: everything right asks all groups, three wrong stop it
-    assert.deepEqual([one, two].map(x => x.items.filter(i => i.kind === 'word').length), right ? [10, 10] : [3, 0]);
+    // Two words at the very end of each day, each from the middle of what is still open
+    for (const { items } of [one, two]) assert.ok(items.filter(i => i.kind === 'word').length <= 2 && items.slice(items.findIndex(i => i.kind === 'word')).every(i => i.kind === 'word'));
+    assert.deepEqual([one, two].flatMap(x => x.items.filter(i => i.kind === 'word').map(i => i.group)), right ? [10, 15, 18, 19] : [10, 5, 2, 1]);
     assert.equal(Object.keys(s.words).length, right ? 100 : 0);
+    assert.ok(!one.items.some(i => i.line && ['math', 'think'].includes(i.kind)), 'no sums on the first day');
   }
 });
 
@@ -50,9 +52,9 @@ test('start: 3 wrong in a row bring one they can do, and it counts for nothing',
   const { s, one, two } = both(() => false);
   for (const { items } of [one, two]) {
     let row = 0;
-    for (const i of items) { if (i.easy) { assert.equal(row, 3); row = 0; } else assert.ok(++row <= 3); }
+    for (const i of items) if (i.easy) { assert.equal(row, 3); row = 0; } else row++;
+    assert.equal(items.filter(i => i.easy).length, 2, 'never more than two sums');
   }
-  assert.ok(one.items.filter(i => i.easy).length >= 3);
   assert.deepEqual(s.math, {});
   const { one: fine } = both(item => item.level !== 2);
   assert.ok(fine.items.every(i => !i.easy));
@@ -99,7 +101,7 @@ test('start: the first week starts at the level that was found', () => {
 test('first 5 practices: 3 right in a row are a level up, 2 wrong in a row a level down', () => {
   const s = C.newState(), id = 'mt_enj1sMcfOT', level = () => s.placement.lines.verb.level;
   s.placement = { ...s.placement, done: true, tune: 5, lines: { verb: { got: [false, true], level: 2, run: 0, example: false } } };
-  const go = ok => { s.session = { date: START, kind: 'practice', pos: 0, items: [{ kind: 'language', id, fill: true }] }; s.log.push({ date: START, seconds: 0, done: false, kind: 'practice' }); C.record(s, ok, START); s.session = null; return level(); };
+  const go = ok => { s.session = { date: START, door: 'today', kind: 'practice', pos: 0, items: [{ kind: 'language', id, fill: true }], at: s.log.length }; s.log.push({ date: START, seconds: 0, done: false, kind: 'practice' }); C.record(s, ok, START); s.session = null; return level(); };
   assert.deepEqual([go(true), go(true), go(true)], [2, 2, 3]);
   assert.deepEqual([go(false), go(true), go(false), go(false), go(false), go(false), go(false)], [3, 3, 3, 2, 2, 1, 1]);
   s.placement.tune = 0;
@@ -126,7 +128,13 @@ function checkDay(old, s, today) {
   const { items } = s.session, { day } = s.log.at(-1), real = items.filter(i => !i.example), of = k => real.filter(i => i.kind === k), ids = k => [...new Set(of(k).map(i => i.id))];
   assert.ok(C.estimate(items) <= C.LIMIT_SECONDS, `${C.estimate(items)} seconds on a ${day} day`);
   assert.equal(of('think').length, 1);
-  assert.ok(items.length - real.length <= 2);
+  // A picture, a text or English first. Sums are few, words and the sentence come at the end.
+  assert.ok(['made', 'read', 'language'].includes(items[0].kind) && ['made', 'read', 'language'].includes(real[0].kind), items[0].kind);
+  assert.ok(of('math').length <= 2 && of('word').length <= 2 && of('dict').length <= 1);
+  const listen = items.findIndex(i => ['word', 'dict'].includes(i.kind));
+  assert.ok(listen < 0 || items.slice(listen).every(i => ['word', 'dict'].includes(i.kind)));
+  // Shown before it is asked
+  for (const i of real) if (['made', 'language'].includes(i.kind) && !old.topics[i.id]) { const first = items.find(x => x.id === i.id); assert.ok(first.example && items[items.indexOf(first) + 1].id === i.id, `${i.id} was not shown first`); }
   if (day === 'reading') {
     assert.deepEqual([of('made').length, of('math').length, of('language').length, of('dict').length, ids('read').length], [2, 0, 0, 0, 1]);
     assert.ok(of('word').length <= 2);
@@ -135,8 +143,8 @@ function checkDay(old, s, today) {
     if (Object.keys(old.reading.texts).length < 24) assert.ok(!old.reading.texts[id], `${id} came twice`);
     else assert.ok(Object.values(old.reading.texts).every(t => t.date >= old.reading.texts[id].date), 'the one from longest ago');
   } else {
-    assert.ok(of('language').length === 4 && of('dict').length === 1 && [2, 4].includes(of('math').length) && [2, 3].includes(of('made').length), JSON.stringify(ids('math')));
-    assert.ok(of('word').length >= 2 && of('word').length <= 3);
+    assert.ok(of('language').length === 4 && of('dict').length === 1 && [0, 2].includes(of('math').length) && [2, 3].includes(of('made').length), JSON.stringify(ids('math')));
+    assert.equal(of('word').length, 2);
     // No sentence twice in a day, not in the dictation either
     const dictated = [SENTENCES.find(x => x.id === of('dict')[0].id).text, ...of('word').map(w => WORDS[w.id])];
     const keys = items.filter(i => i.kind === 'language').flatMap(i => [...new Set(i.keys)]);
@@ -267,11 +275,13 @@ test('older records of both versions: nothing is lost, no new check-up, and 60 m
   }
 });
 
-test('a check-up that was half done in the version before goes on with the new one, and keeps the words', () => {
+test('a check-up of the version before that was not finished never comes back: what was answered stays, and practice begins', () => {
   const old = { ...OLD, placement: { done: false, date: null, skill: 18, missed: false, notYet: ['add20'], group: 5, groupsNotYet: [4] }, math: { within10: { stage: 3, due: '2027-02-15' } }, log: [{ date: START, seconds: 300, done: false, kind: 'check' }] };
-  const s = C.importBackup(JSON.stringify(old)), rng = seeded(1);
-  for (const n of [1, 2]) { const { items } = live(s, C.addDays(START, n), i => i.kind !== 'word', rng); assert.ok(items.filter(i => i.kind === 'word').length <= 2); }
-  assert.ok(s.placement.done && s.math.within10.stage === 3 && s.words.cake);
+  for (const [skill, group, missed] of [[18, 5, false], [7, 0, false], [0, 0, true]]) {
+    const s = C.importBackup(JSON.stringify({ ...old, placement: { ...old.placement, skill, group, missed } }));
+    assert.ok(s.placement.done && s.math.within10.stage === 3 && s.words.cake);
+    assert.equal(live(s, START, () => true, seeded(1)).kind, 'practice');
+  }
 });
 
 test('looking for the start again: history, sentences, pictures and texts stay', () => {
