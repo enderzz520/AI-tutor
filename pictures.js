@@ -1234,12 +1234,10 @@ const PICTURES = (() => {
   const CAPITALS = new RegExp(`^(${[...NAMES, ...WEEK, ...MONTHS.map(m => m[0]), 'Line [A-D]'].join('|')})\\b`);
   const inside = text => /^[A-Z][a-z]/.test(text) && !CAPITALS.test(text) ? text[0].toLowerCase() + text.slice(1) : text;
   const isRight = (q, given) => given === q.answer; // given: the number, or the place of the choice
-  function verdict(q, given) {
-    if (isRight(q, given)) return 'Yes, that is right.';
-    const say = x => q.choices ? q.choices[x].pic ? letter(x) : inside(q.choices[x].text) : q.unit === '$' ? `$${x}` : x;
-    return `You ${q.choices ? 'chose' : 'wrote'} ${say(given)}. The answer is ${say(q.answer)}.`;
-  }
-  return { KINDS, letter, isRight, verdict };
+  const say = (q, x) => q.choices ? q.choices[x].pic ? letter(x) : inside(q.choices[x].text) : q.unit === '$' ? `$${x}` : x;
+  const answerIs = q => `The answer is ${say(q, q.answer)}.`;
+  const verdict = (q, given) => isRight(q, given) ? 'Yes, that is right.' : `You ${q.choices ? 'chose' : 'wrote'} ${say(q, given)}. ${answerIs(q)}`;
+  return { KINDS, letter, isRight, verdict, answerIs };
 })();
 
 if (typeof module !== 'undefined') module.exports = PICTURES;

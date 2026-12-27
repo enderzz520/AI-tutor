@@ -1,6 +1,6 @@
 # AI-tutor
 
-给孩子在家用的练习网页：iPad 出题，孩子用笔写在屏幕上。第一次先摸底，之后每周约 3 次，每次最多 15 分钟。只做数学和英文。设计和复习规则见 [docs/plan.md](docs/plan.md)。
+给孩子在家用的练习网页：iPad 出题，孩子用笔写在屏幕上。首页有一个 Today（每天的混合练习，最多 15 分钟）和五个门：带图数学、阅读、语言、听写、星图，随时能进。只做数学和英文。设计和复习规则见 [docs/plan.md](docs/plan.md)。
 
 ## 在 iPad 上用
 
@@ -9,11 +9,11 @@
 3. 不要添加到主屏幕。主屏幕图标的记录和 Safari 是分开的，会接不上。
 4. 每周在家长页点一次「复制备份」，存到备忘录。清除 Safari 的网站数据，记录就没了。
 
-开始页可以选一个英雄一起练，下次默认还是它。写字和打草稿都直接写在屏幕上，笔和手指都行；笔正在写，或离开屏幕不到 2 秒时，不理手指，手掌碰到不会留下线；超过 2 秒，手指又能写。写的字不保存，也不上传，换题就清空。
+首页可以选一个英雄一起练，下次默认还是它。写字和打草稿都直接写在屏幕上，笔和手指都行；笔正在写，或离开屏幕不到 2 秒时，不理手指，手掌碰到不会留下线；超过 2 秒，手指又能写。写的字不保存，也不上传，换题就清空。
 
-进入家长页：在开始页按住右下角的 Grown-ups 按钮 3 秒。
+进入家长页：在首页按住右下角的 Grown-ups 按钮 3 秒。
 
-家长页最上面写着这周新会的、下一步学什么、卡住的。点「打开星图」看全部知识点和真实进度；星图只能从家长页进。
+家长页最上面写着这周新会的、下一步学什么、卡住的。点「打开星图」看全部知识点和真实进度。孩子从首页的 My map 看到的是英文简单版。
 
 家长页里可以试一节小课「两位数减法」：先看老师做，再一起做，再自己做，最后讲给大人听。随时可以点 Stop 退出。小课不进平常的练习，也不记进度。
 
@@ -23,21 +23,24 @@
 
 - `words.js`：拼写词、例句和听写句子
 - `questions.js`：算术题和思考题的生成
-- `core.js`：摸底、每天练什么、复习规则、备份
+- `core.js`：每天练什么、五个门、复习规则、备份
+- `start.js`：头两天的「找起点」问什么
+- `home.js`：首页，Today 和五个门
+- `english.js`：语言题和阅读短文在练习里的界面
+- `parent.js`：家长页
 - `topics.js`：对照表，写明每类题练哪个知识点。加新的题，也在这里登记
 - `pictures.js`：带图的数学题，16 类，每类 3 档，图和出题在一起。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号。每天的练习从这里出 2 到 3 道
 - `pictures.html`、`pictures-page.js`、`pictures.css`：看这些题样子的页面，没有从别处链接，也不保存记录
-- `core.js`：摸底、复习规则、备份
-- `language.js`、`language-data.js`：语言题，8 类，每类 3 档：找错词再写对、写对错词、动词、句首和句末、名字的大写、词的种类、代词、介词。句子都是自己写的，错词由程序从对的词生成。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号。还没有接进每天的练习
+- `language.js`、`language-data.js`：语言题，8 类，每类 3 档：找错词再写对、写对错词、动词、句首和句末、名字的大写、词的种类、代词、介词。句子都是自己写的，错词由程序从对的词生成。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号
 - `language.html`、`language-page.js`、`language.css`：看这些题样子的页面，没有从别处链接，也不保存记录
 - `lesson.js`：小课「两位数减法」，包括老师说的每一句话、规则和界面
 - `app.js`、`style.css`、`index.html`：界面
 - `reading-data.js`、`reading-data-2.js`：阅读短文 24 篇和 143 道题（第一批 12 篇 70 题，第二批 12 篇 73 题），每题写着正确答案、证据句和每个错项错在哪
-- `reading.js`、`reading-art.js`、`reading-art-2.js`：出题、判对错，和每篇的配图。返回的样子和带图数学题接近，多了短文和证据句。还没有接进每天的练习
+- `reading.js`、`reading-art.js`、`reading-art-2.js`：出题、判对错，和每篇的配图。返回的样子和带图数学题接近，多了短文和证据句
 - `reading.html`、`reading-page.js`、`reading.css`：看这些短文样子的页面，没有从别处链接，也不保存记录
 - `audio/`：拼写词、听写句子和小课的录音，`list.json` 记着每个文件读的是什么
 - `art/`：英雄、伙伴、怪物和 9 座岛的图片，来自 [SmartHog](https://github.com/enderzz520/smarthog-adventure) 的 `smarthog-v1` 分支，已压缩
-- `map.html`、`map.css`、`map.js`：知识点星图，从家长页打开，读这台设备上的练习记录
+- `map.html`、`map.css`、`map.js`：知识点星图，读这台设备上的练习记录。从家长页打开是中文，从首页打开是英文简单版
 - `map-rules.js`：一个知识点开不开、算不算会、下一步学什么
 - `data/`：星图的知识点和先后关系，出处和许可见 [data/README.md](data/README.md)
 - `fonts/`：Edu SA Beginner 字体和它的许可（SIL Open Font License 1.1）
@@ -72,6 +75,8 @@ NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js
 # 只跑一部分，可以同时开几个：
 NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js webkit portrait
 NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js webkit portrait smallLesson
+# 五种开头（没有记录、旧摸底做到一半……）的首页和前三题，截图存到自己选的文件夹：
+OPENINGS=/tmp/openings NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js webkit portrait openings
 ```
 
 带图的题另有一个检查，不出声，截图存在仓库外面。它打开的是单文件版本：
@@ -95,11 +100,15 @@ node tools/single-file.js /tmp/try/map.html map.html
 python3 tools/make-map.py                 # 重新生成 data/map.js，并检查
 python3 tools/make-map.py --report        # 再列出没对上的课纲条目、可疑的关系和改过的关系
 NODE_PATH=/tmp/pw/node_modules node tools/map-check.js webkit phone  # 浏览器检查，可以同时开几个
+```
+
 语言题另有一个检查，不出声，截图存在仓库外面。它打开的是单文件版本：
 
 ```sh
 NODE_PATH=/tmp/pw/node_modules node tools/language-check.js webkit landscape   # 或 chromium；portrait、phone
 node tools/language-single.js /tmp/language.html                               # 只要单文件版本，不联网也能用
+```
+
 阅读短文另有一个检查，不出声，截图存在仓库外面。它打开的是单文件版本：
 
 ```sh

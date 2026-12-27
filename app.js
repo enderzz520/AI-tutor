@@ -304,7 +304,7 @@ function madeView(q) {
     ${drawing ? `<div class="picture ${pics && !done && !q.strip ? 'side' : ''}">${drawing}</div>` : ''}
     ${pics ? `<div class="tiles ${q.strip ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}${slot}${pics ? '' : scratch}`;
   if (done) return work(show, `<div role="status">${q.example ? exampleSays : `<p class="verdict ${q.ok ? '' : 'again'}">${PICTURES.verdict(q, given)}</p>`}
-      <ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol></div>${nextButton(q)}`, kind);
+      <ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>${q.example ? `<p class="answer">${keepSums(PICTURES.answerIs(q))}</p>` : ''}</div>${nextButton(q)}`, kind);
   if (!q.choices) return work(show, keypad() + dontKnow(), kind);
   return work(show, `${pics ? `<p class="tap">Tap a picture.</p>${scratch}` : `<div class="options">${q.choices.map(button).join('')}</div>`}
       ${checkButton(typed)}${dontKnow()}`, kind);

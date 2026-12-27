@@ -1,7 +1,7 @@
 // The home page: Today, five doors with a picture each, and a small row of friends. Opened again after everything that is finished.
 const DOOR_ART = (() => {
   const line = (d, colour = '#4b3a2a', fill = 'none', width = 3) => `<path d="${d}" fill="${fill}" stroke="${colour}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const pencil = (x, y) => `<g transform="translate(${x} ${y}) rotate(40)">${line('M-6-40H6V22L0 36L-6 22Z', '#8a6410', '#ffd65c')}${line('M-6 22H6L0 36Z', '#8a6410', '#f6e3bd')}${line('M-6-40H6V-30H-6Z', '#a33e2c', '#ef8a78')}</g>`;
+  const pencil = (x, y, size = 1) => `<g transform="translate(${x} ${y}) rotate(40) scale(${size})">${line('M-6-40H6V22L0 36L-6 22Z', '#8a6410', '#ffd65c')}${line('M-6 22H6L0 36Z', '#8a6410', '#f6e3bd')}${line('M-6-40H6V-30H-6Z', '#a33e2c', '#ef8a78')}</g>`;
   const svg = (back, body) => `<svg viewBox="0 0 160 110" aria-hidden="true"><path d="M8 10Q80 2 152 9Q157 55 151 101Q80 108 9 102Q3 55 8 10Z" fill="${back}"/>${body}</svg>`;
   const star = (x, y, r, colour) => `<path d="M${x} ${y - r}L${x + r * .3} ${y - r * .3}L${x + r} ${y}L${x + r * .3} ${y + r * .3}L${x} ${y + r}L${x - r * .3} ${y + r * .3}L${x - r} ${y}L${x - r * .3} ${y - r * .3}Z" fill="${colour}"/>`;
   return {
@@ -9,7 +9,7 @@ const DOOR_ART = (() => {
       <circle cx="38" cy="40" r="4.5" fill="#d9533a"/><circle cx="36" cy="68" r="4.5" fill="#d9533a"/><circle cx="64" cy="68" r="4.5" fill="#d9533a"/>${[0, 1, 2].map(i => line(`M${100 + i * 15} 28h12v60h-12ZM${100 + i * 15} 43h12M${100 + i * 15} 58h12M${100 + i * 15} 73h12`, '#3f7d2b', '#a9d98a', 2)).join('')}`),
     reading: svg('#d6ebf5', `${line('M80 34Q52 16 20 28V86Q52 74 80 92Q108 74 140 86V28Q108 16 80 34Z', '#4b3a2a', '#fffdf6')}${line('M80 34V92', '#4b3a2a')}${line('M92 44Q112 36 130 40M92 57Q112 49 130 53M92 70Q112 62 130 66', '#9fb0b8')}
       <circle cx="50" cy="48" r="8" fill="#ffc83d"/>${line('M30 74Q42 56 52 70Q60 58 70 78', '#3f7d2b', '#a9d98a')}`),
-    language: svg('#fbdccf', `${line('M18 40Q80 34 142 40V80Q80 86 18 80Z', '#b98d6a', '#fffdf6')}<text x="72" y="67" text-anchor="middle" font-family="Edu SA Beginner" font-size="25" fill="#1d2f3f">bot → boat</text>${line('M27 75q3-3 6 0t6 0t6 0t6 0', '#c24b2a')}${pencil(142, 34)}`),
+    language: svg('#fbdccf', `${line('M18 40Q80 34 142 40V80Q80 86 18 80Z', '#b98d6a', '#fffdf6')}<text x="68" y="67" text-anchor="middle" font-family="Edu SA Beginner" font-size="22" fill="#1d2f3f">bot → boat</text>${line('M27 75q3-3 6 0t6 0t6 0t6 0', '#c24b2a')}${pencil(136, 58, .75)}`),
     listen: svg('#d9efd0', `${line('M22 46H36L56 28V82L36 64H22Z', '#17624f', '#7fc3a8')}${line('M66 42Q76 55 66 68M77 33Q93 55 77 77', '#17624f', 'none', 4)}${line('M94 84H146', '#4f8fb0')}${line('M96 72q6-16 11 0q5 8 10-3q5-14 10 2', '#1d2f3f')}${pencil(142, 42)}`),
     map: svg('#17233f', `${line('M34 82L58 54L92 66L126 30M58 54L66 26', '#8fa8d8', 'none', 2)}${star(34, 82, 13, '#ffd65c')}${star(58, 54, 11, '#9ed3ff')}${star(92, 66, 14, '#ffd65c')}${star(126, 30, 12, '#ffc588')}${star(66, 26, 8, '#fff')}<g fill="#cfdcf5"><circle cx="24" cy="34" r="2"/><circle cx="104" cy="24" r="2"/><circle cx="136" cy="72" r="2"/><circle cx="70" cy="90" r="2"/></g>`),
   };

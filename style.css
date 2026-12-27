@@ -160,6 +160,7 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .show:has(+ .do [data-do=unsure]) { padding-top: 14px; padding-bottom: 14px; gap: 14px; }
 .show:has(+ .do [data-do=unsure]) .tools { margin-bottom: 10px; }
 .show:has(+ .do [data-do=unsure]) .pad { min-height: 118px; }
+.made .show:has(+ .do [data-do=unsure]) .pad { min-height: 86px; }
 
 /* The small lesson */
 .lesson .show { gap: 14px; }

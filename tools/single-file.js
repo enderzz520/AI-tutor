@@ -16,7 +16,6 @@ const sample = page !== 'pictures.html';
 let first = '';
 if (page === 'index.html') first = `const ART = ${JSON.stringify(Object.fromEntries(fs.readdirSync(path.join(root, 'art')).filter(f => f.endsWith('.webp')).map(f => [f.slice(0, -5), data(`art/${f}`)])))};\n`;
 if (sample) first += `if (!localStorage.getItem('ai-tutor')) localStorage.setItem('ai-tutor', ${JSON.stringify(JSON.stringify(pretendChild()))});\n`;
-if (page === 'map.html') first += "sessionStorage.setItem('ai-tutor-grownup', '1');\n";
 const inline = text => (sample ? text.replaceAll("'ai-tutor", "'ai-tutor-sample") : text)
   .replaceAll('art/${name}.webp', '${ART[name]}').replaceAll('art/bg-${island()}.webp', "${ART['bg-' + island()]}")
   .replace(/(?:fonts|art)\/[\w-]+\.(?:ttf|webp)/g, data);

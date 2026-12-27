@@ -23,7 +23,7 @@ function startText() {
   const words = `<li>拼写：${got.length ? '大约' : ''}会 ${got.length ? p.group : p.group - groups.length} 组。${groups.length ? `从「${groups[0]}」这一组开始练。还不会的是${names(groups)}。` : '问到的词全都会。'}</li>`;
   if (!got.length) {
     const skill = p.notYet.length ? byId(SKILLS, p.notYet[0]).name : null;
-    return `<p>${p.date} 完成（以前的摸底）。</p><ul><li>算术：会 ${p.skill - p.notYet.length} 项。${skill ? `从「${skill}」开始练。还不会的是${names(p.notYet.map(id => byId(SKILLS, id).name))}。` : '摸底的题全都会。'}</li>${words}</ul>`;
+    return `<p>${p.date} ${state.log.some(e => e.kind === 'check' && e.done) ? '完成' : '停在一半，已经答过的都算'}（以前的摸底）。</p><ul><li>算术：会 ${p.skill - p.notYet.length} 项。${skill ? `从「${skill}」开始练。还不会的是${names(p.notYet.map(id => byId(SKILLS, id).name))}。` : '问到的题全都会。'}</li>${words}</ul>`;
   }
   const says = (id, [second, other]) => ['find', 'infer'].includes(id) ? second ? other ? '两题都对' : '第 2 档对，第 3 档还不会' : other ? '第 1 档对，第 2 档还不会' : '两题都还不会，大人可以陪着读几篇'
     : second ? other ? '从第 3 档开始，过几天再查一次' : '从第 3 档开始，先看一道做好的' : other ? '从第 2 档开始，先看一道做好的' : '从第 1 档开始，大人可以陪着做几题';

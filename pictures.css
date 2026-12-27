@@ -123,6 +123,8 @@
 .made.choose .do { justify-content: flex-start; }
 .made.choose .tools { margin: 0; }
 .made .do [role=status] + .go { margin-top: 0; }
+.made .steps + .answer { margin-top: 4px; font-weight: 600; }
+.made .do:has(.answer) { padding-top: 6px; padding-bottom: 6px; gap: 16px; }
 @media (min-width: 601px) {
   .made:not(.done) .picture { flex-grow: 2.2; min-height: 150px; }
   .made:not(.done) .picture.side { flex: none; min-height: 0; }
