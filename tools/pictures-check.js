@@ -72,7 +72,8 @@ function faults() {
     }
     await page.close();
   };
-  await Promise.all(KINDS.slice(0, 5).map(work)).then(() => Promise.all(KINDS.slice(5).map((kind, i) => work(kind, i + 5))));
+  let next = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => { while (next < KINDS.length) { const k = next++; await work(KINDS[k], k); } })); // four pages at a time
   await browser.close();
   assert.deepEqual(asked, [], 'the one-file page asks for nothing else');
   if (problems.length) throw new Error([...new Set(problems)].join('\n'));

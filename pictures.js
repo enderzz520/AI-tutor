@@ -618,9 +618,9 @@ const PICTURES = (() => {
         + path(`M${x - 20} ${y + 24}Q${x - 23} ${y + 1.5} ${x} ${y + 1.5}Q${x + 23} ${y + 1.5} ${x + 20} ${y + 24}Q${x + 13} ${y + 10} ${x - 4} ${y + 12}Q${x - 15} ${y + 13} ${x - 20} ${y + 24}Z`, [hair, '#3d2817'], 2) + circle(x - 7, y + 25, 2, [INK, INK]) + circle(x + 7, y + 25, 2, [INK, INK]) + path(`M${x - 6} ${y + 32}Q${x} ${y + 38} ${x + 6} ${y + 32}`, ['none', INK], 2);
     };
     const guides = items.map(({ name, value }, i) => { const on = tell.includes(name); return line(56, Y(value), 70 + (i + .5) * step + 24, Y(value), on ? AGAIN : '#7b8a95', on ? 3 : 2, `class="top" ${DASH}`); }).join('');
-    return pic(w, 336, lines + guides + line(56, 26, 56, base, INK, 3) + items.map(({ name, value, look }, i) => {
+    return pic(w, tell.length ? 358 : 336, lines + guides + line(56, 26, 56, base, INK, 3) + items.map(({ name, value, look }, i) => {
       const x = 70 + step / 2 + i * step, y = Y(value), on = tell.includes(name);
-      return (kind === 'plant' ? plant(x, y, look) : child(x, y, ...look)) + label(x, 319, name, 19, 'class="who"') + (on ? label(x, y - 13, `${value} cm`, 18, `fill="${AGAIN}" class="halo"`) : '');
+      return (kind === 'plant' ? plant(x, y, look) : child(x, y, ...look)) + label(x, 319, name, 19, 'class="who"') + (on ? label(x, 342, `${value} cm`, 20, `fill="${AGAIN}" class="told"`) : '');
     }).join('') + line(50, base, w - 4, base, '#8f6229', 5) + label(30, 319, 'cm', 16));
   }
   const HAIR = ['#5b3a1e', '#2d2320', '#c98a3b', '#a5502a'];
@@ -820,6 +820,391 @@ const PICTURES = (() => {
     return { topic, text: `How do you get from the ${name} to the ${end}?`, picture: view(), ...texts(rng, cap(go(dy, dx)), shuffle(rng, [[-dy, dx], [dy, -dx], [-dy, -dx], ...(Math.abs(dx) !== Math.abs(dy) ? [[dx, dy]] : [])]).map(d => cap(go(...d)))), steps, explain: view({ way }) };
   }
 
+  // ---------- What a sum means ----------
+  // The same question with the number keys, or with choices. wrong: the usual mistakes, the most telling first.
+  const asked = (rng, right, wrong, unit = '') => rng() < .5 ? { unit, answer: right } : texts(rng, String(right), wrong.filter(n => n > 0).map(String));
+  // A sum on cards. A number is a card, '□' is the empty one, anything else is a sign.
+  const sumCards = list => { const p = beside(list.map(t => {
+    if (t === '□') return pic(84, 84, rect(3, 3, 78, 78, ['#fdeeb5', AGAIN], `stroke-width="4" rx="12" ${DASH}`) + label(42, 42, '?', 38, 'class="term"'));
+    return typeof t === 'number' ? pic(84, 84, rect(3, 3, 78, 78, [PAPER, SKY[1]], 'stroke-width="4" rx="12"') + label(42, 42, t, 38, 'class="term"')) : pic(34, 84, label(17, 42, t, 40, 'class="term"'));
+  }), 6); return pic(p.w + 16, p.h + 16, at(8, 8, p.body)); };
+  // Bars whose lengths are the numbers. Every row is { name, parts: [[number, colours, words, dashed]] }.
+  function bars(rows) {
+    const left = rows.some(r => r.name) ? 92 : 4, k = 420 / Math.max(...rows.map(r => sum(r.parts.map(p => p[0]))));
+    return pic(left + 424, rows.length * 72, rows.map(({ name, parts }, i) => {
+      let x = left;
+      return (name ? label(44, i * 72 + 36, name, 21) : '') + parts.map(([n, colours, words = n, dashed]) => { const w = n * k, from = x; x += w; return rect(from, i * 72 + 6, w, 60, colours, `stroke-width="3" rx="7" ${dashed ? DASH : ''}`) + label(from + w / 2, i * 72 + 36, words, Math.min(24, w * 1.6 / String(words).length)); }).join('');
+    }).join(''));
+  }
+  const BARS = 'Bars that show the numbers';
+
+  function missing(rng, level) {
+    const q = (topic, list, x, wrong, steps, rows) => ({ topic, text: level === 3 ? 'Both sides of the equals sign are worth the same. What number is missing?' : 'What number is missing?', picture: svg(sumCards(list), 'A sum with one number missing'), ...asked(rng, x, [...wrong, x + 10, x - 10, x + 1, x - 1].filter(n => n !== x)), steps, explain: svg(bars(rows), BARS) });
+    if (level === 1) {
+      const T = int(rng, 11, 19), a = int(rng, 3, T - 3), x = T - a;
+      return q('mt_ezc2m_0dzN', rng() < .7 ? [a, '+', '□', '=', T] : ['□', '+', a, '=', T], x, [T + a, T], [`The two parts make ${T}. One part is ${a}.`, `Take that part away: ${T} − ${a} = ${x}.`, `Check: ${a} + ${x} = ${T}.`], [{ parts: [[T, SKY]] }, { parts: [[a, LEAF], [x, SUN]] }]);
+    }
+    if (level === 2) {
+      const T = int(rng, 30, 99), b = int(rng, Math.ceil(T * .2), Math.floor(T * .8)), c = T - b;
+      if (rng() < .5) return q('mt_ehGS_uVSJv', ['□', '−', b, '=', c], T, [Math.abs(c - b), T - 10], [`Some number is there first. ${b} goes away and ${c} is left.`, `Put the ${b} back: ${c} + ${b} = ${T}.`, `Check: ${T} − ${b} = ${c}.`], [{ parts: [[T, SUN]] }, { parts: [[b, LEAF], [c, SKY]] }]);
+      return q('mt_3JgrHY221M', [T, '−', '□', '=', c], b, [T + c], [`${T} is there first and ${c} is left.`, `Find what went away: ${T} − ${c} = ${b}.`, `Check: ${T} − ${b} = ${c}.`], [{ parts: [[T, SKY]] }, { parts: [[c, LEAF], [b, SUN]] }]);
+    }
+    const T = int(rng, 40, 99), part = () => int(rng, Math.ceil(T * .2), Math.floor(T * .8));
+    if (rng() < .65) {
+      const a = part();
+      let c;
+      do c = part(); while (c === a || c === T - a);
+      const x = T - c, b = T - a;
+      return q('mt_oIzycTBeE4', rng() < .5 ? [a, '+', b, '=', c, '+', '□'] : [a, '+', b, '=', '□', '+', c], x, [T, T + c, b], [`Add the side you know: ${a} + ${b} = ${T}.`, `The other side is worth ${T} too. One part is ${c}.`, `Take that part away: ${T} − ${c} = ${x}.`], [{ parts: [[a, SKY], [b, LEAF]] }, { parts: [[c, CORAL], [x, SUN]] }]);
+    }
+    const a = int(rng, Math.ceil(T * .2), Math.floor(T * .4)), c = int(rng, Math.ceil(T * .2), Math.floor(T * .4)), x = T - a - c;
+    return q('mt_XuHmIn2xje', [a, '+', '□', '+', c, '=', T], x, [T - a, T - c, T + a + c], [`Add the parts you know: ${a} + ${c} = ${a + c}.`, `Take them away from ${T}: ${T} − ${a + c} = ${x}.`], [{ parts: [[T, SKY]] }, { parts: [[a, LEAF], [c, CORAL], [x, SUN]] }]);
+  }
+
+  const PLATE = 'Plates with the same number of things on each';
+  // Equal groups. tell writes the number under each one.
+  function plates(groups, each, draw, tell) {
+    const per = Math.min(3, each), S = 42, w = Math.max(100, per * S + 34), h = Math.max(82, Math.ceil(each / per) * S + 30), row = groups > 8 ? 4 : groups > 4 ? Math.ceil(groups / 2) : groups;
+    const one = () => { const rows = Math.ceil(each / per), p = pic(w, h, `<g class="group">${rect(3, 3, w - 6, h - 6, [PAPER, '#8fa3ae'], 'stroke-width="3" rx="34"')}${range(each, i => { const r = Math.floor(i / per), n = Math.min(per, each - r * per); return at(w / 2 + (i % per - (n - 1) / 2) * S, h / 2 + (r - (rows - 1) / 2) * S, `<g class="thing">${draw}</g>`); }).join('')}</g>`); return tell ? titled(p, String(each)) : p; };
+    return below(range(Math.ceil(groups / row), r => beside(range(Math.min(row, groups - r * row), one), 12)), 10);
+  }
+  const DOT = circle(0, 0, 13, CORAL, 'stroke-width="2.5"');
+  // Bags with a tag on each: [name, tag]
+  const bags = list => beside(list.map(([name, tag]) => { const w = Math.max(116, name.length * 11); return pic(w, 156, at(w / 2, 0, path('M-22 34Q-54 62 -50 100Q-46 126 0 126Q46 126 50 100Q54 62 22 34Z', WOOD, 3.5, 'stroke-linejoin="round"') + path('M-26 12Q-12 20 0 12Q12 20 26 12L20 32H-20Z', WOOD, 3.5, 'stroke-linejoin="round"') + line(-22, 33, 22, 33, CORAL[1], 6, 'stroke-linecap="round"') + rect(-32, 58, 64, 44, [PAPER, INK], 'stroke-width="2.5" rx="6"') + label(0, 80, tag, 27, 'class="tag"') + label(0, 143, name, 19))); }), 26);
+  const again = (n, times) => range(times, () => n).join(' + ');
+
+  function chooseSum(rng, level) {
+    const [A, B] = some(rng, NAMES, 2);
+    if (level === 1 && rng() < .6) {
+      const g = int(rng, 3, 5), icon = oneOf(rng, Object.keys(THINGS)), things = THINGS[icon];
+      let n;
+      do n = int(rng, 2, 5); while (n === g);
+      const right = again(n, g);
+      return { topic: 'mt_PZ909yPrEC', text: `Every plate has the same number of ${things}. Which sum finds how many ${things} there are altogether?`, picture: svg(plates(g, n, ICONS[icon]), PLATE), ...texts(rng, right, [`${g} + ${n}`, again(g, g), again(n, g - 1), again(n, g + 1)]),
+        steps: [`There are ${g} plates with ${n} on each one.`, `Add ${n} once for each plate: ${right} = ${g * n}.`], explain: svg(plates(g, n, ICONS[icon], true), PLATE) };
+    }
+    if (level === 1) {
+      const a = int(rng, 6, 12), b = int(rng, 3, a - 2), [x, y] = some(rng, Object.keys(THINGS), 2), [xs, ys] = [THINGS[x], THINGS[y]], flip = rng() < .5, S = 42;
+      const lined = pic(a * S + 10, 100, rect(b * S + 5, 4, (a - b) * S, 92, ['#fdeeb5', AGAIN], `stroke-width="3" rx="10" ${DASH}`) + range(a, i => at(26 + i * S, 26, ICONS[x])).join('') + range(b, i => at(26 + i * S, 74, ICONS[y])).join('') + label((a + b) * S / 2 + 5, 74, a - b, 26, `fill="${AGAIN}"`));
+      const heaps = [`<g class="many" data-name="${xs}">`, `<g class="many" data-name="${ys}">`].map((g, i) => { const p = heap(i ? b : a, i ? y : x); return pic(p.w, p.h, `${g}${p.body}</g>`); });
+      return { topic: 'mt_VAWV_l7J0D', text: `Which one finds how many more ${xs} than ${ys} there are?`, picture: svg(beside(flip ? heaps.reverse() : heaps, 20), `Some ${xs} and some ${ys}`), ...texts(rng, `${a} − ${b}`, [`${a} + ${b}`, `${b} − ${a}`, `${a} + ${a}`]),
+        steps: [`Count them: ${a} ${xs} and ${b} ${ys}.`, `“How many more” asks for the difference: ${a} − ${b} = ${a - b}.`], explain: svg(lined, `The ${xs} and the ${ys} side by side`) };
+    }
+    if (level === 2) {
+      const T = int(rng, 24, 90), d = int(rng, Math.ceil(T * .25), Math.floor(T * .45)), s = T - d, t = oneOf(rng, ['shells', 'stickers', 'marbles', 'cards', 'pencils', 'stamps']), roll = rng();
+      const two = extra => [{ name: A, parts: extra === A ? [[s, SKY], [d, SUN, `${d} more`]] : [[s, SKY]] }, { name: B, parts: extra === B ? [[s, SKY], [d, SUN, `${d} more`]] : [[s, SKY]] }];
+      const q = (text, shown, right, steps, rows) => ({ topic: 'mt_yTWxkzzoOZ', text, picture: svg(bags(shown), 'Bags with numbers on them'), ...texts(rng, right, right === `${s} + ${d}` ? [`${s} − ${d}`, `${d} − ${s}`, `${s} × ${d}`] : right === `${T} − ${d}` ? [`${T} + ${d}`, `${d} − ${T}`, `${T} × ${d}`] : [`${T} + ${s}`, `${s} − ${T}`, `${T} × ${s}`]), steps, explain: svg(bars(rows), BARS) });
+      if (roll < .4) return q(`${A} has ${T} ${t}. That is ${d} more than ${B} has. Which one finds how many ${t} ${B} has?`, [[A, T], [B, '?']], `${T} − ${d}`, [`Who has more? ${A} does. So ${B} has fewer than ${T}.`, `Take away the ${d} extra: ${T} − ${d} = ${s}.`], two(A));
+      if (roll < .6) return q(`${A} has ${s} ${t}. That is ${d} fewer than ${B} has. Which one finds how many ${t} ${B} has?`, [[A, s], [B, '?']], `${s} + ${d}`, [`Who has fewer? ${A} does. So ${B} has more than ${s}.`, `Add the ${d} extra: ${s} + ${d} = ${T}.`], two(B));
+      if (roll < .75) return q(`${A} gives away ${d} ${t}. Now ${A} has ${s} left. Which one finds how many ${t} ${A} had at the start?`, [['At the start', '?'], ['Now', s]], `${s} + ${d}`, ['At the start there were more, so put them back together.', `Left and given away: ${s} + ${d} = ${T}.`], [{ parts: [[T, LEAF]] }, { parts: [[s, SKY, `${s} left`], [d, SUN, `${d} gone`]] }]);
+      if (roll < .88) return q(`${A} has ${T} ${t}. There are ${d} blue ones and the rest are red. Which one finds how many are red?`, [['All', T], ['Blue', d], ['Red', '?']], `${T} − ${d}`, [`Blue and red together make ${T}.`, `Take away the blue ones: ${T} − ${d} = ${s}.`], [{ parts: [[T, LEAF]] }, { parts: [[d, SKY, `${d} blue`], [s, CORAL, `${s} red`]] }]);
+      return q(`${A} has ${s} ${t} and wants ${T} altogether. Which one finds how many more ${t} ${A} needs?`, [['Now', s], ['Wanted', T]], `${T} − ${s}`, [`${A} already has ${s} of the ${T}.`, `Find the rest: ${T} − ${s} = ${d}.`], [{ parts: [[T, LEAF]] }, { parts: [[s, SKY], [d, SUN, `${d} more`]] }]);
+    }
+    if (rng() < .5) {
+      const [a, b] = oneOf(rng, [[6, 2], [6, 3], [8, 2], [8, 4], [9, 3], [10, 2], [10, 5], [12, 2], [12, 3], [12, 4]]), times = rng() < .6, answer = times ? a * b : a / b;
+      const right = { '×': [`${a} boats with ${b} people in each`, `${a} tents with ${b} beds in each`, `${a} vases with ${b} flowers in each`], '÷': [`${a} pens shared by ${b} friends`, `${a} grapes shared by ${b} birds`, `${a} cards shared by ${b} players`] };
+      const other = [[`${a} frogs, then ${b} more come`, `${a} red cars and ${b} blue cars`], [`${a} pears and ${b} are eaten`, `${a} birds, then ${b} fly away`]], sign = times ? '×' : '÷', story = oneOf(rng, right[sign]);
+      return { topic: times ? 'mt_gtTl3R5buH' : 'mt_iNdrM2-oJf', text: `Which story matches ${a} ${sign} ${b}?`, picture: svg(sumCards([a, sign, b]), 'A sum on cards'), ...texts(rng, story, [oneOf(rng, right[times ? '÷' : '×']), ...other.map(o => oneOf(rng, o))]),
+        steps: [times ? `${a} × ${b} means ${a} groups with ${b} in each group.` : `${a} ÷ ${b} means ${a} shared into ${b} equal groups.`, `That is ${story}: ${a} ${sign} ${b} = ${answer}.`], explain: svg(times ? plates(a, b, DOT) : plates(b, a / b, DOT, true), 'Equal groups') };
+    }
+    const g = int(rng, 3, 6), t = oneOf(rng, ['shells', 'marbles', 'cards', 'grapes']), more = rng() < .5;
+    let n, k;
+    do { n = oneOf(rng, [2, 3, 4, 5, 10]); k = int(rng, 2, 5); } while (n === k || n === g || k === g);
+    const [yes, no] = more ? ['+', '−'] : ['−', '+'], end = g * n + (more ? k : -k), right = `${g} × ${n} ${yes} ${k}`;
+    return { topic: 'mt_Zdv-b-iW5K', text: `${A} has ${g} bags with ${n} ${t} in each. ${more ? `${A} finds ${k} more ${t}` : `${A} gives ${k} ${t} away`}. Which one finds how many ${t} ${A} has now?`, picture: svg(plates(g, 1, label(0, 0, n, 34, 'class="tag"')), `${g} bags with a number on each`), ...texts(rng, right, [`${g} + ${n} ${yes} ${k}`, `${g} × ${n} ${no} ${k}`, `${g} × ${k} ${yes} ${n}`].filter(w => !/2 × 2/.test(w))),
+      steps: [`First find how many are in the bags: ${g} × ${n} = ${g * n}.`, `Then ${more ? 'add the ones that were found' : 'take away the ones that were given away'}: ${g * n} ${yes} ${k} = ${end}.`, `So the whole sum is ${right}.`],
+      explain: svg(bars(more ? [{ parts: [...range(g, () => [n, SKY]), [k, SUN, `+${k}`]] }] : [{ parts: range(g, () => [n, SKY]) }, { parts: [[end, LEAF], [k, SUN, `−${k}`, true]] }]), BARS) };
+  }
+
+  // ---------- Before, after, between ----------
+  // A number line. ticks: how many equal jumps. named: the ticks with a number. arrow: a value to point at. hop: jumps to draw, [from, to, words]. band: a coloured stretch.
+  function numberLine(from, to, ticks, named, { arrow = null, hops: jumps = [], band = null, extra = [] } = {}) {
+    const W = 480, top = jumps.length ? 62 : 14, y = top + (arrow === null ? 20 : 62), X = v => 40 + (v - from) / (to - from) * W, close = v => named.some(n => Math.abs(X(n) - X(v)) < 62); // too close: one line lower
+    return pic(W + 80, y + (extra.some(close) ? 82 : 58), (band ? rect(X(band[0]), y - 13, X(band[1]) - X(band[0]), 26, ['#fdeeb5', 'none'], '') : '') + path(`M12 ${y}H${W + 68}m-9 -7l9 7l-9 7M21 ${y - 7}l-9 7l9 7`, ['none', INK], 3.5)
+      + range(ticks + 1, i => { const v = from + (to - from) * i / ticks, on = named.includes(v); return line(X(v), y - (on ? 15 : 10), X(v), y + (on ? 15 : 10), INK, on ? 4 : 3) + (on ? label(X(v), y + 36, v, 24, 'class="tick"') : ''); }).join('')
+      + extra.map(v => circle(X(v), y, 9, SUN, 'stroke-width="3.5"') + label(X(v), y + (close(v) ? 64 : 36), v, 26, `fill="${AGAIN}" class="found"`)).join('')
+      + jumps.map(([a, b, words]) => path(`M${r1(X(a) + 3)} ${y - 18}Q${r1((X(a) + X(b)) / 2)} ${y - 62} ${r1(X(b) - 3)} ${y - 18}`, ['none', AGAIN], 3) + label((X(a) + X(b)) / 2, y - 56, words, 18, `fill="${AGAIN}"`)).join('')
+      + (arrow === null ? '' : `<g class="arrow" transform="translate(${r1(X(arrow))} ${y - 20})">${path('M0 0L-13 -18H-5V-42H5V-18H13Z', CORAL, 3, 'stroke-linejoin="round"')}</g>`));
+  }
+  const LINE = 'A number line';
+  const TREE = rect(-7, 14, 14, 34, WOOD, 'stroke-width="3"') + circle(-16, 4, 17, LEAF, 'stroke-width="3"') + circle(16, 4, 17, LEAF, 'stroke-width="3"') + circle(0, -16, 21, LEAF, 'stroke-width="3"') + rect(-14, -4, 28, 18, [LEAF[0], 'none']);
+  const BEADS = path('M-22 -26V-20Q-34 -16 -34 -4V34Q-34 44 -24 44H24Q34 44 34 34V-4Q34 -16 22 -20V-26Z', ['#e6f4f8', '#6d94a6'], 3) + rect(-26, -38, 52, 12, WOOD, 'stroke-width="3" rx="4"') + [[-20, 32], [0, 32], [20, 32], [-10, 15], [10, 15], [0, -2]].map(([x, y], i) => circle(x, y, 8, BRIGHT[i], 'stroke-width="2"')).join('');
+  // The same thing over and over, each with its own number, so only the number says which is bigger
+  const tagged = (thing, nums, lit) => beside(nums.map(n => pic(108, 158, at(54, 54, thing) + rect(5, 112, 98, 42, n === lit ? SUN : [PAPER, INK], `stroke-width="${n === lit ? 4 : 2.5}" rx="9"`) + label(54, 133, n, 27, 'class="tag"'))), 12);
+
+  function order(rng, level) {
+    const kind = int(rng, 1, 4), topic = level === 1 ? 'mt_U0waNfD8PB' : 'mt_AQcVRBddko', A = oneOf(rng, NAMES);
+    if (kind === 1 && level < 3) { // the next number, or the one before, over a ten or a hundred
+      const step = level === 1 ? 10 : 100, base = step * int(rng, level === 1 ? 3 : 2, level === 1 ? 10 : 9), up = rng() < .5, over = int(rng, 0, 1), end = up ? base + over : base - 1 - over, nums = range(5, i => up ? end - 4 + i : end + 4 - i), gap = nums[3];
+      return { topic: level === 1 ? 'mt_M5PPDJStGm' : 'mt_M2v1A9OEuM', text: `The numbers go ${up ? 'up' : 'down'} by one each time. What number goes on the last carriage?`, picture: svg(trail(nums, 4, 'train'), 'Train carriages with numbers'), ...asked(rng, end, up ? [end + step, end + 10, end - 2, end + 1] : [end - step, end - 9, end + 2, end - 1]),
+        steps: [`The carriage before it is ${gap}.`, `${up ? 'One more' : 'One less'}: ${gap} ${up ? '+' : '−'} 1 = ${end}.`], explain: svg(trail(nums, 4, 'train', up ? '+1' : '−1'), 'The train with every step drawn') };
+    }
+    if (kind === 2 && level < 3 || kind === 1) { // reading a number line, or halfway
+      if (level === 3 && rng() < .5) {
+        const h = oneOf(rng, [15, 20, 25, 30, 40, 45, 50, 60, 100, 150]), lo = int(rng, 1, Math.floor((1000 - 2 * h) / 10)) * 10, x = lo + h, hi = x + h;
+        return { topic: 'mt_F_zEAJ8VIo', text: 'The arrow is exactly halfway. What number does it point to?', picture: svg(numberLine(lo, hi, 1, [lo, hi], { arrow: x }), LINE), ...asked(rng, x, [h, x + 10, hi - 10, lo + 10].filter(n => n !== x)),
+          steps: [`Find how far it is from end to end: ${hi} − ${lo} = ${2 * h}.`, `Half of ${2 * h} is ${h}.`, `Go halfway: ${lo} + ${h} = ${x}.`], explain: svg(numberLine(lo, hi, 2, [lo, hi], { hops: [[lo, x, `+${h}`], [x, hi, `+${h}`]], extra: [x] }), LINE) };
+      }
+      const step = oneOf(rng, [[2, 5, 10], [5, 10, 20], [25, 50]][level - 1]), m = step === 25 || step === 20 || level === 1 ? (step === 20 ? 5 : 4) : oneOf(rng, [4, 5]), big = step * m, from = big * int(rng, level === 1 ? 0 : 1, level === 1 ? Math.floor((100 - 2 * big) / big) : Math.min(12, Math.floor((level === 2 ? 500 : 1000 - 2 * big) / big))), low = from + big * int(rng, 0, 1), j = int(rng, 2, m - 1), x = low + step * j;
+      return { topic: level === 1 ? 'mt_19j_5AuuQI' : 'mt_F_zEAJ8VIo', text: 'What number does the arrow point to?', picture: svg(numberLine(from, from + 2 * big, 2 * m, [from, from + big, from + 2 * big], { arrow: x }), LINE), ...asked(rng, x, [low + j, x + step, x - step, low + j * 10].filter(n => n !== x)),
+        steps: [`From ${low} to ${low + big} there are ${m} equal jumps. Together they make ${big}.`, `So each jump is ${step}: ${m} × ${step} = ${big}.`, `Count on from ${low}: ${range(j, i => low + step * (i + 1)).join(', ')}.`], explain: svg(numberLine(from, from + 2 * big, 2 * m, [from, from + big, from + 2 * big].filter(v => v !== x), { hops: range(j, i => [low + step * i, low + step * (i + 1), `+${step}`]), extra: [x] }), LINE) };
+    }
+    if (kind === 3 && level < 3) { // more than this, but less than that
+      const lo = level === 1 ? int(rng, 12, 80) : int(rng, 11, 93) * 10 + int(rng, 1, 9), wide = level === 1 ? int(rng, 6, 15) : int(rng, 20, 50), hi = lo + wide, x = int(rng, Math.ceil(lo + wide * .25), Math.floor(hi - wide * .25));
+      return { topic, text: `${A}’s book has more than ${lo} pages, but fewer than ${hi}. How many pages could it have?`, picture: svg(numberLine(lo, hi, 1, [lo, hi], { band: [lo, hi] }), LINE), ...texts(rng, String(x), [rng() < .5 ? lo : hi, hi + int(rng, 1, level === 1 ? 6 : 40), lo - int(rng, 1, level === 1 ? 6 : 40)].map(String)),
+        steps: [`It has to be more than ${lo}. It cannot be ${lo}.`, `It has to be fewer than ${hi} as well. It cannot be ${hi}.`, `Only ${x} is between them.`], explain: svg(numberLine(lo, hi, 1, [lo, hi], { band: [lo, hi], extra: [x] }), LINE) };
+    }
+    if (kind === 4 && level < 3 && rng() < .6) { // a piece of a number chart
+      const cols = 4, rows = 3, first = (level === 1 ? int(rng, 0, 7) : int(rng, 9, 70)) * 10 + int(rng, 1, 7), at2 = (r, c) => first + r * 10 + c, r = int(rng, 0, 2), c = int(rng, 0, 3), down = r === 0 ? 1 : r === 2 ? -1 : oneOf(rng, [1, -1]), side = level === 1 ? 0 : c === 0 ? 1 : c === 3 ? -1 : oneOf(rng, [1, -1]), clue = at2(r, c), x = at2(r + down, c + side), S = 74;
+      const chart = tell => pic(cols * S + 8, rows * S + 8, range(rows, y => range(cols, i => { const n = at2(y, i), shown = n === clue || n === x; return rect(4 + i * S, 4 + y * S, S, S, [n === x ? '#fdeeb5' : n === clue ? '#d3edf5' : PAPER, '#8fa3ae'], 'stroke-width="2.5"') + (shown ? label(4 + (i + .5) * S, 4 + (y + .5) * S, n === x && !tell ? '?' : n, 28, 'class="square"') : tell ? label(4 + (i + .5) * S, 4 + (y + .5) * S, n, 22, 'fill="#8795a0"') : ''); }).join('')).join(''));
+      return { topic: 'mt_9L3NQqgqRd', text: 'This piece of a number chart has lost most of its numbers. The whole chart has 10 numbers in each row. What number is missing?', picture: svg(chart(), 'A piece of a number chart'), ...asked(rng, x, [clue + down, clue - down * 10 + side, clue + down * 10 - side, x + 1, x - 1].filter(n => n !== x)),
+        steps: [`One square ${down > 0 ? 'down is 10 more' : 'up is 10 less'}: ${clue} ${down > 0 ? '+' : '−'} 10 = ${clue + down * 10}.`, side ? `One square ${side > 0 ? 'right is 1 more' : 'left is 1 less'}: ${clue + down * 10} ${side > 0 ? '+' : '−'} 1 = ${x}.` : 'The square is straight above or below, so the ones stay the same.'], explain: svg(chart(true), 'The number chart with its numbers back') };
+    }
+    if (level === 3 && kind === 2) { // years: the smaller number is the older tree
+      const years = some(rng, [1908, 1980, 1989, 1990, 1998, 1999, 2001, 2009, 2010, 2012, 2019, 2021], 4), old = [...years].sort((a, b) => a - b), [i, word] = oneOf(rng, [[0, 'the oldest'], [1, 'the second oldest'], [3, 'the youngest'], [2, 'the second youngest']]), x = old[i];
+      return { topic: 'mt_MHaiUd2FLA', text: `Each tree shows the year it was planted. Which tree is ${word}?`, picture: svg(tagged(TREE, years), 'Trees with the years they were planted'), ...texts(rng, String(x), shuffle(rng, years.filter(y => y !== x)).map(String)), steps: ['A smaller year is longer ago, so that tree is older.', `From oldest to youngest: ${old.join(', ')}.`, `So ${x} is ${word}.`], explain: svg(tagged(TREE, old, x), 'The trees from oldest to youngest') };
+    }
+    // biggest, smallest or second: the same digits in other places
+    const digits = some(rng, range(8, i => i + 2), 3), [a, b, c] = digits;
+    const nums = shuffle(rng, level === 1 ? [a * 10 + b, b * 10 + a, c * 10 + int(rng, 0, 9), (rng() < .5 ? a : b) * 10 + c] : some(rng, [[a, b, c], [a, c, b], [b, a, c], [b, c, a], [c, a, b], [c, b, a]], 4).map(([x, y, z]) => x * 100 + y * 10 + z)), up = [...nums].sort((x, y) => x - y);
+    if (new Set(nums).size < 4) return order(rng, level);
+    const kite = level === 1 && rng() < .5, second = level === 3, most = rng() < .5, x = up[most ? (second ? 2 : 3) : second ? 1 : 0], word = `the ${second ? 'second ' : ''}${kite ? (most ? 'highest' : 'lowest') : most ? 'most beads' : 'fewest beads'}`, place = level === 1 ? 'tens' : 'hundreds';
+    return { topic, text: kite ? `The tags say how many metres up each kite is. Which kite is ${word}?` : `The tags say how many beads are in each jar. Which jar has ${word}?`, picture: svg(tagged(kite ? at(-54, -50, TOYS.kite, ' scale(1.05)') : BEADS, nums), kite ? 'Kites with numbers' : 'Jars with numbers'), ...texts(rng, String(x), nums.filter(n => n !== x).map(String)),
+      steps: [`Look at the ${place} first. If they are the same, look at the ${level === 1 ? 'ones' : 'tens'}.`, `From smallest to biggest: ${up.join(', ')}.`, kite ? `So the kite at ${x} metres is ${word}.` : `So the jar with ${x} has ${word}.`], explain: svg(tagged(kite ? at(-54, -50, TOYS.kite, ' scale(1.05)') : BEADS, up, x), 'The numbers from smallest to biggest') };
+  }
+
+  // ---------- Grid maps ----------
+  const MAPPED = [...Object.keys(TOYS), 'apple', 'star', 'shell', 'fish', 'flower', 'cat'];
+  // things: [{ name, c, r }] with r counted from the top. up: the row numbers start at the bottom. blank hides most names of rows and columns.
+  function gridMap(size, things, { up = false, blank = false, cell = null, cross = null, way = [], bright = null, compass = false } = {}) {
+    const S = 64, L = 40, X = c => L + c * S, Y = r => 6 + r * S, w = L + size * S + 6, h = size * S + 46, no = r => up ? size - r : r + 1, mid = ([c, r]) => [X(c) + S / 2, Y(r) + S / 2];
+    const seg = (a, b, colour, width) => line(...mid(a), ...mid(b), colour, width, 'stroke-linecap="round"');
+    const body = range(size, r => range(size, c => rect(X(c), Y(r), S, S, [cell && cell[0] === c && cell[1] === r ? '#ffe27a' : cross && (cross[0] === c || cross[1] === r) ? '#fdf0c0' : '#eef6e4', '#9db38a'], 'stroke-width="2"')).join('')).join('')
+      + range(size, i => (blank && i ? '' : label(X(i) + S / 2, h - 18, 'ABCDEF'[i], 25, 'class="col"')) + (blank && no(i) > 1 ? '' : label(20, Y(i) + S / 2, no(i), 25, 'class="side"'))).join('')
+      + things.map(t => at(X(t.c) + S / 2, Y(t.r) + S / 2, PLACED[t.name], ' scale(.85)').replace('<g', `<g class="thing" data-name="${t.name}"`)).join('')
+      + (way.length ? way.slice(1).map((p, i) => seg(way[i], p, AGAIN, bright && bright[i] ? 9 : 5).replace('/>', `class="step"${bright && !bright[i] ? ' opacity=".35"' : ''}/>`)).join('') + circle(...mid(way[0]), 10, [PAPER, AGAIN], 'stroke-width="5" class="start"') : '');
+    const map = pic(w, h, body);
+    if (way.length) { const [a, b] = [mid(way.at(-2)), mid(way.at(-1))], turn = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; map.body += `<g transform="translate(${b[0]} ${b[1]}) rotate(${turn})">${path('M-6 -13L14 0L-6 13Z', [AGAIN, AGAIN], 2, 'stroke-linejoin="round"')}</g>`; }
+    if (bright) { let n = 0; map.body += way.slice(1).map((p, i) => { if (!bright[i]) return ''; const [a, b] = [mid(way[i]), mid(p)]; return badge((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, ++n, 12); }).join(''); }
+    if (!compass) return map;
+    return beside([map, pic(96, 110, poly([[48, 24], [56, 55], [48, 86], [40, 55]], CORAL, 2.5) + poly([[17, 55], [48, 47], [79, 55], [48, 63]], SKY, 2.5) + label(48, 11, 'N', 21) + label(48, 99, 'S', 21) + label(88, 55, 'E', 21) + label(8, 55, 'W', 21))], 12);
+  }
+  const MAP = 'A map with squares';
+  const WAYS = [['right', 'east', 1, 0], ['left', 'west', -1, 0], ['up', 'north', 0, -1], ['down', 'south', 0, 1]];
+
+  function map(rng, level) {
+    const size = level + 3, up = rng() < .5, kind = int(rng, 1, 3), spots = shuffle(rng, range(size * size)), names = shuffle(rng, MAPPED), things = names.map((name, i) => ({ name, c: spots[i] % size, r: Math.floor(spots[i] / size) })), get = (c, r) => things.find(t => t.c === c && t.r === r)?.name;
+    const sq = ([c, r]) => c < 0 || r < 0 || c >= size || r >= size ? '' : `${'ABCDEF'[c]}${up ? size - r : r + 1}`, swap = ([c, r]) => up ? [size - 1 - r, size - 1 - c] : [r, c], wrongEnd = ([c, r]) => [c, size - 1 - r];
+    const inside = (c, r) => c >= 0 && r >= 0 && c < size && r < size, squares = (right, near) => texts(rng, sq(right), [...near, swap(right), wrongEnd(right), ...shuffle(rng, [[1, 0], [-1, 0], [0, 1], [0, -1]]).map(([x, y]) => [right[0] + x, right[1] + y])].map(sq).filter(Boolean)), rest = (right, near) => texts(rng, cap(right), [...near.filter(n => n && n !== right), ...shuffle(rng, names.filter(n => n !== right))].map(cap));
+    const t = oneOf(rng, things), here = [t.c, t.r], topic = 'mt_61Pa4Eksva', draw = more => svg(gridMap(size, things, { up, ...more }), MAP), find = [`Find ${sq(here)[0]} along the bottom. Then find ${sq(here)[1]} on the side.`];
+    if (level === 1) {
+      if (kind === 1) return { topic, text: `What is in square ${sq(here)}?`, picture: draw(), ...rest(t.name, [get(...swap(here)), get(...wrongEnd(here))]), steps: [...find, `They meet at the ${t.name}.`], explain: draw({ cross: here, cell: here }) };
+      if (kind === 2) return { topic, text: `Which square is the ${t.name} in?`, picture: draw(), ...squares(here, []), steps: [`Go down from the ${t.name} to the letter: ${sq(here)[0]}.`, `Go left from the ${t.name} to the number: ${sq(here)[1]}.`, `The letter comes first: ${sq(here)}.`], explain: draw({ cross: here, cell: here }) };
+      const [say, , x, y] = oneOf(rng, WAYS.filter(([, , x, y]) => inside(t.c - x, t.r - y))), from = [t.c - x, t.r - y], words = { right: 'to the right of', left: 'to the left of', up: 'above', down: 'below' }[say];
+      return { topic, text: `What is one square ${words} ${sq(from)}?`, picture: draw(), ...rest(t.name, [get(...from), get(from[0] - x, from[1] - y), get(...swap(here))]), steps: [`First find ${sq(from)}: ${sq(from)[0]} along the bottom and ${sq(from)[1]} on the side.`, `One square ${words} it is the ${t.name}.`], explain: draw({ cell: here, way: [from, here] }) };
+    }
+    const walk = (from, moves) => { const way = [from]; for (const [n, [, , x, y]] of moves) for (let i = 0; i < n; i++) way.push([way.at(-1)[0] + x, way.at(-1)[1] + y]); return way; };
+    if (level === 2 && kind === 3) { // the closest along the squares
+      const far = o => Math.abs(o.c - t.c) + Math.abs(o.r - t.r), four = some(rng, things.filter(o => o !== t), 4).sort((a, b) => far(a) - far(b)), near = four[0];
+      if (far(near) === far(four[1]) || far(near) < 2) return map(rng, level);
+      const shown = [t, ...four], way = walk(here, [[Math.abs(near.c - t.c), WAYS[near.c > t.c ? 0 : 1]], [Math.abs(near.r - t.r), WAYS[near.r > t.r ? 3 : 2]]]), show = more => svg(gridMap(size, shown, { up, ...more }), MAP);
+      return { topic: 'mt_w4cUnN_SsQ', text: `You can go across, up or down, but never corner to corner. What is the closest to the ${t.name}?`, picture: show(), ...texts(rng, cap(near.name), four.slice(1).map(o => cap(o.name))), steps: ['Count the squares you move to get to each one.', `${shuffle(rng, four).map(o => `${cap(o.name)}: ${far(o)}`).join('. ')}.`, `The ${near.name} is the closest.`], explain: show({ way, bright: way.slice(1).map(() => true) }) };
+    }
+    if (level === 2 || kind === 1) { // follow two moves
+      const across = oneOf(rng, WAYS.slice(0, 2)), along = oneOf(rng, WAYS.slice(2)), [n, m] = [int(rng, 1, level + 1), int(rng, 1, level + 1)], moves = shuffle(rng, [[n, across], [m, along]]), way = walk(here, moves), end = way.at(-1);
+      if (!inside(...end) || n === m && level === 2 && rng() < .5) return map(rng, level);
+      const w = level === 3 ? 1 : 0, go = moves.map(([k, d]) => `${many(k, 'square')} ${d[w]}`), there = get(...end), miss = [[2 * t.c - end[0], end[1]], [end[0], 2 * t.r - end[1]], [end[0] - Math.sign(end[0] - t.c), end[1]]], what = there && rng() < .5;
+      const base = { topic: w ? 'mt_HX8VtJRt0Y' : topic, picture: draw({ compass: !!w }), steps: [`Find ${sq(here)}. Do not count it. Go ${go[0]}.`, `Then go ${go[1]}. You are in ${sq(end)}${what ? `. The ${there} is there` : ''}.`], explain: draw({ way, cell: end, compass: !!w }) };
+      const text = `Start in square ${sq(here)}. Go ${go[0]}, then ${go[1]}.`;
+      return what ? { ...base, text: `${text} What do you find?`, ...rest(there, miss.map(p => get(...p))) } : { ...base, text: `${text} Which square are you in?`, ...squares(end, miss) };
+    }
+    if (kind === 2) return { topic, text: `Some letters and numbers have rubbed off this map. Which square is the ${t.name} in?`, picture: draw({ blank: true }), ...squares(here, []), steps: [`Say the letters along the bottom until you are under the ${t.name}: ${sq(here)[0]}.`, `Count the rows from 1 at the ${up ? 'bottom' : 'top'}: ${sq(here)[1]}.`, `So it is in ${sq(here)}.`], explain: draw({ cross: here, cell: here }) };
+    // a walk where only one direction counts
+    const [main, turnA, turnB] = rng() < .5 ? [oneOf(rng, WAYS.slice(0, 2)), WAYS[2], WAYS[3]] : [oneOf(rng, WAYS.slice(2)), WAYS[0], WAYS[1]], each = oneOf(rng, [2, 5, 10]), [a, b] = [int(rng, 1, 3), int(rng, 1, 2)], turns = shuffle(rng, [turnA, turnB]), way = walk([int(rng, 0, 5), int(rng, 0, 5)], [[a, main], [int(rng, 1, 3), turns[0]], [b, main], [int(rng, 1, 2), oneOf(rng, turns)]]), who = oneOf(rng, NAMES), on = way.slice(1).map(([c, r], i) => c - way[i][0] === main[2] && r - way[i][1] === main[3]);
+    if (!way.every(p => inside(...p)) || new Set(way.map(String)).size < way.length) return map(rng, level);
+    const n = a + b, all = way.length - 1, show = more => svg(gridMap(size, [], { up, way, compass: true, ...more }), 'A map with a path');
+    return { topic: 'mt_HX8VtJRt0Y', text: `Each square is ${each} metres long. ${who} walks along the path to the arrow. How many metres does ${who} walk ${main[1]}?`, picture: show(), ...asked(rng, n * each, [all * each, n, (all - n) * each, a * each].filter(x => x !== n * each), 'metres'), steps: [`Only count the steps that go ${main[1]}: ${a} + ${b} = ${n}.`, `Each step is ${each} metres: ${n} × ${each} = ${n * each}.`], explain: show({ bright: on }) };
+  }
+
+  // ---------- Calendars ----------
+  const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const MONTHS = [['January', 31], ['February', 28], ['March', 31], ['April', 30], ['May', 31], ['June', 30], ['July', 31], ['August', 31], ['September', 30], ['October', 31], ['November', 30], ['December', 31]];
+  // m: { name, days, first (0 = the 1st is a Monday), before and after (the months next to it) }. ring: a date with a circle. lit: coloured dates, numbered in order.
+  // Dates below 1 or past the end belong to the month before or after. They are only drawn when lit.
+  function calendar(m, { ring = null, lit = [] } = {}) {
+    const W = 66, H = 48, from = Math.min(1, ...lit), to = Math.max(m.days, ...lit), week = d => Math.floor((m.first + d - 1) / 7), top = week(from), rows = week(to) - top + 1;
+    return pic(W * 7 + 8, 74 + rows * H + 4, rect(2, 2, W * 7 + 4, 38, TEAL, 'stroke-width="3" rx="8"') + label(W * 3.5 + 4, 21, m.name, 24, 'class="month"') + WEEK.map((d, i) => label(4 + (i + .5) * W, 56, d.slice(0, 3), 19, 'class="weekday"')).join('')
+      + range(rows * 7, i => rect(4 + i % 7 * W, 72 + Math.floor(i / 7) * H, W, H, [i % 7 > 4 ? '#eef6fa' : PAPER, '#b9c6cd'], 'stroke-width="2"')).join('')
+      + range(to - from + 1, i => {
+        const d = from + i, x = 4 + (m.first + d - 1 + 70) % 7 * W, y = 72 + (week(d) - top) * H, out = d < 1 || d > m.days, k = lit.indexOf(d), shown = d < 1 ? d + m.before[1] : d > m.days ? d - m.days : d;
+        return (k >= 0 ? rect(x + 2, y + 2, W - 4, H - 4, [k === lit.length - 1 ? '#ffe27a' : '#fdeeb5', out ? CORAL[1] : 'none'], `stroke-width="2.5" ${out ? DASH : ''}`) : '')
+          + (d === ring ? circle(x + 20, y + 24, 18, ['none', AGAIN], 'stroke-width="3.5"') : '') + label(x + 20, y + 24, shown, 23, `class="${out ? 'outside' : 'date'}"`) + (k >= 0 ? badge(x + W - 14, y + H - 14, k + 1, 10.5) : '') + (out ? label(x + 50, y + 11, (d < 1 ? m.before : m.after)[0].slice(0, 3), 12, `fill="${CORAL[1]}"`) : '');
+      }).join(''));
+  }
+
+  function dates(rng, level) {
+    const i = int(rng, 0, 11), [name, days] = MONTHS[i], first = int(rng, 0, 6), m = { name, days, first, before: MONTHS[(i + 11) % 12], after: MONTHS[(i + 1) % 12] }, kind = int(rng, 1, level === 3 ? 4 : 3), A = oneOf(rng, NAMES), topic = 'mt_tVvZVWO5d6';
+    const day = d => WEEK[(first + d - 1 + 70) % 7], on = d => d < 1 ? `${d + m.before[1]} ${m.before[0]}` : d > days ? `${d - days} ${m.after[0]}` : `${d} ${name}`, draw = more => svg(calendar(m, more), `A calendar for ${name}`);
+    const weekdays = (right, near) => texts(rng, day(right), [...near.map(day), ...shuffle(rng, WEEK)]), run = (a, n, s = 1) => range(n, k => a + s * (k + 1));
+    if (level === 1) {
+      const w = int(rng, 0, 6), column = range(days, d => d + 1).filter(d => day(d) === WEEK[w]);
+      if (kind === 1) return { topic, text: `How many ${WEEK[w]}s are there in ${name}?`, picture: draw(), unit: `${WEEK[w]}s`, answer: column.length, steps: [`Look down the ${WEEK[w]} column: ${column.join(', ')}.`, `Count them. There are ${column.length}.`], explain: draw({ lit: column }) };
+      if (kind === 2) {
+        const d = int(rng, 2, days - 1), s = rng() < .6 ? 1 : -1;
+        return { topic: 'mt_bj1YCgNWUx', text: `Today is ${on(d)}. What day of the week ${s > 0 ? 'is it tomorrow' : 'was it yesterday'}?`, picture: draw(), ...weekdays(d + s, [d, d - s, d + 2 * s]), steps: [`Find ${d} and look at the top of its column: ${day(d)}.`, `${s > 0 ? 'Tomorrow is one day later' : 'Yesterday was one day earlier'}: ${day(d + s)}.`], explain: draw({ ring: d, lit: [d + s] }) };
+      }
+      const k = int(rng, 1, 3), d = column[k];
+      return { topic, text: `What is the date of the ${['first', 'second', 'third', 'fourth'][k]} ${WEEK[w]} in ${name}?`, picture: draw(), ...texts(rng, on(d), [d + 7, d - 7, d + 1, d - 1].filter(x => x > 0 && x <= days).map(on)), steps: [`Look down the ${WEEK[w]} column. The first one is ${column[0]}.`, `Count down the column: ${column.slice(0, k + 1).join(', ')}. So it is ${on(d)}.`], explain: draw({ lit: column.slice(0, k + 1) }) };
+    }
+    if (level === 2) {
+      if (kind === 1) {
+        const w = int(rng, 2, 3), d = int(rng, 1, days - 7 * w), x = d + 7 * w, [did, then] = oneOf(rng, [['borrows a library book', 'It is due back'], ['plants some seeds', 'The first flower opens'], ['starts a swimming course', 'The last lesson is']]);
+        return { topic, text: `${A} ${did} on ${on(d)}. ${then} exactly ${w} weeks later. What date is that?`, picture: draw(), ...texts(rng, on(x), [d + w, d + 7, x - 1, x + 1, d + 5 * w].filter(n => n <= days).map(on)), steps: [`One week is 7 days: ${w} × 7 = ${w * 7} days.`, `Go straight down ${w} rows: ${d} + ${w * 7} = ${x}. So it is ${on(x)}.`], explain: draw({ ring: d, lit: range(w, k => d + 7 * (k + 1)) }) };
+      }
+      const k = int(rng, kind === 2 ? 3 : 5, 12), d = int(rng, 1, days - k), x = d + k;
+      if (kind === 2) return { topic, text: `Today is ${on(d)}. The school concert is in ${k} days. What day of the week is the concert?`, picture: draw(), ...weekdays(x, [x - 1, x + 1, d]), steps: [`Do not count today. The day after ${d} is day 1.`, `Count ${k} days: ${d} + ${k} = ${x}. The ${x === 21 || x === 31 ? `${x}st` : x === 22 ? '22nd' : x === 23 ? '23rd' : x > 3 ? `${x}th` : x} is a ${day(x)}.`], explain: draw({ ring: d, lit: run(d, k) }) };
+      return { topic, text: `Today is ${on(d)}. ${A}’s party is on ${on(x)}. How many days is it until the party?`, picture: draw(), ...asked(rng, k, [k + 1, x, k - 1, k + 7], 'days'), steps: [`Do not count today. Start with ${d + 1}.`, `Find the difference: ${x} − ${d} = ${k}.`], explain: draw({ ring: d, lit: run(d, k) }) };
+    }
+    const k = int(rng, 4, 9);
+    if (kind === 1 || kind === 2) { // into the next month
+      const d = days - int(rng, 0, Math.min(k - 1, 5)), x = d + k, base = { topic: 'mt_EXlmTURK_o', picture: draw(), explain: draw({ ring: d, lit: run(d, k) }) }, over = d === days ? `${d} is the last day of ${name}.` : `${name} has ${days} days. From ${d} to ${days} is ${days - d === 1 ? '1 day' : `${days - d} days`}.`;
+      if (kind === 1) return { ...base, text: `Today is ${on(d)}. The show is in ${k} days. What day of the week is the show?`, ...weekdays(x, [x - 1, x + 1, d]), steps: [`Do not count today. ${over}`, `Go on into ${m.after[0]} until you have counted ${k} days: ${on(x)}.`, `That is a ${day(x)}.`] };
+      return { ...base, text: `Today is ${on(d)}. The show is in ${k} days. What date is the show?`, ...texts(rng, on(x), [on(x - 1), on(x + 1), `${x - days} ${name}`, on(x + 2)]), steps: [`Do not count today. ${over}`, `Go on into ${m.after[0]} until you have counted ${k} days: ${on(x)}.`] };
+    }
+    if (kind === 3) { // back into the month before
+      const d = int(rng, 1, Math.min(k - 1, 5)), x = d - k;
+      return { topic: 'mt_EXlmTURK_o', text: `${A}’s party is on ${on(d)}. The cards were sent ${k} days before that. What day of the week were they sent?`, picture: draw(), ...weekdays(x, [x + 1, x - 1, d + k, d]), steps: [`Count back from ${on(d)}. Do not count the day of the party.`, `The day before 1 ${name} is ${on(0)}.`, `After ${k} days you are at ${on(x)}. That is a ${day(x)}.`], explain: draw({ ring: d, lit: run(d, k, -1) }) };
+    }
+    const d = int(rng, 1, days - k - 2), x = d + k; // starting from tomorrow
+    return { topic, text: `Today is ${on(d)}. ${A}’s holiday starts tomorrow and lasts ${k} days. What is the date of the last day?`, picture: draw(), ...texts(rng, on(x), [on(x + 1), on(x - 1), on(x + 2)]), steps: [`Tomorrow is ${on(d + 1)}. That is day 1.`, `Count ${k} days. The last one is ${on(x)}.`], explain: draw({ ring: d, lit: run(d, k) }) };
+  }
+
+  // ---------- Mass ----------
+  const WEIGHED = ['ball', 'book', 'boat', 'drum', 'hat', 'apple', 'shell', 'cat'];
+  const CUBE = 22, cubes = n => { const cols = n > 8 ? 4 : Math.min(3, n), rows = Math.ceil(n / cols); return pic(cols * CUBE, rows * CUBE, range(n, i => rect(i % cols * CUBE + 1, (rows - 1 - Math.floor(i / cols)) * CUBE + 1, CUBE - 2, CUBE - 2, SUN, 'stroke-width="2" rx="3" class="cube"')).join('')); };
+  const load = name => pic(60, 58, at(30, 29, PLACED[name]).replace('<g', `<g class="load" data-name="${name}"`));
+  const grams = n => pic(74, 52, path('M14 12H60L71 50H3Z', SILVER, 3, 'stroke-linejoin="round"') + rect(28, 2, 18, 10, SILVER, 'stroke-width="3" rx="3"') + label(37, 32, `${n} g`, 21, 'class="gram"'));
+  // Two pans on a beam. lean: -1 when the left side is heavier, 1 when the right side is, 0 when it is level.
+  function balance(left, right, lean = 0) {
+    const packs = [left, right].map(list => beside(list, 5)), pan = Math.max(100, ...packs.map(p => p.w + 14)), high = Math.max(58, ...packs.map(p => p.h)), w = pan * 2 + 50, tilt = 17 * lean, y = high + 26, mid = w / 2, X = [pan / 2 + 4, w - pan / 2 - 4];
+    return pic(w, y + 92, poly([[mid, y + 24], [mid - 30, y + 88], [mid + 30, y + 88]], WOOD, 3, 'stroke-linejoin="round"') + line(X[0], y + 28 - tilt, X[1], y + 28 + tilt, WOOD[1], 9, 'stroke-linecap="round"') + circle(mid, y + 28, 8, GOLD, 'stroke-width="3"')
+      + packs.map((p, i) => { const ty = y + (i ? tilt : -tilt); return `<g class="pan">${line(X[i], ty + 4, X[i], ty + 28, WOOD[1], 6)}${rect(X[i] - pan / 2, ty, pan, 8, TEAL, 'stroke-width="2.5" rx="4" class="tray"')}${at(X[i] - p.w / 2, ty - p.h - 1, p.body)}</g>`; }).join(''));
+  }
+  const SCALE = 'A balance scale with two sides';
+  const kilos = v => v === .5 ? 'half a kilogram' : v === 1 ? '1 kilogram' : v % 1 ? `${Math.floor(v)} and a half kilograms` : `${v} kilograms`;
+  // Kitchen scales up to 5 kilograms, with two bags on top. each writes the weight on every bag.
+  function dial(v, colour, each = '') {
+    const turn = x => -135 + x * 54, spot = (x, r) => { const a = turn(x) * Math.PI / 180; return [r * Math.sin(a), -r * Math.cos(a)]; };
+    return pic(260, 306, range(2, i => at(64 + i * 68, 4, path('M4 74V18Q14 4 32 10Q50 4 60 18V74Z', colour, 3, 'stroke-linejoin="round"') + path('M8 24Q32 32 56 24', ['none', colour[1]], 2.5) + (each ? rect(4, 34, 56, 32, [PAPER, colour[1]], 'stroke-width="2"') + label(32, 50, each, 18) : ''))).join('')
+      + rect(30, 78, 200, 12, TEAL, 'stroke-width="3" rx="6"') + path('M70 92H190L226 300H34Z', ['#d5e6ec', '#6d94a6'], 3.5, 'stroke-linejoin="round"')
+      + at(130, 200, circle(0, 0, 84, [PAPER, INK], 'stroke-width="4"') + range(11, i => line(...spot(i / 2, i % 2 ? 46 : 41), ...spot(i / 2, 54), INK, i % 2 ? 2.5 : 4)).join('') + range(6, i => label(...spot(i, 67), i, 22, 'class="tick"')).join('') + label(0, 62, 'kg', 19) + `<g class="needle" transform="rotate(${turn(v)})">${poly([[-5, 10], [0, -50], [5, 10]], CORAL, 2, 'stroke-linejoin="round"')}</g>` + circle(0, 0, 7, [INK, INK])));
+  }
+
+  function mass(rng, level) {
+    const [a, b, c, d] = some(rng, WEIGHED, 4), kind = rng(), flip = rng() < .5, scale = (l, r, lean = 0) => flip ? balance(r, l, -lean || 0) : balance(l, r, lean);
+    if (level === 1 && kind < .55) {
+      const lean = rng() < .2 ? 0 : 1, heavier = rng() < .5, right = !lean ? 'They are the same' : heavier ? `The ${b}` : `The ${a}`; // b is the heavy one
+      return { topic: 'mt_-P1kdZhHbL', text: `Look at the scale. Which is ${heavier ? 'heavier' : 'lighter'}, the ${flip ? b : a} or the ${flip ? a : b}?`, picture: svg(scale([load(a)], [load(b)], lean), SCALE), ...texts(rng, right, [`The ${a}`, `The ${b}`, 'They are the same'], 3),
+        steps: lean ? ['The heavier side goes down. The lighter side goes up.', `The ${b} is down and the ${a} is up. So ${right.toLowerCase()} is ${heavier ? 'heavier' : 'lighter'}.`] : ['The scale is level. No side goes down.', 'They are the same.'],
+        explain: svg(below([scale([load(a)], [load(b)], lean), pic(250, 26, label(flip ? 194 : 56, 13, lean ? 'lighter' : 'the same', 21, `fill="${AGAIN}"`) + label(flip ? 56 : 194, 13, lean ? 'heavier' : 'the same', 21, `fill="${AGAIN}"`))], 6), SCALE) };
+    }
+    if (level === 1) {
+      const n = int(rng, 4, 12), k = int(rng, 2, n - 2), both = tell => svg(beside([[a, n], [b, k]].map(([x, y]) => { const p = balance([load(x)], [cubes(y)]); return tell ? titled(p, `${y} cubes`) : p; }), 24), 'Two level balance scales');
+      return { topic: 'mt_zd0YkB3xNj', text: `Both scales are level. How many cubes heavier is the ${a} than the ${b}?`, picture: both(), ...asked(rng, n - k, [n + k, n, k, n - k + 1, n - k + 2].filter(x => x !== n - k), 'cubes'), steps: [`The ${a} weighs the same as ${n} cubes.`, `The ${b} weighs the same as ${k} cubes.`, `Find the difference: ${n} − ${k} = ${n - k}.`], explain: both(true) };
+    }
+    if (level === 2) { // level scales: take the same from both sides
+      if (kind < .5) {
+        const n = int(rng, 6, 12), k = int(rng, 2, n - 2), x = n - k;
+        return { topic: 'mt_zd0YkB3xNj', text: `The scale is level. How many cubes weigh the same as the ${a} alone?`, picture: svg(scale([load(a), cubes(k)], [cubes(n)]), SCALE), ...asked(rng, x, [n + k, n, k, x + 1, x - 1].filter(y => y !== x), 'cubes'), steps: [`Take ${k} cubes from each side. The scale stays level.`, `Now the ${a} is alone with ${n} − ${k} = ${x}.`], explain: svg(scale([load(a)], [cubes(x)]), 'The scale is still level') };
+      }
+      const n = int(rng, 20, 60), k = int(rng, 5, n - 5), x = n - k;
+      return { topic: 'mt_6oxQPNLHNv', text: `The scale is level. How many grams does the ${a} weigh?`, picture: svg(scale([load(a), grams(k)], [grams(n)]), SCALE), ...asked(rng, x, [n + k, n, k, x + 10, x - 10].filter(y => y !== x), 'grams'), steps: [`Both sides weigh ${n} grams.`, `The ${a} and ${k} grams make ${n} grams.`, `Take away the part you know: ${n} − ${k} = ${x}.`], explain: svg(scale([load(a)], [grams(x)]), 'The scale is still level') };
+    }
+    if (kind < .4) { // three scales in a chain, a lightest and d heaviest
+      const heaviest = rng() < .5, right = heaviest ? d : a, scales = shuffle(rng, [[a, b], [b, c], [c, d]]).map(([x, y]) => rng() < .5 ? balance([load(x)], [load(y)], 1) : balance([load(y)], [load(x)], -1));
+      return { topic: 'mt_bnwHo5wfCD', text: `Look at all three scales. Which is the ${heaviest ? 'heaviest' : 'lightest'} of the four?`, picture: svg(below([beside(scales.slice(0, 2), 40), scales[2]], 12), 'Three balance scales'), ...texts(rng, `The ${right}`, [a, b, c, d].filter(x => x !== right).map(x => `The ${x}`)),
+        steps: ['The heavier side goes down.', `The ${d} is heavier than the ${c}. The ${c} is heavier than the ${b}. The ${b} is heavier than the ${a}.`, `So the ${right} is the ${heaviest ? 'heaviest' : 'lightest'}.`],
+        explain: svg(pic(420, 118, [a, b, c, d].map((x, i) => at(i * 105 + 4, 4, (x === right ? rect(0, 0, 97, 76, ['#fdeeb5', AGAIN], 'stroke-width="3.5" rx="12"') : '') + at(48, 38, PLACED[x]))).join('') + label(52, 100, 'lightest', 20) + label(367, 100, 'heaviest', 20) + line(110, 100, 300, 100, INK, 3.5) + path('M290 92L301 100L290 108', ['none', INK], 3.5)), 'The four things from lightest to heaviest') };
+    }
+    if (kind < .75) { // the side with more cubes is not always the heavier thing
+      const [p, u, q, v] = oneOf(rng, [[3, 2, 1, 3], [3, 2, 1, 4], [3, 2, 1, 5], [3, 3, 2, 4], [3, 3, 1, 4], [3, 3, 1, 5], [3, 4, 2, 5], [3, 4, 1, 6], [2, 3, 1, 4], [2, 3, 1, 5], [2, 4, 1, 5], [2, 4, 1, 6], [2, 5, 1, 6], [2, 5, 1, 7]]), heavier = rng() < .5, right = heavier ? b : a, sides = [[a, p, u], [b, q, v]], one = (x, k) => k === 1 ? `1 ${x}` : `${k} ${x}s`; // one b is heavier
+      const say = ([x, k, w]) => k === 1 ? `The ${x} weighs the same as ${w} cubes.` : `${one(x, k)} weigh the same as ${k * w} cubes. One ${x}: ${k * w} ÷ ${k} = ${w}.`;
+      return { topic: 'mt_bnwHo5wfCD', text: `Both scales are level. Which is ${heavier ? 'heavier' : 'lighter'}, one ${flip ? b : a} or one ${flip ? a : b}?`, picture: svg(below((flip ? [...sides].reverse() : sides).map(([x, k, w]) => balance(range(k, () => load(x)), [cubes(k * w)])), 10), 'Two level balance scales'), ...texts(rng, `One ${right}`, [`One ${a}`, `One ${b}`, 'They are the same'], 3),
+        steps: [...sides.map(say), `So one ${right} is ${heavier ? 'heavier' : 'lighter'}.`], explain: svg(beside(sides.map(([x, , w]) => titled(balance([load(x)], [cubes(w)]), `${w} cubes`)), 20), 'One of each on its own scale') };
+    }
+    const v = int(rng, 1, 5), half = v / 2, colour = oneOf(rng, BRIGHT);
+    return { topic: 'mt_6oxQPNLHNv', text: `These two bags of ${oneOf(rng, ['rice', 'flour', 'sand', 'sugar'])} weigh the same. How much does one bag weigh?`, picture: svg(dial(v, colour), 'Two bags on kitchen scales'), ...texts(rng, kilos(half), [v, half + 1, half + .5, half - .5, v * 2].filter(x => x > 0).map(kilos)),
+      steps: [`The needle points to ${v}. Both bags together weigh ${kilos(v)}.`, `Half of that is ${kilos(half)}.`], explain: svg(dial(v, colour, `${half < 1 ? '' : Math.floor(half)}${half % 1 ? '½' : ''} kg`), 'The weight of each bag') };
+  }
+
+  // ---------- Symmetry ----------
+  const flipped = body => `<g transform="scale(-1 1)">${body}</g>`, both = body => body + flipped(body);
+  // Each has two halves that match, and places for marks on the right half.
+  const CREATURES = {
+    butterfly: { spots: [[34, -44], [62, -48], [46, -20], [32, 26], [52, 34]], body: c => both(path('M4 -14Q24 -78 72 -70Q94 -40 66 -8Q40 4 4 0Z', c, 3.5, 'stroke-linejoin="round"') + path('M4 4Q46 2 72 24Q72 60 40 60Q14 48 4 16Z', c, 3.5, 'stroke-linejoin="round"') + path('M2 -40Q8 -62 20 -72', ['none', INK], 3)) + `<ellipse cx="0" cy="-6" rx="7" ry="38" fill="${INK}"/>` },
+    ladybird: { spots: [[22, -28], [46, -16], [22, 6], [50, 14], [26, 38]], body: c => both(path('M56 -30L78 -44M68 4H88M58 36L78 50', ['none', INK], 4)) + circle(0, -52, 24, [INK, INK]) + both(circle(9, -60, 4, [PAPER, PAPER]) + path('M8 -74Q14 -82 22 -84', ['none', INK], 3)) + `<ellipse cx="0" cy="8" rx="70" ry="56" fill="${c[0]}" stroke="${c[1]}" stroke-width="4"/>` + line(0, -47, 0, 63, c[1], 4) },
+    mask: { spots: [[24, -46], [52, -38], [60, 0], [44, 24], [22, 50]], body: c => path('M-78 -50Q-40 -76 0 -66Q40 -76 78 -50Q86 34 0 78Q-86 34 -78 -50Z', c, 4, 'stroke-linejoin="round"') + both(`<ellipse cx="32" cy="-14" rx="16" ry="10" fill="${PAPER}" stroke="${INK}" stroke-width="3"/>` + circle(32, -14, 5, [INK, INK])) + path('M0 -8L-9 16H9Z', [PAPER, INK], 3, 'stroke-linejoin="round"') + path('M-20 36Q0 48 20 36', ['none', INK], 4) },
+  };
+  const LOOK = { dot: circle(0, 0, 8, [PAPER, INK], 'stroke-width="3"'), square: rect(-7, -7, 14, 14, [INK, INK]), triangle: poly([[0, -10], [9, 7], [-9, 7]], [PAPER, INK], 3, 'stroke-linejoin="round"') };
+  // left and right list a mark, or '', for every place
+  const creature = (kind, colour, left, right, { fold = false, odd = -1 } = {}) => pic(190, 176, at(95, 90, CREATURES[kind].body(colour) + [left, right].map((marks, side) => marks.map((m, i) => { const [x, y] = CREATURES[kind].spots[i]; return m ? at(side ? x : -x, y, LOOK[m]).replace('<g', `<g class="spot" data-look="${m}"`) : ''; }).join('')).join('')
+    + (odd >= 0 ? [-1, 1].map(s => circle(s * CREATURES[kind].spots[odd][0], CREATURES[kind].spots[odd][1], 15, ['none', AGAIN], 'stroke-width="3.5"')).join('') : '') + (fold ? line(0, -86, 0, 84, AGAIN, 3.5, DASH) : '')));
+
+  // Half a shape on squares, folded along one side. runs[i] squares are coloured in line i, counting out from the fold, without the ones in holes ("i,k").
+  // side: which side of the fold it is on.
+  const SQ = 26, SIDE = { left: (i, k) => [-1 - k, i], right: (i, k) => [k, i], top: (i, k) => [i, -1 - k], bottom: (i, k) => [i, k] };
+  function halves(runs, reach, holes, colour, sides, away = false) {
+    const n = runs.length, tall = sides.some(s => s === 'left' || s === 'right'), all = sides.flatMap(s => range(n, i => range(reach, k => ({ on: (away ? k >= reach - runs[i] : k < runs[i]) && !holes.includes(`${i},${k}`), p: SIDE[s](i, k) }))).flat());
+    const x0 = Math.min(0, ...all.map(a => a.p[0])), y0 = Math.min(0, ...all.map(a => a.p[1])), w = Math.max(0, ...all.map(a => a.p[0] + 1)) - x0, h = Math.max(0, ...all.map(a => a.p[1] + 1)) - y0;
+    return pic(w * SQ + 20, h * SQ + 20, at(10 - x0 * SQ, 10 - y0 * SQ, all.map(({ on, p: [x, y] }) => rect(x * SQ, y * SQ, SQ, SQ, on ? colour : [PAPER, '#cfd9de'], `stroke-width="${on ? 2.5 : 1.5}" ${on ? 'class="on"' : ''}`)).sort((a, b) => a.includes('class') - b.includes('class')).join('') + (tall ? line(0, -8, 0, n * SQ + 8, AGAIN, 4, `${DASH} class="fold"`) : line(-8, 0, n * SQ + 8, 0, AGAIN, 4, `${DASH} class="fold"`))));
+  }
+  function otherHalf(rng, level) {
+    const n = [4, 5, 5][level - 1], reach = [3, 3, 4][level - 1], runs = range(n, () => int(rng, 1, reach)), colour = oneOf(rng, BRIGHT), down = level === 3 && rng() < .6, [here, there] = down ? ['top', 'bottom'] : ['left', 'right'], holes = level > 1 && Math.max(...runs) > 1 ? [oneOf(rng, runs.flatMap((r, i) => range(r - 1, k => `${i},${k}`)))] : [];
+    const one = (r, h = holes, away = false) => { const p = halves(r, reach, h, colour, [there], away); return pic(p.w + 26, p.h, at(26, 0, p.body)); }, right = one(runs), turn = holes.map(h => { const [i, k] = h.split(','); return `${n - 1 - i},${k}`; });
+    const off = shuffle(rng, range(n)).map(i => runs.map((r, j) => j === i ? (r === reach ? r - 1 : r + 1) : r)), seen = [right.body], wrong = [one([...runs].reverse(), turn), one(runs, holes.map(h => { const [i, k] = h.split(','); return `${i},${reach - 1 - k}`; }), true), ...off.map(r => one(r))].filter(p => !seen.includes(p.body) && seen.push(p.body));
+    return { topic: 'mt_hR2Y7NhMSY', text: `The dashed line is a fold line. Which piece makes the ${down ? 'bottom half' : 'other half'} match?`, picture: svg(halves(runs, reach, holes, colour, [here]), 'Half of a shape next to a fold line'), strip: true, ...pics(rng, right, wrong, 'The other half of a shape'),
+      steps: ['Think of folding the paper on the dashed line. Every square lands on its partner.', `Count out from the fold in each ${down ? 'column' : 'row'}: ${runs.join(', ')}. The other half is the same.`, ...(holes.length ? ['The empty square has a partner too.'] : [])], explain: svg(halves(runs, reach, holes, colour, [here, there]), 'The whole shape with its fold line') };
+  }
+
+  // Flat shapes and how many fold lines they have
+  const FOLDS = {
+    1: { arrow: [[50, 0], [100, 50], [70, 50], [70, 110], [30, 110], [30, 50], [0, 50]], house: [[0, 48], [50, 0], [100, 48], [100, 110], [0, 110]], kite: [[42, 0], [84, 34], [42, 124], [0, 34]], triangle: [[30, 0], [60, 110], [0, 110]], trapezium: [[34, 0], [86, 0], [120, 70], [0, 70]], T: [[0, 0], [96, 0], [96, 30], [63, 30], [63, 110], [33, 110], [33, 30], [0, 30]] },
+    2: { rectangle: [[0, 0], [120, 0], [120, 58], [0, 58]], rhombus: [[36, 0], [72, 60], [36, 120], [0, 60]], H: [[0, 0], [28, 0], [28, 46], [66, 46], [66, 0], [94, 0], [94, 120], [66, 120], [66, 74], [28, 74], [28, 120], [0, 120]] },
+    3: { triangle: ngon(3) }, 4: { square: [[0, 0], [90, 0], [90, 90], [0, 90]], plus: [[34, 0], [66, 0], [66, 34], [100, 34], [100, 66], [66, 66], [66, 100], [34, 100], [34, 66], [0, 66], [0, 34], [34, 34]] }, 5: { pentagon: ngon(5) }, 6: { hexagon: ngon(6) },
+    0: { parallelogram: [[38, 0], [130, 0], [92, 66], [0, 66]], Z: [[0, 0], [96, 0], [96, 28], [44, 84], [96, 84], [96, 112], [0, 112], [0, 84], [52, 28], [0, 28]], triangle: [[0, 0], [0, 70], [120, 70]] },
+  };
+  // The angles of the fold lines before the shape is turned, in degrees from straight up
+  const foldAngles = n => n === 1 ? [0] : range(n, i => i * 180 / n);
+  const middle = pts => { let a = 0, x = 0, y = 0; pts.forEach(([x1, y1], i) => { const [x2, y2] = pts[(i + 1) % pts.length], k = x1 * y2 - x2 * y1; a += k; x += (x1 + x2) * k; y += (y1 + y2) * k; }); return [x / 3 / a, y / 3 / a]; };
+  // Lines through the middle of the shape, each with a name at its end
+  const foldLines = (pts, colour, angles, names, long = 98) => { const [cx, cy] = middle(pts); return pic(236, 236, at(118 - cx, 118 - cy, flat(pts, colour) + angles.map((a, i) => { const t = a * Math.PI / 180, [x, y] = [Math.sin(t), -Math.cos(t)]; return line(cx - x * long, cy - y * long, cx + x * long, cy + y * long, AGAIN, 3.5, `${DASH} class="axis"`) + badge(cx + x * (long + 4), cy + y * (long + 4), names[i], 13); }).join(''))); };
+
+  function symmetry(rng, level) {
+    const kind = int(rng, 1, 3), colours = shuffle(rng, BRIGHT), colour = colours[0];
+    if (kind === 1) return otherHalf(rng, level);
+    if (level === 1 || level === 2 && kind === 2) { // one that matches, or one that does not
+      const who = oneOf(rng, Object.keys(CREATURES)), n = 5, looks = Object.keys(LOOK), marks = () => { const on = some(rng, range(n), level === 1 ? 3 : 4); return range(n, i => on.includes(i) ? oneOf(rng, looks) : ''); };
+      const spoil = m => { const out = [...m], full = shuffle(rng, range(n).filter(i => m[i])), empty = oneOf(rng, range(n).filter(i => !m[i])), how = int(rng, 1, 3); if (level === 1) { out[full[0]] = ''; if (how > 1) out[empty] = m[full[0]]; if (how > 2) out[full[1]] = ''; } else if (how === 1) out[full[0]] = ''; else out[full[0]] = oneOf(rng, looks.filter(l => l !== m[full[0]])); return [out, how === 1 || level === 2 ? full[0] : empty]; };
+      const sides = range(4, marks);
+      if (new Set(sides.map(String)).size < 4) return symmetry(rng, level);
+      const make = (m, i, bad) => creature(who, colours[i], m, bad ? spoil(m)[0] : m);
+      if (level === 1) return { topic: 'mt_sBcRdUfAzV', text: `Fold each ${who} down the middle. Which one is the same on both sides?`, picture: '', ...pics(rng, make(sides[0], 0), sides.slice(1).map((m, i) => make(m, i + 1, true)), `A ${who} with marks`), steps: ['Look at one mark. Find its partner on the other side.', 'Here every mark has a partner in the matching place.'], explain: svg(creature(who, colour, sides[0], sides[0], { fold: true }), `The ${who} with a fold line`) };
+      const [right, odd] = spoil(sides[0]);
+      return { topic: 'mt_sBcRdUfAzV', text: `Fold each ${who} down the middle. Which one is NOT the same on both sides?`, picture: '', ...pics(rng, creature(who, colour, sides[0], right), sides.slice(1).map((m, i) => make(m, i + 1)), `A ${who} with marks`), steps: ['Check every mark. It needs a partner that looks the same.', 'Look at the two rings. These marks do not match.'], explain: svg(creature(who, colour, sides[0], right, { fold: true, odd }), `The ${who} with the marks that do not match`) };
+    }
+    if (level === 2) { // one fold line out of four
+      const shape = oneOf(rng, Object.keys(FOLDS[1])), deg = int(rng, 0, 7) * 45, pts = turned(FOLDS[1][shape], deg, 150), angles = [0, 45, 90, 135], names = ['A', 'B', 'C', 'D'], i = deg % 180 / 45;
+      return { topic: 'mt_hRZyKvz1KN', text: 'Fold the shape on one of these lines. Which line makes the two halves match?', picture: svg(foldLines(pts, colour, angles, names), 'A shape with four lines on it'), choices: names.map(x => ({ text: `Line ${x}` })), answer: i, steps: ['The two halves must be the same size and the same shape.', `Only line ${names[i]} makes every edge land on another edge.`], explain: svg(foldLines(pts, colour, [angles[i]], [names[i]]), 'The shape with its fold line') };
+    }
+    const pick = n => { const name = oneOf(rng, Object.keys(FOLDS[n])), deg = int(rng, 0, 23) * 15; return { name, deg, pts: turned(FOLDS[n][name], deg, 150) }; }, tell = (n, s) => svg(foldLines(s.pts, colour, foldAngles(n).map(a => a + s.deg), range(n, i => i + 1)), 'The shape with every fold line');
+    if (kind === 2) {
+      const n = oneOf(rng, [1, 1, 2, 2, 2, 3, 4, 4, 5, 6]), s = pick(n);
+      return { topic: 'mt_hRZyKvz1KN', text: 'A fold line makes two halves that match. How many fold lines does this shape have?', picture: svg(pic(150, 150, flat(s.pts, colour)), 'A flat shape'), ...asked(rng, n, [...(n === 2 ? [4, 1] : n === 4 ? [2, 1] : [n * 2]), n + 1, n - 1, n + 2]), steps: [n === 2 ? 'Try up and down, across, and corner to corner. Not all of them work.' : 'Try up and down, across, and corner to corner.', `${n === 1 ? '1 line works' : `${n} lines work`}.`], explain: tell(n, s) };
+    }
+    const n = int(rng, 1, 2), s = pick(n), others = some(rng, [0, 1, 2, 3, 4].filter(k => k !== n), 3).map((k, i) => pic(150, 150, flat(pick(k).pts, colours[i + 1])));
+    return { topic: 'mt_hRZyKvz1KN', text: `A fold line makes two halves that match. Which shape has exactly ${n === 1 ? '1 fold line' : '2 fold lines'}?`, picture: '', ...pics(rng, pic(150, 150, flat(s.pts, colour)), others, 'A flat shape'), steps: ['Try to fold each shape up and down, across, and corner to corner.', `On this shape ${n === 1 ? 'only 1 line works' : 'exactly 2 lines work'}.`], explain: tell(n, s) };
+  }
+
   // Some questions of a kind come from a second function.
   const mix = (make, more, share) => (rng, level) => (rng() < share ? more : make)(rng, level);
 
@@ -835,6 +1220,12 @@ const PICTURES = (() => {
     { id: 'graph', name: '读图表', codes: ['AC9M2ST02', 'AC9M3ST02'], topics: ['mt_c29FaCTNsx', 'mt_VhBH8wrFC6', 'mt_r8XnXwRA6g'], make: mix(graph, tally, .35) },
     { id: 'chance', name: '可能性', codes: ['AC9M3P01'], topics: ['mt_iFFKZd-Vgv'], make: likely },
     { id: 'position', name: '位置', codes: ['AC9M2SP02'], topics: ['mt_TdV9YGJEoY'], make: position },
+    { id: 'sums', name: '算式的意思', codes: ['AC9M2N04', 'AC9M2N05', 'AC9M2N06', 'AC9M3A01'], topics: ['mt_ezc2m_0dzN', 'mt_ehGS_uVSJv', 'mt_3JgrHY221M', 'mt_oIzycTBeE4', 'mt_XuHmIn2xje', 'mt_PZ909yPrEC', 'mt_VAWV_l7J0D', 'mt_yTWxkzzoOZ', 'mt_gtTl3R5buH', 'mt_iNdrM2-oJf', 'mt_Zdv-b-iW5K'], make: mix(missing, chooseSum, .55) },
+    { id: 'order', name: '先后和大小', codes: ['AC9M2N01', 'AC9M3N01'], topics: ['mt_M5PPDJStGm', 'mt_M2v1A9OEuM', 'mt_U0waNfD8PB', 'mt_AQcVRBddko', 'mt_19j_5AuuQI', 'mt_F_zEAJ8VIo', 'mt_9L3NQqgqRd', 'mt_MHaiUd2FLA'], make: order },
+    { id: 'map', name: '格子地图', codes: ['AC9M2SP02', 'AC9M3SP02', 'AC9M4SP02'], topics: ['mt_61Pa4Eksva', 'mt_w4cUnN_SsQ', 'mt_HX8VtJRt0Y'], make: map },
+    { id: 'calendar', name: '日历', codes: ['AC9M2M03'], topics: ['mt_tVvZVWO5d6', 'mt_bj1YCgNWUx', 'mt_EXlmTURK_o'], make: dates },
+    { id: 'mass', name: '轻重和天平', codes: ['AC9M2M01', 'AC9M3M01', 'AC9M3M02'], topics: ['mt_-P1kdZhHbL', 'mt_zd0YkB3xNj', 'mt_bnwHo5wfCD', 'mt_6oxQPNLHNv'], make: mass },
+    { id: 'symmetry', name: '对称', codes: ['AC9M2SP01', 'AC9M4SP03'], topics: ['mt_sBcRdUfAzV', 'mt_hR2Y7NhMSY', 'mt_hRZyKvz1KN'], make: symmetry },
   ];
   return { KINDS };
 })();
