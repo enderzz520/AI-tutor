@@ -32,6 +32,9 @@
 - `language.html`、`language-page.js`、`language.css`：看这些题样子的页面，没有从别处链接，也不保存记录
 - `lesson.js`：小课「两位数减法」，包括老师说的每一句话、规则和界面
 - `app.js`、`style.css`、`index.html`：界面
+- `reading-data.js`、`reading-data-2.js`：阅读短文 24 篇和 143 道题（第一批 12 篇 70 题，第二批 12 篇 73 题），每题写着正确答案、证据句和每个错项错在哪
+- `reading.js`、`reading-art.js`、`reading-art-2.js`：出题、判对错，和每篇的配图。返回的样子和带图数学题接近，多了短文和证据句。还没有接进每天的练习
+- `reading.html`、`reading-page.js`、`reading.css`：看这些短文样子的页面，没有从别处链接，也不保存记录
 - `audio/`：拼写词、听写句子和小课的录音，`list.json` 记着每个文件读的是什么
 - `art/`：英雄、伙伴、怪物和 9 座岛的图片，来自 [SmartHog](https://github.com/enderzz520/smarthog-adventure) 的 `smarthog-v1` 分支，已压缩
 - `map.html`、`map.css`、`map.js`：知识点星图，从家长页打开，读这台设备上的练习记录
@@ -97,4 +100,9 @@ NODE_PATH=/tmp/pw/node_modules node tools/map-check.js webkit phone  # 浏览器
 ```sh
 NODE_PATH=/tmp/pw/node_modules node tools/language-check.js webkit landscape   # 或 chromium；portrait、phone
 node tools/language-single.js /tmp/language.html                               # 只要单文件版本，不联网也能用
+阅读短文另有一个检查，不出声，截图存在仓库外面。它打开的是单文件版本：
+
+```sh
+NODE_PATH=/tmp/pw/node_modules node tools/reading-check.js webkit landscape   # 或 chromium；portrait、phone
+node tools/reading-single.js /tmp/reading.html                                # 只要单文件版本，不联网也能用
 ```
