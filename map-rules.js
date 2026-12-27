@@ -1,11 +1,11 @@
 // Rules of the knowledge map. No DOM here, so Node can test it. See docs/plan.md.
 // Progress is kept apart from the map: { [topic id]: { stage, due } }, the same shape core.js uses.
-// stage 0: not right yet. 1: right once. 2: right again in the check after 3 days. 3: right again after 7 more.
+// stage 0: not right yet, or wrong last time. 1: right once. 2: right again in the check after 3 days. 3: right again after 7 more.
 const MASTERED = 2; // right when learnt, and still right in a check some days later
 
-// Lookups for a map ({ topics, links } from data/map.json).
-function indexMap({ topics, links }) {
-  const index = { topics, byId: {}, before: {}, after: {} };
+// Lookups for a map ({ topics, links } from data/map.js). covered: the topics we have questions for. Left out: all of them.
+function indexMap({ topics, links }, covered = new Set(topics.map(t => t.id))) {
+  const index = { topics, covered, byId: {}, before: {}, after: {}, chains: { before: {}, after: {} }, needed: {} }; // the last two fill up as they are asked for
   for (const t of topics) { index.byId[t.id] = t; index.before[t.id] = []; index.after[t.id] = []; }
   for (const l of links) { index.before[l.to].push(l); index.after[l.from].push(l); }
   return index;
@@ -17,6 +17,7 @@ const recommended = links => links.filter(l => l.strength === 'soft');
 
 // Every required topic before (or after) this one, near or far, as { id: steps away }.
 function chain(index, id, side) {
+  if (index.chains[side][id]) return index.chains[side][id];
   const steps = {}, other = side === 'before' ? 'from' : 'to';
   let edge = [id];
   for (let n = 1; edge.length; n++) {
@@ -24,45 +25,48 @@ function chain(index, id, side) {
     edge = [...new Set(found)];
     for (const i of edge) steps[i] = n;
   }
-  return steps;
+  return index.chains[side][id] = steps;
 }
 
-// Can be learnt: everything required is mastered, and it is not mastered yet.
-const canLearn = (index, progress, id) =>
-  !isMastered(progress, id) && required(index.before[id]).every(l => isMastered(progress, l.from));
+// What has to be mastered first. A topic without questions cannot be checked, so we look past it to the ones before it.
+const needs = (index, id) => index.needed[id] ??= [...new Set(required(index.before[id]).flatMap(l => index.covered.has(l.from) ? [l.from] : needs(index, l.from)))];
 
-// Helpful topics that are not mastered. Only a reminder, never in the way.
-const reminders = (index, progress, id) => recommended(index.before[id]).map(l => l.from).filter(i => !isMastered(progress, i));
-
-// The state of every topic: mastered, learning, next, locked or untested.
-// Untested means nobody knows yet. It counts neither as known nor as not known:
-//   nothing before it can tell us either, or the child already works on something that needs it.
-function states(index, progress) {
-  const out = {};
-  const visit = id => {
-    if (out[id]) return out[id];
-    const needs = required(index.before[id]).map(l => l.from);
-    needs.forEach(visit);
-    if (progress[id]) return out[id] = isMastered(progress, id) ? 'mastered' : 'learning';
-    if (Object.keys(chain(index, id, 'after')).some(i => progress[i])) return out[id] = 'untested';
-    if (needs.length && needs.every(i => out[i] === 'mastered')) return out[id] = 'next';
-    return out[id] = needs.some(i => ['learning', 'next', 'locked'].includes(out[i])) ? 'locked' : 'untested';
-  };
-  index.topics.forEach(t => visit(t.id));
+// "Probably known": no record of its own, but something later that needs it is mastered.
+function assumed(index, progress) {
+  const out = new Set();
+  for (const id in progress) if (index.byId[id] && isMastered(progress, id)) for (const i in chain(index, id, 'before')) if (!progress[i]) out.add(i);
   return out;
 }
 
+// Open: it has been started (once open, never closed), or everything it needs is mastered or probably known.
+const isOpen = (index, progress, id, known = assumed(index, progress)) =>
+  !!progress[id] || needs(index, id).every(i => isMastered(progress, i) || known.has(i));
+
+// Helpful topics that are not mastered. Only a reminder, never in the way.
+function reminders(index, progress, id) {
+  const known = assumed(index, progress);
+  return recommended(index.before[id]).map(l => l.from).filter(i => index.covered.has(i) && !isMastered(progress, i) && !known.has(i));
+}
+
+// The state of every topic: mastered, assumed, learning, next, locked, or none (we have no questions for it yet).
+function states(index, progress) {
+  const known = assumed(index, progress);
+  return Object.fromEntries(index.topics.map(({ id }) => [id,
+    isMastered(progress, id) ? 'mastered' : progress[id] ? 'learning' : known.has(id) ? 'assumed'
+      : !index.covered.has(id) ? 'none' : isOpen(index, progress, id, known) ? 'next' : 'locked']));
+}
+
 // What to learn next, at most `max`: the ones that lead to the most later topics, both subjects if possible.
-// `subject` keeps it to maths or English. Each comes with `because`, the required topics already mastered, and `leadsTo`, how many topics lie beyond it.
+// `subject` keeps it to maths or English. Each comes with `because`, the required topics already known, and `leadsTo`, how many topics lie beyond it.
 function recommend(index, progress, max = 3, subject = null) {
   const state = states(index, progress);
   const list = index.topics.filter(t => state[t.id] === 'next' && (!subject || t.subject === subject)).map(t => ({
     id: t.id, subject: t.subject, level: t.level,
-    because: required(index.before[t.id]).map(l => l.from),
+    because: needs(index, t.id),
     leadsTo: Object.keys(chain(index, t.id, 'after')).length,
   })).sort((a, b) => b.leadsTo - a.leadsTo || a.level - b.level || (a.id < b.id ? -1 : 1));
   const firsts = list.filter((x, i) => list.findIndex(y => y.subject === x.subject) === i).slice(0, max);
   return [...firsts, ...list.filter(x => !firsts.includes(x)).slice(0, max - firsts.length)];
 }
 
-if (typeof module !== 'undefined') module.exports = { MASTERED, indexMap, isMastered, chain, canLearn, reminders, states, recommend };
+if (typeof module !== 'undefined') module.exports = { MASTERED, indexMap, isMastered, chain, needs, assumed, isOpen, reminders, states, recommend };

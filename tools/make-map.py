@@ -1,11 +1,11 @@
-"""Makes data/map.json, the Australian knowledge map (maths and English, Foundation to Year 3).
+"""Makes data/map.js, the Australian knowledge map (maths and English, Foundation to Year 3).
 
-    python3 tools/make-map.py            # download the pinned source, check, write data/map.json
+    python3 tools/make-map.py            # download the pinned source, check, write data/map.js
     python3 tools/make-map.py --report   # also print the review lists (Markdown)
     python3 tools/make-map.py --source <folder with the three source files>
 
 Source: https://github.com/withmarbleapp/os-taxonomy at the commit below. Standard library only.
-Do not edit data/map.json by hand: change the tables here, or the Chinese text in data/map-zh.json.
+Do not edit data/map.js by hand: change the tables here, or the Chinese text in data/map-zh.json.
 """
 import argparse, hashlib, json, re, sys, urllib.request
 from pathlib import Path
@@ -377,7 +377,7 @@ def main():
     one = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
     lines = [f'"{k}":{one(v)}' for k, v in head.items()]
     lines += [f'"{k}":[\n' + ',\n'.join(map(one, rows)) + '\n]' for k, rows in (('topics', out_topics), ('links', out_links))]
-    (ROOT / 'data/map.json').write_text('{\n' + ',\n'.join(lines) + '\n}\n', 'utf-8')
+    (ROOT / 'data/map.js').write_text('const MAP = {\n' + ',\n'.join(lines) + '\n};\nif (typeof module !== \'undefined\') module.exports = MAP;\n', 'utf-8')
     print(f'{len(out_topics)} topics ({len(year)} in the Australian Curriculum), {len(out_links)} links '
           f'({sum(x["strength"] == "hard" for x in out_links)} hard). Checks passed.', file=sys.stderr)
     if args.report:

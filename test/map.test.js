@@ -1,17 +1,19 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const M = require('../map-rules.js');
-const map = require('../data/map.json');
+const map = require('../data/map.js');
 const zh = require('../data/map-zh.json');
-const sample = require('../data/progress-sample.json');
+const { COVERED } = require('../topics.js');
+const sample = require('./progress-sample.json');
 
 // A small map. a -> b -> c -> d are required; h only helps c; e -> f is English; x stands alone.
 const topic = (id, subject = 'maths', level = 0) => ({ id, subject, level });
 const link = (from, to, strength = 'hard') => ({ from, to, strength });
-const small = M.indexMap({
+const smallMap = {
   topics: [...'abcdhx'].map(id => topic(id)).concat(topic('e', 'english'), topic('f', 'english')),
   links: [link('a', 'b'), link('b', 'c'), link('c', 'd'), link('h', 'c', 'soft'), link('e', 'f')],
-});
+};
+const small = M.indexMap(smallMap);
 const done = { stage: 2, due: '2027-01-01' }, once = { stage: 1, due: '2027-01-01' };
 
 test('mastered needs a right answer in a check some days later, not only on the first day', () => {
@@ -19,17 +21,38 @@ test('mastered needs a right answer in a check some days later, not only on the 
   assert.deepEqual([0, 1, 2, 3].map(stage => M.isMastered({ a: { stage } }, 'a')), [false, false, true, true]);
 });
 
-test('a topic can be learnt when everything required is mastered and it is not', () => {
-  assert.equal(M.canLearn(small, {}, 'b'), false);
-  assert.equal(M.canLearn(small, { a: once }, 'b'), false);
-  assert.equal(M.canLearn(small, { a: done }, 'b'), true);
-  assert.equal(M.canLearn(small, { a: done, b: done }, 'b'), false);
-  assert.equal(M.canLearn(small, {}, 'a'), true);
+test('open: everything required is mastered. Once started, it never closes again', () => {
+  assert.equal(M.isOpen(small, {}, 'b'), false);
+  assert.equal(M.isOpen(small, { a: once }, 'b'), false);
+  assert.equal(M.isOpen(small, { a: done }, 'b'), true);
+  assert.equal(M.isOpen(small, {}, 'a'), true);
+  const forgotten = { a: { stage: 0, due: '2027-01-01' }, b: once };
+  assert.equal(M.isOpen(small, forgotten, 'b'), true);
+  assert.equal(M.states(small, forgotten).a, 'learning');
+});
+
+test('no questions yet: never in the way, never counted as mastered, and what comes before it still counts', () => {
+  const gap = M.indexMap(smallMap, new Set([...'acdhxef']));
+  assert.deepEqual(M.needs(gap, 'c'), ['a']);
+  assert.equal(M.isOpen(gap, {}, 'c'), false);
+  assert.equal(M.isOpen(gap, { a: done }, 'c'), true);
+  assert.equal(M.states(gap, { a: done }).b, 'none');
+  assert.ok(M.recommend(gap, { a: done }).every(x => x.id !== 'b'));
+  assert.deepEqual(M.recommend(gap, { a: done }, 1)[0], { id: 'c', subject: 'maths', level: 0, because: ['a'], leadsTo: 1 });
+  assert.deepEqual(M.needs(M.indexMap(smallMap, new Set(['c'])), 'c'), []);
+});
+
+test('probably known: later things are mastered and there is no record. Kept apart from what was really done', () => {
+  assert.deepEqual([...M.assumed(small, { c: done })].sort(), ['a', 'b']);
+  assert.deepEqual([...M.assumed(small, { c: once })], []);
+  const s = M.states(small, { c: done, b: { stage: 0, due: '2027-01-01' } });
+  assert.deepEqual([s.a, s.b, s.c, s.d], ['assumed', 'learning', 'mastered', 'next']);
+  assert.equal(M.states(M.indexMap(smallMap, new Set([...'bcd'])), { c: done }).a, 'assumed');
 });
 
 test('a helpful topic only reminds, it never blocks', () => {
   const progress = { a: done, b: done };
-  assert.equal(M.canLearn(small, progress, 'c'), true);
+  assert.equal(M.isOpen(small, progress, 'c'), true);
   assert.deepEqual(M.reminders(small, progress, 'c'), ['h']);
   assert.deepEqual(M.reminders(small, { ...progress, h: done }, 'c'), []);
 });
@@ -39,11 +62,9 @@ test('a chain follows required links only and counts the steps', () => {
   assert.deepEqual(M.chain(small, 'h', 'after'), {});
 });
 
-test('states: mastered, learning, next, locked, and untested when nobody knows', () => {
-  const s = M.states(small, { a: done, e: once });
-  assert.deepEqual(s, { a: 'mastered', b: 'next', c: 'locked', d: 'locked', e: 'learning', f: 'locked', h: 'untested', x: 'untested' });
-  assert.equal(M.states(small, { b: once }).a, 'untested', 'something later has a record, but not this one');
-  assert.ok(Object.values(M.states(small, {})).every(x => x === 'untested'));
+test('states: mastered, learning, next, locked', () => {
+  assert.deepEqual(M.states(small, { a: done, e: once }), { a: 'mastered', b: 'next', c: 'locked', d: 'locked', e: 'learning', f: 'locked', h: 'next', x: 'next' });
+  assert.deepEqual(M.states(small, {}), { a: 'next', b: 'locked', c: 'locked', d: 'locked', e: 'next', f: 'locked', h: 'next', x: 'next' });
 });
 
 test('recommend: most opened first, both subjects, never more than asked', () => {
@@ -56,7 +77,7 @@ test('recommend: most opened first, both subjects, never more than asked', () =>
   assert.deepEqual(M.recommend(index, progress, 3, 'maths').map(x => x.id), ['b', 'p', 'r']);
   assert.deepEqual(M.recommend(index, progress, 1).map(x => x.id), ['b']);
   assert.deepEqual(M.recommend(index, progress)[0].because, ['a']);
-  assert.deepEqual(M.recommend(index, {}), []);
+  assert.deepEqual(M.recommend(index, {}).map(x => x.id), ['a', 'e']);
 });
 
 test('map data: ids are unique, links join two different known topics once, no circles', () => {
@@ -83,13 +104,11 @@ test('map data: every topic and link has its words, and only Australian codes', 
   assert.doesNotMatch(JSON.stringify(map), /Common Core|CCSS|National Curriculum|Ontario/i);
 });
 
-test('sample progress: says it is a sample, fits the map, shows all five states and both subjects', () => {
-  const index = M.indexMap(map);
-  assert.equal(sample.label, '示例');
+test('sample progress: only for the tests, fits the map, shows all six states and both subjects', () => {
+  const index = M.indexMap(map, COVERED);
   for (const [id, p] of Object.entries(sample.topics)) assert.ok(index.byId[id] && Number.isInteger(p.stage) && p.stage >= 0 && p.stage <= 3 && /^\d{4}-\d\d-\d\d$/.test(p.due));
-  assert.deepEqual([...new Set(Object.values(M.states(index, sample.topics)))].sort(), ['learning', 'locked', 'mastered', 'next', 'untested']);
+  assert.deepEqual([...new Set(Object.values(M.states(index, sample.topics)))].sort(), ['assumed', 'learning', 'locked', 'mastered', 'next', 'none']);
   const list = M.recommend(index, sample.topics);
   assert.equal(list.length, 3);
   assert.equal(new Set(list.map(x => x.subject)).size, 2);
-  for (const x of list) assert.ok(M.canLearn(index, sample.topics, x.id) && x.because.length);
 });

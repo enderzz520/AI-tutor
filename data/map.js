@@ -1,4 +1,4 @@
-{
+const MAP = {
 "title":"Knowledge map: maths and English, Foundation to Year 3 (Australian Curriculum v9)",
 "source":"https://github.com/withmarbleapp/os-taxonomy/tree/d0e68328407b5c60a45f1e40bc0ef3a4e601284e",
 "attribution":"Marble Skill Taxonomy (v1) · © Generative Spark, Inc. (Marble) · https://withmarble.com · licensed under ODbL 1.0 (database) and CC BY-SA 4.0 (content).",
@@ -875,4 +875,5 @@
 {"to":"mt_zuOGOGFAKb","from":"mt_bfhng6mOuy","strength":"hard","reason":"Drawing shapes by attributes extends understanding defining vs non-defining attributes","zh":"先知道什么特点决定图形，才能照要求画。"},
 {"to":"mt_zuOGOGFAKb","from":"mt_sBcRdUfAzV","strength":"hard","reason":"Identifying pentagons, hexagons, quadrilaterals extends knowing 2-D shape properties","zh":"会数边，才认得出五边形和六边形。"}
 ]
-}
+};
+if (typeof module !== 'undefined') module.exports = MAP;

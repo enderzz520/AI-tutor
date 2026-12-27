@@ -157,14 +157,14 @@ test('dates: month end, leap day, year end, daylight saving', () => {
 // Runs one session and checks the rules that must always hold. isRight(item) answers. stopAfter: time runs out during that question.
 const START = '2027-02-01'; // a Monday
 const HARD = SKILLS.slice(10).map(s => s.id);
-const wrongIds = s => ['math', 'words'].flatMap(k => Object.keys(s[k]).filter(id => s[k][id].stage === 0));
+const wrongIds = s => ['math', 'words', 'topics'].flatMap(k => Object.keys(s[k]).filter(id => s[k][id].stage === 0));
 function run(state, day, isRight, rng, stopAfter = Infinity) {
   const before = structuredClone(state);
   C.startSession(state, day, rng);
   const { items, kind } = state.session;
   if (kind === 'practice') {
     const of = k => items.filter(i => i.kind === k), ids = k => [...new Set(of(k).map(i => i.id))];
-    assert.ok(of('math').length <= 6 && of('word').length <= 3 && of('think').length === 1 && of('dict').length === 1);
+    assert.ok(of('math').length <= 4 && of('made').length <= 3 && of('word').length <= 3 && of('think').length === 1 && of('dict').length === 1);
     assert.equal(of('math').length, 2 * ids('math').length);
     for (const id of wrongIds(before)) assert.ok(items.some(i => i.id === id), `${id} was wrong but did not come back`);
     const lastSentence = Object.keys(before.dict.records).find(id => !before.dict.records[id].ok);
@@ -173,7 +173,7 @@ function run(state, day, isRight, rng, stopAfter = Infinity) {
     assert.ok(fresh.length <= 1);
     if (Object.values(before.math).filter(r => r.stage === 0).length >= 2) assert.equal(fresh.length, 0);
     assert.ok(ids('word').filter(id => !before.words[id]).length <= 2);
-    if (Object.keys(before.math).length >= 3) assert.equal(of('math').length, 6);
+    if (Object.keys(before.math).length >= 2) assert.equal(of('math').length, 4);
     if (Object.keys(before.words).length >= 3) assert.equal(of('word').length, 3);
     for (let i = 0; i < of('math').length; i += 2) assert.notEqual(items[i].text, items[i + 1].text);
   }
@@ -277,9 +277,9 @@ for (const kind of Object.keys(CHILDREN)) {
   });
 }
 
-test('first practice after the check-up: 1 new skill and the 2 hardest known ones', () => {
-  const { first } = sixWeeks('Year 3 level', 1);
-  assert.deepEqual([...new Set(first.items.filter(i => i.kind === 'math').map(i => i.id))], [12, 11, 10].map(i => C.SKILL_IDS[i]));
+test('first practice after the check-up: 1 new skill and 1 hard known one', () => {
+  const { first } = sixWeeks('Year 3 level', 1), [fresh, old] = [...new Set(first.items.filter(i => i.kind === 'math').map(i => C.SKILL_IDS.indexOf(i.id)))];
+  assert.ok(fresh === 12 && old >= 7 && old <= 11);
 });
 
 test('Year 3 level: most sums are not the easy ones', t => {
@@ -296,7 +296,7 @@ test('Year 3 level: most sums are not the easy ones', t => {
 
 // ---------- Review rules ----------
 const known = (n, stage, due) => Object.fromEntries(C.SKILL_IDS.slice(0, n).map(id => [id, { stage, due }]));
-const picked = (records, day = START) => C.pick(C.SKILL_IDS, records, 1, day).map(p => C.SKILL_IDS.indexOf(p.id));
+const picked = (records, day = START) => C.pick(C.SKILL_IDS, records, { fresh: C.SKILL_IDS.filter(id => !records[id]).slice(0, 1), size: 3 }, day).map(p => C.SKILL_IDS.indexOf(p.id));
 test('choosing: wrong first, new only when there is room, then checks, then the hardest known', () => {
   const later = C.addDays(START, 9), ago = n => C.addDays(START, -n), id = C.SKILL_IDS;
   assert.deepEqual(picked(known(6, 3, later)), [6, 5, 4]); // nothing due: new + hardest known
@@ -311,7 +311,7 @@ test('choosing: wrong first, new only when there is room, then checks, then the 
 
 test('right answers go 3, 7, 14, 14 days', () => {
   const s = C.newState();
-  s.placement.done = true;
+  Object.assign(s.placement, { done: true, notYet: ['within10'], groupsNotYet: [0] });
   let day = START;
   for (const gap of [3, 7, 14, 14]) {
     s.math = s.math.within10 ? { within10: s.math.within10 } : {}; // on its own, so nothing competes for the 3 places
@@ -340,7 +340,7 @@ test('fill questions: right changes nothing, wrong goes back to the start', () =
   const s = C.newState();
   run(s, START, child({ skills: 6, groups: 6 }, seeded(1)), seeded(1));
   const day2 = C.addDays(START, 2), good = structuredClone(s), bad = structuredClone(s);
-  const fills = run(good, day2, () => true, seeded(2)).items.filter(i => i.fill);
+  const fills = run(good, day2, () => true, seeded(2)).items.filter(i => i.fill && i.kind !== 'made');
   assert.deepEqual([...new Set(fills.map(i => i.kind))], ['math', 'word']);
   run(bad, day2, () => false, seeded(2));
   for (const f of fills) {
@@ -356,7 +356,7 @@ test('time up after one of two: right changes nothing, wrong goes back; the rest
     s.placement.done = true;
     s.math = known(3, 2, START);
     s.words.cake = { stage: 1, due: START };
-    const before = structuredClone(s), [first] = C.pick(C.SKILL_IDS, s.math, 1, START);
+    const before = structuredClone(s), [first] = C.pick(C.SKILL_IDS, s.math, { size: 2 }, START);
     run(s, START, () => ok, seeded(1), 1);
     assert.equal(s.session, null);
     assert.deepEqual(s.math[first.id], ok ? before.math[first.id] : { stage: 0, due: START });
@@ -372,24 +372,32 @@ test('time up at random points: limits hold and wrong ones still return', () => 
   }
 });
 
-test('thinking: right moves on, wrong repeats, 3 wrong in a row moves on and asks for help', () => {
-  const s = C.newState(), type = () => THINK[s.think.at].id, texts = [];
+test('thinking: a new kind each time, wrong repeats, 3 wrong in a row waits a week and asks for help', () => {
+  const s = C.newState(), texts = [];
   s.placement.done = true;
-  const go = ok => { const q = run(s, START, i => i.kind !== 'think' || ok, seeded(texts.length)).items.find(i => i.kind === 'think'); texts.push(q.text); return q.id; };
+  s.math = known(18, 3, C.addDays(START, 300)); // everything needed first is there
+  let day = START;
+  const go = ok => { const q = run(s, day, i => i.kind !== 'think' || ok, seeded(texts.length)).items.find(i => i.kind === 'think'); texts.push(q.text); day = C.addDays(day, 1); return q.id; };
   assert.equal(go(true), 'gainLose');
   assert.deepEqual([go(false), go(false)], ['moreThan', 'moreThan']);
   assert.notEqual(texts[1], texts[2]);
-  assert.deepEqual([type(), s.think.help], ['moreThan', []]);
-  go(false);
-  assert.deepEqual([type(), s.think.help], ['groupsPlus', ['moreThan']]);
-  for (let i = 2; i < 12; i++) go(true);
-  assert.equal(type(), 'gainLose'); // round again
-  go(true);
-  assert.equal(go(true), 'moreThan');
   assert.deepEqual(s.think.help, []);
-  Object.assign(s.think, { start: 4, at: 11 });
-  go(true);
-  assert.equal(s.think.at, 4);
+  assert.equal(go(false), 'moreThan');
+  assert.deepEqual(s.think.help, ['moreThan']);
+  const later = Array.from({ length: 7 }, () => go(true));
+  assert.deepEqual([later[0], later.indexOf('moreThan')], ['gainLose', 6]); // gainLose is due again after 3 days. moreThan comes back after a week
+  assert.deepEqual(s.think.help, []);
+  const all = new Set(later);
+  for (let i = 0; i < 40; i++) all.add(go(true));
+  assert.equal(all.size, 12);
+});
+
+test('thinking: starts at type 5 after a strong check-up, and still gets to the first four', () => {
+  const s = C.newState(), seen = [];
+  run(s, START, () => true, seeded(1));
+  for (let i = 1; i < 40; i++) seen.push(run(s, C.addDays(START, i), () => true, seeded(i)).items.find(i => i.kind === 'think').id);
+  assert.equal(seen[0], 'change');
+  assert.equal(new Set(seen).size, 12);
 });
 
 test('sentences: 3 in a row right moves up, wrong ones return, skipped ones come later', () => {
@@ -398,12 +406,10 @@ test('sentences: 3 in a row right moves up, wrong ones return, skipped ones come
   const go = ok => run(s, C.addDays(START, s.log.length), i => i.kind !== 'dict' || ok, seeded(1)).items.at(-1).id;
   assert.deepEqual([go(true), go(true), go(false), go(true)], ['a1', 'a2', 'a3', 'a3']);
   assert.equal(s.dict.level, 1); // a second try does not count
-  assert.deepEqual([go(true), go(true), go(true), go(true)], ['a4', 'a5', 'a6', 'b1']);
-  const seen = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'b1'];
+  const seen = ['a1', 'a2', 'a3', go(true), go(true), go(true)];
+  assert.deepEqual([seen.slice(3), s.dict.level], [['a4', 'a5', 'a6'], 2]);
   while (seen.length < 40) seen.push(go(true));
   assert.equal(new Set(seen).size, 40);
-  assert.equal(seen[9], 'c1');
-  assert.equal(seen[22], 'a7');
   assert.equal(go(true), 'a1'); // longest ago
 });
 
@@ -438,7 +444,7 @@ test('bad backups are refused', () => {
 // ---------- Time (an estimate from assumed seconds per question, not a measurement) ----------
 test('estimated minutes', t => {
   const sum = id => { const i = C.SKILL_IDS.indexOf(id); return i < 4 ? 12 : i < 8 ? 25 : i === 8 || i === 9 ? 12 : i < 12 ? 50 : i === 16 ? 45 : 18; };
-  const secs = (item, check) => ({ math: sum(item.id) + (check ? 0 : 5), think: 120, word: 40, dict: 120 })[item.kind];
+  const secs = (item, check) => ({ math: sum(item.id) + (check ? 0 : 5), think: 120, made: 75, word: 40, dict: 120 })[item.kind];
   const minutes = s => s.items.reduce((n, i) => n + secs(i, s.kind === 'check'), 0) / 60;
   for (const kind of ['knows everything', 'Year 3 level', 'Year 2 level', 'just starting']) {
     const rng = seeded(1), s = C.newState(), who = child(CHILDREN[kind], rng);
