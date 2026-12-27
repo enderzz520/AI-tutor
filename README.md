@@ -26,6 +26,8 @@
 - `app.js`、`style.css`、`index.html`：界面
 - `audio/`：拼写词、听写句子和小课的录音，`list.json` 记着每个文件读的是什么
 - `art/`：英雄、伙伴、怪物和 9 座岛的图片，来自 [SmartHog](https://github.com/enderzz520/smarthog-adventure) 的 `smarthog-v1` 分支，已压缩
+- `map.html`、`map.css`、`map.js`、`map-rules.js`：知识点星图，还在试看，用的是示例进度
+- `data/`：星图的知识点和先后关系，出处和许可见 [data/README.md](data/README.md)
 - `fonts/`：Edu SA Beginner 字体和它的许可（SIL Open Font License 1.1）
 
 ## 朗读
@@ -58,4 +60,15 @@ NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js
 # 只跑一部分，可以同时开几个：
 NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js webkit portrait
 NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js webkit portrait smallLesson
+```
+
+## 知识点星图
+
+星图要读 `data/` 里的文件，不能直接双击打开。在本文件夹运行 `python3 -m http.server`，再打开 http://localhost:8000/map.html 。
+
+```sh
+python3 tools/make-map.py                 # 重新生成 data/map.json，并检查
+python3 tools/make-map.py --report        # 再列出没对上的课纲条目、可疑的关系和改过的关系
+python3 tools/map-single.py /tmp/map.html # 合成一个文件，双击就能看，不用联网
+NODE_PATH=/tmp/pw/node_modules node tools/map-check.js webkit phone  # 浏览器检查，可以同时开几个
 ```
