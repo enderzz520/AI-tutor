@@ -9,6 +9,7 @@
 //   tap       true when the choices are the words of the sentence, in order
 //   write     the right spelling. The word at place answer is the wrong one. With tap the child looks for it first
 //   steps     why, one line at a time
+//   keys      the right sentences this question is made from. Two questions with the same key must not be in one practice
 //   topic     the knowledge point (mt_…) in github.com/withmarbleapp/os-taxonomy, commit d0e6832, data/topics.json
 if (typeof module !== 'undefined') Object.assign(globalThis, { LANGUAGE_DATA: require('./language-data.js'), WORD_GROUPS: require('./words.js').WORD_GROUPS });
 const LANGUAGE = (() => {
@@ -41,7 +42,7 @@ const LANGUAGE = (() => {
     ['A', /([bdfglmnprst])\1(?!(ed|ing|est)$)/, ['$1'], '“$w” has a double $1.'],
     ['B', /ck/, ['k'], 'In “$w”, the k sound is written ck.'],
     ['B', /tch/, ['ch'], 'In “$w”, the ch sound is written tch.'],
-    ['B', /dge/, ['ge'], 'In “$w”, the j sound is written dge.'],
+    ['B', /(?<!ba)dge/, ['ge'], 'In “$w”, the j sound is written dge.'],
     ['B', /ph/, ['f'], 'In “$w”, the f sound is written ph.'],
     ['B', /c(?=[iey])(?!ial)/, ['s'], 'In “$w”, the s sound is written c.'],
     ['B', /^c(?=[aloru])/, ['k'], 'In “$w”, the k sound is written c.'],
@@ -53,15 +54,13 @@ const LANGUAGE = (() => {
     ['C', /ay$/, ['ai', 'ey'], 'In “$w”, the long a sound at the end is written ay.'],
     ['C', /ee/, ['ea'], 'In “$w”, the long e sound is written ee.'],
     ['C', /ea(?=ch|n$|f$|g)/, ['ee'], 'In “$w”, the long e sound is written ea.'],
-    ['C', /(?<=^[a-z]{1,3})i([klt])e$/, ['y$1e'], 'In “$w”, the long i sound is written with i, and an e at the end.'],
+    ['C', /(?<=^[a-z]{1,3})i([kl])e$/, ['y$1e'], 'In “$w”, the long i sound is written with i, and an e at the end.'],
     ['C', /(?<!e)ight$/, ['ite', 'yte'], 'In “$w”, the long i sound is written igh.'],
     ['C', /o([mn])e$/, ['oa$1'], '“$w” has a long o sound. It is written o, then $1, then e.'],
     ['C', /oa([dtp])$/, ['o$1e', 'oe$1'], 'In “$w”, the long o sound is written oa.'],
     ['C', /(?<=[nl])ow$/, ['o'], 'In “$w”, the o sound at the end is written ow.'],
     ['C', /oo([dmn])$/, ['u$1e'], 'In “$w”, the long oo sound is written oo.'],
     ['C', /(?<=r)ew$/, ['oo'], 'In “$w”, the oo sound is written ew.'],
-    ['C', /ar(?=[mkd])/, ['ah'], 'In “$w”, the long ah sound is written ar.'],
-    ['C', /or(?=[mt])/, ['aw'], 'In “$w”, the or sound is written or.'],
     ['C', /ir(?=[ds])/, ['ur', 'er'], 'In “$w”, the er sound is written ir.'],
     ['C', /ur(?=[ns])/, ['er', 'ir'], 'In “$w”, the er sound is written ur.'],
     ['C', /er$(?<=^her)/, ['ur', 'ir'], 'In “$w”, the er sound is written er.'],
@@ -69,8 +68,7 @@ const LANGUAGE = (() => {
     ['C', /ow(?=n)/, ['ou'], 'In “$w”, the ow sound is written ow.'],
     ['C', /oi/, ['oy'], 'In “$w”, the oy sound is written oi.'],
     ['C', /oy$/, ['oi'], 'In “$w”, the oy sound at the end is written oy.'],
-    ['C', /all$/, ['orl'], 'In “$w”, the or sound is written with an a.'],
-    ['D', /(?<=[a-z]{3})er$/, ['or', 'ar'], '“$w” has a weak sound at the end. It is written er.'],
+    ['D', /(?<=[a-z]{3})(?<!daught)er$/, ['or', 'ar'], '“$w” has a weak sound at the end. It is written er.'],
     ['D', /(?<=[a-z]{3})or$/, ['er', 'ar'], '“$w” has a weak sound at the end. It is written or.'],
     ['D', /(?<=[a-z]{3})ar$/, ['er'], '“$w” has a weak sound at the end. It is written ar.'],
     ['D', /(?<=[a-z]{3})our/, ['er'], '“$w” has a weak sound that is written our.'],
@@ -79,7 +77,7 @@ const LANGUAGE = (() => {
     ['D', /al$/, ['el'], '“$w” ends with the letters al.'],
     ['D', /(?<=h|t|d)en$/, ['in', 'on'], '“$w” has a weak sound at the end. It is written en.'],
     ['D', /(?<=[gs])on$/, ['en', 'in'], '“$w” has a weak sound at the end. It is written on.'],
-    ['D', /ture$/, ['chur'], '“$w” ends with the letters ture.'],
+    ['D', /c?ture$/, ['chure'], '“$w” ends with the letters ture.'],
     ['D', /(?<=s)tion$/, ['chun'], '“$w” ends with the letters tion.'],
     ['D', /(?<=[ac])tion$/, ['shun', 'shon'], '“$w” ends with the letters tion.'],
     ['D', /ous$/, ['us'], '“$w” ends with the letters ous.'],
@@ -98,7 +96,6 @@ const LANGUAGE = (() => {
     ['E', /ful$/, ['full'], 'The ending ful has only one l.'],
     ['E', /less$/, ['les'], 'The ending less has a double s.'],
     ['E', /(?<=[kw])ly$/, ['ley'], 'Add ly to make “$w”.'],
-    ['E', /^un/, ['unn'], 'The beginning un has only one n.'],
     ['E', /^dis/, ['diss'], 'The beginning dis has only one s.'],
     ['F', /^kn/, ['n'], '“$w” starts with a silent k.'],
     ['F', /^wr/, ['r'], '“$w” starts with a silent w.'],
@@ -108,6 +105,8 @@ const LANGUAGE = (() => {
   ];
   // Words with a hard place of their own: [group, wrong, why].
   const TRICKY = {
+    write: ['A', 'writte', '“$w” has only one t.'], untie: ['C', 'unty', '“$w” ends with ie, like tie.'],
+    badge: ['B', 'badje', 'In “$w”, the j sound is written dge.'], shark: ['B', 'sharck', 'After r, the k sound is written k, not ck: “$w”.'],
     road: ['C', 'roade', 'In “$w”, the long o sound is written oa. There is no e at the end.'],
     said: ['C', 'sayd', '“$w” has ai in the middle.'], they: ['C', 'thay', 'In “$w”, the long a sound is written ey.'],
     what: ['C', 'whot', 'In “$w”, the short o sound is written with an a.'],
@@ -126,7 +125,7 @@ const LANGUAGE = (() => {
     vegetables: ['F', 'vegtables', '“$w” has an e after the g.'], tomorrow: ['A', 'tommorow', '“$w” has one m and a double r.'],
     dinosaur: ['D', 'dinosor', '“$w” ends with the letters saur.'], camera: ['F', 'camra', '“$w” has an e after the m.'],
     family: ['F', 'famly', '“$w” has an i after the m.'], surprise: ['F', 'suprise', '“$w” has an r before the p.'],
-    astronaut: ['C', 'astronort', 'In “$w”, the or sound is written au.'], interesting: ['F', 'intresting', '“$w” has an e after the t.'],
+    astronaut: ['C', 'astronot', '“$w” ends with the letters naut.'], interesting: ['F', 'intresting', '“$w” has an e after the t.'],
     chocolate: ['F', 'choclate', '“$w” has an o after the c.'], hospital: ['D', 'hospitle', '“$w” ends with the letters al.'],
     penguin: ['B', 'pengwin', 'In “$w”, the gw sound is written gu.'], animal: ['D', 'anamal', '“$w” has an i in the middle.'],
     dangerous: ['D', 'dangrous', '“$w” has an e after the g.'],
@@ -145,9 +144,10 @@ const LANGUAGE = (() => {
   }
 
   // find: look for the wrong word first. Endings (group E) are the lesson of level 2 there.
-  const spellings = WORD_GROUPS.flatMap(([, list]) => list.map(([word, sentence]) => sentence.replace(new RegExp(`\\b${word}\\b`), '*$&'))).concat(D.spfix)
-    .filter(s => slips(bare(s.match(/\*\S+/)[0])).length);
-  const letters = s => bare(s.match(/\*\S+/)[0]).length;
+  const target = s => bare(s.match(/\*\S+/)[0]), own = new Set(D.spfix.map(target));
+  const spellings = WORD_GROUPS.flatMap(([, list]) => list.filter(([word]) => !own.has(word)).map(([word, sentence]) => sentence.replace(new RegExp(`\\b${word}\\b`), '*$&'))).concat(D.spfix)
+    .filter(s => slips(target(s)).length);
+  const letters = s => target(s).length;
   const byLength = [spellings.filter(s => letters(s) <= 4), spellings.filter(s => letters(s) === 5 || letters(s) === 6), spellings.filter(s => letters(s) > 6)];
   const TOPIC = { A: 'mt_p_jxNLdus4', B: 'mt_p_jxNLdus4', C: 'mt_p_jxNLdus4', D: 'mt_p_jxNLdus4', E: 'mt_FYK8m6eHQm', F: 'mt_Jq0MjURrRC', G: 'mt_37QCuGOxFe' };
   const spell = find => (rng, level) => {
@@ -157,8 +157,8 @@ const LANGUAGE = (() => {
     const group = oneOf(rng, [...new Set(all.map(s => s.group))]);
     const slip = note ? { group: 'G', wrong: same, why } : oneOf(rng, all.filter(s => s.group === group));
     words[answer] = words[answer].replace('*' + write, slip.wrong);
-    return { topic: TOPIC[slip.group], text: find ? 'One word is spelled wrong. Tap it.' : 'Write the underlined word the right way.', picture: '',
-      sentence: words.join(' '), choices: words.map(w => ({ text: bare(w) })), answer, tap: find, write, steps: [slip.why] };
+    return { topic: TOPIC[slip.group], text: note ? 'One word is the wrong word for this sentence. Tap it.' : find ? 'One word is spelled wrong. Tap it.' : 'Write the underlined word the right way.', picture: '',
+      sentence: words.join(' '), choices: words.map(w => ({ text: bare(w) })), answer, tap: find, write, keys: [sentence.replace('*', '')], steps: [slip.why] };
   };
 
   // ---------- Choose the word for the gap ----------
@@ -166,7 +166,7 @@ const LANGUAGE = (() => {
   function gap(rng, line) {
     const { ask, sentence, note } = parts(line), found = (ask + sentence).match(/ ?\[([^\]]+)\]/), list = found[1].split('|');
     const inAsk = ask.includes('[');
-    return { text: inAsk ? ask.replace(found[0], '') : 'Which word fits in the gap?', picture: '', sentence: inAsk ? sentence : sentence.replace(/\[[^\]]+\]/, '___'), ...choose(rng, list), right: list[0], ask, note };
+    return { text: inAsk ? ask.replace(found[0], '') : 'Which word fits in the gap?', picture: '', sentence: inAsk ? sentence : sentence.replace(/\[[^\]]+\]/, '___'), ...choose(rng, list), keys: [sentence.replace(/\[[^\]]+\]/, list[0]).replace('*', '')], right: list[0], ask, note };
   }
   const finish = ({ right, ask, note, ...q }, topic, why) => ({ topic, ...q, steps: [why] });
 
@@ -203,7 +203,7 @@ const LANGUAGE = (() => {
   // ---------- Tap a word ----------
   const tap = (sentence, ask, topic, steps) => {
     const words = sentence.split(' ');
-    return { topic, text: ask, picture: '', sentence: sentence.replace('*', ''), choices: words.map(w => ({ text: bare(w) })), answer: words.findIndex(w => w[0] === '*'), tap: true, steps };
+    return { topic, text: ask, picture: '', sentence: sentence.replace('*', ''), choices: words.map(w => ({ text: bare(w) })), answer: words.findIndex(w => w[0] === '*'), tap: true, keys: [sentence.replace('*', '')], steps };
   };
   function wordClass(rng, level) {
     const { ask, sentence, note } = parts(oneOf(rng, D.class[level - 1])), word = bare(sentence.match(/\*\S+/)[0]);
@@ -216,12 +216,12 @@ const LANGUAGE = (() => {
   const MARKS = { '.': 'full stop', '?': 'question mark', '!': 'exclamation mark', ',': 'comma' };
   const NO_CAPITAL = 'It needs a capital letter at the start.', NO_MARK = 'It has no mark at the end.';
   function sentenceEnds(rng, level) {
-    const { tells, calm, asks, asksCalmly, feels, reports } = D.end, ends = 'mt_QEr24lqzvH', which = 'Which one is correct?';
+    const { tells, calm, asks, asksCalmly, feels, reports } = D.end, ends = 'mt_QEr24lqzvH', which = 'Which sentence is written correctly?';
     const lower = s => ({ text: low(s), slip: NO_CAPITAL }), open = s => ({ text: s.slice(0, -1), slip: NO_MARK });
     const reported = '“Asked” tells us about a question. The sentence is not asking, so it ends with a full stop.';
     if (level === 1) {
       const s = oneOf(rng, tells);
-      return { topic: ends, text: which, picture: '', sentence: '', ...choose(rng, [{ text: s }, lower(s), open(s), { text: low(s).slice(0, -1), slip: 'It needs a capital letter and a full stop.' }]),
+      return { topic: ends, text: which, keys: [s], picture: '', sentence: '', ...choose(rng, [{ text: s }, lower(s), open(s), { text: low(s).slice(0, -1), slip: 'It needs a capital letter and a full stop.' }]),
         steps: [`“${s.split(' ')[0]}” is the first word, so it needs a capital letter.`, 'The sentence tells us something, so it ends with a full stop.'] };
     }
     if (level === 2) {
@@ -232,15 +232,15 @@ const LANGUAGE = (() => {
         : /^(When|What|Where|How) /.test(s) ? `It starts with “${first}”, but it is not asking. It tells us something, so it ends with a full stop.`
         : 'It is not asking. It tells us something, so it ends with a full stop.';
       const marks = calm.includes(s) || asks.includes(s) ? ['.', '?', ','] : ['!', '?', ','];
-      return { topic: 'mt_u1-UfD0rTH', text: 'Which mark goes at the end?', picture: '', sentence: s.slice(0, -1) + '___', ...choose(rng, [mark, ...marks.filter(m => m !== mark)].map(text => ({ text, name: MARKS[text] }))), steps: [why] };
+      return { topic: 'mt_u1-UfD0rTH', text: 'Which mark goes at the end?', keys: [s], picture: '', sentence: s.slice(0, -1) + '___', ...choose(rng, [mark, ...marks.filter(m => m !== mark)].map(text => ({ text, name: MARKS[text] }))), steps: [why] };
     }
     const asked = s => ({ text: s.slice(0, -1) + '?', slip: 'It is not asking, so it needs a full stop.' });
-    if (rng() < .5) { const s = oneOf(rng, reports); return { topic: 'mt_u1-UfD0rTH', text: which, picture: '', sentence: '', ...choose(rng, [{ text: s }, asked(s), lower(s), open(s)]), steps: [reported] }; }
+    if (rng() < .5) { const s = oneOf(rng, reports); return { topic: 'mt_u1-UfD0rTH', text: which, keys: [s], picture: '', sentence: '', ...choose(rng, [{ text: s }, asked(s), lower(s), open(s)]), steps: [reported] }; }
     // Four different sentences, and three of them have one mistake.
     const questions = [...asks, ...asksCalmly], marked = oneOf(rng, rng() < .5 ? questions : reports);
     const [right, a, b] = shuffle(rng, [oneOf(rng, tells), oneOf(rng, questions.filter(s => s !== marked)), oneOf(rng, reports.filter(s => s !== marked))]);
     const wrong = marked.endsWith('?') ? { text: marked.slice(0, -1) + '.', slip: 'It is asking, so it needs a question mark.' } : asked(marked);
-    return { topic: ends, text: which, picture: '', sentence: '', ...choose(rng, [{ text: right }, wrong, lower(a), open(b)]),
+    return { topic: ends, text: which, keys: [right, marked, a, b], picture: '', sentence: '', ...choose(rng, [{ text: right }, wrong, lower(a), open(b)]),
       steps: [`“${right.split(' ')[0]}” starts with a capital letter.`, right.endsWith('?') ? 'The sentence asks something, so it ends with a question mark.' : right.includes('asked') ? reported : 'The sentence tells us something, so it ends with a full stop.'] };
   }
 
@@ -248,18 +248,18 @@ const LANGUAGE = (() => {
   const SEASONS = ['summer', 'autumn', 'winter', 'spring'];
   function capitals(rng, level) {
     const line = oneOf(rng, D.cap[level - 1]), words = line.split(' '), topic = 'mt_uM6q_KBWKy';
-    const names = words.map((w, i) => w[0] === '*' ? i : -1).filter(i => i >= 0), common = words.findIndex(w => w[0] === '~'), clean = words.map(w => w.replace(/^[*~]/, ''));
+    const names = words.map((w, i) => w[0] === '*' ? i : -1).filter(i => i >= 0), common = words.findIndex(w => w[0] === '~'), clean = words.map(w => w.replace(/^[*~]/, '')), keys = [clean.join(' ')];
     const put = (at, f, slip) => ({ text: clean.map((w, i) => at.includes(i) ? f(w) : w).join(' '), slip });
     const kind = w => /day$/.test(w) ? 'the name of a day' : /^(January|February|March|April|May|June|July|August|September|October|November|December)$/.test(w) ? 'the name of a month' : level === 1 ? 'a name' : 'the name of a place';
     const why = i => bare(clean[i]) === 'I' ? 'The word “I” is always a capital letter.' : `“${bare(clean[i])}” is ${kind(bare(clean[i]))}, so it starts with a capital letter.`;
     if (level === 1 || level === 2 && rng() < .5) {
       const at = oneOf(rng, names);
-      return tap(clean.map((w, i) => i === at ? '*' + low(w) : w).join(' '), 'Tap the word that needs a capital letter.', topic, [why(at)]);
+      return { ...tap(clean.map((w, i) => i === at ? '*' + low(w) : w).join(' '), 'Tap the word that needs a capital letter.', topic, [why(at)]), keys };
     }
     const small = i => put([i], low, `“${low(bare(clean[i]))}” needs a capital letter.`), word = bare(clean[common]), big = put([common], cap, `“${cap(word)}” does not need a capital letter.`);
     const plain = SEASONS.includes(word) ? `“${word}” is a season. Seasons do not need a capital letter.` : `The word “${word}” is a common word here, so it has no capital letter.`;
     const wrong = level === 2 ? [...names.map(small), put([0], low, NO_CAPITAL)] : [small(names[0]), small(names.at(-1)), put(names, low, 'The special name needs capital letters.')];
-    return { topic, text: 'Which one is correct?', picture: '', sentence: '', ...choose(rng, [{ text: clean.join(' ') }, big, ...shuffle(rng, wrong).slice(0, 2)]),
+    return { topic, text: 'Which sentence is written correctly?', keys, picture: '', sentence: '', ...choose(rng, [{ text: clean.join(' ') }, big, ...shuffle(rng, wrong).slice(0, 2)]),
       steps: [...(level === 2 ? names.map(why) : [`“${names.map(i => bare(clean[i])).join(' ')}” is a special name, so every word in it starts with a capital letter.`]), plain] };
   }
 

@@ -6,14 +6,19 @@
 //   ::                    after it: what the explanation needs (see language.js)
 const lines = text => text.trim().split('\n').map(l => l.trim());
 const LANGUAGE_DATA = {
-  // Marked wrong words. The words and sentences in words.js are used as well. Sorted into levels by the length of the word.
+  // Marked wrong words. The words and sentences in words.js are used as well, but a sentence here replaces the one there for the same word. Sorted into levels by the length of the word.
   spfix: lines(`
     A *duck sat on her eggs all day.
     The *goat chewed a hole in my hat.
     We put the *soap next to the tap.
-    I kicked the *ball over the fence.
     The lizard lost its *tail in the grass.
-    Grandpa *said the tent was too small.
+    Yesterday Grandpa *said the tent was too small.
+    The *snake hissed and slid under a log.
+    That grey *cloud is full of rain.
+    Yesterday the magpie *hopped along the fence.
+    Yesterday the frog *jumped into the pond.
+    Last night the baby *cried for his bottle.
+    Last summer the bean plant *grew very tall.
     There is a nest in the old *tree.
     A red *leaf fell into my cup.
     We mixed the *food for the chickens.
@@ -30,7 +35,7 @@ const LANGUAGE_DATA = {
     The *elephant sprayed water on its back.
     I dropped my *sandwich in the sand.
     The *monster under the bridge only eats cheese.
-    Our *holiday starts on the last day of term.
+    Our *holiday by the sea was too short.
     That is the *biggest pumpkin at the show.
     We need an *umbrella today.`),
 
@@ -38,7 +43,7 @@ const LANGUAGE_DATA = {
   // :: gives a word that sounds the same, and how to tell the two apart.
   spfind: [lines(`
     The hungry seagull stole the last *cake from our plate.
-    A long brown *snake was asleep on the warm rock.
+    A long brown *snake hissed at us from the warm rock.
     We missed the *train because the dog hid my shoe.
     There was a *green frog in the watering can this morning.
     My little cousin can *sleep through a very loud storm.
@@ -50,13 +55,11 @@ const LANGUAGE_DATA = {
     The little *boat tipped over when the whale came up.
     A fat wombat walked along the *road in the dark.
     You need a big *spoon to stir this thick soup.
-    The bean plant *grew taller than the garden shed.
+    Last summer the bean plant *grew taller than the garden shed.
     The *shark swam under the glass floor of the boat.
-    All the chickens ran away when the *storm began.
-    This rope is too *short to reach the tree house.
     A tiny *bird took some wool for its nest.
     It was my *turn to hold the class lizard.
-    That grey *cloud looks like a whale with a hat.
+    That grey *cloud in the sky looks like a whale.
     We made a *house for the snails out of sticks.
     The magic *coin was hidden inside an old boot.
     A grey *rabbit dug a hole under our back fence.
@@ -71,8 +74,8 @@ const LANGUAGE_DATA = {
     A spider has *eight legs, two more than an ant. :: ate | “Legs” tells us it is a number: eight. I ate my lunch.
     The children left *their wet towels on the fence. :: there | The towels belong to the children: their towels. There is a place.`),
   lines(`
-    The puppy *hopped over every puddle on the way home.
-    We *stopped at the creek to look for tadpoles.
+    Yesterday the puppy *hopped over every puddle on the way home.
+    Last Sunday we *stopped at the creek to look for tadpoles.
     The baby *cried until someone found her toy rabbit.
     Two kangaroos *jumped over the fence and ran into the bush.
     My brother is *making a robot out of old boxes.
@@ -82,25 +85,25 @@ const LANGUAGE_DATA = {
     The twin *babies were asleep in the same cot.
     The wind blew all the *leaves into our swimming pool.
     We could hear *wolves somewhere in the snow that night.
-    Ruby *walked backwards all the way to the gate.
+    Yesterday Ruby *walked backwards all the way to the gate.
     Dad *dropped the eggs when the parrot said hello.
     We packed the *boxes into the back of the truck.
     The pirates were *hiding the gold under a palm tree.
-    Jack *wanted to sit next to the window on the bus.
+    Yesterday Jack *wanted to sit next to the window on the bus.
     She *opened the tiny door and saw a long tunnel.
     The snow was *shining like glass in the morning sun.
     All the *foxes in the story wore red boots.
-    The cook *tried to catch the pancake with his hat.
+    Last night the cook *tried to catch the pancake with his hat.
     I was *digging in the sand when my shovel hit a box.
     We made three *wishes and then blew out the candles.
     The ducks were *swimming in a line behind their mother.
     Our team *clapped when the smallest boy reached the top.
-    He *carried the sleepy kitten home in his hat.
+    Last night he *carried the sleepy kitten home in his hat.
     The clowns were *riding very small bikes around the tent.
     Two *butterflies landed on the edge of my plate.
     Max *picked up the phone, but it was a banana.
     My grandparents have visited eleven *countries together so far.
-    The frog *slipped off the wet log and into the pond.`),
+    Yesterday the frog *slipped off the wet log and into the pond.`),
   lines(`
     The *doctor gave my teddy a bandage as well.
     We saw a huge *crocodile asleep on the river bank.
@@ -123,7 +126,7 @@ const LANGUAGE_DATA = {
     The *camel carried our bags across the hot sand.
     This book is full of *interesting facts about the moon.
     We need another *bottle of water for the long walk.
-    Nobody *remembered to bring the spoons for the soup.
+    Last night nobody *remembered to bring the spoons for the soup.
     The *chocolate melted before we got back to the car.
     Her uncle works at the *hospital near the railway bridge.
     The *kitten chased its own tail until it fell over.
@@ -153,7 +156,7 @@ const LANGUAGE_DATA = {
     The king [has|have|having|are] seven hats and no crown. :: 1 king
     Frogs [have|has|having|is] sticky tongues. :: + Frogs
     My sister [is|are|am|be] the goalkeeper today. :: 1 sister
-    The geese [are|is|am|be] angry with the mail truck. :: + geese
+    The geese [are|is|am|be] angry with the gardener. :: + geese
     The cake [is|are|am|be] shaped like a hedgehog. :: 1 cake
     Our chickens [have|has|having|is] their own little ladder. :: + chickens
     The clouds [are|is|am|be] moving very fast this morning. :: + clouds
@@ -230,7 +233,7 @@ const LANGUAGE_DATA = {
     The wombat is asleep in my tent.
     My goldfish likes to look at me.
     A crab walks sideways.
-    The baby put peas in her ear.
+    The baby put her hat on the dog.
     We built a castle for the ants.
     Our bus has a squeaky door.
     The pirate lost his only sock.
@@ -250,7 +253,7 @@ const LANGUAGE_DATA = {
     The tall clown can juggle eggs.
     An emu ran beside our car.
     Three ducks sat in the bathtub.
-    I can whistle with my mouth full.
+    I can whistle like a bird.
     Grandpa snores like a tractor.
     That hat is too big for a frog.
     The paint is still wet.`),
@@ -302,7 +305,7 @@ const LANGUAGE_DATA = {
     My brother asked me how fish breathe.
     We asked the farmer if we could hold a chick.
     The new boy asked where the cat sleeps.
-    Tom asked the zoo keeper what wombats eat.
+    Tom asked the zookeeper what wombats eat.
     The queen asked when the cake would be ready.
     I asked Grandma why her cat was wearing a hat.
     The teacher asked whose lizard it was.
@@ -351,7 +354,7 @@ const LANGUAGE_DATA = {
     The class hamster is called *Noodle.
     His old dog *Rusty snores all day.
     They called the new calf *Daisy.
-    I took my teddy *Button to the dentist.`),
+    The puppet with the big nose is called *Button.`),
   lines(`
     Next *July we will drive to *Darwin to see our ~cousins.
     The circus brings its ~tent to *Hobart every *November.
@@ -504,7 +507,7 @@ const LANGUAGE_DATA = {
     The boots are wet. [They|It|He|She] are full of rain. :: + boots
     The kite is stuck. [It|He|She|They] is at the top of the tree. :: n kite
     My brother can hop fast. [He|She|It|They] is practising for sports day. :: m brother
-    The ducks saw our bread. [They|It|He|She] were very happy. :: + ducks
+    The ducks found a big puddle. [They|It|He|She] were very happy. :: + ducks
     Grandma has a drum kit. [She|He|It|They] has lessons every Monday. :: f Grandma
     The soup is too hot. [It|They|He|She] has steam coming off it. :: n soup
     Ruby and Sam have a secret. [They|She|He|It] are hiding something. :: + Ruby and Sam
@@ -575,7 +578,7 @@ const LANGUAGE_DATA = {
     The pirate [who|which|what|when] buried the gold forgot the place. :: The “pirate” is a person, so we use “who”.
     What does “them” mean here? [eggs|basket|Tom] >> Tom put the eggs in a basket and carried *them home. :: “Them” means more than one, and Tom carried the eggs.
     What does “them” mean here? [shoes|Ruby|cousin] >> The shoes were too small, so Ruby gave *them to her cousin. :: “Too small” tells us why Ruby gave the shoes away.
-    What does “it” mean here? [cat|mat|fire] >> The cat sat on the mat beside the fire until *it started to purr. :: “Purr” tells us. Only the cat can purr.
+    What does “it” mean here? [cat|mat|fire] >> The cat sat on the mat beside the fire, and then *it began to purr. :: “Purr” tells us. Only the cat can purr.
     What does “it” mean here? [juice|glass|Jack] >> Jack poured the juice into a glass and drank *it. :: “Drank” tells us. You can drink juice, but not a glass.
     What does “they” mean here? [ducks|children|corn] >> The children fed the ducks some corn, and then *they flew away. :: “Flew” tells us. Ducks can fly, but children cannot.
     What does “it” mean here? [vase|rug|Grace] >> Grace dropped the vase on the rug and *it smashed. :: “Smashed” tells us. A vase can smash, but a rug cannot.
@@ -639,7 +642,7 @@ const LANGUAGE_DATA = {
     Snow falls here [in|on|at|to] July. :: m
     My alarm goes off [at|on|in|to] six every morning. :: c
     The market is only open [on|in|at|to] Sundays. :: d
-    Bats fly home [at|on|in|of] sunrise. :: c
+    Bats fly home [at|in|of|from] sunrise. :: c
     The grass is wet [in|on|at|to] the morning. :: p
     The beach was busy [on|in|at|to] New Year’s Day. :: d
     We can play outside [until|since|on|in] it gets dark. :: We stop when “it gets dark”, so we use “until”.

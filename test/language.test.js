@@ -39,6 +39,9 @@ for (const kind of KINDS) for (const level of [1, 2, 3]) test(`${kind.id} level 
     assert.ok(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < texts.length, all);
     assert.ok(correct.has(solved(q)), `not a sentence from the list: ${solved(q)}`);
     seen.add(solved(q));
+    assert.equal(q.keys[0], solved(q));
+    assert.ok(new Set(q.keys).size === q.keys.length && q.keys.every(k => correct.has(k)), all);
+    assert.equal(/wrong word for this sentence/.test(q.text), q.topic === 'mt_37QCuGOxFe');
     assert.doesNotMatch(all, /undefined|null|NaN|  |\$|~|\[|\]|\|\|/, all);
     assert.ok(q.steps.length && q.steps.every(s => /^[A-Z“].*[.”]$/.test(s)), all);
     assert.ok(kind.topics.includes(q.topic), q.topic);

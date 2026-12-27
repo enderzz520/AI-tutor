@@ -79,7 +79,7 @@ function question() {
   else if (stage === 'done') act = `<div role="status">${verdict()}${why()}</div>${next}`;
   else {
     const found = !q.tap ? '' : right() ? say(true, 'Yes, you found it.') : say(false, `“${q.choices[picked].text}” is right. The wrong word is “${q.choices[q.answer].text}”.`);
-    ask = stage === 'write' ? (q.tap ? 'Write the word the right way.' : q.text) : 'Look at your word. Is it the same?';
+    ask = stage === 'write' ? (q.tap ? 'Now write the right word.' : q.text) : 'Look at your word. Is it the same?';
     pad = `${stage === 'write' ? '<div class="tools"><p></p><button data-pad="undo" disabled>Undo</button><button data-pad="clear" disabled>Rub out all</button></div>' : `<p class="word">${q.write}</p>`}
       ${stage === 'write' || strokes.length ? `<div class="pad ruled one" style="--rows:1"></div>` : ''}`;
     act = stage === 'write' ? `<div role="status">${found}</div><button class="go" data-do="show">Show the answer</button>`
