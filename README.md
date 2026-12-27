@@ -22,6 +22,8 @@
 - `words.js`：拼写词、例句和听写句子
 - `questions.js`：算术题和思考题的生成
 - `core.js`：摸底、复习规则、备份
+- `language.js`、`language-data.js`：语言题，8 类，每类 3 档：找错词再写对、写对错词、动词、句首和句末、名字的大写、词的种类、代词、介词。句子都是自己写的，错词由程序从对的词生成。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号。还没有接进每天的练习
+- `language.html`、`language-page.js`、`language.css`：看这些题样子的页面，没有从别处链接，也不保存记录
 - `lesson.js`：小课「两位数减法」，包括老师说的每一句话、规则和界面
 - `app.js`、`style.css`、`index.html`：界面
 - `audio/`：拼写词、听写句子和小课的录音，`list.json` 记着每个文件读的是什么
@@ -58,4 +60,11 @@ NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js
 # 只跑一部分，可以同时开几个：
 NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js webkit portrait
 NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js webkit portrait smallLesson
+```
+
+语言题另有一个检查，不出声，截图存在仓库外面。它打开的是单文件版本：
+
+```sh
+NODE_PATH=/tmp/pw/node_modules node tools/language-check.js webkit landscape   # 或 chromium；portrait、phone
+node tools/language-single.js /tmp/language.html                               # 只要单文件版本，不联网也能用
 ```
