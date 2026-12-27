@@ -88,6 +88,61 @@ const letters = (svg, name) => svg.split(`class="${name}"`).slice(1).map(s => s.
 const times = (list, colour) => list.filter(l => l === colour[0].toUpperCase()).length;
 const word = (hit, n) => hit === 0 ? 'impossible' : hit === n ? 'certain' : hit / n > .6 ? 'likely' : hit / n < .4 ? 'unlikely' : 'too close to half';
 
+// Sums with + − × ÷, worked out the usual way
+function value(text) {
+  const [first, ...rest] = text.split(/ (?=[+−×÷] )/), terms = [Number(first)];
+  for (const r of rest) { const n = Number(r.slice(2)); if (r[0] === '×') terms.push(terms.pop() * n); else if (r[0] === '÷') terms.push(terms.pop() / n); else terms.push(r[0] === '+' ? n : -n); }
+  return sum(terms);
+}
+const move = '\\(([-\\d.]+) ([-\\d.]+)\\)';
+function gridOf(svg) { // the squares, their names and what is in them
+  const cells = all(svg, /<rect x="([\d.]+)" y="([\d.]+)" width="64" height="64"/g).map(c => c.map(Number)), xs = [...new Set(cells.map(c => c[0]))].sort((a, b) => a - b), ys = [...new Set(cells.map(c => c[1]))].sort((a, b) => a - b);
+  const named = name => all(svg, new RegExp(`(<text[^>]*class="${name}"[^>]*>)([^<]*)<`, 'g')), row1 = named('side').find(([, n]) => n === '1')[0], up = attr(row1, 'y') > ys.at(-1), number = r => up ? ys.length - r : r + 1;
+  for (const [tag, l] of named('col')) assert.equal('ABCDEF'[xs.indexOf(attr(tag, 'x') - 32)], l);
+  for (const [tag, n] of named('side')) assert.equal(number(ys.findIndex(y => attr(tag, 'y') > y && attr(tag, 'y') < y + 64)), Number(n));
+  const at = ([x, y]) => { const c = xs.findIndex(v => x > v && x < v + 64), r = ys.findIndex(v => y > v && y < v + 64); return c < 0 || r < 0 ? null : [c, r]; };
+  const things = Object.fromEntries(all(svg, new RegExp(`class="thing" data-name="(\\w+)" transform="translate${move}`, 'g')).map(([n, x, y]) => [n, at([Number(x), Number(y)])]));
+  const steps = all(svg, /(<line[^>]*class="step"[^>]*>)/g).map(([l]) => [[attr(l, 'x1'), attr(l, 'y1')], [attr(l, 'x2'), attr(l, 'y2')]].map(at));
+  return { things, steps, name: ([c, r]) => `${'ABCDEF'[c]}${number(r)}`, find: n => [...Array(xs.length)].flatMap((_, c) => ys.map((_, r) => [c, r])).find(([c, r]) => `${'ABCDEF'[c]}${number(r)}` === n) };
+}
+const TURN = { right: [1, 0], east: [1, 0], left: [-1, 0], west: [-1, 0], up: [0, -1], north: [0, -1], above: [0, -1], down: [0, 1], south: [0, 1], below: [0, 1] };
+const DAYS_IN = { January: 31, February: 28, March: 31, April: 30, May: 31, June: 30, July: 31, August: 31, September: 30, October: 31, November: 30, December: 31 }, YEAR = Object.keys(DAYS_IN);
+const WEEKDAYS = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' }, WEEK = Object.values(WEEKDAYS);
+function month(svg) {
+  const read = name => all(svg, new RegExp(`(<text[^>]*class="${name}"[^>]*>)([^<]*)<`, 'g')), heads = read('weekday').map(([t, d]) => [attr(t, 'x'), WEEKDAYS[d]]), name = labels(svg, 'month')[0];
+  const cells = read('date').map(([t, n]) => ({ n: Number(n), day: heads.find(([x]) => Math.abs(x - attr(t, 'x')) < 33)[1] }));
+  assert.deepEqual(cells.map(c => c.n), Array.from({ length: DAYS_IN[name] }, (_, i) => i + 1));
+  cells.forEach((c, i) => i && assert.equal(WEEK.indexOf(c.day), (WEEK.indexOf(cells[i - 1].day) + 1) % 7));
+  const first = WEEK.indexOf(cells[0].day);
+  // k days after (or before) a date in this month
+  return { name, cells, day: d => WEEK[(first + d - 1 + 70) % 7], date: d => { const i = YEAR.indexOf(name), before = YEAR[(i + 11) % 12]; return d < 1 ? `${d + DAYS_IN[before]} ${before}` : d > DAYS_IN[name] ? `${d - DAYS_IN[name]} ${YEAR[(i + 1) % 12]}` : `${d} ${name}`; } };
+}
+// Every balance: what is on each side, and which side is lower
+function balances(svg) {
+  const pans = svg.split('class="pan"').slice(1).map(p => ({ y: attr(p.match(/<rect[^>]*class="tray"[^>]*>/)[0], 'y'), things: all(p, /class="load" data-name="(\w+)"/g).map(m => m[0]), cubes: count(p, 'cube'), grams: sum(labels(p, 'gram').map(g => parseInt(g, 10))) }));
+  return pans.flatMap((p, i) => i % 2 ? [] : [{ sides: [p, pans[i + 1]], lower: Math.sign(pans[i + 1].y - p.y) }]);
+}
+const near2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1;
+const mirror = ([x, y], [cx, cy], a) => { const [dx, dy] = [x - cx, y - cy], c = Math.cos(2 * a), s = Math.sin(2 * a); return [cx + dx * c + dy * s, cy + dx * s - dy * c]; };
+const folds = (pts, c, a) => pts.every(p => pts.some(q => near2(mirror(p, c, a), q)));
+function foldCount(pts) { // tries every line from the middle through a corner or the middle of a side
+  let k = 0, x = 0, y = 0;
+  pts.forEach(([x1, y1], i) => { const [x2, y2] = pts[(i + 1) % pts.length], d = x1 * y2 - x2 * y1; k += d; x += (x1 + x2) * d; y += (y1 + y2) * d; });
+  const c = [x / 3 / k, y / 3 / k], found = [];
+  for (const p of pts.flatMap((p, i) => { const n = pts[(i + 1) % pts.length]; return [p, [(p[0] + n[0]) / 2, (p[1] + n[1]) / 2]]; })) {
+    const a = (Math.atan2(p[1] - c[1], p[0] - c[0]) + Math.PI) % Math.PI;
+    if (folds(pts, c, a) && !found.some(b => Math.abs(a - b) < .05 || Math.abs(a - b) > Math.PI - .05)) found.push(a);
+  }
+  return found.length;
+}
+const spots = svg => all(svg, new RegExp(`class="spot" data-look="(\\w+)" transform="translate${move}`, 'g')).map(([look, x, y]) => `${look} ${Number(x)} ${Number(y)}`);
+const matches = svg => { const s = spots(svg); assert.ok(s.length >= 3); return s.every(m => { const [look, x, y] = m.split(' '); return s.includes(`${look} ${-x} ${y}`); }); };
+function fromFold(svg) { // each coloured square: how far along the fold, how far out, and on which side
+  const fold = svg.match(/<line[^>]*class="fold"[^>]*>/)[0], tall = attr(fold, 'x1') === attr(fold, 'x2');
+  return all(svg, /<rect x="([-\d.]+)" y="([-\d.]+)" width="26"[^>]*class="on"/g).map(p => { const [x, y] = p.map(Number), [along, out] = tall ? [y, x] : [x, y]; return { key: `${along},${out < 0 ? -out - 26 : out}`, side: out < 0 }; });
+}
+const same = (a, b) => String([...a].sort()) === String([...b].sort());
+
 const SOLVE = {
   place(q, t) {
     if (/^Which number do the blocks show/.test(t)) return only(q, c => Number(c) === blocks(q.picture));
@@ -213,6 +268,89 @@ const SOLVE = {
     if ((a = has(t, /^Start at the (\w+)\. (Go .+)\. What/))) return only(q, c => String(place(c)) === String(walk(...a)));
     if ((a = has(t, /from the (\w+) to the (\w+)\?/))) return only(q, c => String(walk(a[0], c)) === String(place(a[1])));
   },
+  sums(q, t) {
+    const shown = labels(q.picture, 'term'), pick = (q, n) => q.choices ? only(q, c => Number(c) === n) : n;
+    let a;
+    if (/What number is missing/.test(t)) {
+      const fits = Array.from({ length: 200 }, (_, x) => x).filter(x => { const [l, r] = shown.join(' ').replace('?', x).split(' = '); return value(l) === value(r); });
+      assert.equal(fits.length, 1);
+      return pick(q, fits[0]);
+    }
+    if (/^Every plate/.test(t)) { const g = q.picture.split('class="group"').slice(1).map(p => count(p, 'thing')); assert.equal(new Set(g).size, 1); return only(q, c => c === g.join(' + ')); }
+    if ((a = has(t, /how many more (\w+) than (\w+) there are/))) { const n = Object.fromEntries(q.picture.split('class="many" data-name="').slice(1).map(p => [p.match(/^\w+/)[0], count(p, 'thing')])); return only(q, c => value(c) === n[a[0]] - n[a[1]]); }
+    if (/^Which story matches/.test(t)) {
+      const [x, sign, y] = shown;
+      assert.ok(t.includes(`${x} ${sign} ${y}?`));
+      const kind = c => / in each$/.test(c) ? '×' : / shared by /.test(c) ? '÷' : /eaten|away/.test(c) ? '−' : '+';
+      return only(q, c => { assert.deepEqual(c.match(/\d+/g), [x, y]); return kind(c) === sign; });
+    }
+    const tags = labels(q.picture, 'tag').filter(n => n !== '?');
+    for (const n of tags) assert.ok(t.includes(n), 'the bags and the words say the same');
+    const answer = (a = has(t, /has (\d+) \w+\. That is (\d+) more than/)) ? a[0] - a[1] : (a = has(t, /has (\d+) \w+\. That is (\d+) fewer than/)) ? Number(a[0]) + Number(a[1]) : (a = has(t, /gives away (\d+) .* has (\d+) left/)) ? Number(a[0]) + Number(a[1])
+      : (a = has(t, /has (\d+) \w+\. There are (\d+) blue/)) ? a[0] - a[1] : (a = has(t, /has (\d+) \w+ and wants (\d+)/)) ? a[1] - a[0] : (a = has(t, /has (\d+) bags with (\d+) .* finds (\d+) more/)) ? a[0] * a[1] + Number(a[2]) : (a = has(t, /has (\d+) bags with (\d+) .* gives (\d+) /)) ? a[0] * a[1] - a[2] : null;
+    return answer !== null && only(q, c => value(c) === answer);
+  },
+  order(q, t) {
+    const pick = n => q.choices ? only(q, c => Number(c) === n) : n;
+    let a;
+    if ((a = has(t, /go (up|down) by one/))) { const n = labels(q.picture, 'num').map(Number), by = a[0] === 'up' ? 1 : -1; for (let i = 1; i < 4; i++) assert.equal(n[i] - n[i - 1], by); assert.ok(Number.isNaN(n[4])); return pick(n[3] + by); }
+    if (/arrow/.test(t)) { const x = scale(q.picture, 'x')(Number(has(q.picture, /class="arrow" transform="translate\(([\d.]+)/)[0])), ticks = labels(q.picture, 'tick').map(Number); assert.ok(near(x, Math.round(x), .4)); if (/halfway/.test(t)) assert.ok(near(x, sum(ticks) / 2, .4)); return pick(Math.round(x)); }
+    if ((a = has(t, /more than (\d+) pages, but fewer than (\d+)/))) { assert.deepEqual(labels(q.picture, 'tick'), a); return only(q, c => Number(c) > a[0] && Number(c) < a[1]); }
+    if (/number chart/.test(t)) { const [x, y] = all(q.picture, /(<text[^>]*class="square"[^>]*>)([^<]*)</g).map(([g, n]) => ({ x: attr(g, 'x'), y: attr(g, 'y'), n })).sort((a, b) => (a.n === '?') - (b.n === '?')); return pick(Number(x.n) + Math.round((y.y - x.y) / 74) * 10 + Math.round((y.x - x.x) / 74)); }
+    const up = labels(q.picture, 'tag').map(Number).sort((a, b) => a - b), low = /lowest|fewest|oldest/.test(t), i = /second/.test(t) ? 1 : 0;
+    assert.equal(new Set(up).size, 4);
+    return pick(up.at(low ? i : -1 - i));
+  },
+  map(q, t) {
+    const g = gridOf(q.picture), item = c => g.things[c.toLowerCase()];
+    let a;
+    if ((a = has(t, /^What is in square (\w\d)\?/))) return only(q, c => String(item(c)) === String(g.find(a[0])));
+    if ((a = has(t, /^What is one square (?:to the )?(\w+)(?: of)? (\w\d)\?/))) { const [c0, r0] = g.find(a[1]), [x, y] = TURN[a[0]]; return only(q, c => String(item(c)) === String([c0 + x, r0 + y])); }
+    if ((a = has(t, /Which square is the (\w+) in\?/))) return only(q, c => c === g.name(item(a[0])));
+    if ((a = has(t, /closest to the (\w+)\?/))) { const far = n => { const [p, o] = [item(n), item(a[0])]; return Math.abs(p[0] - o[0]) + Math.abs(p[1] - o[1]); }; assert.equal(q.choices.length, Object.keys(g.things).length - 1); const best = Math.min(...q.choices.map(c => far(c.text))); return only(q, c => far(c) === best); }
+    if ((a = has(t, /^Start in square (\w\d)\./))) { const end = all(t, /(\d) squares? (\w+)/g).reduce(([c, r], [n, w]) => [c + TURN[w][0] * n, r + TURN[w][1] * n], g.find(a[0])); return only(q, c => /What do you find/.test(t) ? String(item(c)) === String(end) : c === g.name(end)); }
+    if ((a = has(t, /^Each square is (\d+) metres .* walk (\w+)\?/))) { const n = g.steps.filter(([p, o]) => String([o[0] - p[0], o[1] - p[1]]) === String(TURN[a[1]])).length * a[0]; return q.choices ? only(q, c => Number(c) === n) : n; }
+  },
+  calendar(q, t) {
+    const m = month(q.picture);
+    let a;
+    if ((a = has(t, /^How many (\w+day)s are there in (\w+)\?/))) { assert.equal(a[1], m.name); return m.cells.filter(c => c.day === a[0]).length; }
+    if ((a = has(t, /date of the (\w+) (\w+) in/))) { const d = m.cells.filter(c => c.day === a[1])[['first', 'second', 'third', 'fourth'].indexOf(a[0])].n; return only(q, c => c === m.date(d)); }
+    const d = Number(has(t, new RegExp(` on (\\d+) ${m.name}|Today is (\\d+) ${m.name}`)).find(Boolean));
+    if (/tomorrow\?|yesterday/.test(t)) return only(q, c => c === m.day(d + (/tomorrow/.test(t) ? 1 : -1)));
+    if ((a = has(t, /party is on (\d+) \w+\. How many days/))) { const today = Number(has(t, /^Today is (\d+)/)[0]); return q.choices ? only(q, c => Number(c) === a[0] - today) : a[0] - today; }
+    if ((a = has(t, /exactly (\d) weeks later/))) return only(q, c => c === m.date(d + 7 * a[0]));
+    if ((a = has(t, /starts tomorrow and lasts (\d+) days/))) return only(q, c => c === m.date(d + Number(a[0])));
+    if ((a = has(t, /sent (\d+) days before/))) return only(q, c => c === m.day(d - a[0]));
+    if ((a = has(t, /in (\d+) days\./))) return only(q, c => c === (/What date/.test(t) ? m.date : m.day)(d + Number(a[0])));
+  },
+  mass(q, t) {
+    if (/two bags/.test(t)) {
+      const deg = has(q.picture, /class="needle" transform="rotate\(([-\d.]+)\)"/)[0], marks = all(q.picture, /(<text[^>]*class="tick"[^>]*>)(\d)</g).map(([g, n]) => [Math.atan2(attr(g, 'x'), 22 * .35 - attr(g, 'y')) * 180 / Math.PI, Number(n)]);
+      const both = marks.find(([d]) => near(((d - deg) % 360 + 540) % 360, 180, 1))[1], kg = c => c === 'half a kilogram' ? .5 : parseInt(c, 10) + (/half/.test(c) ? .5 : 0);
+      return only(q, c => kg(c) === both / 2);
+    }
+    const s = balances(q.picture), what = c => c.replace(/^(The|One) /, '');
+    if (/^Look at the scale\./.test(t)) { const [{ sides, lower }] = s, side = /heavier/.test(t) ? lower : -lower; return only(q, c => lower ? sides[side > 0 ? 1 : 0].things[0] === what(c) : c === 'They are the same'); }
+    if (/three scales/.test(t)) {
+      const heavier = s.map(({ sides, lower }) => { assert.ok(lower); return lower > 0 ? [sides[1].things[0], sides[0].things[0]] : [sides[0].things[0], sides[1].things[0]]; }), side = /heaviest/.test(t) ? 1 : 0;
+      return only(q, c => !heavier.some(p => p[side] === what(c)));
+    }
+    for (const x of s) assert.equal(x.lower, 0, 'the scale is level');
+    const pick = n => q.choices ? only(q, c => Number(c) === n) : n;
+    if (/one \w+ or one/.test(t)) { const w = Object.fromEntries(s.map(({ sides: [l, r] }) => [l.things[0], r.cubes / l.things.length])), best = Math[/heavier/.test(t) ? 'max' : 'min'](...Object.values(w)); return only(q, c => w[what(c)] === best); }
+    if (/cubes heavier/.test(t)) { const w = Object.fromEntries(s.map(({ sides: [l, r] }) => [l.things[0], r.cubes])), [x, y] = has(t, /is the (\w+) than the (\w+)/); return pick(w[x] - w[y]); }
+    const [one, other] = [...s[0].sides].sort((a, b) => b.things.length - a.things.length), k = /grams/.test(t) ? 'grams' : 'cubes';
+    return pick(other[k] - one[k]);
+  },
+  symmetry(q, t) {
+    if (/the same on both sides/.test(t)) return only(q, p => matches(p) !== /NOT/.test(t));
+    if (/half match/.test(t)) { const half = fromFold(q.picture); return only(q, p => { const other = fromFold(p); return half[0].side !== other[0].side && same(half.map(x => x.key), other.map(x => x.key)); }); }
+    if (/Which line/.test(t)) { const [pts] = flats(q.picture), ok = Object.fromEntries(all(q.picture, /(<line[^>]*class="axis"[^>]*>).*?<text[^>]*>(\w)</g).map(([l, n]) => { const p = ['x1', 'y1', 'x2', 'y2'].map(k => attr(l, k)); return [n, folds(pts, p, Math.atan2(p[3] - p[1], p[2] - p[0]))]; })); return only(q, c => ok[c.at(-1)]); }
+    if (/How many fold lines/.test(t)) { const n = foldCount(flats(q.picture)[0]); return q.choices ? only(q, c => Number(c) === n) : n; }
+    const n = has(t, /exactly (\d) fold/);
+    return n && only(q, p => foldCount(flats(p)[0]) === Number(n[0]));
+  },
 };
 
 // Every sum in an explanation has to be true.
@@ -229,7 +367,7 @@ function checkExplanation(id, q) {
   const steps = q.steps.join(' ').toLowerCase(), answer = q.choices ? q.choices[q.answer].text : String(q.answer);
   if (answer && id !== 'position') assert.ok(steps.includes(answer.toLowerCase()), `the steps never say ${answer}: ${steps}`);
   // The drawing in the explanation, put in place of the right choice, has to be the right choice as well.
-  if (q.choices?.[0].pic && !/pizza|toy/.test(q.text)) assert.equal(SOLVE[id]({ ...q, choices: q.choices.map((c, i) => i === q.answer ? { pic: q.explain } : c) }, q.text), q.answer, q.text);
+  if (q.choices?.[0].pic && !/pizza|toy|half match/.test(q.text)) assert.equal(SOLVE[id]({ ...q, choices: q.choices.map((c, i) => i === q.answer ? { pic: q.explain } : c) }, q.text), q.answer, q.text);
   if (id === 'place' && !q.choices?.[0].pic) assert.ok([blocks(q.picture), q.answer].includes(blocks(q.explain)), q.text);
   if (id === 'money' && cash(q.explain).length && q.picture) assert.equal(sum(cash(q.explain)), sum(cash(q.picture)));
   if (id === 'pattern' && count(q.explain, 'num')) assert.equal(Number(labels(q.explain, 'num')[labels(q.picture, 'num').indexOf('?')]), q.answer);
@@ -246,7 +384,30 @@ function checkExplanation(id, q) {
   }
   if (id === 'graph') assert.deepEqual(graph(q.explain), graph(q.picture));
   if (id === 'measure' && count(q.picture, 'end')) assert.deepEqual(lengths(q.explain), lengths(q.picture));
-  if (id === 'measure' && count(q.picture, 'top')) assert.deepEqual(heights(q.explain), heights(q.picture));
+  if (id === 'measure' && count(q.picture, 'top')) {
+    assert.deepEqual(heights(q.explain), heights(q.picture));
+    const told = all(q.explain, /(<text[^>]*class="told"[^>]*>)/g).map(([g]) => attr(g, 'y')), dashed = all(q.explain, /(<line[^>]*class="top"[^>]*>)/g).map(([l]) => attr(l, 'y1'));
+    assert.ok(told.length === 2 && Math.min(...told) - 20 > Math.max(...dashed), 'no dashed line runs through the heights');
+  }
+  if (id === 'order' || id === 'sums' && /missing/.test(q.text)) assert.ok(all(q.explain, />([^<]+)<\/text>/g).some(([w]) => w === (q.choices ? q.choices[q.answer].text : String(q.answer))), 'the drawing shows the answer');
+  if (id === 'order') for (const [found] of all(q.explain, /(<text[^>]*class="found"[^>]*>)/g)) for (const [tick] of all(q.explain, /(<text[^>]*class="tick"[^>]*>)/g)) assert.ok(Math.abs(attr(found, 'x') - attr(tick, 'x')) >= 55 || attr(found, 'y') - attr(tick, 'y') > 20, 'the answer does not run into the next number');
+  if (id === 'map') {
+    const g = gridOf(q.explain), lit = all(q.explain, /<rect x="([\d.]+)" y="([\d.]+)" width="64" height="64" fill="#ffe27a"/g).length;
+    if (/metres/.test(q.text)) assert.deepEqual(g.steps, gridOf(q.picture).steps);
+    else assert.ok(lit === 1 || /closest/.test(q.text));
+  }
+  if (id === 'calendar') { // the numbered days are the days that were counted
+    const days = has(q.text, / (\d+) days/), weeks = has(q.text, /(\d) weeks/), marks = all(q.explain, /r="10.5"/g).length;
+    month(q.explain);
+    if (days || weeks) assert.equal(marks, Number((days ?? weeks)[0]));
+    if (/How many/.test(q.text)) assert.equal(String(marks), answer);
+  }
+  if (id === 'mass' && /cubes weigh|How many grams/.test(q.text)) { const [{ sides, lower }] = balances(q.explain), [one, other] = [...sides].sort((a, b) => b.things.length - a.things.length); assert.equal(lower, 0); assert.equal(one.cubes + one.grams, 0); assert.equal(String(other.cubes + other.grams), answer); }
+  if (id === 'symmetry') {
+    if (/half match/.test(q.text)) { const f = fromFold(q.explain), [l, r] = [true, false].map(s => f.filter(x => x.side === s).map(x => x.key)); assert.ok(same(l, r)); }
+    if (/How many fold lines/.test(q.text)) assert.equal(String(count(q.explain, 'axis')), answer);
+    if (count(q.explain, 'axis')) { const [pts] = flats(q.explain); for (const [l] of all(q.explain, /(<line[^>]*class="axis"[^>]*>)/g)) { const p = ['x1', 'y1', 'x2', 'y2'].map(k => attr(l, k)); assert.ok(folds(pts, p, Math.atan2(p[3] - p[1], p[2] - p[0])), 'every line drawn is a fold line'); } }
+  }
 }
 
 for (const kind of KINDS) for (const level of [1, 2, 3]) test(`${kind.id} level ${level}: 500 questions, answers worked out again from the drawing`, () => {
@@ -285,13 +446,13 @@ for (const kind of KINDS) for (const level of [1, 2, 3]) test(`${kind.id} level 
 });
 
 test('every kind has curriculum codes, and asks about every knowledge point it lists', () => {
-  assert.equal(KINDS.length, 10);
+  assert.equal(KINDS.length, 16);
   for (const kind of KINDS) {
     const rng = seeded(7), got = new Set();
     for (const level of [1, 2, 3]) for (let i = 0; i < 300; i++) got.add(kind.make(rng, level).topic);
     assert.deepEqual([...got].sort(), [...kind.topics].sort());
     for (const t of kind.topics) assert.match(t, /^mt_[\w-]{10}$/);
-    for (const c of kind.codes) assert.match(c, /^AC9M[23](N|A|M|SP|ST|P)\d\d$/);
+    for (const c of kind.codes) assert.match(c, /^AC9M[234](N|A|M|SP|ST|P)\d\d$/);
   }
 });
 
