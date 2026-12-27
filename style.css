@@ -129,6 +129,41 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
   .keys .go { grid-area: 1 / 4 / 5 / 5; }
 }
 
+/* The small lesson */
+.lesson .show { gap: 14px; }
+.lesson .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.lesson .pair button { min-height: 56px; padding: 6px; }
+.lesson.listen .pair { grid-template-columns: 1fr; }
+.lesson .sum.small { font-size: 54px; line-height: 1.1; }
+.line { width: 100%; max-height: 44vh; min-height: 0; overflow: visible; }
+.line path { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.line text { font: 700 32px system-ui, -apple-system, sans-serif; text-anchor: middle; fill: var(--ink); }
+.line .tens path { stroke: #1b6b4f; } .line .tens text { fill: #1b6b4f; }
+.line .ones path { stroke: #b34d14; } .line .ones text { fill: #b34d14; }
+.says { display: flex; align-items: center; gap: 20px; font: 500 48px/1.2 "Edu SA Beginner"; }
+.says img { height: 96px; }
+.rows { min-height: 164px; }
+.row { position: relative; width: 320px; padding: 2px 44px 2px 12px; font: 500 38px/1.3 "Edu SA Beginner"; text-align: right; border-radius: 12px; }
+.row.now { background: #fdeeb5; }
+.row .slot { border-bottom-width: 4px; text-align: center; }
+.tick { position: absolute; right: 10px; color: var(--go); }
+.lesson .hint { font-size: 26px; line-height: 1.35; font-weight: 600; min-height: 2.7em; text-wrap: balance; }
+.hint.again { color: var(--again); }
+@media (orientation: portrait) {
+  .lesson .do { padding-top: 18px; padding-bottom: 20px; gap: 14px; }
+  .lesson.together .do { min-height: 440px; }
+  .lesson .keys button { min-height: 72px; }
+  .together .show { display: grid; grid-template-columns: 1fr 340px; grid-template-rows: auto 1fr auto; align-content: center; justify-items: center; }
+  .together .rows { grid-area: 1 / 2 / 3 / 3; }
+  .together .line { grid-column: 1 / -1; max-height: 230px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .line .fresh path[pathLength] { stroke-dasharray: 1; animation: draw .8s ease-in-out; }
+  .line .fresh text, .line g.fresh:not(.jump) { animation: appear .3s .7s ease-out backwards; }
+}
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes appear { from { opacity: 0; } }
+
 /* Parent page */
 .parent { max-width: 860px; margin: 0 auto; padding: 32px 32px 64px; font-size: 18px; font-family: system-ui, "PingFang SC", sans-serif; }
 .parent header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }

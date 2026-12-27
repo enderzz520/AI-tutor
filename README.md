@@ -13,6 +13,8 @@
 
 进入家长页：在开始页按住右下角的 Grown-ups 按钮 3 秒。
 
+家长页里可以试一节小课「两位数减法」：先看老师做，再一起做，再自己做，最后讲给大人听。随时可以点 Stop 退出。小课不进平常的练习，也不记进度。
+
 在 Mac 上改完代码想先看一眼，双击 `index.html` 就能打开。到拼写和听写时会出声朗读。
 
 ## 文件
@@ -20,8 +22,9 @@
 - `words.js`：拼写词、例句和听写句子
 - `questions.js`：算术题和思考题的生成
 - `core.js`：摸底、复习规则、备份
+- `lesson.js`：小课「两位数减法」，包括老师说的每一句话、规则和界面
 - `app.js`、`style.css`、`index.html`：界面
-- `audio/`：拼写词和听写句子的录音，`list.json` 记着每个文件读的是什么
+- `audio/`：拼写词、听写句子和小课的录音，`list.json` 记着每个文件读的是什么
 - `art/`：英雄、伙伴、怪物和 9 座岛的图片，来自 [SmartHog](https://github.com/enderzz520/smarthog-adventure) 的 `smarthog-v1` 分支，已压缩
 - `fonts/`：Edu SA Beginner 字体和它的许可（SIL Open Font License 1.1）
 
@@ -31,7 +34,7 @@
 
 录音放不出来时，网页会改用 iPad 自带的声音。
 
-改了 `words.js` 里的词或句子，要重新生成对应的录音，不然 `node --test` 会失败。需要 Apple 芯片的 Mac，安装方法写在脚本开头：
+改了 `words.js` 里的词或句子，或 `lesson.js` 里老师说的话，要重新生成对应的录音，不然 `node --test` 会失败。需要 Apple 芯片的 Mac，安装方法写在脚本开头：
 
 ```sh
 python tools/make-audio.py          # 只补缺的和改过的
@@ -54,4 +57,5 @@ mkdir -p /tmp/pw && (cd /tmp/pw && npm init -y && npm i playwright && npx playwr
 NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js
 # 只跑一部分，可以同时开几个：
 NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js webkit portrait
+NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js webkit portrait smallLesson
 ```

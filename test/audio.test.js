@@ -3,12 +3,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { WORDS, SENTENCES } = require('../words.js');
+const { LESSON_LINES } = require('../lesson.js');
 
 const dir = path.join(__dirname, '..', 'audio');
 
-// A changed word or sentence needs a new recording: python tools/make-audio.py
-test('every word and sentence has a recording of exactly this text, and there are no others', () => {
-  const want = Object.fromEntries([...Object.entries(WORDS).map(([word, sentence]) => [word, [word, sentence]]), ...SENTENCES.map(s => [s.id, s.text])]);
+// A changed word, sentence or lesson line needs a new recording: python tools/make-audio.py
+test('every word, sentence and lesson line has a recording of exactly this text, and there are no others', () => {
+  const want = Object.fromEntries([...Object.entries(WORDS).map(([word, sentence]) => [word, [word, sentence]]), ...SENTENCES.map(s => [s.id, s.text]), ...Object.entries(LESSON_LINES)]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'list.json'))).files, want);
   assert.deepEqual(fs.readdirSync(dir).sort(), [...Object.keys(want).map(id => id + '.m4a'), 'list.json'].sort());
 });

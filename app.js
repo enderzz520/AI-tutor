@@ -50,6 +50,7 @@ function hush() {
   player.pause();
   if (window.speechSynthesis) speechSynthesis.cancel();
 }
+const showNoVoice = () => { if (screen === 'work' || screen === 'lesson') render(); };
 function say(texts, rate) {
   const v = voice();
   noVoice = !v;
@@ -61,7 +62,7 @@ function say(texts, rate) {
     u.onerror = e => {
       if (e.error === 'canceled' || e.error === 'interrupted' || !speaking.includes(u)) return;
       noVoice = true;
-      if (screen === 'work') render();
+      showNoVoice();
     };
     return u;
   });
@@ -70,6 +71,7 @@ function say(texts, rate) {
 const sentence = q => SENTENCES.find(s => s.id === q.id).text;
 function readBySystem(q) {
   if (q.kind === 'word') say([q.id, WORDS[q.id], q.id], 0.8);
+  else if (q.kind === 'lesson') say([LESSON_LINES[q.id]], 0.6);
   else { const text = sentence(q).replace(/[“”]/g, '').replace(/’/g, "'"); say([text, text], 0.6); } // speech marks are not read out
 }
 
@@ -100,7 +102,7 @@ function readAloud(q) {
     clips[q.id] = null;
     hush();
     readBySystem(q);
-    if (noVoice && screen === 'work') render();
+    if (noVoice) showNoVoice();
   };
   player.onerror = giveUp;
   player.onplaying = () => clearTimeout(waiting);
@@ -111,7 +113,7 @@ function readAloud(q) {
 document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); }); // coming back stays quiet
 // Voices can arrive late. Clear the "no voice" note once they do.
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {
-  if (noVoice && voice()) { noVoice = false; if (screen === 'work') render(); }
+  if (noVoice && voice()) { noVoice = false; showNoVoice(); }
 };
 
 // ---------- Writing on the screen ----------
@@ -252,7 +254,7 @@ const current = () => state.session.items[state.session.pos];
 
 function render() {
   renderedAt = Date.now();
-  app.innerHTML = { start: startView, work: workView, end: endView, parent: parentView }[screen]();
+  app.innerHTML = { start: startView, work: workView, end: endView, parent: parentView, lesson: lessonView }[screen]();
   setUpPad();
   scrollTo(0, 0);
 }
@@ -281,6 +283,10 @@ const dontKnow = () => checking() ? '<button data-do="unsure">I don’t know yet
 // Keeps each sum in an explanation on one line.
 const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+ = \d+/g, '<span class="eq">$&</span>');
 
+const keypad = () => `<div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-key="${n}">${n}</button>`).join('')}
+      <button class="small" data-key="clear">Clear</button><button data-key="0">0</button><button class="small" data-key="back">Delete</button>
+      <button class="go" data-do="check" ${typed ? '' : 'disabled'}>Check</button></div>`;
+
 // Number questions: sums and thinking questions
 function mathView(q) {
   const answered = q.ok !== undefined, slot = `<span class="slot">${answered ? q.answer : typed}</span>`;
@@ -292,10 +298,7 @@ function mathView(q) {
       <p class="verdict ${q.ok ? '' : 'again'}">${q.ok ? 'Yes, that is right.' : `You wrote ${q.given}. The answer is ${q.answer}.`}</p>
       ${q.ok ? '' : q.steps ? `<ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>` : `<p class="hint">${keepSums(q.hint)}</p>`}</div>
       <button class="go" data-do="next">Next</button>`);
-  const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-key="${n}">${n}</button>`).join('');
-  return work(show, `<div class="keys">${keys}
-      <button class="small" data-key="clear">Clear</button><button data-key="0">0</button><button class="small" data-key="back">Delete</button>
-      <button class="go" data-do="check" ${typed ? '' : 'disabled'}>Check</button></div>${dontKnow()}`);
+  return work(show, keypad() + dontKnow());
 }
 
 // Listening questions: words and whole sentences
@@ -346,6 +349,7 @@ function parentView() {
     <header><h1>家长页</h1><button data-do="home">返回</button></header>
     ${broken ? '<p class="warn">这台设备上的旧记录读不出来，原文已另存，没有删除。如果有备份，请在下面粘贴恢复。</p>' : ''}
     ${saveFailed ? '<p class="warn">浏览器不让保存记录。请检查是否开了无痕浏览，或存储空间是否已满。</p>' : ''}
+    ${lessonParent()}
     <h2>摸底结果</h2>${placementText()}
     <h2>最近的练习</h2>
     ${rows ? `<table><thead><tr><th>日期</th><th>内容</th><th>用时</th><th>结果</th></tr></thead><tbody>${rows}</tbody></table>` : '<p>还没有练习记录。</p>'}
@@ -455,7 +459,7 @@ app.addEventListener('click', e => {
     for (const x of app.querySelectorAll('[data-hero]')) x.setAttribute('aria-pressed', x === b);
   } else if (key) {
     typed = key === 'clear' ? '' : key === 'back' ? typed.slice(0, -1) : (typed + key).slice(0, 3);
-    app.querySelector('.slot').textContent = typed;
+    app.querySelector('.now .slot, .sum .slot').textContent = typed; // in the lesson, the row being worked on
     app.querySelector('[data-do=check]').disabled = !typed;
   } else if (mark) {
     const { marks } = current();
@@ -470,8 +474,9 @@ app.addEventListener('click', e => {
   else if (action === 'restart') restart();
   else if (action === 'restore') restore();
   else if (action && Date.now() - renderedAt > 350) { // a double tap must not press the next screen's button
-    actions[action]();
-    if (action !== 'home') save();
+    const inLesson = screen === 'lesson' || action === 'lesson'; // the lesson never saves anything
+    (inLesson ? lessonActions : actions)[action]();
+    if (action !== 'home' && !inLesson) save();
     render();
   }
 });
@@ -483,7 +488,7 @@ app.addEventListener('pointerdown', e => {
   const b = e.target.closest('[data-hold]');
   if (!b) return;
   b.classList.add('holding');
-  hold = setTimeout(() => { screen = 'parent'; render(); }, 3000);
+  hold = setTimeout(() => { hush(); screen = 'parent'; render(); }, 3000);
 });
 for (const type of ['pointerup', 'pointercancel', 'pointerout']) app.addEventListener(type, release);
 app.addEventListener('contextmenu', e => { if (e.target.closest('[data-hold]')) e.preventDefault(); });

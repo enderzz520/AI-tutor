@@ -444,6 +444,27 @@
   "c10": "“Stop!” shouted the driver.",
   "c11": "You’re the first one here today.",
   "c12": "Max asked, “Can I help you?”",
-  "c13": "“We’re nearly there,” said Ben."
+  "c13": "“We’re nearly there,” said Ben.",
+  "lesson-watch-0": "Let us work out fifty-four take away twenty-eight. Watch the number line.",
+  "lesson-watch-1": "First, take away the tens. Fifty-four take away twenty is thirty-four.",
+  "lesson-watch-2": "We still need to take away eight. Take away four first, to get to thirty.",
+  "lesson-watch-3": "Now take away the other four. Thirty take away four is twenty-six.",
+  "lesson-watch-4": "So fifty-four take away twenty-eight is twenty-six. Next, we will do some together.",
+  "lesson-step-0": "First, take away the tens.",
+  "lesson-step-1": "Next, take away some ones to get to a tens number.",
+  "lesson-step-2": "Now take away the ones that are left.",
+  "lesson-again": "Let us do one more together. First, take away the tens.",
+  "lesson-up": "That number went up. Take away goes down. Try again.",
+  "lesson-close": "You are very close. Check your counting and try again.",
+  "lesson-other": "Find the first number on the line. Count back from there.",
+  "lesson-line-tens": "Look at the line. Count back in tens.",
+  "lesson-line-ones": "Look at the line. Count back in ones.",
+  "lesson-told": "Here is this step. Look where we land.",
+  "lesson-right": "Yes, that is right.",
+  "lesson-alone": "Now try one by yourself. Use the box if you like.",
+  "lesson-alone-next": "Here is another one. Use the box if you like.",
+  "lesson-alone-wrong": "Not quite. Have a look at the answer.",
+  "lesson-end": "All done for today. Tell a grown-up how you did it.",
+  "lesson-end-soon": "That is enough for today. We can do this again another day. Tell a grown-up how you did it."
  }
 }

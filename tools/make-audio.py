@@ -1,4 +1,4 @@
-"""Makes the audio files for the spelling words and dictation sentences in words.js.
+"""Makes the audio files for the spelling words and dictation sentences in words.js, and for what the teacher says in lesson.js.
 
   python tools/make-audio.py             only what is missing, or whose text has changed
   python tools/make-audio.py --all       everything again
@@ -174,8 +174,12 @@ def even(a):
     long = np.concatenate([a] * int(np.ceil(SR / len(a))))
     return a * 10 ** ((-19 - pyloudnorm.Meter(SR).integrated_loudness(long)) / 20)
 
+def once(name):
+    """What the teacher says in the lesson is read once. Dictation is read twice."""
+    return name.startswith('lesson-')
+
 def build(name, text, files):
-    """word, 0.8 s, sentence, 0.8 s, word   or   slow sentence, 2 s, the same again"""
+    """word, 0.8 s, sentence, 0.8 s, word   or   slow sentence, 2 s, the same again   or   slow sentence once"""
     parts = []
     for f in files:
         a = sf.read(WORK / f, dtype='float32')[0]
@@ -183,7 +187,7 @@ def build(name, text, files):
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', WORK / f, '-af', f'atempo={tempo:.4f}', WORK / 'slow.wav'], check=True)
             a = sf.read(WORK / 'slow.wav', dtype='float32')[0]
         parts.append(even(breathless(a)))
-    order, gap = (parts + parts[:1], .65) if isinstance(text, list) else (parts * 2, 1.85) # each piece has about 0.15 s of quiet of its own
+    order, gap = (parts + parts[:1], .65) if isinstance(text, list) else (parts * (1 if once(name) else 2), 1.85) # each piece has about 0.15 s of quiet of its own
     out = [np.zeros(int(SR * .1))]
     for i, p in enumerate(order): out += [np.zeros(int(SR * gap))] * bool(i) + [p]
     sf.write(WORK / 'whole.wav', np.concatenate(out), SR)
@@ -194,7 +198,7 @@ def finished(name, text):
     """The finished file. Of a sentence only the first reading: Whisper writes a repeated sentence only once."""
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', AUDIO / f'{name}.m4a', WORK / 'done.wav'], check=True)
     a = sf.read(WORK / 'done.wav', dtype='float32')[0]
-    return a[:len(a) // 2] if isinstance(text, str) else a
+    return a[:len(a) // 2] if isinstance(text, str) and not once(name) else a
 
 def recheck(name, text):
     """Listen once more to the finished file."""
@@ -204,9 +208,9 @@ def recheck(name, text):
 
 def main():
     args = sys.argv[1:]
-    WORDS, SENTENCES = json.loads(subprocess.check_output(['node', '-p', 'const w = require("./words.js"); JSON.stringify([w.WORDS, w.SENTENCES])'], cwd=ROOT))
-    texts = {**{w: [w, s] for w, s in WORDS.items()}, **{s['id']: s['text'] for s in SENTENCES}}
-    if unknown := set(args) - {'--all', *texts}: sys.exit(f'Not in words.js: {", ".join(unknown)}')
+    WORDS, SENTENCES, LINES = json.loads(subprocess.check_output(['node', '-p', 'const w = require("./words.js"); JSON.stringify([w.WORDS, w.SENTENCES, require("./lesson.js").LESSON_LINES])'], cwd=ROOT))
+    texts = {**{w: [w, s] for w, s in WORDS.items()}, **{s['id']: s['text'] for s in SENTENCES}, **LINES}
+    if unknown := set(args) - {'--all', *texts}: sys.exit(f'Not in words.js or lesson.js: {", ".join(unknown)}')
     old = json.loads(LIST.read_text()) if LIST.exists() else {}
     if old.get('voice') != VOICE: old = {}
     if '--all' in args: shutil.rmtree(WORK, ignore_errors=True); old = {}
@@ -249,7 +253,7 @@ def main():
     speeds = {n: rate(finished(n, t), t) for n, t in done.items() if isinstance(t, str)}
     order = sorted(speeds, key=speeds.get)
     show = lambda names: ', '.join(f'{n} {speeds[n]:.2f}' for n in names)
-    print(f'Dictation in syllables a second, {PACE} wanted, {FASTEST:.2f} at most. Slowest: {show(order[:3])}. Fastest: {show(order[-3:])}.')
+    print(f'Sentences in syllables a second, {PACE} wanted, {FASTEST:.2f} at most. Slowest: {show(order[:3])}. Fastest: {show(order[-3:])}.')
     print(f'Too fast: {show([n for n in order if speeds[n] > FASTEST]) or "none"}')
     print(f'Please listen to {len(unsure)}:')
     for n, wrong in unsure.items(): print(f'  {n}.m4a: {"; ".join(wrong)}')

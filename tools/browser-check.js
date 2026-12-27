@@ -22,7 +22,7 @@ const LETTERS = {
   u: '.1,1 .1,.3 .4,0 .8,.4|.8,1 .8,.4 .85,0', v: '.05,1 .4,0 .4,0 .8,1', w: '.02,1 .25,0 .25,0 .5,.8 .5,.8 .75,0 .75,0 .98,1', y: '.1,1 .15,.4 .5,.2 .8,.5|.8,1 .75,-.6 .3,-.9', H: '.1,2 .1,1 .1,0|.85,2 .85,1 .85,0|.1,1 .85,1',
   W: '0,2 .25,0 .25,0 .5,1.5 .5,1.5 .75,0 .75,0 1,2', '.': '.1,.02 .14,.04', ',': '.2,.1 .1,-.3', '?': '.1,1.6 .4,2 .75,1.6 .4,1 .4,.6|.4,.02 .43,.05',
   0: '.5,2 .1,1.4 .1,.5 .5,0 .85,.6 .85,1.4 .5,2', 1: '.4,2 .4,1 .4,0', 2: '.1,1.6 .5,2 .8,1.5 .1,0 .1,0 .85,0', 3: '.1,1.8 .6,2 .7,1.3 .3,1 .85,.7 .6,0 .1,.2', 4: '.6,2 .1,.7 .1,.7 .9,.7|.65,1.2 .65,0', 5: '.8,2 .2,2 .2,2 .15,1.1 .7,1.2 .8,.4 .4,0 .1,.2',
-  6: '.7,2 .2,1.2 .1,.4 .5,0 .8,.5 .5,1 .15,.6', 7: '.1,2 .85,2 .85,2 .35,0', 8: '.5,1 .15,1.5 .5,2 .8,1.5 .2,.6 .5,0 .85,.5 .5,1', 9: '.8,1.6 .4,2 .1,1.4 .5,1 .8,1.6 .7,0', '+': '.1,1 .9,1|.5,1.5 .5,.5', '×': '.1,1.4 .8,.6|.8,1.4 .1,.6', '=': '.1,1.2 .9,1.2|.1,.7 .9,.7',
+  6: '.7,2 .2,1.2 .1,.4 .5,0 .8,.5 .5,1 .15,.6', 7: '.1,2 .85,2 .85,2 .35,0', 8: '.5,1 .15,1.5 .5,2 .8,1.5 .2,.6 .5,0 .85,.5 .5,1', 9: '.8,1.6 .4,2 .1,1.4 .5,1 .8,1.6 .7,0', '+': '.1,1 .9,1|.5,1.5 .5,.5', '×': '.1,1.4 .8,.6|.8,1.4 .1,.6', '−': '.1,1 .9,1', '=': '.1,1.2 .9,1.2|.1,.7 .9,.7',
 };
 
 const stubSpeech = voices => {
@@ -109,7 +109,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
     shot: async name => {
       await page.evaluate(() => Promise.all([...document.getAnimations().map(a => a.finished), ...[...document.images].map(i => i.decode())]));
       await t.layout(name);
-      if (engine === 'webkit' && !size.endsWith('full')) await page.screenshot({ path: path.join(shots, `${size}-${name}.png`), fullPage: name.endsWith('parent') });
+      if (engine === 'webkit' && !size.endsWith('full') && !(name.startsWith('lesson') && size === 'portrait')) await page.screenshot({ path: path.join(shots, `${size}-${name}.png`), fullPage: name.endsWith('parent') });
     },
     // Chromium gets real pen and finger input. WebKit has no way to send a pen, so it gets pointer events made by hand.
     draw: async (type, lines) => {
@@ -447,7 +447,7 @@ async function sound(browser, engine, size, base) {
       const src = ahead ? URL.createObjectURL(await (await fetch(name)).blob()) : name;
       return new Promise((ok, no) => { const a = new RealAudio(); a.muted = true; a.preload = 'metadata'; a.onloadedmetadata = () => ok(a.duration); a.onerror = () => no(new Error(name)); a.src = src; a.load(); });
     }))), RECORDINGS.map(f => 'audio/' + path.basename(f)));
-    for (const s of lengths) assert.ok(s > 3 && s < 20, `length ${s}`);
+    for (const s of lengths) assert.ok(s > 1 && s < 20, `length ${s}`);
     console.log(`${lengths.length / 2} recordings open, straight and downloaded ahead, ${Math.min(...lengths).toFixed(1)} to ${Math.max(...lengths).toFixed(1)} s`);
   }
   await t.close();
@@ -730,6 +730,162 @@ async function heroes(browser, engine, size, base) {
   await first.close();
 }
 
+// The small lesson: all right, every kind of mistake, wrong in both rounds, stopping half way. The stored records must stay the same to the byte.
+async function smallLesson(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, press, layout, shot } = t;
+  const stored = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+  const count = sel => page.locator(sel).count(), hint = () => page.innerText('.hint');
+  // By name only, which is quick. What is in the files is compared once, after watching.
+  const last = () => page.evaluate(() => { const src = played.at(-1); return Object.keys(clips).find(id => src === clips[id] || src === clipFile(id)); });
+  // Presses a button. The recording has to start before the tap is over.
+  const tap = async (sel, id) => {
+    assert.ok(await page.evaluate(sel => { const n = played.length; renderedAt = 0; document.querySelector(sel).click(); return played.length === n + 1; }, sel), 'sound straight from the tap ' + sel);
+    if (id) assert.equal(await last(), id);
+  };
+  const step = async () => { const [, a, b] = (await page.innerText('.row.now')).match(/(\d+) − (\d+) =/).map(Number); return { from: a, to: a - b }; };
+  const put = async (n, id) => { await t.type(n); await tap('[data-do=check]', id); };
+  const begin = async () => { await page.evaluate(() => { screen = 'parent'; render(); }); await tap('[data-do=lesson]', 'lesson-watch-0'); };
+  const watch = async () => { for (let i = 1; i < 5; i++) await tap('[data-do=next]', 'lesson-watch-' + i); await tap('[data-do=next]', 'lesson-step-0'); };
+  const together = async () => {
+    for (const say of ['lesson-step-1', 'lesson-step-2', 'lesson-right']) await put((await step()).to, say);
+    await layout('together, right'); await tap('[data-do=next]');
+  };
+  const alone = async right => {
+    assert.equal(await count('.hint, .line, .row'), 0, 'no help when alone');
+    const n = await t.solve();
+    await put(right ? n : n + 1, right ? 'lesson-right' : 'lesson-alone-wrong');
+    assert.equal(await page.innerText('.verdict'), right ? 'Yes, that is right.' : `You wrote ${n + 1}. The answer is ${n}.`);
+    await layout('alone, answered'); await tap('[data-do=next]');
+  };
+
+  // A finger writes, then the pen, and a finger again: at once it is a palm, after 2 seconds it writes
+  const penAndFinger = async () => {
+    const box = await page.locator('.pad canvas').boundingBox();
+    let ink = (await t.ink()).n;
+    assert.equal(ink, 0);
+    for (const [i, [type, wait, writes]] of [['touch', 2100, true], ['pen', 0, true], ['touch', 1900, false], ['touch', 200, true]].entries()) {
+      await t.later(wait);
+      await t.draw(type, [[0, 1, 2, 3].map(k => [box.x + 30 + k * 25, box.y + box.height * (i + 1) / 5 + k * 2])]);
+      const { n } = await t.ink();
+      assert.ok(writes ? n > ink + 100 : n === ink, `line ${i + 1}, ${type}: ${ink} to ${n}`);
+      ink = n;
+    }
+    assert.equal(await page.evaluate(() => canvases.size), 1, 'one canvas for the whole visit');
+  };
+
+  // A practice from another day, half done, and SmartHog's own record. Any save would change this text.
+  await page.evaluate(() => {
+    const s = newState(); s.placement.done = true; startSession(s, '2026-01-02'); s.session.pos = 2; s.math.add20 = { stage: 1, due: '2026-01-05' };
+    localStorage.setItem('ai-tutor', JSON.stringify(s, null, 1)); localStorage.setItem('marble_island_run_save_v1', '{"heroId":"rosebud", "xp":3}');
+  });
+  await page.reload();
+  const before = await stored(), same = async where => assert.equal(await stored(), before, 'records changed: ' + where);
+  await t.openParent();
+  assert.match(await page.innerText('.parent'), /试看，不记进度[^]*今天学了[^]*问孩子[^]*听到这个意思就是懂了/);
+  await layout('parent with the lesson');
+
+  // 1. Watch: one jump for every tap
+  await tap('[data-do=lesson]', 'lesson-watch-0');
+  for (const [i, words] of ['Watch the line.', '54 − 20 = 34', '34 − 4 = 30', '30 − 4 = 26', '54 − 28 = 26'].entries()) {
+    if (i) await tap('[data-do=next]', 'lesson-watch-' + i);
+    assert.equal(await page.innerText('.says'), words); assert.equal(await count('.line .jump'), Math.min(i, 3));
+    if (i === 1) { assert.ok(await count('.fresh')); await tap('[data-do=again]', 'lesson-watch-1'); assert.equal(await count('.fresh'), 0, 'hearing it again does not jump again'); }
+    await shot('lesson-1-watch-' + i);
+  }
+  await tap('[data-do=next]', 'lesson-step-0');
+
+  assert.deepEqual((await t.heard()).map(x => x.replace('ahead ', '')), [0, 1, 1, 2, 3, 4].map(i => 'lesson-watch-' + i).concat('lesson-step-0'));
+
+  // 2. Together: every kind of mistake. Neither the hint nor the line gives the answer before the third.
+  await shot('lesson-2-together');
+  const hidden = async to => { const text = await hint() + ' ' + await page.locator('.line').textContent(); assert.ok(!(text.replace(/− \d+/g, ' ').match(/\d+/g) || []).includes(String(to)), text); };
+  let s = await step();
+  await put(s.from + 5, 'lesson-up'); assert.match(await hint(), new RegExp(`^You wrote ${s.from + 5}\\. That number went up`)); await hidden(s.to);
+  await shot('lesson-3-hint');
+  await put(s.to - 1, 'lesson-line-tens'); await hidden(s.to); assert.ok((await page.locator('.line').textContent()).includes('?'));
+  await put(s.to, 'lesson-step-1'); s = await step();
+  await put(s.to + 1, s.to + 1 > s.from ? 'lesson-up' : 'lesson-close'); await hidden(s.to);
+  await put(1, 'lesson-line-ones'); await hidden(s.to);
+  await shot('lesson-4-line');
+  await put(1, 'lesson-told'); assert.match((await page.innerText('.row.now')).replace(/\s+/g, ' '), new RegExp(`= ${s.to}$`));
+  assert.equal(await count('.keys'), 0);
+  await shot('lesson-5-told');
+  await tap('[data-do=next]', 'lesson-step-2'); s = await step();
+  await put(2, 'lesson-other'); await hidden(s.to);
+  await put(2, 'lesson-line-ones'); await layout('last step, line');
+  await put(s.to, 'lesson-right'); assert.equal(await count('.line .jump'), 3);
+  await shot('lesson-6-right');
+  await tap('[data-do=next]', 'lesson-step-0');
+  await together(); assert.equal(await last(), 'lesson-alone');
+  await same('together');
+
+  // 3. Alone, with the writing box. 4. The end.
+  const [, a, b] = (await page.innerText('.sum')).match(/(\d+) − (\d+)/);
+  await t.write(`${a} − ${b}`); assert.ok((await t.ink()).n > 300);
+  await tap('[data-do=again]', 'lesson-alone'); assert.ok((await t.ink()).n > 300, 'hearing it again keeps the writing');
+  await shot('lesson-7-alone');
+  await page.tap('[data-pad=clear]'); await penAndFinger();
+  await alone(true); assert.equal(await last(), 'lesson-alone-next'); assert.equal((await t.ink()).n, 0);
+  await penAndFinger();
+  await alone(true); assert.equal(await last(), 'lesson-end');
+  assert.match(await page.innerText('.card'), /All done for today\.\s+Tell a grown-up how you did it\./);
+  await shot('lesson-8-end'); await same('finished');
+
+  // One wrong: one more together and two more alone. Then both ways to end.
+  for (const [second, end] of [[true, 'lesson-end'], [false, 'lesson-end-soon']]) {
+    await begin(); await watch(); await together(); await together();
+    await alone(false); await alone(true); assert.equal(await last(), 'lesson-again');
+    await together(); assert.equal(await last(), 'lesson-alone');
+    await alone(second); await alone(second); assert.equal(await last(), end);
+    await layout(end);
+  }
+  assert.match(await page.innerText('.card'), /That is enough for today/); await same('both rounds wrong');
+
+  // Stop at every part: silent, back at the start page, and the old practice is still there
+  for (const way of [[], [watch], [watch, together, together]]) {
+    await begin(); for (const go of way) await go();
+    await press('[data-do=home]');
+    assert.equal(await page.innerText('h1'), 'Hello!'); assert.equal(await page.evaluate(() => fakeAudio.paused), true);
+    await same('stopped after ' + way.length);
+  }
+  await page.waitForTimeout(1100); await same('later'); // the practice clock ticks every second
+  await page.reload(); await same('reloaded');
+
+  // Less movement: nothing is animated, the jump is just there
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await begin(); await tap('[data-do=next]');
+  assert.deepEqual(await page.evaluate(() => [document.getAnimations().length, document.querySelectorAll('.line .jump').length]), [0, 1]);
+
+  // Every shape of the line: numbers large enough and never over each other, with and without the little jumps
+  const crowded = await page.evaluate(() => {
+    const out = [];
+    // The line looks at the ones and at how many tens go, so one sum for each pair of ones, with the most tens
+    const sums = Object.values(Object.fromEntries(LESSON_SUMS.map(([a, b]) => [`${a % 10} ${b % 10}`, [a, b]])));
+    for (const [a, b] of sums) for (const [step, misses] of [[0, 2], [1, 2], [2, 2], [3, 0]]) {
+      Object.assign(lesson, { part: 'together', sum: lessonSum(a, b), step, misses, given: 99, say: 'lesson-up' }); render();
+      const boxes = [...document.querySelectorAll('.line text')].map(x => x.getBoundingClientRect()), svg = document.querySelector('.line');
+      if (boxes.some((p, i) => p.left < 0 || boxes.slice(i + 1).some(q => p.left < q.right + 4 && q.left < p.right + 4 && p.top < q.bottom - 6 && q.top < p.bottom - 6))) out.push(`${a} ${b} ${step}`);
+      if (32 * svg.getScreenCTM().a < 26) out.push(`small ${a} ${b}`);
+      if (document.scrollingElement.scrollHeight > innerHeight) out.push(`tall ${a} ${b} ${step}`);
+    }
+    return out;
+  });
+  assert.deepEqual(crowded, []);
+
+  // No recording: the system voice reads the same line. No voice at all: the words are on the screen.
+  await begin(); await page.evaluate(() => { audioMode = 'refuse'; spoken.length = 0; }); await press('[data-do=next]');
+  await page.waitForFunction(() => spoken.length === 1);
+  assert.match((await page.evaluate(() => spoken))[0], /^First, take away the tens\. Fifty-four/);
+  await same('all of it');
+  await t.close();
+  const q = await open(browser, engine, size, base, []);
+  await q.page.evaluate(() => { audioMode = 'refuse'; screen = 'parent'; render(); });
+  await q.press('[data-do=lesson]'); await q.page.waitForSelector('.warn');
+  for (let i = 0; i < 5; i++) { assert.ok((await q.page.innerText('.show')).includes(await q.page.evaluate(() => LESSON_LINES[lesson.say]))); await q.layout('lesson, no voice ' + i); await q.press('[data-do=next]'); await q.page.waitForTimeout(50); }
+  assert.equal(await q.page.evaluate(() => localStorage.length), 0);
+  await q.close();
+}
+
 (async () => {
   fs.mkdirSync(shots, { recursive: true });
   const server = http.createServer((req, res) => {
@@ -743,10 +899,10 @@ async function heroes(browser, engine, size, base) {
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}/`;
-  const [only, onlySize] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait
+  const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait smallLesson
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [checkUp, practice, fits, sound, writing, everyQuestion, cutOff, heroes].map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [checkUp, practice, fits, sound, writing, everyQuestion, cutOff, heroes, smallLesson].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);
