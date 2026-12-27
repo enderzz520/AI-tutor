@@ -55,7 +55,7 @@ function sentence() {
     const words = q.sentence.split(' ').map((w, i) => {
       const { text } = q.choices[i], tail = w.slice(text.length);
       if (q.tap && stage === 'ask') return button({ text }, i) + tail;
-      const shown = q.write && stage === 'compare' && i === q.answer ? `<b>${q.write}</b>` : i === q.answer ? (q.write ? `<u>${text}</u>` : `<b>${text}</b>`) : text;
+      const shown = q.write && stage === 'compare' && i === q.answer ? `<b>${q.write}</b>` : i === q.answer ? (q.write ? `<u>${text}</u>` : `<b>${q.id === 'cap' ? text[0].toUpperCase() + text.slice(1) : text}</b>`) : text;
       return `<span>${shown}${tail}</span>`;
     });
     return `<p class="paper ${q.tap && stage === 'ask' ? 'words' : ''}">${words.join(' ')}</p>`;

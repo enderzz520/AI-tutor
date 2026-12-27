@@ -73,6 +73,7 @@ function faults(tablet) {
           await page.locator('[data-do=next]').first().tap();
         } else {
           assert.equal(await page.locator('.show .right, .paper b').count(), 1, 'the right answer is marked');
+          if (kind.id === 'cap' && at.tap) assert.match(await page.locator('.paper b').textContent(), /^[A-Z]/);
           await page.locator('[data-do=next]').tap();
         }
         assert.equal(await page.locator('.why').count(), 0);
