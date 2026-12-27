@@ -3,7 +3,7 @@ const byId = (list, id) => list.find(x => x.id === id);
 const english = id => `<span lang="en">${INDEX.byId[id].name}</span>`;
 const topicName = id => ON_MAP.has(id) ? `<b>${english(id)}</b>：${INDEX.byId[id].zh}` : `带图题「${makersOf(id)[0].name}」`;
 const ASKS = { find: '直接找', infer: '推一推', order: '事情的先后', feel: '人物的心情', word: '词的意思', main: '全文主要讲什么', struct: '标题和图表的用处', craft: '作者为什么这样写', compare: '比两处内容' };
-const SESSIONS = { check: '找起点', reading: 'Today：阅读日', language: 'Today：语言日', practice: '练习' }, BEHIND = { maths: '带图数学', reading: '阅读', language: '语言', listen: '听写' };
+const SESSIONS = { check: '找起点', reading: 'Today：阅读日', language: 'Today：语言日', practice: '练习' }, BEHIND = { maths: '带图数学', reading: '阅读', language: '语言', listen: '听写', write: '写作' };
 
 // This week, next and stuck, from the same records as the map
 function progressText() {
@@ -51,6 +51,7 @@ function parentView() {
     <header ${scene()}><h1>家长页</h1>${art('hero-' + hero)}<button data-do="home">返回</button></header>
     ${broken ? '<p class="warn">这台设备上的旧记录读不出来，原文已另存，没有删除。如果有备份，请在最下面粘贴恢复。</p>' : ''}
     ${saveFailed ? '<p class="warn">浏览器不让保存记录。请检查是否开了无痕浏览，或存储空间是否已满。</p>' : ''}
+    ${inkFailed ? '<p class="warn">孩子刚写的字没能存下来，现在只在这个打开着的网页里。先不要关掉，请在下面「写作」里存成图片，再看看存储空间是不是满了。</p>' : ''}
     <section class="week">
       <p class="counts"><span>这周练了 <b>${week.length}</b> 次</span><span>一共 <b>${week.length ? minutes(week.reduce((n, e) => n + e.seconds, 0)) : 0}</b> 分钟</span></p>
       <h2>学到哪了</h2>${progressText()}
@@ -74,6 +75,7 @@ function parentView() {
       <p>会了 ${words(r => r && r.stage === KNOWN)} 个，在练 ${words(r => r && r.stage < KNOWN)} 个，还没学 ${words(r => !r)} 个。${wrongWords.length ? `上次写错：${wrongWords.join('、')}。` : ''}</p>
       <h3>听写整句</h3>${SENTENCE_IDS.every(id => state.dict.records[id]?.ok) ? top : `<p>现在在第 ${state.dict.level} 级，共 3 级。</p>`}
       ${last('dict', d => d.marks.every(Boolean) ? '全对' : ['单词', '大写', '标点'].filter((_, i) => !d.marks[i]).join('、') + '有错')}`)}
+    ${block('writing', '写作', state.writing.some(p => p.date) ? `写完 ${state.writing.filter(p => p.date).length} 篇` : state.writing.length ? '正在写第一篇' : '还没有写过', writingParent())}
     ${block('log', '最近的练习', log.length ? `最近一次 ${log.at(-1).date}` : '还没有练习记录', log.length ? table(['日期', '内容', '用时', '结果'],
       log.slice(-12).reverse().map(e => [e.date, e.door ? BEHIND[e.door] : SESSIONS[e.day ?? e.kind], `${minutes(e.seconds)} 分钟`, e.done ? '做完' : '没做完'])) : '')}
     ${block('backup', '备份和恢复', '建议每周备份一次', `

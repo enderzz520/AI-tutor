@@ -117,7 +117,7 @@ const icon = (state, colour) => { const c = stateCanvas(state, colour, 78); c.ar
 const questionsFor = id => [
   ...SKILLS.filter(s => SKILL_TOPIC[s.id] === id).map(s => `算术「${s.name}」`), ...THINK.filter(t => THINK_TOPIC[t.id] === id).map(t => `思考题「${t.name}」`),
   ...makersOf(id).map(k => `带图题「${k.name}」`), ...LANGUAGE_KINDS.filter(k => k.topics.includes(id)).map(k => `语言题「${k.name}」`), ...(READING_TOPICS.includes(id) ? ['阅读短文'] : []), ...Object.keys(GROUP_TOPIC).filter(g => GROUP_TOPIC[g] === id).map(g => `拼写「${g}」`),
-  ...(Object.values(SENTENCE_TOPIC).includes(id) ? ['听写整句'] : []),
+  ...(Object.values(SENTENCE_TOPIC).includes(id) ? ['听写整句'] : []), ...(id === PLANNING ? ['写作的前两步'] : []),
 ];
 
 function start(saved) {

@@ -120,11 +120,11 @@ if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {
 };
 
 // ---------- Writing on the screen ----------
-// The writing stays in memory only. It is never saved, sent or marked.
+// In the practice the writing stays in memory only. The Writing door keeps it on this iPad (writing.js). It is never sent or marked.
 const INK = 5;
 const PEN_NEAR = 2000; // a finger is taken for a palm until this long after the pen was last on the screen
 const LOST = 5000; // a line that has not moved for this long has lost its end
-let strokes = [], stroke = null, sheet = null, penAt = -Infinity;
+let strokes = [], past = [], stroke = null, sheet = null, penAt = -Infinity; // past: the writing before each step, for Undo
 // One canvas for the whole visit, moved from question to question. The iPad only has memory for so many.
 const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
 canvas.setAttribute('role', 'img');
@@ -147,16 +147,19 @@ function drawPad() {
   const c = canvas;
   if (!c.isConnected) return;
   const { clientWidth: w, clientHeight: h } = c.parentNode;
-  if (!strokes.length) sheet = { w, h };
+  const [ownW, ownH] = c.parentNode.dataset.sheet?.split(',') ?? []; // paper of the Writing door: always the same size
+  if (ownW) sheet = { w: +ownW, h: +ownH }; else if (!strokes.length) sheet = { w, h };
   const scale = Math.min(w / sheet.w, h / sheet.h);
   c.style.width = sheet.w * scale + 'px'; c.style.height = sheet.h * scale + 'px';
   c.width = Math.round(sheet.w * scale * devicePixelRatio); c.height = Math.round(sheet.h * scale * devicePixelRatio);
   ctx.scale(c.width / sheet.w, c.height / sheet.h);
   ctx.lineWidth = INK; ctx.lineCap = ctx.lineJoin = 'round';
-  ctx.strokeStyle = ctx.fillStyle = '#1d2f3f';
-  for (const { pts } of strokes) { pts.forEach((_, i) => inkTo(pts, i)); inkEnd(pts); }
-  for (const b of app.querySelectorAll('[data-pad]')) b.disabled = !strokes.length;
+  useInk({});
+  for (const s of strokes) { const { pts } = s; useInk(s); pts.forEach((_, i) => inkTo(pts, i)); inkEnd(pts); }
+  padButtons();
 }
+const useInk = ({ fix }) => { ctx.strokeStyle = ctx.fillStyle = fix ? FIX : '#1d2f3f'; };
+const padButtons = () => { for (const b of app.querySelectorAll('[data-pad]')) b.disabled = !strokes.length && !past.length; };
 const padSize = new ResizeObserver(drawPad);
 function setUpPad() {
   stroke = null;
@@ -165,6 +168,7 @@ function setUpPad() {
   if (!box) return;
   const fixed = 'fixed' in box.dataset;
   canvas.className = fixed ? 'fixed' : '';
+  if (!strokes.length) past = [];
   canvas.setAttribute('aria-label', fixed ? 'Your writing' : 'Write here');
   box.append(canvas);
   drawPad();
@@ -174,24 +178,31 @@ function addPoint(e) {
   const box = canvas.getBoundingClientRect(), k = sheet.w / box.width;
   stroke.pts.push([(e.clientX - box.left) * k, (e.clientY - box.top) * k]);
   stroke.at = performance.now();
-  inkTo(stroke.pts, stroke.pts.length - 1);
+  if (stroke.rub) rub(stroke.pts.at(-2) ?? stroke.pts[0], stroke.pts.at(-1)); else inkTo(stroke.pts, stroke.pts.length - 1);
 }
 function endStroke() {
   if (!stroke) return;
-  const { pts } = stroke;
+  const { pts, rub, before } = stroke;
+  delete stroke.before;
   stroke = null; // first of all: while a stroke is open, nothing else works
-  inkEnd(pts);
+  if (!rub) inkEnd(pts);
+  if (strokes.length === before.length) return; // the rubber touched nothing
+  past.push(before);
+  padButtons();
+  if (screen === 'writing') inkChanged();
 }
+function dropStroke() { strokes = stroke.before; stroke = null; drawPad(); }
 document.addEventListener('pointerdown', e => {
   const type = e.pointerType, pen = type === 'pen', now = performance.now();
   // The end of a line can get lost. The same pen or finger coming back, or a long silence, shows that it is over.
   if (stroke && (stroke.type === type && e.isPrimary || now - stroke.at > LOST)) endStroke();
   const palm = !pen && now - penAt < PEN_NEAR;
   if (pen) penAt = now;
-  if (pen && stroke && stroke.type !== 'pen') { strokes.pop(); stroke = null; drawPad(); } // that was the palm
-  if (stroke || e.button || !e.target.matches('.pad canvas:not(.fixed)') || palm) return;
-  stroke = { id: e.pointerId, type, pts: [] };
-  strokes.push(stroke);
+  if (pen && stroke && stroke.type !== 'pen') dropStroke(); // that was the palm
+  if (stroke || e.button || palm || !e.target.matches('.pad canvas:not(.fixed)') && !toBox(e.target)) return;
+  stroke = { id: e.pointerId, type, pts: [], before: strokes, ...strokeKind() };
+  if (!stroke.rub) strokes = [...strokes, stroke];
+  useInk(stroke);
   addPoint(e);
   for (const b of app.querySelectorAll('[data-pad]')) b.disabled = false;
 });
@@ -207,9 +218,8 @@ document.addEventListener('pointerup', e => {
 document.addEventListener('pointercancel', e => {
   if (e.pointerType === 'pen') penAt = performance.now();
   if (e.pointerId !== stroke?.id) return;
-  if (stroke.type !== 'pen') strokes.pop(); // iPad cancels a touch when it turns out to be a palm
-  stroke = null;
-  drawPad();
+  if (stroke.type !== 'pen') dropStroke(); // iPad cancels a touch when it turns out to be a palm
+  else { endStroke(); drawPad(); }
 });
 // Leaving the page ends the line. The iPad may drop the picture meanwhile, so it is drawn again on the way back.
 document.addEventListener('visibilitychange', () => { endStroke(); drawPad(); });
@@ -259,7 +269,7 @@ const current = () => state.session.items[state.session.pos];
 function render() {
   renderedAt = Date.now();
   const pane = app.querySelector('.pane'), before = pane && { text: pane.dataset.text, top: pane.scrollTop };
-  app.innerHTML = { start: startView, work: workView, parent: parentView, lesson: lessonView }[screen]();
+  app.innerHTML = { start: startView, work: workView, parent: parentView, lesson: lessonView, writing: writingView }[screen]();
   setUpPad();
   setUpText(before);
   scrollTo(0, 0);
@@ -370,6 +380,7 @@ const actions = {
     enterQuestion();
     fetchClips();
   },
+  write: openWriting,
   check() {
     const q = current();
     if (q.kind === 'read') { checkRead(q); return; }
@@ -428,12 +439,14 @@ function restart() {
 }
 
 app.addEventListener('click', e => {
-  const b = e.target.closest('button');
+  const b = e.target.closest('button, [role=button]');
   if (!b || stroke) return; // a palm must not press a button while the pen is writing
-  const { key, pick: choice, mark, value, saved, pad: tool, hero: id, do: action } = b.dataset;
+  const { key, pick: choice, mark, value, saved, pad: tool, hero: id, picture, do: action } = b.dataset;
   if (tool) {
-    if (tool === 'undo') strokes.pop(); else strokes = [];
+    if (tool === 'rub') { rubbing = !rubbing; b.setAttribute('aria-pressed', rubbing); return; }
+    if (tool === 'undo') strokes = past.pop() ?? strokes.slice(0, -1); else { strokes = []; past = []; }
     drawPad();
+    if (screen === 'writing') inkChanged();
   } else if (id) {
     hero = id;
     try { localStorage.setItem(HERO_KEY, id); } catch {}
@@ -455,19 +468,26 @@ app.addEventListener('click', e => {
   } else if (saved) {
     document.getElementById('paste').value = localStorage.getItem(saved);
     document.getElementById('restored').textContent = '已放入。点「粘贴恢复」才会生效。';
-  } else if (action === 'copy') copyBackup();
+  } else if (picture) savePicture(b);
+  else if (action === 'copy') copyBackup();
   else if (action === 'restart') restart();
   else if (action === 'restore') restore();
   else if (action && Date.now() - renderedAt > 350) { // a double tap must not press the next screen's button
     const inLesson = screen === 'lesson' || action === 'lesson'; // the lesson never saves anything
-    (inLesson ? lessonActions : actions)[action](b.dataset);
+    (inLesson ? lessonActions : screen === 'writing' && action !== 'home' ? writingActions : actions)[action](b.dataset);
     if (action !== 'home' && !inLesson) save();
     render();
   }
 });
 
 // Which parts of the parent page are open
-app.addEventListener('toggle', e => { const { block: id } = e.target.dataset; if (id) openBlocks[e.target.open ? 'add' : 'delete'](id); }, true);
+app.addEventListener('toggle', e => {
+  const { block: id, piece: text } = e.target.dataset, { open } = e.target;
+  if (id) openBlocks[open ? 'add' : 'delete'](id);
+  if (open && id === 'writing') otherWriting();
+  if (open && text) openPieceRow(e.target);
+}, true);
+app.addEventListener('keydown', e => { if (e.target.matches('[role=button]') && ['Enter', ' '].includes(e.key)) { e.preventDefault(); e.target.click(); } });
 
 // Hold for 3 seconds to open the parent page.
 let hold;
@@ -486,8 +506,8 @@ let lastTick = Date.now();
 setInterval(() => {
   const now = Date.now(), step = Math.min((now - lastTick) / 1000, 2);
   lastTick = now;
-  if (screen !== 'work' || document.hidden) return;
-  entryOf(state).seconds += step;
+  if (!['work', 'writing'].includes(screen) || document.hidden) return;
+  (screen === 'work' ? entryOf(state) : writingEntry(state, today())).seconds += step;
   save();
 }, 1000);
 

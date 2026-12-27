@@ -3,6 +3,7 @@ if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js
 if (typeof module !== 'undefined') globalThis.READING = require('./reading.js'); // it needs start.js
 
 const INDEX = indexMap(MAP, COVERED);
+const DAILY_INDEX = indexMap(MAP, new Set([...COVERED].filter(id => id !== PLANNING))); // for choosing the questions of the day: the Writing door must not change them
 const SKILL_IDS = SKILLS.map(s => s.id);
 const THINK_IDS = THINK.map(t => t.id);
 const WORD_IDS = Object.keys(WORDS);
@@ -46,8 +47,23 @@ const newState = () => ({
   log: [],
   session: null, // what is on the screen: { date, door, kind, pos, items, at }. door: 'today' or one of DOORS. at: its place in the log
   parked: {}, // the ones that were left for another door, by door
+  writing: [], // the child's texts, one after the other. Only what was tapped; the handwriting is in IndexedDB. See newPiece in writing.js
 });
 const entryOf = state => state.log[state.session.at];
+
+// ---------- The Writing door ----------
+// Its time and its steps go into the log like any practice: one entry for every step that is finished.
+function writingEntry(state, today) {
+  let e = state.log.findLast(e => e.door === 'write' && e.date === today && !e.done);
+  if (!e) state.log.push(e = { date: today, seconds: 0, done: false, kind: 'practice', door: 'write' });
+  return e;
+}
+// ok: the parts were put in order, or the reasons were picked, without a slip
+function recordPlanning(state, ok, today) {
+  const r = state.topics[PLANNING], own = { level: 1, run: 0, ...r };
+  if (!ok) { state.topics[PLANNING] = { ...own, stage: 0, due: today }; (writingEntry(state, today).wrong ??= []).push(PLANNING); }
+  else if (!r || isDue(r, today)) state.topics[PLANNING] = { ...own, ...after(r, today) };
+}
 
 // ---------- Where to start (the first two practices) ----------
 const repeatable = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -207,29 +223,30 @@ function pickSentence(state, fresh, today) {
 }
 
 // Today's practice, as { math, language, made, word, think, dict }. some: one of DAYS or DOORS. New things only where everything needed first is mastered, see map-rules.js.
-function plan(state, today, rng, some) {
+function plan({ ...state }, today, rng, some) {
+  ({ [PLANNING]: state.writing, ...state.topics } = state.topics);
   const size = { math: 0, language: 0, made: 0, think: 0, word: 0, dict: 0, ...some };
-  const progress = progressOf(state), known = assumed(INDEX, progress), p = state.placement;
+  const progress = progressOf(state), known = assumed(DAILY_INDEX, progress), p = state.placement;
   const think = thinkRecords(state), from = state.think.start;
   // The things nobody has practised yet, in learning order. What is not on the map waits for everything before it in its own list.
   const unseen = (kind, ids, records) => {
     const left = ids.filter(id => !records[id]);
-    return left.filter((id, i) => { const topic = topicOf({ kind, id }); return topic ? isOpen(INDEX, progress, topic, known) : i === 0; });
+    return left.filter((id, i) => { const topic = topicOf({ kind, id }); return topic ? isOpen(DAILY_INDEX, progress, topic, known) : i === 0; });
   };
   // The easiest kind of thinking question is always open, so there is always one. Change from a note needs groups first.
   const thinkOpen = ids => { const open = unseen('think', ids, think); return ids.filter(id => !think[id] && (id === THINK_IDS[0] || open.includes(id) && (id !== 'change' || think.groupsPlus?.stage >= MASTERED))); };
-  const order = recommend(INDEX, progress, Infinity).map(x => x.id), rank = id => (order.indexOf(id) + 1 || order.length + 1);
+  const order = recommend(DAILY_INDEX, progress, Infinity).map(x => x.id), rank = id => (order.indexOf(id) + 1 || order.length + 1);
   const sure = id => known.has(id) || isMastered(progress, id);
   const others = Object.entries(state.topics).filter(([id]) => ON_MAP.has(id) && MADE.includes(id)), past = others.filter(([, r]) => r.level > 1).length;
   const offOpen = id => (OFF_MAP[id] || []).every(i => sure(i) || state.topics[i] && state.topics[i].stage >= MASTERED) && (!LATE.includes(id) || past >= 3 && past * 2 >= others.length);
-  const made = MADE.filter(id => !state.topics[id] && (ON_MAP.has(id) ? isOpen(INDEX, progress, id, known) : offOpen(id)));
-  const language = LANGUAGE_TOPICS.filter(id => !state.topics[id] && isOpen(INDEX, progress, id, known));
+  const made = MADE.filter(id => !state.topics[id] && (ON_MAP.has(id) ? isOpen(DAILY_INDEX, progress, id, known) : offOpen(id)));
+  const language = LANGUAGE_TOPICS.filter(id => !state.topics[id] && isOpen(DAILY_INDEX, progress, id, known));
   const newest = list => list.filter(id => !sure(id)).sort((a, b) => !progress[a] - !progress[b] || rank(a) - rank(b));
   const { level, records } = state.dict, later = SENTENCES.filter(s => !records[s.id]);
   const sentences = [...later.filter(s => s.level >= level), ...later.filter(s => s.level < level)]; // the ones skipped on the way up come last
   const lists = {
     think: thinkOpen([...THINK_IDS.slice(from), ...THINK_IDS.slice(0, from)]),
-    dict: sentences.filter(s => SENTENCE_TOPIC[s.id] ? isOpen(INDEX, progress, SENTENCE_TOPIC[s.id], known) : s.level <= level || later.every(x => x.level >= s.level)).map(s => s.id),
+    dict: sentences.filter(s => SENTENCE_TOPIC[s.id] ? isOpen(DAILY_INDEX, progress, SENTENCE_TOPIC[s.id], known) : s.level <= level || later.every(x => x.level >= s.level)).map(s => s.id),
     language: newest(language),
     word: unseen('word', WORD_IDS, state.words),
     made: newest(made),
@@ -491,7 +508,7 @@ function summary(state, today) {
 }
 
 // Look for the start again. Practice history, sentences, pictures, English questions and the texts stay.
-const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, reading: state.reading, said: state.said, log: state.log });
+const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, reading: state.reading, said: state.said, writing: state.writing, log: state.log });
 
 // ---------- Backup ----------
 const exportBackup = ({ session, parked, ...rest }) => JSON.stringify(rest);
@@ -519,6 +536,12 @@ function importBackup(text) {
       now: now && { id: now.id, seed: int(now.seed, 0, 1e9), got: list(now.got, bool), ...(now.missed === undefined ? {} : { missed: Array.isArray(now.missed) ? list(now.missed, place) : place(now.missed) }) } };
   };
 
+  const match = (x, form) => { need(typeof x === 'string' && form.test(x)); return x; }, few = x => { need(Array.isArray(x) && x.length <= 50); return list(x, place); };
+  const maybe = x => x === null ? null : place(x);
+  const piece = w => ({ id: match(obj(w).id, /^[a-z0-9-]{1,40}$/), unit: match(w.unit, /^[a-z0-9]{1,20}$/), seed: int(w.seed, 0, 1e9), step: int(w.step, 1, 4), at: place(w.at),
+    seen: few(w.seen), placed: place(w.placed), slips: place(w.slips), missed: bool(w.missed), topic: maybe(w.topic), side: maybe(w.side), who: maybe(w.who), where: maybe(w.where),
+    picks: few(w.picks), crossed: few(w.crossed), pages: int(w.pages, 1, 8), ink: list(w.ink, x => match(x, /^(plan-[0-3]|page-[0-7])$/)), date: w.date === null ? null : date(w.date) });
+
   const raw = obj(JSON.parse(text));
   need(raw.v === 2);
   const p = obj(raw.placement), t = obj(raw.think), d = obj(raw.dict);
@@ -540,10 +563,11 @@ function importBackup(text) {
     topics: Object.fromEntries(Object.entries(obj(raw.topics ?? {})).map(([k, r]) => [topicId(k), { ...review(obj(r)), level: int(r.level, 1, 3), run: int(r.run, -1, 1) }])),
     reading: raw.reading === undefined ? newState().reading : reading(obj(raw.reading)), // newer
     said: list(raw.said ?? [], x => { need(typeof x === 'string' && x.length < 200 && !/[<>&]/.test(x)); return x; }), // newer
+    writing: list(raw.writing ?? [], piece), // newer
     log: list(raw.log, e => {
       need(isObj(e) && Number.isFinite(e.seconds) && e.seconds >= 0);
       const entry = { date: date(e.date), seconds: e.seconds, done: bool(e.done), kind: id(e.kind, ['check', 'practice']) };
-      if (e.door !== undefined) entry.door = id(e.door, Object.keys(DOORS)); // newer
+      if (e.door !== undefined) entry.door = id(e.door, [...Object.keys(DOORS), 'write']); // newer
       if (e.day !== undefined) entry.day = id(e.day, Object.keys(DAYS)); // newer
       if (e.think !== undefined) entry.think = { id: id(obj(e.think).id, THINK_IDS), ok: bool(e.think.ok) };
       if (e.dict !== undefined) { entry.dict = { id: id(obj(e.dict).id, SENTENCE_IDS), marks: list(e.dict.marks, bool) }; need(entry.dict.marks.length === 3); }
@@ -559,5 +583,5 @@ function importBackup(text) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { DAYS, DOORS, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, restartPlacement, exportBackup, importBackup };
+  module.exports = { DAYS, DOORS, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable };
 }

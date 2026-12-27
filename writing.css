@@ -1,0 +1,102 @@
+/* The Writing door, and the handwriting on the parent page. The colours, buttons and the writing area come from style.css. */
+.writer { --line: #d8c7a6; --panel: #f8f0de; height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: #fffdf8; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.writer button { border-radius: 20px 15px 22px 14px / 15px 21px 14px 19px; }
+.bar { flex: none; display: flex; align-items: center; gap: 18px; min-height: 60px; padding: 5px 16px 5px 10px; border-bottom: 2px solid var(--line); background: var(--panel); }
+.bar button { min-height: 48px; padding: 4px 18px; font-size: 20px; }
+.bar .go { margin-left: auto; }
+.notes { flex: none; }
+.notes .warn { max-width: none; padding: 6px 20px; background: #fbe9dc; font-size: 20px; text-align: center; }
+.writer .big { font-size: 26px; line-height: 1.35; }
+.writer .middle { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center; }
+
+/* The same colours for the same job, in the text and on the cards */
+.writer .idea, .writer .both, .writer .start, .writer .startTrouble { --job: #fdeeb5; }
+.writer .reason, .writer .try { --job: #d9efd0; }
+.writer .trouble { --job: #fbdccf; }
+.writer .end { --job: #d6ebf5; }
+
+/* Step 1 */
+.look { --side: 340px; }
+.look .model { flex: 1; min-height: 0; margin-right: var(--side); padding: 16px 32px; display: flex; flex-direction: column; justify-content: center; gap: 12px; font: 500 34px/1.6 "Edu SA Beginner"; }
+.model p { margin: 0 -6px; padding: 0 6px; }
+.model h1 { font: 700 34px/1.2 "Edu SA Beginner"; }
+.model.level-2 { font-size: 29px; }
+.model.level-3 { font-size: 24px; line-height: 1.5; }
+.bit { padding: 2px 4px; border-radius: 10px; background: var(--job, transparent); -webkit-box-decoration-break: clone; box-decoration-break: clone; cursor: pointer; touch-action: manipulation; }
+.bit[aria-pressed=true] { box-shadow: 0 0 0 3px var(--go); }
+.look .side { position: absolute; top: 60px; right: 0; bottom: 0; width: var(--side); padding: 24px; display: flex; flex-direction: column; justify-content: center; gap: 22px; background: var(--panel); border-left: 2px solid var(--line); }
+.look .job { display: inline-block; margin-bottom: 12px; padding: 6px 14px; border-radius: 14px; background: var(--job); font-weight: 700; }
+.look .left { color: var(--soft); font-size: 20px; }
+
+/* Cards: putting in order, choosing, picking */
+.says { flex: none; padding: 16px 32px 0; font: 600 28px/1.3 system-ui, -apple-system, sans-serif; display: block; }
+.says.again { color: var(--again); }
+.pick .idea { padding: 4px 32px 0; }
+.cards { flex: 1; min-height: 0; padding: 16px 32px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 14px; }
+.cards button { position: relative; min-height: 0; padding: 8px 18px; font-size: 23px; line-height: 1.3; font-weight: 500; text-align: left; }
+.order .cards button { padding-left: 24px; }
+.cards button:disabled { color: var(--ink); background: var(--job, var(--panel)); }
+.order .cards button:has(i) { padding-left: 66px; }
+.cards i { position: absolute; left: 14px; top: 50%; width: 38px; margin-top: -19px; border-radius: 50%; background: var(--go); color: #fff; font-weight: 700; font-style: normal; line-height: 38px; text-align: center; }
+.cards .show-me { background: #fdeeb5; border-color: var(--go); }
+.cards [aria-pressed=true] { background: #fdeeb5; border-color: var(--go); box-shadow: 0 0 0 2px var(--go); }
+.pick .cards button { font-size: 21px; line-height: 1.2; }
+.pick .cards button:disabled { color: var(--soft); }
+.cards small { display: block; color: var(--again); font-size: 18px; font-weight: 600; }
+.cards.one { grid-template-columns: minmax(0, 700px); grid-auto-rows: minmax(90px, 140px); align-content: center; justify-content: center; }
+.cards.one button { font-size: 28px; font-weight: 600; text-align: center; }
+.writer footer { flex: none; min-height: 88px; padding: 0 32px 16px; display: flex; justify-content: center; gap: 20px; }
+.writer footer .go { min-width: 260px; }
+
+/* Paper */
+.writer .tools { align-self: auto; margin: 0; }
+.writer .tools button { min-height: 52px; font-size: 20px; }
+.tools [aria-pressed=true] { background: #fdeeb5; border-color: var(--go); }
+.ink { display: block; width: 100%; background-color: #fff; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); }
+.plan .tools { padding: 10px 24px 0; }
+.boxes { flex: 1; min-height: 0; padding: 12px 24px; display: grid; grid-template-columns: 1fr 1fr; align-content: space-evenly; gap: 6px 24px; }
+.boxes p { min-height: 2.6em; display: flex; flex-direction: column; justify-content: flex-end; margin-bottom: 5px; font-size: 19px; line-height: 1.3; }
+.box { aspect-ratio: 480 / 180; width: 100%; min-height: 0; position: relative; touch-action: none; cursor: crosshair; }
+.box.pad { max-height: none; flex: none; min-height: 0; }
+.box.pad .ink { display: none; }
+.box.pad canvas { box-shadow: 0 0 0 4px var(--go); }
+.box svg { pointer-events: none; }
+.paper-and-plan { flex-wrap: nowrap; }
+.paper-and-plan aside { position: absolute; left: 0; top: 60px; bottom: 0; width: 284px; padding: 12px 16px; display: flex; flex-direction: column; justify-content: center; gap: 10px; background: var(--panel); border-right: 2px solid var(--line); }
+.writer:has(.notes .warn:not([hidden])) :is(aside, .side) { top: 108px; }
+.sheet-side { flex: 1; min-height: 0; margin-left: 284px; padding: 10px 18px 12px; display: flex; flex-direction: column; gap: 24px; }
+.sheet-side .pad { min-height: 0; max-height: none; }
+.writer .ask, .writer aside > *, .sheet-side .tools { flex: none; }
+.pages { flex: 1; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.sheet-side .pages button { width: 48px; padding: 0; }
+.ask { font-weight: 700; font-size: 21px; }
+.small-plan { display: grid; gap: 8px; }
+.small-plan p { font-size: 17px; line-height: 1.35; }
+.step-4 aside { gap: 20px; }
+.step-4 .how { margin-top: 10px; font-size: 21px; }
+.step-4 aside .go { padding: 8px; }
+
+@media (orientation: portrait) {
+  .look .model { margin: 0 0 300px; }
+  .look .side { top: auto !important; left: 0; width: auto; height: 300px; border: 0; border-top: 2px solid var(--line); padding: 20px 60px; }
+  .model.level-3 { font-size: 27px; }
+  .order .cards { grid-template-columns: 1fr; }
+  .boxes { grid-template-columns: 1fr; gap: 10px; padding-top: 24px; }
+  .boxes section { display: grid; grid-template-columns: 214px 1fr; align-items: center; gap: 14px; }
+  .paper-and-plan aside { position: static; width: auto; flex: none; border-right: 0; border-bottom: 2px solid var(--line); }
+  .paper-and-plan .small-plan { grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+  .paper-and-plan .small-plan .ink { width: auto; height: 84px; aspect-ratio: 480 / 180; }
+  .sheet-side { margin: 0; }
+  .step-4 aside { min-height: 220px; gap: 12px; padding: 12px 40px; }
+}
+
+/* Parent page */
+.piece { border-top: 1px solid var(--line); }
+.piece summary { padding: 8px 0; }
+.piece summary b { font-weight: 600; }
+.piece summary b span { color: inherit; }
+.piece summary > span { flex: none; }
+.piece > div { padding: 0 0 18px; }
+.parent .small-plan { grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+.sheets { display: grid; gap: 14px; max-width: 720px; }
+.piece button { margin-top: 14px; }
