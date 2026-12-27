@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#070d1c">
+<title>知识点星图</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="map.css">
+</head>
+<body class="home">
+<canvas id="back" aria-hidden="true"></canvas>
+<canvas id="sky" role="img" aria-label="知识点星图：Foundation 在下，Year 3 在上"></canvas>
+
+<header id="top">
+  <div class="say">
+    <p class="sample" id="sample"></p>
+    <h1 id="now"></h1>
+  </div>
+  <div class="filter" role="group" aria-label="看哪一科">
+    <button type="button" data-subject="">全部</button>
+    <button type="button" data-subject="maths">数学</button>
+    <button type="button" data-subject="english">英文</button>
+  </div>
+</header>
+
+<section id="next" aria-labelledby="next-title">
+  <div class="next-head">
+    <h2 id="next-title">下一步可以学</h2>
+    <button type="button" id="fold" aria-expanded="true">只看星空</button>
+  </div>
+  <div id="cards"></div>
+  <div class="foot">
+    <ul id="legend" aria-label="星星的样子"></ul>
+    <p class="source">出处：Marble Skill Taxonomy (v1)，有修改<button type="button" class="link" data-credits>出处和许可</button></p>
+  </div>
+</section>
+
+<div id="route" hidden>
+  <button type="button" id="home">← 回到星空</button>
+  <div id="stops"></div>
+  <p class="lines"><span class="solid">必须先会</span><span class="dashed">最好先会</span></p>
+</div>
+<aside id="panel" hidden aria-live="polite" tabindex="-1"></aside>
+
+<dialog id="credits" aria-labelledby="credits-title">
+  <h2 id="credits-title">出处和许可</h2>
+  <p>知识点和先后关系：</p>
+  <p lang="en">Marble Skill Taxonomy (v1) · © Generative Spark, Inc. (Marble) · <a href="https://withmarble.com">https://withmarble.com</a> · licensed under <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> (database) and <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> (content).</p>
+  <p>我们改过：只选了数学和英文，Foundation 到 Year 3；改了一些先后关系、名字和用词；加了中文说明。改后的数据同样以 ODbL 1.0 和 CC BY-SA 4.0 公开。这两个许可只管这份数据，不管网页的其他部分。</p>
+  <p>年级和课纲编号来自澳洲课纲第 9 版：</p>
+  <p lang="en">© Australian Curriculum, Assessment and Reporting Authority (ACARA) 2009 to present, unless otherwise indicated. This material was downloaded from the ACARA website (<a href="https://www.australiancurriculum.edu.au/">https://www.australiancurriculum.edu.au/</a>) (accessed 20 October 2026) and was modified: here only the content description codes and year levels are used. The material is licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. ACARA does not endorse any product that uses ACARA material or make any representations as to the quality of such products. Any product that uses material published on this website should not be taken to be affiliated with ACARA or have the sponsorship or approval of ACARA. It is up to each person to make their own assessment of the product.</p>
+  <form method="dialog"><button>关闭</button></form>
+</dialog>
+
+<script src="map-rules.js"></script>
+<script src="map.js"></script>
+</body>
+</html>

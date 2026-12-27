@@ -65,6 +65,20 @@
 
 数轴不按比例画，这样每个数字都够大，不会挤在一起。录音里只有固定的例子会读出数字。
 
+## 知识点星图（第一步，只给家长看）
+
+`map.html` 把数学和英文 Foundation 到 Year 3 的 310 个知识点画成星空：Foundation 在下，Year 3 在上，点一颗星就展开它的来路和去路。现在用的是示例进度，没有接孩子的练习记录，其他页面也没有通往它的链接。
+
+- **数据**：来自 Marble Skill Taxonomy，由 `tools/make-map.py` 按澳洲课纲第 9 版筛选、修改和检查。年级取课纲里最早出现的那一年；课纲没有直接对应、但后面必须先会的也收进来，并在页面上写明。
+- **先后关系**有两种。「必须先会」没掌握，后面的就不开；「最好先会」只提醒，不挡路。
+- **掌握**：学会以后，隔几天的复习还是答对。沿用上面 3、7、14 天的规则，也就是到了第 2 档。
+- **能学**：必须先会的全部掌握，自己还没掌握。
+- **还没测**：没有记录，也推不出会不会。不算会，也不算不会。
+- **推荐**：最多 3 个，先选后面用到它最多的，两科都有时每科至少 1 个，并写明因为已经会了什么。
+- 知识点、进度和规则分开存放：`data/map.json`、`data/progress-sample.json`、`map-rules.js`。进度的格式和练习记录一样，是 `{ stage, due }`。
+
+出处：Marble Skill Taxonomy (v1) · © Generative Spark, Inc. (Marble) · https://withmarble.com · licensed under ODbL 1.0 (database) and CC BY-SA 4.0 (content). 我们改过；改了什么、改后数据的许可和澳洲课纲（ACARA）的声明见 [data/README.md](../data/README.md)。
+
 ## 怎样和 SmartHog 联动
 
 这一版只有一处联动：孩子还没选过英雄时，读 SmartHog 记录（`marble_island_run_save_v1`）里的 `heroId`，默认选同一个。只读不写，读不到就用第一个。选中的英雄存在 `ai-tutor-hero`。
