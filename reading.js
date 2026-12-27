@@ -1,5 +1,5 @@
 // Short texts with questions. The texts and answers are in reading-data.js and reading-data-2.js, the drawings in reading-art.js and reading-art-2.js.
-// Not part of the daily practice yet: only reading.html uses this file.
+// The daily practice uses one(), reading.html uses ask().
 //
 // READING.make(rng, level) picks a text and gives its first question. level: 1 = 60 to 100 words, 2 = 100 to 180, 3 = 180 to 280.
 // READING.ask(passage, rng) does the same for one text.
@@ -43,6 +43,12 @@ const READING = (() => {
     const [first, ...then] = data.find(t => t.id === passage.id).ask.map(q => question(passage, q, rng));
     return { ...first, then };
   }
+  // One question about one text, for the daily practice. n: which one.
+  function one(id, n, rng) {
+    const source = id === 'start' ? { ...START_TEXT, title: START_TEXT.body[0][1], picture: START_ART } : data.find(t => t.id === id);
+    const { ask, ...passage } = source;
+    return question(id === 'start' ? passage : TEXTS.find(t => t.id === id), ask[n], rng);
+  }
   function make(rng, level) {
     const some = TEXTS.filter(t => t.level === level);
     return ask(some[Math.floor(rng() * some.length)], rng);
@@ -74,7 +80,7 @@ const READING = (() => {
 
   // One kind, in the same shape as the kinds in the maths files. codes: the Australian Curriculum (version 9).
   const KINDS = [{ id: 'reading', name: '阅读', codes: ['AC9E2LY05', 'AC9E3LY05', 'AC9E2LY03', 'AC9E3LY03', 'AC9E2LE03', 'AC9E3LA10', 'AC9E2LA03', 'AC9E3LA04', 'AC9E3LE04', 'AC9E2LY01'], topics: [...new Set([...Object.values(TOPICS), ...data.flatMap(t => t.ask.map(q => q.topic).filter(Boolean))])], make }];
-  return { TEXTS, KINDS, make, ask, right, hint, page, sentences };
+  return { TEXTS, KINDS, make, ask, one, right, hint, page, sentences };
 })();
 
 if (typeof module !== 'undefined') module.exports = READING;

@@ -52,6 +52,8 @@
 }
 .options { display: grid; gap: 12px; }
 .options button { min-height: 72px; padding: 8px; font-size: 28px; }
+.sheet .do:has([data-do=unsure]) .options { gap: 9px; }
+.sheet .do:has([data-do=unsure]) .options button { min-height: 64px; padding: 5px 8px; font-size: 25px; line-height: 1.25; }
 .sheet .do { padding: 20px 24px; }
 .sheet .do .go { min-height: 80px; }
 .sheet .verdict { font-size: 30px; line-height: 1.25; }

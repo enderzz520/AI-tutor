@@ -110,13 +110,17 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
             if (gap < (el.matches('button') ? 24 : 0)) out.push(`too close to the writing area (${gap}): ${el.textContent}`);
           }
         }
+        const read = document.querySelector('.work.read');
+        if (read) for (const el of read.querySelectorAll('.paper, .ask')) { const b = el.getBoundingClientRect(); if (b.left < 0 || b.right > innerWidth || b.bottom > innerHeight + 1 || b.height < 150) out.push('text or question sticks out'); }
         for (const b of document.querySelectorAll('button')) {
-          if (parent) b.scrollIntoView({ block: 'center' });
+          if (parent || b.closest('.read .ask')) b.scrollIntoView({ block: 'center' });
           const r = b.getBoundingClientRect();
+          if (b.closest('details:not([open])')) continue; // folded away
           for (const [x, y] of [[r.left + 8, r.top + r.height / 2], [r.right - 8, r.top + r.height / 2], [r.left + r.width / 2, r.top + 4], [r.left + r.width / 2, r.bottom - 4]])
-            if (document.elementFromPoint(x, y) !== b) out.push('covered: ' + b.textContent);
+            if (!b.contains(document.elementFromPoint(x, y))) out.push('covered: ' + b.textContent);
         }
         if (parent) scrollTo(0, 0);
+        if (read) read.querySelector('.ask').scrollTop = 0;
         return out;
       });
       assert.deepEqual(bad, [], `${engine} ${size} ${where}`);
@@ -124,7 +128,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
     shot: async name => {
       await page.evaluate(() => Promise.all([...document.getAnimations().map(a => a.finished), ...[...document.images].map(i => i.decode())]));
       if (!name.includes('map')) await t.layout(name); // tools/map-check.js looks at the map
-      if (engine === 'webkit' && !size.endsWith('full') && !/^(picture-|empty)/.test(name) && !(name.startsWith('lesson') && size === 'portrait')) await page.screenshot({ path: path.join(shots, `${size}-${name}.png`), fullPage: name.endsWith('parent') });
+      if (engine === 'webkit' && !size.endsWith('full') && !/^(picture-|empty)/.test(name) && !(name.startsWith('lesson') && size === 'portrait')) await page.screenshot({ path: path.join(shots, `${size}-${name}.png`), fullPage: /parent/.test(name) });
     },
     // Chromium gets real pen and finger input. WebKit has no way to send a pen, so it gets pointer events made by hand.
     draw: async (type, lines) => {
@@ -166,10 +170,28 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       const [n, sum] = text.split(' = ');
       return n - sum.split('+').reduce((s, x) => s + Number(x), 0);
     },
+    // Answers the question on the screen, one step at a time, right or wrong. Goes on after an answer.
+    step: async right => {
+      const q = await page.evaluate(() => { renderedAt = 0; const { picture, explain, ...q } = current(), r = q.kind === 'read' && readQuestion(q);
+        return { ...q, has: ['next', 'show', 'right', 'marked'].filter(x => app.querySelector(`[data-do=${x}]`)), ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
+      const tap = sel => page.locator(sel).first().tap();
+      if (q.has.includes('next')) return tap('[data-do=next]');
+      if (q.has.includes('show')) return tap('[data-do=show]');
+      if (q.has.includes('right')) return tap(right ? '[data-do=right]' : '[data-do=wrong]');
+      if (q.has.includes('marked')) { for (const i of [0, 1, 2]) await tap(`[data-mark="${i}"][data-value=${right}]`); return tap('[data-do=marked]'); }
+      if (q.read) {
+        const { answer, order, choices, all } = q.read, other = [0, 1, 2, 3, 4].find(i => i !== answer && i !== q.missed && i < (choices ?? all));
+        if (order) for (const i of right ? answer : [...answer].reverse()) await tap(`[data-turn="${i}"]`);
+        else await tap(choices ? `[data-choice="${right ? answer : other}"]` : `.pane .s[data-s="${right ? answer : other}"]`);
+      } else if (q.choices) await tap(`[data-pick="${right ? q.answer : (q.answer + 1) % q.choices.length}"]`);
+      else { assert.ok(q.answer !== undefined, JSON.stringify(q)); await t.type(right ? q.answer : q.answer + 1); }
+      return tap('[data-do=check]');
+    },
     openParent: async () => {
       const box = await page.locator('[data-hold]').boundingBox();
       await page.mouse.move(box.x + 20, box.y + 20);
       await page.mouse.down(); await page.waitForSelector('.parent', { timeout: 10000 }); await page.mouse.up();
+      await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
     },
     close: async () => { assert.deepEqual(problems, []); await context.close(); },
   };
@@ -177,55 +199,49 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
   return t;
 }
 
-async function checkUp(browser, engine, size, base) {
-  const t = await open(browser, engine, size, base), { page, press, saved, layout } = t;
+const YESTERDAY = "s.session.date = s.log.at(-1).date = '2026-01-01';";
+// "Where to start": two days, no word about right or wrong, stopping in the middle, and what comes out of it.
+async function findStart(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, press, saved, layout, shot } = t;
   await page.evaluate(() => document.fonts.load('40px "Edu SA Beginner"'));
   assert.ok(await page.evaluate(() => [...document.fonts].some(f => f.status === 'loaded')), 'font did not load');
   assert.match(await page.innerText('#app'), /Some questions will be hard\. That is OK\./);
-  await t.shot('1-check-start');
+  await shot('start-1-hello');
   await press('[data-do=start]');
-  const answer = async right => {
-    const a = await t.solve();
-    await t.type(right ? a : a + 1);
-    await layout('check-up sum');
-    await press('[data-do=check]');
-    assert.equal(await page.locator('.verdict').count(), 0, 'the check-up must not show right or wrong');
-  };
-  await answer(true); // skill 1 right
-  await answer(false); // skill 2: a slip
-  assert.equal((await saved()).placement.missed, true);
-
-  // Refresh: same question. Next day: same place, second try of the same skill.
-  const text = await page.innerText('.sum');
-  await page.reload();
-  assert.equal(await page.innerText('[data-do=start]'), 'Keep going');
-  await press('[data-do=start]');
-  assert.equal(await page.innerText('.sum'), text);
-  await t.edit("s.session.date = s.log[0].date = '2026-01-01';");
-  assert.equal(await page.innerText('[data-do=start]'), 'Keep going');
-  await press('[data-do=start]');
-  assert.equal((await saved()).session.items[0].id, 'add20');
-  await answer(true);
-  await t.shot('2-check-sum');
-  for (let i = 0; i < 2; i++) { await answer(false); await press('[data-do=unsure]'); } // skills 3 and 4: not yet
-  await answer(true); // skill 5
-  await press('[data-do=unsure]'); await press('[data-do=unsure]'); // skill 6: third "not yet", on to spelling
-  assert.match(await page.innerText('.tools'), /Listen\. Write the word\./);
-  const first = (await saved()).session.items.at(-1).id;
-  assert.deepEqual((await t.heard()).map(x => x.replace('ahead ', '')), [first]);
-  assert.equal(await page.evaluate(() => window.spoken.length), 0);
-  await layout('check-up word');
-  await press('[data-do=show]'); await press('[data-do=right]');
-  for (let i = 0; i < 2; i++) { await press('[data-do=show]'); await press('[data-do=wrong]'); }
-  await press('[data-do=unsure]');
-  await page.waitForSelector('text=All done for today.');
+  const known = item => !item.line || item.level < 3, shown = new Set();
+  let days = 0;
+  for (let n = 0; ; n++) {
+    assert.ok(n < 120);
+    if (await page.evaluate(() => screen !== 'work')) {
+      await page.waitForSelector('text=All done for today.');
+      if (++days === 2) break;
+      const { placement } = await saved();
+      assert.deepEqual([placement.done, Object.keys(placement.lines).length], [false, 5]);
+      await page.reload(); assert.equal(await page.innerText('[data-do=start]'), 'Keep going');
+      await press('[data-do=start]');
+    }
+    const text = await page.innerText('#app'), item = await page.evaluate(() => { const { line, level, kind, shown, given } = current(); return { line, level, kind, shown, given }; });
+    assert.ok(!/that is right|the answer is|not yet\.|not that one|you chose|you wrote|question \d|\d+ of \d+/i.test(text), 'the start must not show right or wrong: ' + text);
+    assert.equal(await page.locator('.verdict').count(), 0);
+    await layout(`start ${item.line ?? item.kind} ${item.level}`);
+    if (item.line && !shown.has(item.line)) { shown.add(item.line); if (['place', 'ends', 'find'].includes(item.line)) await shot(`start-${{ place: 2, ends: 3, find: 4 }[item.line]}-${item.line}`); }
+    if (n === 3 || n === 24) { // closing the page: the same question. The next day: the same line
+      const same = () => page.evaluate(() => JSON.stringify([current().line, current().text, current().id]));
+      const before = await same(); await page.reload(); assert.equal(await page.innerText('[data-do=start]'), 'Keep going');
+      await press('[data-do=start]'); assert.equal(await same(), before);
+      if (n === 3) { const old = (await saved()).session.items.at(-1); await t.edit(YESTERDAY); await press('[data-do=start]'); const now = (await saved()).session.items; assert.deepEqual([now.length, now[0].line, now[0].level], [1, old.line, old.level]); }
+      continue;
+    }
+    await t.step(known(item) && !(item.kind === 'word' && n % 3 === 0));
+  }
   const s = await saved();
-  assert.deepEqual(s.placement.notYet, ['sub20', 'add2d1d', 'add2d2dCarry']);
-  assert.deepEqual([s.placement.done, Object.keys(s.math).length, Object.keys(s.words).length, s.placement.groupsNotYet.length], [true, 3, 5, 3]);
+  assert.ok(s.placement.done && Object.values(s.placement.lines).every(l => l.level === 3 && l.example && l.got[0] && !l.got[1]));
+  assert.ok(Object.keys(s.topics).length > 8 && Object.keys(s.math).length > 5 && s.reading.level === 2);
+  assert.ok(!(await page.evaluate(() => window.spoken.length)), 'nothing is read out on its own');
   await t.openParent();
-  assert.match(await page.innerText('.parent'), /算术：会 3 项。从「20 以内减法」开始练/);
+  assert.match(await page.innerText('.start'), /位值：从第 3 档开始，先看一道做好的/);
 
-  // Check-up again: cancel, then agree. Another site's key must survive.
+  // Again: cancel, then agree. A copy is kept, and another site's key must survive.
   await page.evaluate(() => localStorage.setItem('other-site', 'keep me'));
   page.once('dialog', d => d.dismiss()); await press('[data-do=restart]');
   assert.deepEqual(await saved(), s);
@@ -240,22 +256,79 @@ async function checkUp(browser, engine, size, base) {
   await t.close();
 }
 
-async function practice(browser, engine, size, base) {
+// The text stays in its place, the first mistake lights up the proof, the second one explains, and nothing gets lost on the way.
+async function readingDay(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, press, saved, layout, shot } = t;
+  await t.edit("s.placement.done = true; s.reading.level = 3; s.reading.now = { id: 'emu', seed: 5, got: [] }; s.words.cake = { stage: 1, due: '2099-01-01' }; s.topics.mt_THl9GLxwoL = { stage: 1, due: '2020-01-01', level: 1, run: 0 };");
+  await press('[data-do=start]');
+  const { items } = (await saved()).session, reads = items.filter(i => i.kind === 'read'), pane = () => page.evaluate(() => document.querySelector('.pane').scrollTop);
+  assert.deepEqual([reads.length, items.filter(i => i.kind === 'made').length, items.filter(i => i.kind === 'think').length, items.filter(i => i.kind === 'word').length], [7, 2, 1, 2]);
+  const [text, ask] = [await page.locator('.paper').boundingBox(), await page.locator('.ask').boundingBox()];
+  if (size.startsWith('landscape')) assert.ok(text.x + text.width <= ask.x + 1, 'text left, question right'); else assert.ok(text.y + text.height <= ask.y + 1, 'text above, question below');
+  assert.match(await page.innerText('.part'), /Question 1 of 7/);
+  assert.equal(await page.locator('.tools').count(), 0);
+  await shot('reading-1-question');
+  // "More" goes down, and the place in the text stays for the next question
+  await press('[data-more]'); await page.waitForTimeout(700); assert.ok(await pane() > 100);
+  const kinds = new Set(); let looked = false;
+  for (const [n] of reads.entries()) {
+    const q = await page.evaluate(() => { const q = readQuestion(current()); return { choices: !!q.choices, tap: !!q.tap, order: !!q.order }; });
+    kinds.add(Object.keys(q).find(k => q[k]));
+    assert.ok(await page.isDisabled('[data-do=check]')); await layout(`reading ${n}`);
+    const right = n % 3 === 2, at = await pane();
+    await t.step(right);
+    if (right) { assert.equal(await page.innerText('.verdict'), 'Yes, that is right.'); await layout(`reading ${n} right`); await t.step(true); if (n < 6 && !(await page.evaluate(() => readQuestion(state.session.items[state.session.pos - 1]).tap))) assert.ok(Math.abs(await pane() - at) < 900); continue; }
+    assert.equal(await page.innerText('.verdict'), 'Not yet.'); assert.ok(await page.locator('.pane .lit').count(), 'the proof is lit');
+    assert.equal(await page.locator('[data-do=next]').count(), 0);
+    await page.waitForFunction(() => { const p = document.querySelector('.pane').getBoundingClientRect(), l = document.querySelector('.lit').getBoundingClientRect(); return l.bottom > p.top && l.top < p.bottom; }, null, { timeout: 4000 }).catch(async () => assert.fail('the lit part cannot be seen: ' + await page.evaluate(() => JSON.stringify([current().id, current().n, document.querySelector('.pane').scrollTop, [...document.querySelectorAll('.lit')].map(l => [l.getBoundingClientRect().top, l.textContent])]))));
+    await layout(`reading ${n} not yet`);
+    if (!looked) { await shot('reading-2-not-yet'); await page.reload(); await press('[data-do=start]'); assert.equal(await page.innerText('.verdict'), 'Not yet.'); assert.equal(await page.locator('.ask .wrong').count(), 1); await layout('not yet, page opened again'); }
+    await t.step(n % 2 === 1); // the second try: sometimes right. Only the first one counts
+    assert.match(await page.innerText('.verdict'), n % 2 ? /^Yes, that is right/ : /^(The answer is|Here is the right order)/);
+    assert.ok((await page.innerText('.note')).length > 20); await layout(`reading ${n} explained`);
+    if (!looked) { looked = true; await shot('reading-3-explained'); }
+    const { reading } = await saved(); if (n < 6) assert.deepEqual([reading.now.got.length, reading.now.missed], [n + 1, undefined]);
+    await t.step(true);
+  }
+  assert.ok(kinds.size >= 2, [...kinds].join());
+  const [done] = Object.values((await saved()).reading.texts);
+  assert.deepEqual([done.right, done.of], [2, 7]); assert.ok(done.missed.length);
+  assert.ok(!(await page.evaluate(() => window.spoken.length + played.length)), 'the text is not read out');
+  while (await page.evaluate(() => screen === 'work')) await t.step(true);
+  assert.equal((await saved()).log.at(-1).day, 'reading');
+  await t.openParent();
+  assert.match(await page.innerText('.reading'), /读过 1 篇[^]*2 \/ 7 题[^]*(直接找|推一推|词的意思)/);
+
+  // Time is up in the middle: the text is finished first. A page closed on one day goes on with the same question the next day.
+  await press('[data-do=home]'); await t.edit("s.log.push({ ...s.log.at(-1), day: 'language' });"); await press('[data-do=start]');
+  await t.step(true); await t.step(true); await t.step(false);
+  const before = (await saved()).reading.now; assert.equal(before.got.length, 2);
+  await t.edit(YESTERDAY); await press('[data-do=start]');
+  assert.deepEqual((await saved()).reading.now, before); assert.match(await page.innerText('.part'), /Question 2 of/); assert.equal(await page.innerText('.verdict'), 'Not yet.');
+  await t.edit('s.log.at(-1).seconds = 900;'); await press('[data-do=start]');
+  while (await page.evaluate(() => screen === 'work')) { assert.equal(await page.evaluate(() => current().kind), 'read'); await t.step(true); }
+  assert.equal(Object.keys((await saved()).reading.texts).length, 2);
+  await t.close();
+}
+
+async function languageDay(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press, saved, layout } = t;
   // A child who knew 12 skills and 5 word groups, and missed the next 3 of each. Two weeks of made-up history for the parent page.
   await t.edit(`const day = n => addDays(dateStr(new Date()), n), known = { stage: 3, due: day(5) };
-    s.placement = { done: true, date: day(-9), skill: 15, missed: false, notYet: SKILL_IDS.slice(12, 15), group: 8, groupsNotYet: [5, 6, 7] };
+    s.placement = { ...s.placement, done: true, date: day(-9), skill: 15, missed: false, notYet: SKILL_IDS.slice(12, 15), group: 8, groupsNotYet: [5, 6, 7] };
     for (const id of SKILL_IDS.slice(0, 12)) s.math[id] = known;
     for (const w of WORD_IDS.slice(0, 25)) s.words[w] = known;
     s.think.help = ['moreThan']; s.think.at = 2;
     s.dict.records.a1 = { ok: true, date: day(-5) }; s.dict.streak = 1;
-    s.log = [{ date: day(-9), seconds: 780, done: true, kind: 'check' }, { date: day(-5), seconds: 610, done: true, kind: 'practice', think: { id: 'moreThan', ok: false }, dict: { id: 'a1', marks: [true, true, true] } }];
+    s.log = [{ date: day(-9), seconds: 780, done: true, kind: 'check' }, { date: day(-5), seconds: 610, done: true, kind: 'practice', day: 'reading', think: { id: 'moreThan', ok: false }, dict: { id: 'a1', marks: [true, true, true] } }];
     if (innerWidth < innerHeight) s.log.unshift({ date: day(-16), seconds: 600, done: true, kind: 'practice' }, { date: day(-14), seconds: 640, done: true, kind: 'practice' }); // another island for the screenshots`);
   await page.tap(`[data-hero=${size.startsWith('portrait') ? 'lucy' : 'rosebud'}]`);
   await press('[data-do=start]');
   const plan = (await saved()).session.items;
-  assert.deepEqual(plan.map(i => i.kind).join(' '), 'math math math math made made made think word word word dict');
+  assert.deepEqual(plan.map(i => i.kind).join(' '), 'math math math math language language language language made made made think word word word dict');
   assert.equal(plan[0].id, 'times5and10');
+
+  const shotOnce = (where, name) => name ? t.shot(name) : layout(where);
 
   // Sums: first one wrong, refresh on the feedback, then half an answer and refresh
   const right = await t.solve();
@@ -275,9 +348,21 @@ async function practice(browser, engine, size, base) {
     await press('[data-do=next]');
   }
 
+  // Questions about English: right, and wrong with the reason
+  for (let i = 4; i < 8; i++) {
+    const q = plan[i];
+    assert.equal(await page.innerText('p.ask'), q.text); assert.ok(await page.isDisabled('[data-do=check]'));
+    if (i < 6) await shotOnce(`language ${i}`, i === 4 && 'language-1-question');
+    await t.step(i > 4);
+    assert.match(await page.innerText('.verdict'), i > 4 ? /^Yes, that is right\.$/ : /^(You chose|Not that one)/);
+    assert.ok(await page.locator('.why li').count()); await shotOnce(`language ${i} answered`, i === 4 && 'language-2-wrong');
+    if (i === 4) { await page.reload(); await press('[data-do=start]'); assert.match(await page.innerText('.verdict'), /^(You chose|Not that one)/); }
+    await t.step(true);
+  }
+
   // Questions with a drawing: a finger and the pen both write, the first one is wrong and explained, a refresh keeps the explanation
-  for (let i = 4; i < 7; i++) {
-    const q = plan[i], given = i > 4 ? q.answer : q.choices ? (q.answer + 1) % q.choices.length : q.answer + 1;
+  for (let i = 8; i < 11; i++) {
+    const q = plan[i], given = i > 8 ? q.answer : q.choices ? (q.answer + 1) % q.choices.length : q.answer + 1;
     assert.equal(await page.innerText('.story'), q.text);
     assert.ok(await page.isDisabled('[data-do=check]'));
     const box = await page.locator('.pad canvas').boundingBox(), line = n => [[0, 1, 2, 3].map(k => [box.x + 30 + k * 25, box.y + box.height * n / 3 + k * 2])];
@@ -285,9 +370,9 @@ async function practice(browser, engine, size, base) {
     await t.draw('pen', line(2)); assert.ok(one > 100 && (await t.ink()).n > one + 100, 'finger and pen write');
     if (q.choices) await page.tap(`[data-pick="${given}"]`); else await t.type(given);
     assert.ok((await t.ink()).n > one, 'choosing keeps the writing');
-    await t.shot(i === 4 ? '4-picture' : 'picture-' + i); await press('[data-do=check]');
+    await t.shot(i === 8 ? '4-picture' : 'picture-' + i); await press('[data-do=check]');
     const verdict = await page.innerText('.verdict');
-    if (i > 4) assert.equal(verdict, 'Yes, that is right.');
+    if (i > 8) assert.equal(verdict, 'Yes, that is right.');
     else {
       assert.match(verdict, /^You (chose|wrote) .+\. The answer is .+\.$/);
       assert.equal(await page.locator('.steps li').count(), q.steps.length); assert.ok(await page.locator('.picture svg').count());
@@ -295,7 +380,7 @@ async function practice(browser, engine, size, base) {
       await page.reload(); await press('[data-do=start]');
       assert.equal(await page.innerText('.verdict'), verdict);
       const { topics, log } = await saved();
-      assert.deepEqual([topics[q.id].stage, log.at(-1).wrong], [0, ['mt_HhuSDxwDNM', q.id]]);
+      assert.deepEqual([topics[q.id].stage, log.at(-1).wrong], [0, ['mt_HhuSDxwDNM', plan[4].id, q.id]]);
     }
     await press('[data-do=next]');
   }
@@ -315,7 +400,7 @@ async function practice(browser, engine, size, base) {
 
   // Spelling
   for (let i = 0; i < 3; i++) {
-    const word = plan[8 + i].id, heard = await t.heard();
+    const word = plan[12 + i].id, heard = await t.heard();
     assert.equal(heard.length, i + 1); assert.equal(heard[i], 'ahead ' + word);
     assert.ok(!(await page.innerText('#app')).toLowerCase().includes(word), 'the word must stay hidden');
     await layout('word');
@@ -349,7 +434,7 @@ async function practice(browser, engine, size, base) {
   const after = await saved();
   await t.openParent();
   const text = await page.innerText('.parent');
-  for (const part of ['从「5 和 10 的乘法」开始练', '「比多少」这一类需要大人一起看', '比多少，做错', '标点有错', '会了 25 个，在练 2 个']) assert.ok(text.includes(part), part);
+  for (const part of ['以前的摸底', '从「5 和 10 的乘法」开始练', '「比多少」这一类需要大人一起看', '比多少，做错', '标点有错', '会了 25 个，在练 2 个']) assert.ok(text.includes(part), part);
   await t.shot('13-parent');
   const backup = await page.inputValue('#backup');
   await press('[data-do=copy]');
@@ -361,12 +446,15 @@ async function practice(browser, engine, size, base) {
   // Next practice: everything that was wrong is back
   await press('[data-do=home]'); await press('[data-do=start]');
   const again = (await saved()).session.items;
-  assert.equal(again[0].id, 'times5and10');
-  assert.equal(again.find(i => i.kind === 'word').id, plan[8].id);
+  assert.ok(again.every(i => i.kind !== 'math'), 'a reading day has no sums');
+  assert.equal(again.find(i => i.kind === 'word').id, plan[12].id);
   const think = again.find(i => i.kind === 'think');
   assert.equal(think.id, 'moreThan');
-  assert.ok(again.some(i => i.id === plan[4].id));
-  assert.equal(again.at(-1).id, 'a2');
+  assert.ok(again.some(i => i.id === plan[8].id));
+  // and on the language day after it: the sum, the English question and the sentence
+  await t.edit("s.session = null; s.log.at(-1).done = true;"); await press('[data-do=start]');
+  const third = (await saved()).session.items;
+  assert.equal(third[0].id, 'times5and10'); assert.ok(third.some(i => i.id === plan[4].id)); assert.equal(third.at(-1).id, 'a2');
 
   // 15 minutes are up: this question can be finished, then it ends
   await t.edit('s.log.at(-1).seconds = 900;'); await press('[data-do=start]');
@@ -385,9 +473,9 @@ async function progress(browser, engine, size, base) {
 
   // Nothing recorded yet
   await t.openParent();
-  assert.match(await page.innerText('.parent'), /先让孩子做一次摸底/);
+  assert.match(await page.innerText('.parent'), /先让孩子做一次「找起点」/);
   await press('[data-do=map]'); await page.waitForSelector('#legend li', { state: 'attached' });
-  assert.match(await page.innerText('h1'), /先让孩子做一次摸底/); assert.equal(await page.locator('.card').count(), 0);
+  assert.match(await page.innerText('h1'), /先让孩子做一次「找起点」/); assert.equal(await page.locator('.card').count(), 0);
   await shot('empty-map');
   await page.click('.leave'); await page.waitForSelector('.parent'); await press('[data-do=home]');
   await page.goto(map); assert.equal(await page.innerText('h1'), '请大人从家长页打开星图。', 'going home closes the map again');
@@ -399,7 +487,11 @@ async function progress(browser, engine, size, base) {
   const text = await page.innerText('.parent');
   for (const part of ['这周新会的', '下一步', '因为', '要用到它', '卡住的', '比较 120 以内的数']) assert.ok(text.includes(part), part);
   assert.ok(!/undefined|null|mt_/.test(text));
-  assert.ok(await page.evaluate(() => [...document.querySelectorAll('.parent h3 + ul')].every(u => u.children.length <= 3)));
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('.week .now ul')].every(u => u.children.length <= 3)));
+  assert.match(await page.innerText('.week'), /这周练了 4 次\s*一共 \d+ 分钟[^]*打开星图/);
+  assert.match(await page.innerText('.reading'), /短文\s*第一次就对\s*答错的问题/);
+  await shot('14-progress-parent-open');
+  await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = false; }));
   await shot('14-progress-parent');
   await press('[data-do=map]'); await page.waitForSelector('#legend li', { state: 'attached' }); await page.waitForTimeout(900);
   const known = await page.evaluate(() => states(INDEX, progressOf(importBackup(localStorage.getItem('ai-tutor')))));
@@ -456,6 +548,34 @@ async function fits(browser, engine, size, base) {
   assert.match(await q.page.innerText('.sentence'), /Come and look/);
   await q.layout('no voice, shown');
   await q.close();
+}
+
+// Every kind of English question at every level, and every question of every text: asked, wrong once, and explained.
+async function english(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page } = t, bad = [];
+  const show = async (item, where, more = {}) => {
+    await page.evaluate(([item, more]) => { state.session = { date: today(), kind: 'practice', pos: 0, items: [item] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }]; screen = 'work'; typed = more.typed ?? ''; stepShown = null; strokes = more.shown ? [{ pts: [[20, 20], [60, 60]] }] : []; Object.assign(item, more); if (item.kind === 'read') freshPick(item); render(); }, [item, more]);
+    await t.layout(where).catch(e => bad.push(e.message.split('\n')[0] + JSON.stringify(e.actual)));
+    if (/[一-鿿]/.test(await page.innerText('#app'))) bad.push(where + ': Chinese words');
+  };
+  const items = await page.evaluate(() => LANGUAGE_KINDS.flatMap(k => [1, 2, 3].flatMap(level => {
+    const some = Array.from({ length: 150 }, () => k.make(Math.random, level)), long = f => [...some].sort((a, b) => f(b) - f(a))[0];
+    return [...new Set([long(q => (q.sentence ?? q.choices.map(c => c.text).join('')).length), long(q => q.steps.join('').length + Math.max(0, ...q.choices.map(c => c.slip?.length ?? 0))), some[0]])].map(q => ({ kind: 'language', id: q.topic, name: k.id, level, ...q }));
+  })));
+  for (const item of items) {
+    const where = `${item.name} ${item.level}: ${item.sentence ?? item.text}`, given = (item.answer + 1) % item.choices.length;
+    await show(item, where, { typed: String(given) });
+    if (item.write) { if (item.tap) await show(item, where + ' write', { given, ok: false }); await show(item, where + ' compare', { given, ok: false, shown: true }); } else await show(item, where + ' wrong', { given, ok: false });
+  }
+  // The questions of a text are many, so each size looks at its own share of the texts
+  const mine = Object.keys(SIZES).indexOf(size) * 2 + (engine === 'webkit');
+  const texts = await page.evaluate(() => Object.entries(TEXTS).flatMap(([id, [, of]], i) => Array.from({ length: of }, (_, n) => [i, { kind: 'read', id, n, seed: 5 }])));
+  for (const [i, item] of texts) if (i % 8 === mine) {
+    const [first, second] = await page.evaluate(item => { const q = readQuestion(item); return q.order ? [q.answer.toReversed(), q.answer.toReversed()] : [0, 1, 2].filter(x => x !== q.answer); }, item);
+    await show(item, `${item.id} ${item.n}`); await show(item, `${item.id} ${item.n} not yet`, { ok: false, missed: first }); await show(item, `${item.id} ${item.n} explained`, { ok: false, missed: first, given: second, done: true });
+  }
+  assert.deepEqual(bad.slice(0, 12), [], `${engine} ${size}: ${bad.length}`);
+  await t.close();
 }
 
 // Every kind of question with a drawing, at every level: the longest words, the longest steps and a few by chance, asked and answered wrong.
@@ -664,48 +784,43 @@ async function writing(browser, engine, size, base) {
   await t.close();
 }
 
-// A whole check-up and a whole practice: on every question a finger writes, then the pen, then a finger again.
-async function everyQuestion(browser, engine, size, base) {
-  const t = await open(browser, engine, size, base), { page, draw } = t, bad = [], kinds = { check: {}, practice: {} };
-  const press = async sel => { await page.evaluate(() => { renderedAt = 0; }); await page.tap(sel); };
-  for (const part of ['check', 'practice']) {
-    await page.evaluate(() => { screen = 'start'; render(); });
-    await press('[data-do=start]');
-    for (let n = 1; await page.evaluate(() => screen === 'work'); n++) {
-      const q = await page.evaluate(() => current());
-      assert.equal((await t.saved()).session.kind, part);
-      kinds[part][q.kind] = (kinds[part][q.kind] || 0) + 1;
-      const box = await page.locator('.pad canvas').boundingBox();
-      let before = (await t.ink()).n;
-      if (before) bad.push(`${part} ${n} ${q.kind}: not empty`);
-      for (const [i, type] of ['touch', 'pen', 'touch'].entries()) {
-        await t.later(2100);
-        await draw(type, [[0, 1, 2, 3].map(k => [box.x + 30 + k * 25, box.y + box.height * (i + 1) / 4 + k * 2])]);
-        const { n: after } = await t.ink();
-        if (after < before + 100) bad.push(`${part} ${n} ${q.kind}: line ${i + 1}, ${type}, left no ink`);
-        before = after;
-      }
-      // Two sums and the first word wrong, so the check-up is long and the practice has something of everything
-      const right = part === 'practice' || !['sub20', 'add2d1d'].includes(q.id) && !(q.kind === 'word' && kinds.check.word === 1);
-      if (['math', 'think', 'made'].includes(q.kind)) {
-        await page.evaluate(([q, right]) => { typed = String(q.answer + !right); app.querySelector('[data-do=check]').disabled = false; }, [q, right]);
-        await press('[data-do=check]');
-        if (part === 'practice') await press('[data-do=next]');
-      } else {
-        await press('[data-do=show]');
-        if (!(await t.ink()).n) bad.push(`${part} ${n} ${q.kind}: writing gone next to the answer`);
-        if (q.kind === 'word') await press(right ? '[data-do=right]' : '[data-do=wrong]');
-        else { for (const i of [0, 1, 2]) await page.tap(`[data-mark="${i}"][data-value=true]`); await press('[data-do=marked]'); }
-      }
+// Finding the start, a reading day and a language day, once all right and once all wrong. Wherever there is a writing area, a finger writes, then the pen, then a finger again.
+async function everyDay(browser, engine, size, base, right) {
+  const t = await open(browser, engine, size, base), { page, draw } = t, bad = [], kinds = {};
+  for (const part of ['check 1', 'check 2', 'reading', 'language']) {
+    await page.evaluate(() => { screen = 'start'; render(); renderedAt = 0; });
+    await page.tap('[data-do=start]');
+    let last = -1, steps = 0;
+    while (await page.evaluate(() => screen === 'work')) {
+      assert.ok(++steps < 160, 'never ends');
+      const { kind, pos, day, layoutAt } = await page.evaluate(() => ({ kind: current().kind, pos: state.session.pos, day: state.log.at(-1).day ?? 'check', layoutAt: `${current().line ?? current().id} ${current().name ?? ''} ${current().level ?? ''}` }));
+      assert.ok(part.startsWith(day));
+      if (pos !== last) { last = pos; (kinds[part] ??= {})[kind] = (kinds[part][kind] || 0) + 1; }
+      await t.layout(`${part} ${kind} ${layoutAt}`).catch(e => bad.push(`${part} ${kind} ${layoutAt} ${JSON.stringify(e.actual ?? e.message)}`));
+      if (await page.locator('.pad canvas:not(.fixed)').count()) {
+        const box = await page.locator('.pad canvas').boundingBox();
+        let before = (await t.ink()).n;
+        if (before) bad.push(`${part} ${pos} ${kind}: not empty`);
+        for (const [i, type] of ['touch', 'pen', 'touch'].entries()) {
+          await t.later(2100);
+          await draw(type, [[0, 1, 2, 3].map(k => [box.x + 30 + k * 25, box.y + box.height * (i + 1) / 4 + k * 2])]);
+          const { n: after } = await t.ink();
+          if (after < before + 100) bad.push(`${part} ${pos} ${kind}: line ${i + 1}, ${type}, left no ink`);
+          before = after;
+        }
+      } else if (await page.evaluate(() => !!current().shown) && !(await t.ink())?.n) bad.push(`${part} ${pos} ${kind}: writing gone next to the answer`);
+      await t.step(right);
     }
   }
+  const { log, placement, reading } = await t.saved();
+  assert.deepEqual([log.map(e => e.done), log.map(e => e.day), placement.done, Object.keys(reading.texts).length], [[true, true, true, true], [undefined, undefined, 'reading', 'language'], true, 1]);
   const made = await page.evaluate(() => canvases.size);
   if (made !== 1) bad.push(`${made} canvases made`);
-  if (size === 'landscape') console.log(`${engine} every question: ${JSON.stringify(kinds)}`);
+  if (size === 'landscape') console.log(`${engine} every question, all ${right ? 'right' : 'wrong'}: ${JSON.stringify(kinds)}`);
   assert.deepEqual(bad, []);
-  assert.ok(kinds.check.math && kinds.check.word && ['math', 'made', 'think', 'word', 'dict'].every(k => kinds.practice[k]), JSON.stringify(kinds));
   await t.close();
 }
+const everyRight = (...a) => everyDay(...a, true), everyWrong = (...a) => everyDay(...a, false);
 
 // A line that is cut off half way must never block the next line or the buttons.
 async function cutOff(browser, engine, size, base) {
@@ -793,7 +908,7 @@ async function heroes(browser, engine, size, base) {
 
   // Practice: a step for right and for wrong, a hop only for right, all of it short
   const play = () => page.evaluate(() => [true, false].map(ok => {
-    state = newState(); state.placement.done = true; startSession(state, today()); stepShown = null; screen = 'work'; render();
+    state = newState(); state.placement.done = true; startSession(state, today()); state.session.items.splice(0, 9, { kind: 'math', id: 'add20', text: '8 + 5 = ?', answer: 13, hint: '8 + 2 = 10' }); stepShown = null; screen = 'work'; render();
     const at = () => +app.querySelector('.hero').style.getPropertyValue('--at'), from = at();
     current().given = 0; answer(ok); render();
     const moves = document.getAnimations();
@@ -985,7 +1100,7 @@ async function smallLesson(browser, engine, size, base) {
   await same('all of it');
   await t.close();
   const q = await open(browser, engine, size, base, []);
-  await q.page.evaluate(() => { audioMode = 'refuse'; screen = 'parent'; render(); });
+  await q.page.evaluate(() => { audioMode = 'refuse'; screen = 'parent'; openBlocks.add('maths'); render(); });
   await q.press('[data-do=lesson]'); await q.page.waitForSelector('.warn');
   for (let i = 0; i < 5; i++) { assert.ok((await q.page.innerText('.show')).includes(await q.page.evaluate(() => LESSON_LINES[lesson.say]))); await q.layout('lesson, no voice ' + i); await q.press('[data-do=next]'); await q.page.waitForTimeout(50); }
   assert.equal(await q.page.evaluate(() => localStorage.length), 0);
@@ -1008,7 +1123,7 @@ async function smallLesson(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait smallLesson
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [checkUp, practice, progress, fits, drawings, sound, writing, everyQuestion, cutOff, heroes, smallLesson].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, readingDay, languageDay, progress, fits, english, drawings, sound, writing, everyRight, everyWrong, cutOff, heroes, smallLesson].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

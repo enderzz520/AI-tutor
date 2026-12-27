@@ -6,13 +6,8 @@ const M = require('../map-rules.js');
 const MAP = require('../data/map.js');
 const { SKILLS, THINK } = require('../questions.js');
 const { WORD_GROUPS, SENTENCES } = require('../words.js');
+const { pretendChild, seeded } = require('../tools/pretend-child.js');
 
-const seeded = s => () => {
-  s = s + 0x6D2B79F5 | 0;
-  let t = Math.imul(s ^ s >>> 15, 1 | s);
-  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-  return ((t ^ t >>> 14) >>> 0) / 4294967296;
-};
 const START = '2027-02-01';
 const topicIds = new Set(MAP.topics.map(t => t.id));
 
@@ -46,97 +41,6 @@ test('table: every point with picture questions can give one, at every level ask
     const q = T.makeQuestion(id, level, rng);
     assert.ok(q && q.topic === id && q.level >= 1 && q.level <= 3 && q.explain && !('then' in q), `${id} ${level}`);
   }
-});
-
-// ---------- 30 days ----------
-// What a point needs first, worked out here on its own: every required point with questions, looking past the ones without.
-const before = Object.fromEntries(MAP.topics.map(t => [t.id, MAP.links.filter(l => l.to === t.id && l.strength === 'hard').map(l => l.from)]));
-const needed = id => before[id].flatMap(i => T.COVERED.has(i) ? [i] : needed(i));
-const behind = (id, seen = new Set()) => { for (const i of before[id]) if (!seen.has(i)) { seen.add(i); behind(i, seen); } return seen; };
-const SECONDS = { math: 30, made: 75, think: 120, word: 40, dict: 120 }; // a guess for a slow child. See "estimated minutes" for the sums
-
-// Check-up, then 30 days. knows: how many skills and word groups the child has at the check-up.
-function month(isRight, { seed = 1, knows = 6, days = 30 } = {}) {
-  const rng = seeded(seed), s = C.newState(), late = [], plans = [];
-  let day = START;
-  for (let d = 0; d <= days; d++, day = C.addDays(day, 1)) {
-    const progress = C.progressOf(s), good = i => progress[i] && progress[i].stage >= 2;
-    const sure = new Set(Object.keys(progress).filter(good).flatMap(id => [...behind(id)]).filter(id => !progress[id]));
-    const old = structuredClone(s);
-    C.startSession(s, day, rng);
-    const { items, kind } = s.session;
-    if (kind === 'practice') {
-      const of = k => items.filter(i => i.kind === k);
-      plans.push({ items: structuredClone(items), day });
-      assert.ok(of('math').length >= 2 && of('math').length <= 4, `${of('math').length} sums`);
-      assert.deepEqual([of('think').length, of('dict').length], [1, 1]);
-      assert.ok(of('word').length >= 2 && of('word').length <= 3 && of('made').length <= 3);
-      if (d > 1) assert.ok(of('made').length >= 2, 'too few picture questions');
-      assert.equal(new Set(of('made').map(i => i.text + i.picture)).size, of('made').length, 'the same question twice');
-      const seconds = items.reduce((n, i) => n + SECONDS[i.kind], 0);
-      assert.ok(seconds <= C.LIMIT_SECONDS, `${seconds} seconds`);
-      // Never something new before what it needs.
-      const met = new Set([...s.placement.notYet.map(id => T.SKILL_TOPIC[id]), ...s.placement.groupsNotYet.map(g => T.GROUP_TOPIC[WORD_GROUPS[g][0]])]);
-      const topics = [...new Set(items.map(T.topicOf).filter(Boolean))];
-      for (const id of topics) if (topicIds.has(id) && !progress[id] && !sure.has(id)) for (const i of needed(id)) assert.ok(good(i) || sure.has(i), `${id} came before ${i}`);
-      // Not on the map: what it needs first is there, and the Year 4 ones wait for level 2.
-      for (const id of topics) if (!topicIds.has(id) && !old.topics[id]) {
-        for (const i of T.OFF_MAP[id]) assert.ok(good(i) || sure.has(i) || old.topics[i] && old.topics[i].stage >= 2, `${id} came before ${i}`);
-        const levels = Object.entries(old.topics).filter(([i]) => topicIds.has(i)).map(x => x[1].level);
-        if (T.LATE.includes(id)) assert.ok(levels.filter(l => l > 1).length * 2 >= levels.length && levels.length >= 3, `${id} came too early`);
-      }
-      assert.ok(topics.filter(id => !progress[id] && !old.topics[id] && !sure.has(id) && !met.has(id)).length <= 2, 'more than 2 new points in a day');
-      // Wrong last time: back in the very next practice.
-      for (const [k, records] of [['math', old.math], ['word', old.words], ['made', old.topics]])
-        for (const id in records) if (records[id].stage === 0) assert.ok(of(k).some(i => i.id === id), `${id} did not come back`);
-      // Learnt lately: how many days after the due day it is checked.
-      for (const [k, records] of [['math', old.math], ['word', old.words], ['made', old.topics]])
-        for (const i of of(k)) if (records[i.id] && !i.fill && records[i.id].stage > 0 && records[i.id].stage < 3) late.push((Date.parse(day) - Date.parse(records[i.id].due)) / 864e5);
-    }
-    while (s.session) {
-      const item = s.session.items[s.session.pos];
-      const ok = kind === 'check' ? (item.kind === 'math' ? s.placement.skill : s.placement.group) < knows : isRight(item, rng);
-      if (item.kind === 'dict') item.marks = [ok, true, true];
-      C.record(s, ok, day);
-      C.next(s, day, rng);
-    }
-    for (const id in progress) assert.ok(id in C.progressOf(s), 'a record got lost');
-  }
-  return { s, late, plans, today: C.addDays(day, -1) };
-}
-const mastered = s => Object.values(C.progressOf(s)).filter(r => r.stage >= 2).length;
-
-for (const knows of [0, 3, 6, 12, 18]) {
-  test(`30 days, everything right, ${knows} skills to begin with: always something to do, and it gets ahead`, t => {
-    for (let seed = 1; seed <= 10; seed++) {
-      const { s, late, plans } = month(() => true, { seed, knows });
-      assert.ok(mastered(s) >= 25, `only ${mastered(s)} mastered`);
-      assert.ok(Math.max(...late) <= 7, `${Math.max(...late)} days late`);
-      assert.ok(late.filter(n => n <= 1).length / late.length > 0.6);
-      assert.ok(plans.flatMap(p => p.items).some(i => i.level === 3));
-      if (seed === 1) t.diagnostic(`${mastered(s)} mastered, checks at most ${Math.max(...late)} days late, ${Math.round(100 * late.filter(n => n <= 1).length / late.length)}% within a day`);
-    }
-  });
-  test(`30 days, everything wrong, ${knows} skills to begin with: small, the same things come back, nothing moves on`, () => {
-    for (let seed = 1; seed <= 10; seed++) {
-      const { s, plans, today } = month(() => false, { seed, knows });
-      assert.equal(plans.length, 30);
-      assert.ok(Object.values(s.topics).every(r => r.stage === 0 && r.level === 1));
-      const { mastered: news, stuck } = C.summary(s, today);
-      assert.deepEqual(news, []);
-      assert.ok(stuck.length > 0);
-    }
-  });
-  test(`30 days, half right, ${knows} skills to begin with`, () => {
-    for (let seed = 1; seed <= 10; seed++) assert.ok(mastered(month((item, rng) => rng() < 0.5, { seed, knows }).s) >= 1);
-  });
-}
-
-test('a year, everything right: every point with questions is mastered, so nothing on the way is locked for good', () => {
-  const { s } = month(() => true, { knows: 0, days: 150 });
-  assert.deepEqual(T.MADE.filter(id => !s.topics[id]), []);
-  const states = M.states(C.INDEX, C.progressOf(s));
-  assert.deepEqual([...T.COVERED].filter(id => !['mastered', 'learning'].includes(states[id])), []);
 });
 
 // ---------- Records of a question with a picture ----------
@@ -175,7 +79,7 @@ const OLD = {
 };
 test('old records and old backups open with nothing lost, and count on the map', () => {
   const s = C.importBackup(JSON.stringify(OLD));
-  assert.deepEqual(s, { ...OLD, topics: {}, session: null });
+  assert.deepEqual(s, { ...C.newState(), ...OLD, placement: { ...OLD.placement, lines: {}, tune: 0 } });
   assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
   const p = C.progressOf(s), at = id => p[id] && p[id].stage;
   assert.equal(at(T.SKILL_TOPIC.within10), 3);
@@ -186,8 +90,11 @@ test('old records and old backups open with nothing lost, and count on the map',
   assert.equal(at(T.WORD_TOPIC.cake), 1, '2 of its 20 words');
   C.startSession(s, '2027-02-07', seeded(1));
   const has = id => s.session.items.some(i => i.id === id);
-  assert.ok(has('add20') && has('home') && has('groupsPlus') && has('a2'), 'wrong or due comes first');
+  assert.ok(has('home') && has('groupsPlus'), 'wrong or due comes first');
   assert.ok(s.session.items.some(i => i.kind === 'made'));
+  Object.assign(s, { session: null }).log.at(-1).done = true;
+  C.startSession(s, '2027-02-08', seeded(1)); // the language day after it
+  assert.ok(has('add20') && has('a2'), 'wrong comes first');
 });
 
 test('a practice begun in the version before this one can be finished', () => {
@@ -208,7 +115,7 @@ test('empty records: nothing is known, and the parent page has nothing to say', 
 });
 
 test('new records survive a backup, and bad ones are refused', () => {
-  const { s } = month((item, rng) => rng() < 0.7);
+  const s = pretendChild(START);
   assert.ok(Object.keys(s.topics).length && s.log.some(e => e.wrong));
   assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
   const edit = f => { const o = JSON.parse(C.exportBackup(s)); f(o, Object.keys(o.topics)[0]); return JSON.stringify(o); };

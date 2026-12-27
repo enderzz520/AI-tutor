@@ -85,7 +85,7 @@ function question() {
     act = stage === 'write' ? `<div role="status">${found}</div><button class="go" data-do="show">Show the answer</button>`
       : `${why()}<button class="go" data-do="next">Right</button><button data-do="next">Not yet</button>`;
   }
-  return `<div class="work sheet kind-${q.id} ${stage}"><nav><button data-do="menu">返回</button>${levels()}<button data-do="another">换一题</button></nav>
+  return `<div class="work lang kind-${q.id} ${stage}"><nav><button data-do="menu">返回</button>${levels()}<button data-do="another">换一题</button></nav>
     <section class="show" lang="en-AU"><p class="ask">${ask}</p>${q.picture ? `<div class="picture">${q.picture}</div>` : ''}${lines ? `<div class="lines">${q.choices.map(button).join('')}</div>` : sentence()}${pad}</section>
     <section class="do" lang="en-AU">${act}</section></div>`;
 }

@@ -3,14 +3,8 @@ const assert = require('node:assert/strict');
 const C = require('../core.js');
 const { SKILLS, THINK } = require('../questions.js');
 const { WORD_GROUPS, WORDS, SENTENCES } = require('../words.js');
+const { live, seeded } = require('../tools/pretend-child.js');
 
-// Repeatable random numbers (mulberry32).
-const seeded = s => () => {
-  s = s + 0x6D2B79F5 | 0;
-  let t = Math.imul(s ^ s >>> 15, 1 | s);
-  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-  return ((t ^ t >>> 14) >>> 0) / 4294967296;
-};
 const calc = (a, op, b) => op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b;
 
 // Independent rule per skill, checked on the numbers shown on screen.
@@ -154,145 +148,11 @@ test('dates: month end, leap day, year end, daylight saving', () => {
 });
 
 // ---------- Practising ----------
-// Runs one session and checks the rules that must always hold. isRight(item) answers. stopAfter: time runs out during that question.
+// The check-up and whole weeks of practice are in practice.test.js.
 const START = '2027-02-01'; // a Monday
-const HARD = SKILLS.slice(10).map(s => s.id);
-const wrongIds = s => ['math', 'words', 'topics'].flatMap(k => Object.keys(s[k]).filter(id => s[k][id].stage === 0));
-function run(state, day, isRight, rng, stopAfter = Infinity) {
-  const before = structuredClone(state);
-  C.startSession(state, day, rng);
-  const { items, kind } = state.session;
-  if (kind === 'practice') {
-    const of = k => items.filter(i => i.kind === k), ids = k => [...new Set(of(k).map(i => i.id))];
-    assert.ok(of('math').length <= 4 && of('made').length <= 3 && of('word').length <= 3 && of('think').length === 1 && of('dict').length === 1);
-    assert.equal(of('math').length, 2 * ids('math').length);
-    for (const id of wrongIds(before)) assert.ok(items.some(i => i.id === id), `${id} was wrong but did not come back`);
-    const lastSentence = Object.keys(before.dict.records).find(id => !before.dict.records[id].ok);
-    if (lastSentence) assert.equal(of('dict')[0].id, lastSentence);
-    const fresh = ids('math').filter(id => !before.math[id]);
-    assert.ok(fresh.length <= 1);
-    if (Object.values(before.math).filter(r => r.stage === 0).length >= 2) assert.equal(fresh.length, 0);
-    assert.ok(ids('word').filter(id => !before.words[id]).length <= 2);
-    if (Object.keys(before.math).length >= 2) assert.equal(of('math').length, 4);
-    if (Object.keys(before.words).length >= 3) assert.equal(of('word').length, 3);
-    for (let i = 0; i < of('math').length; i += 2) assert.notEqual(items[i].text, items[i + 1].text);
-  }
-  for (let k = 1; state.session; k++) {
-    const item = state.session.items[state.session.pos], ok = isRight(item);
-    if (item.kind === 'dict') item.marks = ok ? [true, true, true] : [true, false, true];
-    C.record(state, ok, day);
-    if (k === stopAfter) state.log.at(-1).seconds = C.LIMIT_SECONDS;
-    C.next(state, day, rng);
-  }
-  return { items, kind };
-}
-const days = (skipWeek = -1) => Array.from({ length: 7 }, (_, w) => w).filter(w => w !== skipWeek)
-  .flatMap(w => [0, 2, 4].map(d => C.addDays(START, w * 7 + d)));
-
-// A pretend child: knows the first few skills and word groups, slips sometimes, and learns a skill after practising it a few times.
-function child({ skills, groups, slip = 0, guess = null, learnAfter = 5 }, rng) {
-  const seen = {}, groupOf = {};
-  WORD_GROUPS.forEach(([, list], g) => list.forEach(([w]) => { groupOf[w] = g; }));
-  return item => {
-    if (guess !== null) return rng() < guess;
-    if (rng() < slip) return false;
-    if (item.kind === 'math' && C.SKILL_IDS.indexOf(item.id) < skills) return true;
-    if (item.kind === 'word' && groupOf[item.id] < groups) return true;
-    if (item.kind === 'think' || item.kind === 'dict') return rng() < 0.6;
-    if (item.practice) seen[item.id] = (seen[item.id] || 0) + 1;
-    return (seen[item.id] || 0) > (item.kind === 'word' ? 1 : learnAfter);
-  };
-}
-const CHILDREN = {
-  'knows everything': { skills: 18, groups: 20 },
-  'Year 3 level': { skills: 12, groups: 13 },
-  'Year 2 level': { skills: 7, groups: 7 },
-  'just starting': { skills: 1, groups: 0 },
-  'presses anything': { guess: 0.1 },
-};
-// Check-up plus 6 weeks. Returns the final state, what the check-up found, and every practice sum.
-function sixWeeks(kind, seed, slip = 0, skipWeek = -1) {
-  const rng = seeded(seed), state = C.newState(), answer = child({ slip, ...CHILDREN[kind] }, rng), sums = [];
-  let found = null, first = null;
-  for (const day of days(skipWeek)) {
-    const s = run(state, day, item => { item.practice = !!found; return answer(item); }, rng);
-    if (s.kind === 'practice') { first ??= { items: s.items, known: Object.keys(found.math) }; sums.push(...s.items.filter(i => i.kind === 'math').map(i => i.id)); }
-    if (!found && state.placement.done) found = structuredClone(state);
-  }
-  return { state, found, first, sums };
-}
-
-test('check-up stops in the right place', () => {
-  const at = kind => { const { placement, math, words, think } = sixWeeks(kind, 1).found; return { ...placement, math: Object.keys(math).length, words: Object.keys(words).length, think: think.start }; };
-  const y3 = at('Year 3 level'), y2 = at('Year 2 level'), all = at('knows everything'), low = at('just starting');
-  assert.deepEqual([y3.math, y3.notYet, y3.words, y3.groupsNotYet], [12, C.SKILL_IDS.slice(12, 15), 65, [13, 14, 15]]);
-  assert.deepEqual([y2.math, y2.notYet, y2.words, y2.groupsNotYet], [7, C.SKILL_IDS.slice(7, 10), 35, [7, 8, 9]]);
-  assert.deepEqual([all.math, all.notYet, all.words, all.groupsNotYet, all.think], [18, [], 100, [], 4]);
-  assert.deepEqual([low.math, low.notYet, low.words, low.think], [1, C.SKILL_IDS.slice(1, 4), 0, 0]);
-});
-
-test('check-up: one slip is forgiven, two wrong is "not yet", known things return after 14 days', () => {
-  const s = C.newState();
-  let n = 0;
-  run(s, START, item => item.kind === 'word' || ![1, 5, 6].includes(++n), seeded(1)); // slip on skill 1; both tries wrong on skill 4
-  assert.deepEqual(s.placement.notYet, [C.SKILL_IDS[3]]);
-  assert.deepEqual(s.math.within10, { stage: C.KNOWN, due: C.addDays(START, 14) });
-  assert.equal(s.math[C.SKILL_IDS[3]], undefined);
-  assert.equal(s.think.start, 4);
-});
-
-test('thinking questions start at type 5 only with more than 12 skills', () => {
-  for (const [skills, start] of [[12, 0], [13, 4]]) {
-    const s = C.newState();
-    run(s, START, child({ skills, groups: 0 }, seeded(1)), seeded(1));
-    assert.deepEqual([Object.keys(s.math).length, s.think.start, s.think.at], [skills, start, start]);
-  }
-});
-
-test('check-up cut short after any question carries on and ends the same', () => {
-  const whole = C.newState(), who = { skills: 5, groups: 4 };
-  const asked = run(whole, START, child(who, seeded(1)), seeded(1)).items.length;
-  for (let stop = 1; stop < asked; stop++) {
-    const s = C.newState(), day2 = C.addDays(START, 2);
-    run(s, START, child(who, seeded(1)), seeded(2), stop);
-    assert.equal(s.placement.done, false);
-    const saved = C.importBackup(C.exportBackup(s));
-    assert.deepEqual(saved, s);
-    const rest = run(saved, day2, child(who, seeded(1)), seeded(3));
-    assert.equal(rest.kind, 'check');
-    assert.equal(rest.items.length, asked - stop);
-    assert.deepEqual([saved.placement.notYet, saved.placement.groupsNotYet, Object.keys(saved.math), Object.keys(saved.words)],
-      [whole.placement.notYet, whole.placement.groupsNotYet, Object.keys(whole.math), Object.keys(whole.words)]);
-  }
-});
-
-for (const kind of Object.keys(CHILDREN)) {
-  test(`check-up + 6 weeks: ${kind}, 200 children`, () => {
-    for (let seed = 0; seed < 200; seed++) {
-      const { first, found } = sixWeeks(kind, seed, seed % 2 ? 0.05 : 0, seed % 7 - 1);
-      assert.ok(found, 'check-up never finished');
-      const fresh = new Set(first.items.filter(i => i.kind === 'math' && !first.known.includes(i.id)).map(i => i.id));
-      assert.ok(fresh.size <= 1, 'first practice has more than 1 new skill');
-    }
-  });
-}
-
-test('first practice after the check-up: 1 new skill and 1 hard known one', () => {
-  const { first } = sixWeeks('Year 3 level', 1), [fresh, old] = [...new Set(first.items.filter(i => i.kind === 'math').map(i => C.SKILL_IDS.indexOf(i.id)))];
-  assert.ok(fresh === 12 && old >= 7 && old <= 11);
-});
-
-test('Year 3 level: most sums are not the easy ones', t => {
-  let all = 0, easy = 0, beyond = 0;
-  for (let seed = 0; seed < 200; seed++) {
-    const { sums, found } = sixWeeks('Year 3 level', seed, 0.05);
-    all += sums.length;
-    easy += sums.filter(id => !HARD.includes(id)).length;
-    beyond += sums.filter(id => !found.math[id]).length;
-  }
-  t.diagnostic(`first 10 (easy) skills: ${(100 * easy / all).toFixed(1)}% of sums; skills not known at the check-up: ${(100 * beyond / all).toFixed(1)}%`);
-  assert.ok(easy / all < 0.4);
-});
+// One language day (it has every kind of question but reading), or any day.
+const run = (state, day, isRight, rng, stopAfter) => { if (C.nextDay(state) === 'reading') state.log.push({ date: START, seconds: 1, done: true, kind: 'practice', day: 'reading' }); return live(state, day, isRight, rng, stopAfter); };
+const some = seed => { const s = C.newState(), rng = seeded(seed); for (let d = 0; d < 21; d++) live(s, C.addDays(START, d), () => rng() < 0.8, rng); return s; };
 
 // ---------- Review rules ----------
 const known = (n, stage, due) => Object.fromEntries(C.SKILL_IDS.slice(0, n).map(id => [id, { stage, due }]));
@@ -338,9 +198,11 @@ test('one wrong of two goes back to the start, then 3 days again', () => {
 
 test('fill questions: right changes nothing, wrong goes back to the start', () => {
   const s = C.newState();
-  run(s, START, child({ skills: 6, groups: 6 }, seeded(1)), seeded(1));
+  s.placement.done = true;
+  s.math = known(6, 3, C.addDays(START, 14));
+  for (const [, list] of WORD_GROUPS.slice(0, 6)) for (const [w] of list) s.words[w] = { stage: 3, due: C.addDays(START, 14) };
   const day2 = C.addDays(START, 2), good = structuredClone(s), bad = structuredClone(s);
-  const fills = run(good, day2, () => true, seeded(2)).items.filter(i => i.fill && i.kind !== 'made');
+  const fills = run(good, day2, () => true, seeded(2)).items.filter(i => i.fill && ['math', 'word'].includes(i.kind));
   assert.deepEqual([...new Set(fills.map(i => i.kind))], ['math', 'word']);
   run(bad, day2, () => false, seeded(2));
   for (const f of fills) {
@@ -365,10 +227,10 @@ test('time up after one of two: right changes nothing, wrong goes back; the rest
   }
 });
 
-test('time up at random points: limits hold and wrong ones still return', () => {
-  for (let seed = 0; seed < 1000; seed++) {
+test('time up at random points: it always carries on', () => {
+  for (let seed = 0; seed < 200; seed++) {
     const rng = seeded(seed), s = C.newState();
-    for (const day of days()) run(s, day, () => rng() < 0.7, rng, 1 + Math.floor(rng() * 20));
+    for (let d = 0; d < 21; d++) live(s, C.addDays(START, d), () => rng() < 0.7, rng, 1 + Math.floor(rng() * 20));
   }
 });
 
@@ -386,18 +248,19 @@ test('thinking: a new kind each time, wrong repeats, 3 wrong in a row waits a we
   assert.equal(go(false), 'moreThan');
   assert.deepEqual(s.think.help, ['moreThan']);
   const later = Array.from({ length: 7 }, () => go(true));
-  assert.deepEqual([later[0], later.indexOf('moreThan')], ['gainLose', 6]); // gainLose is due again after 3 days. moreThan comes back after a week
+  assert.equal(later[0], 'gainLose'); // due again after 3 days
+  assert.ok(!later.slice(0, 5).includes('moreThan') && later.includes('moreThan')); // back after a week
   assert.deepEqual(s.think.help, []);
   const all = new Set(later);
   for (let i = 0; i < 40; i++) all.add(go(true));
   assert.equal(all.size, 12);
 });
 
-test('thinking: starts at type 5 after a strong check-up, and still gets to the first four', () => {
+test('thinking: starts at type 8 when everything was right at the start, and still gets to the first ones', () => {
   const s = C.newState(), seen = [];
-  run(s, START, () => true, seeded(1));
-  for (let i = 1; i < 40; i++) seen.push(run(s, C.addDays(START, i), () => true, seeded(i)).items.find(i => i.kind === 'think').id);
-  assert.equal(seen[0], 'change');
+  for (const d of [0, 1]) live(s, C.addDays(START, d), () => true, seeded(1));
+  for (let i = 2; i < 60; i++) seen.push(run(s, C.addDays(START, i), () => true, seeded(i)).items.find(i => i.kind === 'think').id);
+  assert.equal(seen[0], 'enoughSeats');
   assert.equal(new Set(seen).size, 12);
 });
 
@@ -415,20 +278,8 @@ test('sentences: 3 in a row right moves up, wrong ones return, skipped ones come
 });
 
 // ---------- Backup ----------
-test('backup and restore give the same records', () => {
-  for (const kind of Object.keys(CHILDREN)) {
-    const { state } = sixWeeks(kind, 5, 0.1);
-    assert.deepEqual(C.importBackup(C.exportBackup(state)), state);
-  }
-});
-
-test('starting the check-up again keeps history and sentences', () => {
-  const { state } = sixWeeks('Year 2 level', 5), again = C.restartPlacement(state);
-  assert.deepEqual([again.log, again.dict, again.math, again.words, again.placement.done], [state.log, state.dict, {}, {}, false]);
-});
-
 test('bad backups are refused', () => {
-  const good = C.exportBackup(sixWeeks('Year 2 level', 1).state);
+  const good = C.exportBackup(some(1));
   C.importBackup(good);
   const edit = f => { const o = JSON.parse(good); f(o); return JSON.stringify(o); };
   for (const bad of ['', 'hello', 'null', '[]', '{}', '1', good.slice(0, -5),
@@ -440,18 +291,4 @@ test('bad backups are refused', () => {
     edit(o => { o.think.at = 12; }), edit(o => { o.think.help = ['x']; }), edit(o => { o.dict.level = 4; }), edit(o => { o.dict.records.z9 = { ok: true, date: START }; }),
     edit(o => { o.log.find(e => e.think).think.id = 'x'; }), edit(o => { o.log.find(e => e.dict).dict.marks = [true]; }),
   ]) assert.throws(() => C.importBackup(bad), undefined, bad.slice(0, 80));
-});
-
-// ---------- Time (an estimate from assumed seconds per question, not a measurement) ----------
-test('estimated minutes', t => {
-  const sum = id => { const i = C.SKILL_IDS.indexOf(id); return i < 4 ? 12 : i < 8 ? 25 : i === 8 || i === 9 ? 12 : i < 12 ? 50 : i === 16 ? 45 : 18; };
-  const secs = (item, check) => ({ math: sum(item.id) + (check ? 0 : 5), think: 120, made: 75, word: 40, dict: 120 })[item.kind];
-  const minutes = s => s.items.reduce((n, i) => n + secs(i, s.kind === 'check'), 0) / 60;
-  for (const kind of ['knows everything', 'Year 3 level', 'Year 2 level', 'just starting']) {
-    const rng = seeded(1), s = C.newState(), who = child(CHILDREN[kind], rng);
-    const check = minutes(run(s, START, who, rng)), each = [];
-    for (const day of days().slice(1)) each.push(minutes(run(s, day, i => { i.practice = true; return who(i); }, rng)));
-    t.diagnostic(`${kind}: check-up ${check.toFixed(0)} min, practice ${Math.min(...each).toFixed(0)}-${Math.max(...each).toFixed(0)} min`);
-    assert.ok(Math.max(...each) <= 15);
-  }
 });

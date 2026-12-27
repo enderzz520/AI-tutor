@@ -23,7 +23,7 @@ const inline = text => (sample ? text.replaceAll("'ai-tutor", "'ai-tutor-sample"
 const html = read(page).toString()
   .replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, f) => `<style>\n${inline(read(f).toString())}</style>`)
   .replace('<script src=', () => first ? `<script>\n${inline(first).replaceAll('</', '<\\/')}</script>\n<script src=` : '<script src=')
-  .replace(/<script src="([^"]+)"><\/script>/g, (_, f) => `<script>\n${inline(read(f).toString())}</script>`);
+  .replace(/<script src="([^"]+)"(?: defer)?><\/script>/g, (_, f) => `<script>\n${inline(read(f).toString())}</script>`);
 if (/(?:src|href)="(?!data:|https:|index\.html)/.test(html.replace(/<script>[\s\S]*?<\/script>/g, '')) || /art\/\$/.test(html)) throw new Error('Something still points to another file.');
 if (Buffer.byteLength(html) >= LIMIT[page]) throw new Error(`Too big: ${Buffer.byteLength(html)} bytes.`);
 fs.writeFileSync(out, html);

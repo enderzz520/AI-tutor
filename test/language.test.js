@@ -125,7 +125,7 @@ test('every kind has curriculum codes, and asks about every knowledge point it l
   }
 });
 
-test('the sample page is not linked, and the daily practice does not load it', () => {
+test('the sample page is not linked', () => {
   const root = path.join(__dirname, '..');
-  for (const f of ['index.html', 'app.js', 'core.js', 'questions.js', 'words.js', 'lesson.js']) assert.doesNotMatch(fs.readFileSync(path.join(root, f), 'utf8'), /language(-page|-data)?\.(js|html|css)/);
+  for (const f of ['index.html', 'app.js', 'english.js', 'parent.js', 'core.js']) assert.doesNotMatch(fs.readFileSync(path.join(root, f), 'utf8'), /language(-page\.js|\.html)/);
 });

@@ -1,12 +1,52 @@
 // Which knowledge point (mt_…, see data/map.js) every kind of question belongs to. This is the only place that says so.
 // One main knowledge point each. null: nothing on the map fits, so it is practised in list order and does not show on the map.
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js') });
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js') });
 
 // ---------- Question makers that carry their own knowledge points ----------
 // Each entry is { id, name, topics, make(rng, level) } and each question says its own topic, as in pictures.js.
 // To add more: load the file in index.html and map.html, require it above, and add its KINDS here.
 const MAKERS = [...PICTURES.KINDS];
-// Points of theirs that are not on the map (test/daily.test.js finds any that are missing here). They are practised, but the map
+// The English questions of language.js and the short texts of reading.js load after the start page, so what the rules need to know about them
+// is written here too (test/practice.test.js compares the two).
+const LANGUAGE_KINDS = [
+  ['spfind', '找错词，再写对', ['mt_p_jxNLdus4', 'mt_FYK8m6eHQm', 'mt_Jq0MjURrRC', 'mt_37QCuGOxFe']],
+  ['spfix', '写对错词', ['mt_p_jxNLdus4', 'mt_FYK8m6eHQm', 'mt_Jq0MjURrRC']],
+  ['verb', '动词', ['mt_enj1sMcfOT', 'mt_u7Jxjjatkh', 'mt_Of-WsrRQ8B']],
+  ['end', '句首和句末', ['mt_QEr24lqzvH', 'mt_u1-UfD0rTH']],
+  ['cap', '名字的大写', ['mt_uM6q_KBWKy']],
+  ['class', '词的种类', ['mt_yBJyCfhtem', 'mt_qzwQAOfurw']],
+  ['pron', '代词', ['mt_sZXPK1FnRB', 'mt_9yFAtUkoYr']],
+  ['prep', '介词', ['mt_B8JOz79O6t']],
+].map(([id, name, topics]) => ({ id, name, topics, make: (rng, level) => LANGUAGE.KINDS.find(k => k.id === id).make(rng, level) }));
+const LANGUAGE_TOPICS = [...new Set(LANGUAGE_KINDS.flatMap(k => k.topics))];
+const TEXTS = { // id: [level, questions, title]
+  snail: [1, 5, 'Zoom’s Big Race'],
+  wombat: [1, 5, 'Who Did That Square Poo?'],
+  cup: [1, 5, 'Beach in a Cup'],
+  gus: [1, 5, 'Please Do Not Feed Gus!'],
+  camp: [1, 5, 'A Monster at Camp!'],
+  boats: [2, 6, 'The Dry Creek Boat Race'],
+  dragon: [2, 6, 'Is It Seaweed?'],
+  chook: [2, 6, 'A Letter to Number 9'],
+  branch: [2, 6, 'Hold My Hat'],
+  emu: [3, 7, 'Emu Gatecrashes Fun Run'],
+  crabs: [3, 7, 'Mind the Crabs!'],
+  thief: [3, 7, 'The Strawberry Thief'],
+  wind: [1, 5, 'Windy Washing Day'],
+  backwards: [1, 5, 'Backwards Day'],
+  toast: [1, 5, 'No Toast in Space'],
+  bays: [2, 6, 'Two Bays, Two Signs'],
+  rain: [2, 6, 'Let Us Out in the Rain!'],
+  jar: [2, 6, 'The Hungry Jar'],
+  catch: [2, 6, 'One Ball, Two Stories'],
+  ute: [2, 6, 'A Car for Church and Pigs'],
+  king: [3, 7, 'The King Who Could Not Sleep'],
+  penguin: [3, 7, 'Ask a Penguin Keeper'],
+  mango: [3, 7, 'Who Took the Big Mango?'],
+  runner: [3, 7, 'The Long Road to Melbourne'],
+};
+const READING_TOPICS = ['mt_E5KC4AnRLW', 'mt_ukLvUD8DFA', 'mt_WZnwITSWr8', 'mt_zlSoIKPyId', 'mt_w4wKFP3jud', 'mt_ZhUuT__i2H', 'mt_QB4qIGJIIj', 'mt_JcLwbDGGvJ', 'mt_aFvsj35QzC', 'mt_OltpfaX7l6', 'mt_sMAcZW6vWM'];
+// Points of the picture questions that are not on the map (test/daily.test.js finds any that are missing here). They are practised, but the map
 // leaves them out and the parent page shows them by kind of question. The list says what has to be mastered first.
 const OFF_MAP = {
   mt_19j_5AuuQI: ['mt_M5PPDJStGm'], // where a number up to 120 sits on a line
@@ -63,9 +103,9 @@ const WORD_TOPIC = Object.fromEntries(WORD_GROUPS.flatMap(([group, list]) => lis
 const ON_MAP = new Set(MAP.topics.map(t => t.id));
 const makersOf = topic => MAKERS.filter(k => k.topics.includes(topic));
 const MADE = [...new Set(MAKERS.flatMap(k => k.topics))]; // points with questions from MAKERS, on the map or not
-const COVERED = new Set([...MADE, ...[SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC].flatMap(Object.values)].filter(id => ON_MAP.has(id))); // points on the map with questions
+const COVERED = new Set([...MADE, ...LANGUAGE_TOPICS, ...READING_TOPICS, ...[SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC].flatMap(Object.values)].filter(id => ON_MAP.has(id))); // points on the map with questions
 
-const topicOf = ({ kind, id }) => kind === 'made' ? id : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind][id];
+const topicOf = ({ kind, id, topic }) => kind === 'made' || kind === 'language' ? id : kind === 'read' ? topic : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind][id];
 
 // A question about this point, at this level or the nearest one that has any. Says which level it really is.
 const noSuch = new Set(); // levels where 100 tries found nothing. The rarest kind there is comes up once in 10
@@ -80,4 +120,13 @@ function makeQuestion(topic, level, rng) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { MAKERS, OFF_MAP, LATE, SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };
+// A question about English. banned: sentences that must not come. spoken: words that are dictated today.
+function makeLanguage(topic, level, rng, banned, spoken = []) {
+  const kinds = LANGUAGE_KINDS.filter(k => k.topics.includes(topic));
+  for (const l of [level, level - 1, level + 1, level - 2, level + 2].filter(l => l >= 1 && l <= 3)) for (let i = 0; i < 150; i++) {
+    const { id, make } = kinds[Math.floor(rng() * kinds.length)], q = make(rng, l);
+    if (q.topic === topic && !q.keys.some(k => banned.has(k)) && !spoken.includes(q.write)) return { ...q, name: id, level: l };
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = { LANGUAGE_KINDS, LANGUAGE_TOPICS, TEXTS, READING_TOPICS, makeLanguage, MAKERS, OFF_MAP, LATE, SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };

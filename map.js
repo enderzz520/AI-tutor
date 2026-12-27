@@ -109,7 +109,7 @@ const icon = (state, colour) => { const c = stateCanvas(state, colour, 78); c.ar
 // Which questions of ours are about this point
 const questionsFor = id => [
   ...SKILLS.filter(s => SKILL_TOPIC[s.id] === id).map(s => `算术「${s.name}」`), ...THINK.filter(t => THINK_TOPIC[t.id] === id).map(t => `思考题「${t.name}」`),
-  ...makersOf(id).map(k => `带图题「${k.name}」`), ...Object.keys(GROUP_TOPIC).filter(g => GROUP_TOPIC[g] === id).map(g => `拼写「${g}」`),
+  ...makersOf(id).map(k => `带图题「${k.name}」`), ...LANGUAGE_KINDS.filter(k => k.topics.includes(id)).map(k => `语言题「${k.name}」`), ...(READING_TOPICS.includes(id) ? ['阅读短文'] : []), ...Object.keys(GROUP_TOPIC).filter(g => GROUP_TOPIC[g] === id).map(g => `拼写「${g}」`),
   ...(Object.values(SENTENCE_TOPIC).includes(id) ? ['听写整句'] : []),
 ];
 
@@ -528,7 +528,7 @@ function start(saved) {
     const own = index.topics.filter(t => !subject || t.subject === subject), count = s => own.filter(t => state[t.id] === s).length;
     const learning = own.filter(t => state[t.id] === 'learning');
     const some = [...learning].sort((a, b) => progress[b.id].stage - progress[a.id].stage).slice(0, W < 800 ? 0 : W < 1200 ? 1 : 2);
-    if (!tested) $('now').textContent = '先让孩子做一次摸底，这里才有进度。';
+    if (!tested) $('now').textContent = '先让孩子做一次「找起点」，这里才有进度。';
     else $('now').replaceChildren(`已掌握 ${count('mastered')} 个，`, ...(learning.length ? ['正在学 ', ...some.flatMap((t, n) => [n ? '、' : '', english('span', t.name)]), some.length === learning.length ? '。' : `${some.length ? ' 等 ' : ''}${learning.length} 个。`] : ['现在没有正在学的。']));
     const list = tested ? suggest(index, progress, 3, subject || null) : [];
     picks = list.map(x => x.id);
@@ -538,7 +538,7 @@ function start(saved) {
       card.dataset.id = x.id; card.onclick = () => open(x.id);
       return card;
     }));
-    if (!list.length) $('cards').append(el('p', { className: 'none', textContent: tested ? '现在没有新的可以开。先把正在学的学会。' : '回到孩子的首页，点 Start，第一次练习就是摸底。做完再打开星图，就能看到会了什么、下一步学什么。' }));
+    if (!list.length) $('cards').append(el('p', { className: 'none', textContent: tested ? '现在没有新的可以开。先把正在学的学会。' : '回到孩子的首页，点 Start，第一次和第二次练习就是「找起点」。做完再打开星图，就能看到会了什么、下一步学什么。' }));
     $('legend').replaceChildren(...Object.entries(STATES).map(([s, [name]]) => el('li', {}, icon(s, subject ? SUBJECTS[subject].colour : [225, 232, 245]), `${name} ${count(s)}`)));
     document.querySelectorAll('.filter button').forEach(b => b.ariaPressed = b.dataset.subject === subject);
   }

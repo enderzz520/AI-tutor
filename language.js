@@ -1,5 +1,5 @@
 // English questions: spelling, verbs, sentence ends, capital letters, kinds of words, pronouns and prepositions.
-// The sentences are in language-data.js. Not part of the daily practice yet: only language.html uses this file.
+// The sentences are in language-data.js. Used by the daily practice and by language.html.
 //
 // LANGUAGE.KINDS[i].make(rng, level) gives one question. level: 1 = start of Year 2, 2 = end of Year 2, 3 = Year 3.
 //   text      what the child has to do

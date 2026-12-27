@@ -152,7 +152,7 @@ const lessonEndView = l => `<div class="plain island end ${island()}" ${scene()}
 
 const lessonParent = () => {
   const { a, b, steps: [tens, ones, rest] } = LESSON_EXAMPLE;
-  return `<h2>小课</h2>
+  return `<h3>小课</h3>
     <button data-do="lesson">试一节小课：两位数减法</button> <span>试看，不记进度</span>
     <p>孩子做完以后，花一分钟聊一聊：</p><ul>
     <li><b>今天学了：</b>两位数减两位数，个位不够减。先减整十，再减到整十，最后减剩下的。</li>
