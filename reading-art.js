@@ -133,7 +133,7 @@ const READING_ART = (() => {
       + at(150, 96, p('M-34-6Q-70-4-66 28Q-62 44-50 36', 'none', '#4b423c', 12) + p('M-38 6Q-42-30-4-32Q24-34 34-14Q40 4 24 8Z', '#8d8a90', '#3b3840', 3.5) + p('M16-24Q12-48 24-46Q34-42 32-30M38-28Q44-48 54-42Q58-32 48-20', '#c9a7a4', '#3b3840', 3) + p('M14-14Q16-34 36-34Q56-30 66-10Q56 2 36 2Q16 2 14-14Z', '#a3a0a6', '#3b3840', 3.5) + c(42, -18, 6, '#ffe27a') + c(43, -18, 3, INK) + c(66, -10, 4, '#e58a94', '#3b3840', 2) + p('M58-6l12 5M56-3l10 7', 'none', '#3b3840', 1.8) + p('M-20 8v8M16 8v8', 'none', '#3b3840', 7))
       + [[90, 250, 1], [220, 256, 1.1], [368, 248, 1], [510, 256, 1.1]].map(([x, y, s], i) => at(x, y, p('M0 20Q-4-6-34-10M0 20Q0-10 0-28M0 20Q6-6 34-10', 'none', '#3f7a22', 4) + [[-34, -12, -30], [0, -32, 0], [34, -12, 30], [-18, -26, -20], [20, -26, 20]].map(([a, b, t]) => at(a, b, p('M0 12Q-16 4-13-8Q-6-16 0-12Q6-16 13-8Q16 4 0 12ZM0 10V-8', '#6fae4c', '#2f5f1c', 2.5), ` rotate(${t})`)).join('') + (i === 1 ? p('M-8 4Q-22 2-24 14', 'none', '#7dbb4c', 4) + strawberry(26, 14, .8, -10) : strawberry(-22, 14, .85, 10) + strawberry(20, 16, .95, -8)), ` scale(${s})`)).join('')),
   };
-  return ART;
+  return { ...ART, pens: { INK, range, at, p, f, c, e, box, eye, scene, sun, cloud, stars, tuft, flower, crab, person, RUN } }; // reading-art-2.js draws with the same pens
 })();
 
 if (typeof module !== 'undefined') module.exports = READING_ART;

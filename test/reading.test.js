@@ -3,28 +3,30 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const READING = require('../reading.js');
-const DATA = require('../reading-data.js');
+const FIRST = require('../reading-data.js');
+const DATA = [...FIRST, ...require('../reading-data-2.js')];
 
 function seeded(a) {
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 const words = passage => READING.sentences(passage).join(' ').split(/\s+/).filter(w => /\w/.test(w)).length;
 const each = f => READING.TEXTS.forEach((t, i) => { const first = READING.ask(t, seeded(i + 1)); [first, ...first.then].forEach((q, n) => f(q, t, DATA[i].ask[n])); });
-const KINDS = ['find', 'infer', 'order', 'feel', 'word', 'main'];
+const KINDS = ['find', 'infer', 'order', 'feel', 'word', 'main', 'struct', 'craft', 'compare'];
 
-test('twelve texts: 5, 4 and 3 for the levels, with the right number of words', () => {
-  assert.deepEqual([1, 2, 3].map(l => READING.TEXTS.filter(t => t.level === l).length), [5, 4, 3]);
+test('twenty-four texts: 8, 9 and 7 for the levels, with the right number of words', () => {
+  assert.deepEqual([1, 2, 3].map(l => READING.TEXTS.filter(t => t.level === l).length), [8, 9, 7]);
   const LIMITS = { 1: [60, 100], 2: [100, 180], 3: [180, 280] };
   for (const t of READING.TEXTS) { const n = words(t), [lo, hi] = LIMITS[t.level]; assert.ok(n >= lo && n <= hi, `${t.id}: ${n} words`); }
-  for (const type of ['story', 'facts', 'recipe', 'poster', 'letter', 'notice', 'news']) assert.ok(READING.TEXTS.some(t => t.type === type), type);
+  for (const type of ['story', 'facts', 'recipe', 'poster', 'letter', 'notice', 'news', 'poem', 'program', 'signs', 'opinion', 'cycle', 'two', 'tale', 'interview']) assert.ok(READING.TEXTS.some(t => t.type === type), type);
 });
 
 test('five to seven questions, in the mix for the level', () => {
   for (const { id, level, ask } of DATA) {
-    const n = kind => ask.filter(q => q.kind === kind).length;
+    const n = (...kinds) => ask.filter(q => kinds.includes(q.kind)).length;
     assert.equal(ask.length, level + 4, id);
     assert.ok(ask.every(q => KINDS.includes(q.kind)), id);
-    assert.ok(n('find') >= 2 && n('infer') >= 1 && n('find') + n('infer') >= 3 && n('main') === (level === 1 ? 0 : 1) && (level === 1 || n('word') === 1), id);
+    if (FIRST.some(t => t.id === id)) assert.ok(n('find') >= 2 && n('infer') >= 1 && n('find', 'infer') >= 3 && n('main') === (level === 1 ? 0 : 1) && (level === 1 || n('word') === 1), id);
+    else assert.ok(n('find') >= 1 && n('infer', 'feel') >= 1 && n('struct', 'craft') >= 1 && n('main', 'compare') >= 1, id);
   }
 });
 
@@ -72,7 +74,7 @@ test('make() gives a text of the level, its questions together, and the right ch
     seen.add(q.passage.id);
     for (const x of [q, ...q.then]) { assert.equal(x.passage, q.passage); assert.ok(READING.KINDS[0].topics.includes(x.topic)); if (x.choices) places[x.answer]++; }
   }
-  assert.equal(seen.size, 12);
+  assert.equal(seen.size, 24);
   for (const n of places) assert.ok(n / places.reduce((a, b) => a + b) > .2);
   assert.deepEqual(READING.make(seeded(5), 2), READING.make(seeded(5), 2));
 });

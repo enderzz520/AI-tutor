@@ -52,7 +52,7 @@ function litInView() {
     await page.goto('file://' + file);
     const shot = what => page.screenshot({ path: path.join(folder, `${name}-${size}-${what}.png`) });
     for (const { id } of list) for (const correct of [true, false]) {
-      if (id === TEXTS[0].id && correct) { assert.equal(await page.locator('[data-text]').count(), 12); problems.push(...(await page.evaluate(faults)).map(f => `menu: ${f}`)); await page.screenshot({ path: path.join(folder, `${name}-${size}-menu.png`), fullPage: true }); }
+      if (id === TEXTS[0].id && correct) { assert.equal(await page.locator('[data-text]').count(), TEXTS.length); problems.push(...(await page.evaluate(faults)).map(f => `menu: ${f}`)); await page.screenshot({ path: path.join(folder, `${name}-${size}-menu.png`), fullPage: true }); }
       await page.locator(`[data-text="${id}"]`).tap();
       const total = await page.evaluate(() => queue.length);
       const look = async (what, shoot) => { problems.push(...(await page.evaluate(faults)).map(f => `${id} ${what}: ${f}`)); if (shoot) await shot(`${id}-${what}`); };
@@ -95,7 +95,7 @@ function litInView() {
         await page.locator('[data-do=next]').tap();
         count++;
       }
-      assert.equal(await page.locator('[data-text]').count(), 12, 'back at the list');
+      assert.equal(await page.locator('[data-text]').count(), TEXTS.length, 'back at the list');
     }
     await page.close();
   };

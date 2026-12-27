@@ -64,13 +64,17 @@
 .text .s.lit { background: #ffe373; color: var(--ink); box-shadow: 0 0 0 3px #ffe373; text-decoration: underline 2px #a97708; text-underline-offset: 5px; }
 .text .s.mine { background: #cfeadd; color: var(--ink); box-shadow: 0 0 0 3px #cfeadd; text-decoration: underline 3px var(--go); text-underline-offset: 5px; }
 
-/* Facts: a page from an animal book */
+/* Facts: a page from a fact book */
 .facts { border-top: 12px solid #1f7a6b; }
 .facts h1, .facts h2 { color: #17624f; }
 .t-crabs { border-top-color: #c2402a; }
 .t-crabs h1, .t-crabs h2 { color: #a32a18; }
 .t-wombat { border-top-color: #7a5a45; }
 .t-wombat h1 { color: #6b4630; }
+.t-toast { border-top-color: #3a4f9f; }
+.t-toast h1 { color: #2f3f85; }
+.t-ute { border-top-color: #b8622f; }
+.t-ute h1 { color: #8f4517; }
 
 /* A recipe card */
 .recipe { border: 3px solid #bd4326; border-radius: 18px; padding: 0 0 20px; overflow: hidden; }
@@ -125,6 +129,56 @@
 .news h1 { font: 700 44px/1.1 Georgia, "Times New Roman", serif; }
 .news .art svg { border: 2px solid var(--ink); border-radius: 0; }
 
+/* A poem: every line on its own */
+.poem { text-align: center; border: 3px solid #9bc7dd; border-radius: 18px; background: #f4fafc; }
+.poem h1 { color: #1f5f7f; }
+.poem .verse { margin: 22px 0 0; }
+.poem .s { display: table; margin: 0 auto; }
+
+/* A program: the time, then what happens */
+.program { padding: 0 0 24px; border: 8px solid #3b5f9f; }
+.program h1 { margin: 0; padding: 16px 20px; background: #3b5f9f; color: #fff; font-size: 42px; text-align: center; }
+.program .art svg { border-radius: 0; }
+.program > p, .program h2 { margin-left: 28px; margin-right: 28px; }
+.program h2 { color: #2f4f8a; }
+.program .timed { margin-bottom: 0; padding: 8px 0 8px 4.2em; border-top: 2px solid #d5deee; text-indent: -4.2em; }
+.program .timed b { display: inline-block; width: 4.2em; color: #a5331d; text-indent: 0; }
+
+/* Two signs, or two pages from two notebooks */
+.signs section { margin: 0 0 20px; padding: 0 0 16px; border: 8px solid #17624f; border-radius: 16px; background: #fff; overflow: hidden; font-weight: 600; }
+.signs section + section { border-color: #1f4f80; }
+.signs section h2 { margin: 0 0 12px; padding: 10px; background: #17624f; color: #fff; font-size: 32px; text-align: center; }
+.signs section + section h2 { background: #1f4f80; }
+.signs section > p { margin: 0 20px 8px; text-align: center; }
+.signs section > ul { margin: 6px 20px 12px; padding: 0; list-style: none; }
+.signs section > ul li { padding: 8px 4px; border-top: 2px solid #d8e2e0; }
+.signs section > p:last-child { margin: 0 20px; padding-top: 10px; border-top: 5px solid #17624f; }
+.signs section + section > p:last-child { border-color: #1f4f80; }
+.two section { margin: 0 0 20px; padding: 14px 24px 20px 46px; border: 2px solid #d8c7a6; background: linear-gradient(90deg, transparent 32px, #ef9a9a 32px 34px, transparent 34px) #fffbe9; font: 500 27px/1.55 "Edu SA Beginner", system-ui, sans-serif; }
+.two section + section { background-color: #eef7ee; }
+.two section h2 { margin: 0 0 8px; }
+.two section p { margin: 0; }
+
+/* A text that wants to change your mind */
+.opinion { border-left: 14px solid #e0a91b; }
+.opinion h1 { color: #8a5a00; }
+
+/* Steps that go round and round */
+.cycle { border-top: 12px solid #a9713a; }
+.cycle h1, .cycle h2 { color: #7a4a1c; }
+.cycle ol { padding: 0; list-style: none; counter-reset: step; }
+.cycle ol li { position: relative; margin: 0 0 8px; padding: 10px 14px 10px 68px; border-radius: 14px; background: #fbeed3; counter-increment: step; }
+.cycle ol li::before { content: counter(step); position: absolute; left: 14px; top: 11px; width: 40px; height: 40px; border-radius: 50%; background: #bd4326; color: #fff; font-weight: 700; line-height: 40px; text-align: center; }
+
+/* A page from an old story book */
+.tale { border: 10px double #a97708; background: #fff8e6; font-family: Georgia, "Times New Roman", serif; }
+.tale h1 { font-family: Georgia, "Times New Roman", serif; color: #6d2444; text-align: center; }
+
+/* An interview: the question in a coloured bubble */
+.interview h1 { color: #1f4f80; }
+.interview .q { margin: 22px 0 8px; padding: 8px 18px; border-radius: 18px 18px 18px 4px; background: #d9ecf7; font-weight: 700; }
+.interview .a { padding-left: 18px; }
+
 @media (orientation: portrait) {
   .read { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
   .ask { max-height: 48dvh; padding: 16px 32px 20px; border-left: 0; border-top: 3px solid var(--line); }
@@ -144,7 +198,7 @@
   .text { padding: 14px 16px 18px; font-size: 20px; line-height: 1.6; }
   .text h1, .news h1 { font-size: 28px; }
   .text h2 { font-size: 22px; }
-  .recipe, .poster, .postcard { padding: 0 0 16px; }
+  .recipe, .poster, .postcard, .program { padding: 0 0 16px; }
   .recipe h1, .postcard h1 { padding: 10px 14px; }
   .recipe h2, .recipe ul, .recipe ol, .poster h2, .poster .when, .poster > p:not([class]), .poster ul { margin-left: 14px; margin-right: 14px; }
   .poster .tag { font-size: 25px; }
@@ -153,6 +207,13 @@
   .notice { border-width: 7px; padding: 26px 16px 24px; }
   .notice h1 { margin: 0 0 14px; }
   .news .mast { font-size: 25px; }
+  .program h1 { padding: 10px 14px; font-size: 30px; }
+  .program > p, .program h2 { margin-left: 14px; margin-right: 14px; }
+  .signs section h2 { font-size: 25px; }
+  .signs section > p, .signs section > ul, .signs section > p:last-child { margin-left: 12px; margin-right: 12px; }
+  .two section { padding: 10px 12px 14px 32px; font-size: 22px; background-image: linear-gradient(90deg, transparent 22px, #ef9a9a 22px 24px, transparent 24px); }
+  .cycle ol li { padding-left: 58px; }
+  .cycle ol li::before { left: 10px; top: 6px; }
   .postcard, .letter { font-size: 22px; }
   .postcard > p { padding: 0 14px; }
   .postcard .art::after { width: 66px; height: 76px; margin: 14px 14px 6px 10px; }

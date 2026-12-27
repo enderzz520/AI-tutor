@@ -1,7 +1,7 @@
 // The sample page for reading.js. Nothing is saved, and no other page links here.
 const app = document.getElementById('app');
 const LEVELS = ['60–100 词', '100–180 词', '180–280 词'];
-const KIND = { story: '故事', facts: '小知识', recipe: '做法', notice: '告示', postcard: '明信片', poster: '海报', letter: '信', news: '新闻' };
+const KIND = { story: '故事', facts: '小知识', recipe: '做法', notice: '告示', postcard: '明信片', poster: '海报', letter: '信', news: '新闻', poem: '诗', program: '节目单', signs: '告示牌', opinion: '劝人的短文', cycle: '过程说明', two: '两篇对照', tale: '老故事', interview: '访谈' };
 let queue = [], q = null, picked = null, tries = 0, done = false; // picked: a choice, a sentence, or the list of places tapped so far
 
 const ready = () => q.order ? picked.length === q.order.length : picked !== null;
