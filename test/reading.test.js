@@ -38,7 +38,7 @@ test('every proof is in one sentence of the text, and only one', () => {
     const all = READING.sentences(t);
     for (const q of t.ask) for (const proof of q.proof ?? [q.tap]) assert.equal(all.filter(s => s.includes(proof)).length, 1, `${t.id}: ${proof}`);
   }
-  each(q => { assert.ok(q.evidence.length); for (const n of q.evidence) assert.ok(READING.sentences(q.passage)[n], q.text); });
+  each(q => { assert.equal(new Set(q.evidence).size, q.evidence.length || 1); for (const n of q.evidence) assert.ok(READING.sentences(q.passage)[n], q.text); });
 });
 
 test('the right choice is there once, no choice comes twice, and every wrong choice has a reason', () => {

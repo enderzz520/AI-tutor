@@ -968,7 +968,7 @@ const READING_TEXTS_5 = [
     { kind: 'find', ask: 'Which good thing does Ben like best?', right: 'You hear stories.', proof: ['the best thing would be the talking', 'he told me how he once rode his bike'],
       wrong: [['You save money.', 'He says that, too. But which one does he call “the best thing”?'], ['There is less rubbish.', 'He says that, too. Which part begins with “But I think”?'], ['Old things look nice.', 'Do they, for everybody? Look for the words “the best thing”.']],
       why: 'He calls the talking the best thing, and then he tells us about Pop’s story.' },
-    { kind: 'feel', ask: '“My scooter has a scratch for every summer.” How does Ben feel about the scratches?', right: 'He is fond of them.', proof: ['My scooter has a scratch', 'I can tell you about each one'],
+    { kind: 'feel', ask: '“My scooter has a scratch for every summer.” How does Ben feel about the scratches?', right: 'He is fond of them.', proof: ['I can tell you about each one'],
       wrong: [['He is ashamed of them.', 'Would he tell you about each one if he was ashamed?'], ['He wants to paint over them.', 'Does he talk about paint? What can he tell you about them?'], ['He is cross with Pop about them.', 'Did Pop make them? Where do the scratches come from?']],
       why: 'Each scratch is a story of one summer. He does not want to lose them.' },
     { kind: 'struct', ask: 'Ben writes, “Nobody can mend a burst balloon.” What is this for?', right: 'to be fair: not everything can be mended', proof: ['Not everything can be saved', 'Nobody can mend a burst balloon'],
