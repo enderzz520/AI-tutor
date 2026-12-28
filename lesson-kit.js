@@ -22,13 +22,25 @@ const KIT = (() => {
   const alone = (say, text, want, slips, other, more) => ({ ...write(say, want, slips, other, more), text, picture: l => more.look ? more.look(l.misses === 2 || l.done, l.done) : '' });
   const draw = (p, name) => `<div class="kit-pic">${P.svg(p, name)}</div>`;
   const eq = text => `<span class="eq">${text}</span>`;
+  // A lesson that was left half way is kept as plain JSON, and the steps of a question are not. So a question only keeps its numbers and the seed of the whole lesson,
+  // and the steps are found again from that seed. When the lesson was changed since, the numbers are others: then it starts again (lessons.js).
+  const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const again = questions => {
+    let last = {};
+    const plain = (p, seed, i) => JSON.parse(JSON.stringify({ ...p, seed, i })), open = seed => last.seed === seed ? last : last = { seed, ...questions(seeded(seed)) };
+    const full = (p, part) => { const q = open(p.seed)[part][p.i]; if (JSON.stringify(plain(q, p.seed, p.i)) !== JSON.stringify(p)) throw new Error('another question'); return q; };
+    return {
+      make: rng => { const seed = int(rng, 1, 1e9), { together, alone } = open(seed); return { together: together.map((p, i) => plain(p, seed, i)), alone: alone.map((p, i) => plain(p, seed, i)) }; },
+      steps: p => { const q = full(p, 'together'); return q.steps(q); }, alone: p => full(p, 'alone').step(),
+    };
+  };
   // key: the start of every line. lines: without it. The three lines that all lessons have are right, end and end-soon
   function lesson({ id, lines, watch, questions, helps, card, parent, ...more }) {
     const all = Object.fromEntries(Object.entries({ right: 'Yes, that is right.', ...lines }).map(([k, v]) => [`${id}-${k}`, v]));
     return registerSteps({
       id, key: id, minutes: 7, frames: watch.length, lines: all, helps, ...more,
       picture: `<svg viewBox="0 0 160 110" aria-hidden="true"><path d="M8 10Q80 2 152 9Q157 55 151 101Q80 108 9 102Q3 55 8 10Z" fill="${card[0]}"/>${card[1]}</svg>`,
-      make: questions, steps: p => p.steps(p), alone: p => p.step(p), begin: () => ({ pick: null }),
+      ...again(questions), begin: () => ({ pick: null }),
       captions: watch.map(w => w[1]), watch: frame => watch[frame][0](),
       stage: (l, step) => { const p = questionOf(l); return `<p class="share-title small">${p.title}</p>${step.look?.(l.misses === 2 || l.done, l.done) ?? ''}${step.hand && l.done ? `<p class="row now teach-eq kit-picked">${step.options.find(([v]) => v === step.right_is)[1]}</p>` : ''}`; },
       parent: () => `<li><b>今天学了：</b>${parent[0]}</li>\n    <li><b>问孩子：</b>「${parent[1]}」</li>\n    <li><b>听到这个意思就是懂了：</b>${parent[2]}用中文、英文说都行。</li>`,

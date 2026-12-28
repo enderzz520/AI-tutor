@@ -36,13 +36,13 @@ function stepsCheck(lesson, l, value) {
   if (!step || l.done) return;
   l.given = step.hand ? null : value;
   if (step.hand ? step.ok(l.work) : value === step.want) {
-    if (l.part === 'alone' && !l.misses) l.right++;
+    if (l.part === 'alone' && !l.misses) { l.right++; l.run = (l.run ?? 0) + 1; } // run: right at once, one after the other
     l.moves++;
     if (lastStep(lesson, l)) Object.assign(l, { misses: 0, done: true, say: step.right ?? `${lesson.key}-right` });
     else goOn(lesson, l, true);
     return;
   }
-  l.misses++;
+  l.misses++; l.run = 0;
   if (l.misses === 1) l.say = step.hand ? step.wrong(l.work) : step.wrong(value, l.work);
   else if (l.misses === 2) l.say = typeof step.help === 'function' ? step.help(l.work) : step.help;
   else {
@@ -162,7 +162,7 @@ function registerSteps(lesson) {
       if (questionOf(l) !== before) strokes = [];
       lessonSay();
     },
-    result: () => l.part === 'end' ? { right: l.right, of: l.alone.length } : null,
+    result: () => l.part === 'end' ? { right: l.right, of: l.alone.length, passed: l.run >= 2 } : null,
   });
   return lesson;
 }

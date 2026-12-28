@@ -155,8 +155,21 @@ for (const lesson of ALL) test(`${lesson.id}: every answer, worked out again fro
 test('the three questions done alone are not the ones done together, and the numbers change', () => {
   for (const lesson of ALL) {
     const texts = new Set();
-    for (const seed of SEEDS) { const q = lesson.make(seeded(seed)); texts.add(JSON.stringify(q.alone)); const plain = q.alone.map(p => JSON.stringify(p)); assert.ok(!q.together.some(t => plain.includes(JSON.stringify(t)))); }
+    for (const seed of SEEDS) { const bare = list => list.map(({ seed, i, ...p }) => p), all = lesson.make(seeded(seed)), q = { together: bare(all.together), alone: bare(all.alone) }; texts.add(JSON.stringify(q.alone)); const plain = q.alone.map(p => JSON.stringify(p)); assert.ok(!q.together.some(t => plain.includes(JSON.stringify(t)))); }
     assert.ok(texts.size > (lesson.id === 'facts' ? 90 : 150), `${lesson.id}: ${texts.size}`);
+  }
+});
+
+test('a lesson that was left half way goes on after a trip through JSON, at every step', () => {
+  for (const lesson of ALL) for (const seed of SEEDS.slice(0, 20)) {
+    let l = newSteps(lesson, seeded(seed)), twin = newSteps(lesson, seeded(seed)); const pages = x => { const s = stepOf(lesson, x); return JSON.stringify([x, s, s && lesson.stage?.(x, s), s?.picture?.(x)]); };
+    while (l.part !== 'end') {
+      newSteps(lesson, seeded(seed + 999)); l = JSON.parse(JSON.stringify(l)); // another lesson in between
+      assert.equal(pages(l), pages(twin)); assert.ok(JSON.stringify(l).length < 4000, `${lesson.id}: ${JSON.stringify(l).length}`);
+      for (const x of [l, twin]) { const step = stepOf(lesson, x); if (!step || x.done) stepsNext(lesson, x); else { step.solve?.(x.work); stepsCheck(lesson, x, step.want); } }
+    }
+    const old = newSteps(lesson, seeded(seed)); while (old.part === 'watch') stepsNext(lesson, old); old.together[0].title += '!';
+    assert.throws(() => stepOf(lesson, old), /another question/, 'changed since: it starts again');
   }
 });
 

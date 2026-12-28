@@ -13,7 +13,7 @@ if (typeof module !== 'undefined') globalThis.addDays = require('./core.js').add
 // parent()  what to talk about afterwards, as list items
 // start(kept), view(), sayId(), check(), next()   one lesson, from the beginning, or from what keep() gave. sayId: the line to read out now
 // keep()    where the child is now, as plain JSON. Without it the lesson always starts at the beginning
-// result()  null until the end, then { right, of }: only what was done alone
+// result()  null until the end, then { right, of, passed }: only what was done alone. passed: the last two were right at once. Without it, all of them had to be
 // onEvent(e)   if it has things to drag or tap: every click and pointer event while it is on the screen
 const LESSONS = [];
 const registerLesson = lesson => { LESSONS.push(lesson); };
@@ -109,7 +109,7 @@ const lessonActions = {
   next() {
     taught.next();
     const result = taught.result();
-    if (result) { state.lessons.push({ id: taught.id, date: today(), ...result }); save(); }
+    if (result) { const { right, of, passed = right === of } = result; state.lessons.push({ id: taught.id, date: today(), right, of, ...(passed && { passed }) }); save(); }
     noteLesson();
   },
   again: lessonSay,

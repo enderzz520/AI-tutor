@@ -344,7 +344,8 @@ const PARTS = (() => {
   const show = p => draw((p.round ? pie : bar)(p.n, p.k), 'A shape in equal parts'), BOTTOM = { help: 'parts-help-bottom', told: 'parts-told-bottom' }, TOP = { help: 'parts-help-top', told: 'parts-told-top' };
   const bottom = p => write('parts-step-bottom', p.n, [[p.n - p.k, 'parts-err-white'], [p.k, 'parts-err-coloured']], 'parts-err-count', { ...BOTTOM, sum: 'Bottom number: ', look: (help, done) => show(p) + (done ? frac('?', p.n) : frac('?', '?')) });
   const top = p => write('parts-step-top', p.k, [[p.n, 'parts-err-all'], [p.n - p.k, 'parts-err-white-top']], 'parts-err-count-top', { ...TOP, sum: 'Top number: ', look: (help, done) => show(p) + frac(done ? p.k : '?', p.n) });
-  const equal = p => choose('parts-step-equal', shuffled(p.even, p.uneven, p.first), p.first ? 'a' : 'b', [], 'parts-err-equal', { help: 'parts-help-equal', told: 'parts-told-equal', look: () => '' });
+  const equal = p => choose('parts-step-equal', shuffled(pizza(p.n), pizza(p.n, p.cuts), p.first), p.first ? 'a' : 'b', [], 'parts-err-equal', { help: 'parts-help-equal', told: 'parts-told-equal', look: () => '' });
+  const pizza = (n, cuts) => P.svg(pie(n, 0, cuts), 'A pizza in four parts');
   const shuffled = (even, uneven, first) => [['a', first ? even : uneven], ['b', first ? uneven : even]];
   const biggest = p => choose('parts-step-bigger', [['a', frac(1, p.a)], ['b', frac(1, p.b)]], p.a < p.b ? 'a' : 'b', [], 'parts-err-bigger', { help: 'parts-help-bigger', told: 'parts-told-bigger', look: help => help ? draw(bar(p.a, 1), 'One part of the first bar') + draw(bar(p.b, 1), 'One part of the second bar') : `<p class="kit-big">${frac(1, p.a)} or ${frac(1, p.b)}</p>` });
   const mine = (say, p, ask) => ({ ...p, step: () => ({
@@ -395,8 +396,8 @@ const PARTS = (() => {
     },
     watch: [[() => draw(pie(4, 0), 'Four equal parts'), '4 equal parts'], [() => draw(pie(4, 0, [0, .1, .45, .6]), 'Four parts that are not equal'), 'Not equal'], [() => draw(pie(4, 1), 'One quarter'), '1/4 is one quarter'], [() => draw(pie(4, 3), 'Three quarters'), '3/4 is three quarters'], [() => draw(pie(4, 3), 'Three quarters') + frac(3, 4), '3 coloured, 4 parts'], [() => draw(bar(4, 1), 'One quarter') + draw(bar(8, 1), 'One eighth'), '1/4 is bigger than 1/8']],
     questions: rng => {
-      const n = shuffleWith([3, 5, 6, 8], rng), of = (n, round) => ({ n, k: int(rng, n === 3 ? 2 : 2, n - 1), round }), small = P.svg(pie(4, 0), 'pizza A'), cuts = pick(rng, [[0, .12, .5, .62], [0, .35, .45, .8], [0, .2, .3, .6]]);
-      const c = { n: 4, k: pick(rng, [1, 3]), round: true, even: P.svg(pie(4, 0), 'A pizza in four parts'), uneven: P.svg(pie(4, 0, cuts), 'A pizza in four parts'), first: rng() < .5 }, fit = q => q.k * 2 === q.n ? { ...q, k: q.k + 1 } : q;
+      const n = shuffleWith([3, 5, 6, 8], rng), of = (n, round) => ({ n, k: int(rng, n === 3 ? 2 : 2, n - 1), round }), cuts = pick(rng, [[0, .12, .5, .62], [0, .35, .45, .8], [0, .2, .3, .6]]);
+      const c = { n: 4, k: pick(rng, [1, 3]), round: true, cuts, first: rng() < .5 }, fit = q => q.k * 2 === q.n ? { ...q, k: q.k + 1 } : q;
       return {
         together: [{ ...c, title: 'Equal parts', steps: p => [equal(p)] }, { ...fit(of(n[0], rng() < .5)), title: 'How much is coloured?', steps: p => [bottom(p), top(p)] }, { a: pick(rng, [2, 3, 4]), b: pick(rng, [5, 6, 8]), title: 'One piece of the cake', steps: p => [biggest(p)] }].map((p, i) => i === 2 && rng() < .5 ? { ...p, a: p.b, b: p.a } : p),
         alone: [mine('parts-alone', fit(of(n[1], true)), 'bottom'), mine('parts-alone-next', fit(of(n[2], false)), 'top'), mine('parts-alone-last', fit(of(n[3], false)), 'left')],
