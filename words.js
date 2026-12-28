@@ -197,4 +197,4 @@ for (const [level, list] of [
   ]],
 ]) list.forEach((text, i) => SENTENCES.push({ id: level + (i + 1), level: 'abc'.indexOf(level) + 1, text }));
 
-if (typeof module !== 'undefined') { module.exports = { WORD_GROUPS, WORDS, SENTENCES }; require('./words-2.js'); } // words-2.js adds its words to WORDS
+if (typeof module !== 'undefined') { module.exports = { WORD_GROUPS, WORDS, SENTENCES }; require('./dictation-2.js'); require('./words-2.js'); } // dictation-2.js adds its sentences to SENTENCES, words-2.js its words to WORDS
