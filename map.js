@@ -573,7 +573,7 @@ function start(saved) {
     picks = list.map(x => x.id);
     $('cards').replaceChildren(...list.map(x => {
       const t = topic(x.id), why = child ? '' : el('span', {}, ...x.why.map(w => w.id ? el('i', { lang: 'en', textContent: topic(w.id).name }) : w.text));
-      const card = el('button', { type: 'button', className: `card ${t.subject}` }, icon('next', SUBJECTS[t.subject].colour), english('b', child ? childName(t) : t.name), why, el('span', { textContent: x.leadsTo ? say(`后面有 ${x.leadsTo} 个要用到它`, `${x.leadsTo} more come after this`) : '' }));
+      const card = el('button', { type: 'button', className: `card ${t.subject}` }, icon('next', SUBJECTS[t.subject].colour), english('b', child ? childName(t) : t.name), why, el('span', { textContent: x.leadsTo ? say(`后面有 ${x.leadsTo} 个要用到它`, `${x.leadsTo} more ${x.leadsTo === 1 ? 'comes' : 'come'} after this`) : '' }));
       card.dataset.id = x.id; card.onclick = () => open(x.id);
       return card;
     }));
@@ -611,6 +611,6 @@ const shut = text => { document.body.className = 'shut'; $('now').textContent = 
 try {
   const raw = localStorage.getItem('ai-tutor');
   let saved;
-  try { saved = raw ? importBackup(raw) : newState(); } catch { shut(say('记录读不出来。请回家长页看看。', 'Please get a grown-up. The saved work cannot be read.')); }
+  try { saved = raw ? importBackup(raw, []) : newState(); } catch { shut(say('记录读不出来。请回家长页看看。', 'Please get a grown-up. The saved work cannot be read.')); }
   if (saved) start(saved);
 } catch (error) { console.error(error); shut(say('星图没有打开。请刷新再试一次。', 'The map did not open. Please get a grown-up.')); }
