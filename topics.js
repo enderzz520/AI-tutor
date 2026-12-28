@@ -78,6 +78,22 @@ const TEXTS = { // id: [level, questions, title]
   bins: [3, 7, 'The Red Bin Run'],
   dogday: [3, 7, 'Should a Dog Come to School?'],
   iceblock: [3, 7, 'The Boy Who Forgot His Drink'],
+  lift: [3, 7, 'Stuck Between Two and Three'],
+  octopus: [3, 7, 'Three Hearts and No Bones'],
+  longgrass: [3, 7, 'Please Stop Mowing Our Grass'],
+  leftarm: [3, 7, 'Six Hard Weeks'],
+  umbrella: [3, 7, 'If It Asks'],
+  ducks: [3, 7, 'The Ducks That Went to Sea'],
+  raingauge: [3, 7, 'Catch the Rain'],
+  windowseat: [3, 7, 'The Window Seat'],
+  relay: [4, 7, 'The Fourth Name'],
+  turtles: [4, 7, 'Boys or Girls? Ask the Sand'],
+  bored: [4, 7, 'In Praise of Nothing to Do'],
+  myroom: [4, 7, 'To Whoever Gets My Room'],
+  scarecrow: [4, 7, 'The Scarecrow’s Night Off'],
+  elephant: [4, 7, 'Who Painted the Elephant?'],
+  waterclock: [4, 7, 'Make a Clock That Drips'],
+  lights: [4, 7, 'Lights for the Skate Park?'],
 };
 const READING_TOPICS = ['mt_E5KC4AnRLW', 'mt_ukLvUD8DFA', 'mt_WZnwITSWr8', 'mt_zlSoIKPyId', 'mt_w4wKFP3jud', 'mt_ZhUuT__i2H', 'mt_QB4qIGJIIj', 'mt_JcLwbDGGvJ', 'mt_aFvsj35QzC', 'mt_OltpfaX7l6', 'mt_sMAcZW6vWM'];
 // Points of the picture and English questions that are not on the map (test/daily.test.js finds any that are missing here). They are practised, but the map

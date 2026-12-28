@@ -26,7 +26,7 @@ const DAYS = {
 const DOORS = { maths: { made: 5 }, challenge: { challenge: 3 }, reading: {}, language: { language: 5 }, listen: { word: 5, dict: 1 } };
 // A guess at the seconds a slow child needs. Change them here when real times are known. What goes first when a day comes out too long is in startSession.
 const SECONDS = { math: 30, language: 40, write: 65, made: 75, think: 120, challenge: 120, word: 40, dict: 120, example: 25 }; // write: find the wrong word and write it
-const READ_SECONDS = { 1: { text: 110, ask: 32 }, 2: { text: 150, ask: 38 }, 3: { text: 220, ask: 40 } }; // by level: 60 to 100, 100 to 180 and 180 to 280 words
+const READ_SECONDS = { 1: { text: 110, ask: 32 }, 2: { text: 150, ask: 38 }, 3: { text: 220, ask: 40 }, 4: { text: 300, ask: 42 } }; // by level: 60 to 100, 100 to 180, 180 to 280 and 280 to 380 words
 const CHALLENGE_GAP = { not: 3, help: 7, alone: 7 }; // days until the same kind of challenge question comes again in Today
 // Knowledge points started in one practice, at most: 2, and more or fewer by how the last 3 practices went (right on the first try). A short text comes by its level, so its questions do not count
 const PACE = { days: 3, steps: [[.95, 4], [.85, 3], [.6, 2], [0, 1]] };
@@ -34,7 +34,7 @@ const HARDER = 1 / 3; // of the maths questions of a practice, at most, are Year
 const STOP_AFTER = 3; // looking for the first words to learn stops after this many "not yet"
 const START_WORDS = 2; // on each day of "where to start", at the end
 const TUNE = 5; // the levels found there move faster in this many practices afterwards
-const GOOD_TEXT = 0.8, HARD_TEXT = 0.5; // right on the first try: 2 good texts in a row are a level up, a hard one is a level down
+const GOOD_TEXT = 0.8, HARD_TEXT = 0.5; // right on the first try: 2 good texts in a row are a level up, a hard one is a level down. Level 4 opens only this way: where to start ends at 3
 const REMEMBER = 40; // sentences of the English questions that do not come again soon
 
 const newState = () => ({
@@ -354,9 +354,9 @@ function estimate(items) {
 // The day after a finished reading day is a language day, and the other way round.
 const nextDay = state => state.log.filter(e => e.done && e.day).length % 2 ? 'language' : 'reading';
 
-// A text of the child's level that is not read yet, else of the nearest level. When all are read: the one from longest ago.
+// A text of the child's level that is not read yet, else of the nearest level. When all are read: the one from longest ago. Texts of level 4 wait until the child is there.
 function nextText({ reading: { level, texts } }, rng) {
-  const ids = Object.keys(TEXTS), left = ids.filter(id => !texts[id]), away = id => Math.abs(TEXTS[id][0] - level) + (TEXTS[id][0] > level ? .5 : 0);
+  const ids = Object.keys(TEXTS).filter(id => TEXTS[id][0] < 4 || level === 4), left = ids.filter(id => !texts[id]), away = id => Math.abs(TEXTS[id][0] - level) + (TEXTS[id][0] > level ? .5 : 0);
   if (!left.length) return ids.reduce((a, b) => texts[b].date < texts[a].date ? b : a);
   const near = Math.min(...left.map(away)), some = left.filter(id => away(id) === near);
   return some[Math.floor(rng() * some.length)];
@@ -436,6 +436,8 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   }
   const third = items.filter(i => i.kind === 'made' && !i.example)[2];
   drop(i => i === third || i.example && items[items.indexOf(i) + 1] === third);
+  // A long text of level 4: the words wait for the language day, and then one picture question less
+  if (items.some(i => i.kind === 'read' && TEXTS[i.id][0] === 4)) { drop(i => i.kind === 'word'); const last = real('made').at(-1); drop(i => i === last || i.example && items[items.indexOf(i) + 1] === last); }
   drop(i => i.example && i.kind === 'think');
   drop(i => i.kind === 'math');
   drop(i => i.kind === 'think');
@@ -554,7 +556,7 @@ function recordRead({ reading, topics }, item, today) {
   }
   const [level] = TEXTS[id];
   reading.good = share >= GOOD_TEXT && level >= reading.level ? reading.good + 1 : 0;
-  if (reading.good === 2) Object.assign(reading, { level: Math.min(reading.level + 1, 3), good: 0 });
+  if (reading.good === 2) Object.assign(reading, { level: Math.min(reading.level + 1, 4), good: 0 });
   else if (share < HARD_TEXT && level <= reading.level) reading.level = Math.max(reading.level - 1, 1);
 }
 // The second try is over, right or wrong.
@@ -710,7 +712,7 @@ function importBackup(text) {
   const reading = r => {
     const now = r.now === null ? null : obj(r.now);
     if (now) { id(now.id, TEXT_IDS); need(Array.isArray(now.got) && now.got.length < TEXTS[now.id][1] && (now.missed === undefined || now.got.at(-1) === false)); }
-    return { level: int(r.level, 1, 3), good: int(r.good, 0, 1),
+    return { level: int(r.level, 1, 4), good: int(r.good, 0, 1),
       texts: table(r.texts, TEXT_IDS, t => ({ date: date(t.date), right: place(t.right), of: place(t.of), missed: list(t.missed, x => { need(typeof x === 'string' && /^[a-z]{1,10}$/.test(x)); return x; }) })),
       now: now && { id: now.id, seed: int(now.seed, 0, 1e9), got: list(now.got, bool), ...(now.missed === undefined ? {} : { missed: Array.isArray(now.missed) ? list(now.missed, place) : place(now.missed) }) } };
   };

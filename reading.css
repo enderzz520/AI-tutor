@@ -114,6 +114,10 @@
 .letter .art { margin: 12px 0 32px; }
 .letter .art svg, .letter .art img { border: 6px solid #fff; box-shadow: 0 2px 8px #1d2f3f40; transform: rotate(-1deg); }
 
+/* A diary: the day, then what happened */
+.diary { border-left: 14px solid #3f86c9; font: 500 27px/1.55 "Edu SA Beginner", system-ui, sans-serif; }
+.diary h2 { color: #1f4f80; }
+
 /* A poster */
 .poster { padding: 0 0 24px; border: 8px solid #c8452f; background: #fff2c9; }
 .poster h1 { margin: 0; padding: 18px 20px 14px; background: #c8452f; color: #fff; font-size: 44px; font-weight: 800; text-align: center; }
@@ -218,7 +222,7 @@
   .two section { padding: 10px 12px 14px 32px; font-size: 22px; background-image: linear-gradient(90deg, transparent 22px, #ef9a9a 22px 24px, transparent 24px); }
   .cycle ol li { padding-left: 58px; }
   .cycle ol li::before { left: 10px; top: 6px; }
-  .postcard, .letter { font-size: 22px; }
+  .postcard, .letter, .diary { font-size: 22px; }
   .postcard > p { padding: 0 14px; }
   .postcard .art::after { width: 66px; height: 76px; margin: 14px 14px 6px 10px; }
   .letter { padding: 14px 14px 20px 40px; line-height: 36px; background: linear-gradient(90deg, transparent 28px, #ef9a9a 28px 30px, transparent 30px), repeating-linear-gradient(#fffdf8 0 34px, #c5dbe8 34px 36px); }

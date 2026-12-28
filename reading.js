@@ -1,9 +1,9 @@
-// Short texts with questions. The texts and answers are in reading-data.js, -2 and -3, the drawings in reading-art.js and reading-art-2.js.
-// The drawings for reading-data-3.js and reading-data-exam.js are files, art/read-<id>.svg, and a page gets one only when it shows it.
+// Short texts with questions. The texts and answers are in reading-data.js, -2, -3 and -4, the drawings in reading-art.js and reading-art-2.js.
+// The drawings for reading-data-3.js, reading-data-4.js and reading-data-exam.js are files, art/read-<id>.svg, and a page gets one only when it shows it.
 // EXAM has the texts for the monthly check. make() and TEXTS leave them out; ask() and one() know them.
 // The daily practice uses one(), reading.html uses ask().
 //
-// READING.make(rng, level) picks a text and gives its first question. level: 1 = 60 to 100 words, 2 = 100 to 180, 3 = 180 to 280.
+// READING.make(rng, level) picks a text and gives its first question. level: 1 = 60 to 100 words, 2 = 100 to 180, 3 = 180 to 280, 4 = 280 to 380.
 // READING.ask(passage, rng) does the same for one text.
 //   text      what the child reads in the question
 //   passage   { id, level, type, title, body }, the same for every question about it
@@ -16,7 +16,7 @@
 //   then      the other questions about the same text, to be asked one after the other
 //   topic     the knowledge point (mt_…) in github.com/withmarbleapp/os-taxonomy, commit d0e6832, data/topics.json
 const READING = (() => {
-  const data = typeof module !== 'undefined' ? [...require('./reading-data.js'), ...require('./reading-data-2.js'), ...require('./reading-data-3.js')] : [...READING_TEXTS, ...(typeof READING_TEXTS_2 === 'undefined' ? [] : READING_TEXTS_2), ...(typeof READING_TEXTS_3 === 'undefined' ? [] : READING_TEXTS_3)];
+  const data = typeof module !== 'undefined' ? [...require('./reading-data.js'), ...require('./reading-data-2.js'), ...require('./reading-data-3.js'), ...require('./reading-data-4.js')] : [...READING_TEXTS, ...(typeof READING_TEXTS_2 === 'undefined' ? [] : READING_TEXTS_2), ...(typeof READING_TEXTS_3 === 'undefined' ? [] : READING_TEXTS_3), ...(typeof READING_TEXTS_4 === 'undefined' ? [] : READING_TEXTS_4)];
   const exam = typeof module !== 'undefined' ? require('./reading-data-exam.js') : typeof READING_TEXTS_EXAM === 'undefined' ? [] : READING_TEXTS_EXAM;
   const art = typeof module !== 'undefined' ? { ...require('./reading-art.js'), ...require('./reading-art-2.js') } : { ...READING_ART, ...(typeof READING_ART_2 === 'undefined' ? {} : READING_ART_2) };
   const range = n => Array.from({ length: n }, (_, i) => i);
@@ -33,7 +33,7 @@ const READING = (() => {
 
   function question(passage, q, rng) {
     const all = sentences(passage), place = words => all.findIndex(s => s.includes(words));
-    const base = { kind: q.kind, topic: q.topic ?? TOPICS[q.kind === 'order' && !['story', 'postcard', 'news', 'tale'].includes(passage.type) ? 'orderFacts' : q.kind], text: q.ask, passage, picture: passage.picture, evidence: (q.proof ?? [q.tap]).map(place), steps: [q.why] };
+    const base = { kind: q.kind, topic: q.topic ?? TOPICS[q.kind === 'order' && !['story', 'postcard', 'news', 'tale', 'diary'].includes(passage.type) ? 'orderFacts' : q.kind], text: q.ask, passage, picture: passage.picture, evidence: (q.proof ?? [q.tap]).map(place), steps: [q.why] };
     if (q.tap) return { ...base, tap: true, answer: place(q.tap) };
     if (q.order) {
       let mixed;
