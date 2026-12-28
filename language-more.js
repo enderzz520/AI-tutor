@@ -140,7 +140,7 @@ const LANGUAGE_MORE = {
     Two weeks ago Jack [lost|lose|losed|losing] his other front tooth. :: t Two weeks ago
     Yesterday the monkey [hid|hide|hided|hidden] my sandwich up a tree. :: t Yesterday
     Last term our school [bought|buy|buyed|buying] six noisy chickens. :: t Last term
-    This morning the kettle [sprang|spring|springed|springing] a leak. :: t This morning
+    This morning the cat [sprang|spring|springed|springing] onto the table. :: t This morning
     Last Monday Grace [taught|teach|teached|teaching] her dog to shake hands. :: t Last Monday
     Yesterday the clown [stuck|stick|sticked|sticking] a feather on his nose. :: t Yesterday
     Last winter we [dug|dig|digged|digging] a tunnel through the snow. :: t Last winter
@@ -162,7 +162,7 @@ const LANGUAGE_MORE = {
     Ruby shut her eyes and [made|makes|make|making] a wish. :: “Shut” is matched by “made”: both happened already.
     The crab waved its claws and [ran|runs|run|running] sideways under a rock. :: “Waved” is in the past, so we use “ran”.
     Every winter the bears find a cave and [sleep|slept|sleeps|sleeping] until spring. :: “Every winter” tells us it happens again and again, and “bears” means more than one: “sleep”.
-    Whenever the phone rings, our parrot [says|said|say|saying] hello first. :: “Rings” tells us it happens again and again, so we use “says”.
+    Whenever the phone rings, our parrot [says|said|say|saying] hello first. :: “Whenever” tells us it happens again and again, so we use “says”.
     Tomorrow the class [will paint|painted|has painted|painting] the old bus yellow. :: “Tomorrow” has not come yet, so we use “will paint”.
     Next week my cousins [will bring|brought|have brought|bringing] their pet snake. :: “Next week” has not come yet, so we use “will bring”.
     The dentist smiled and [gave|gives|give|giving] me a sticker with a tooth on it. :: “Smiled” is in the past, so we use “gave”.
@@ -285,7 +285,7 @@ const LANGUAGE_MORE = {
     Can you hold my snake for a moment? | I need to tie my shoelace.
     Dad asked how the paint got on the ceiling. | Nobody said a word.
     What the wizard needs is a new wand. | Do you know where to buy one?
-    Is that your boot in the tree? | I wondered how it got there.
+    Is that your boot in the tree? | I wonder how it got there.
     Grandma asked if we were hungry. | We had already found the biscuits.
     Where does this tunnel go? | The map does not show it.
     I know why the goat is smiling. | Have you seen my sandwich?
@@ -308,7 +308,7 @@ const LANGUAGE_MORE = {
     When the giant sneezed, | how far did your tent fly?
     If it snows tonight, | will the school be closed?
     After you fed the ducks, | what happened to your lunch box?
-    Although it was raining, | did the ants have their picnic?
+    When it started to rain, | did the ants stop their picnic?
     When the tide comes in, | where do the crabs hide?
     If the soup is cold, | why is it steaming?`),
   },

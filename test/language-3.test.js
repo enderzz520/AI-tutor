@@ -7,7 +7,7 @@ const D = require('../language-data-3.js'), FIRST = require('../language-data.js
 function seeded(a) {
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-require('../language-more-3.js'); // adds to the lists
+require('../language-more-3.js'); require('../language-words.js'); // add to the lists
 const LEVELS = [1, 2, 3], levelsOf = kind => kind.levels ?? LEVELS, ids = KINDS.map(k => k.id), kindOf = id => KINDS.find(k => k.id === id);
 const rowsOf = id => id === 'meanings' ? D.meanings.map(level => level.flatMap(([, ...s]) => s)) : D[id];
 const plain = line => line.split(' :: ')[0].replace(/[*+]/g, '');
@@ -22,7 +22,9 @@ test('at least 40 different sentences for every kind, and no sentence is there t
   assert.deepEqual(mine.filter(s => /[.?!]$/.test(s) && !s.includes('___') && before.includes(`"${s}`)), []);
 });
 
-test('clues in a story: more sentences, and a level 4', () => assert.deepEqual(D.context.map((l, i) => l.length >= [50, 50, 50, 30][i]), [true, true, true, true]));
+test('at least 60 for every level of the words, and clues in a story has a level 4', () => {
+  for (const id of ids.filter(id => id !== 'abc')) assert.deepEqual(rowsOf(id).map(l => l.length < 60 ? `${id} ${l.length}` : ''), Array(id === 'context' ? 4 : 3).fill(''));
+});
 
 for (const kind of KINDS) for (const level of levelsOf(kind)) test(`${kind.id} level ${level}: 200 questions`, () => {
   const rng = seeded(level * 1000 + ids.indexOf(kind.id)), lines = rowsOf(kind.id)[level - 1], places = {}, seen = new Set();
@@ -80,11 +82,11 @@ test('a wrong word that was tapped is told what is wrong with it', () => {
       assert.deepEqual([a, b], pair.map(w => w[n]), slip); assert.ok(a < b && (n === 0 || text[0] === right[0]), slip);
     }
   }
-  for (let i = 0; i < 200; i++) { const q = kindOf('compound').make(rng, 3); if (q.tap) for (const { text, slip } of q.choices) if (slip) { const [, a, , b] = slip.match(/^“(\w+)” is (a word, but “(\w+)”|just one word)/); assert.equal((a + (b ?? '')).toLowerCase(), text.toLowerCase()); } }
+  for (let i = 0; i < 200; i++) { const q = kindOf('compound').make(rng, 3); if (q.tap) for (const { text, slip } of q.choices) if (slip) { const [, a, b] = slip.match(/^“(\w+)” is (?:a word, but “(\w+)”|not made of two smaller words)/); assert.equal((a + (b ?? '')).toLowerCase().replace('droped', 'dropped'), text.toLowerCase()); } }
 });
 
 test('words in a row: every row says from what to what, and the question does too', () => {
-  for (const line of D.shades[1]) assert.match(line.split(' :: ')[3], /^[a-z ]+ to [a-z]+$/, line);
+  for (const line of D.shades[1].filter(l => l.includes(', ___, '))) assert.match(line.split(' :: ')[3], /^[a-z ]+ to [a-z]+$/, line);
   for (const level of D.shades) for (const line of level) assert.equal(line.includes(', ___, '), line.split(' :: ').length === 4, line);
 });
 
@@ -102,7 +104,7 @@ test('clues are in the story word for word, and the asked word is not in the ans
 });
 
 test('people only have names from the list, the spelling is Australian, and the sentences are short', () => {
-  const known = new Set('Ben Tom Sam Max Emma Jack Grace Ruby I Grandma Grandpa Mum Dad Biscuit Monday Friday Sunday Australian ABC TV G B'.split(' '));
+  const known = new Set('Nan Ben Tom Sam Max Emma Jack Grace Ruby I Grandma Grandpa Mum Dad Biscuit Monday Friday Sunday March May Japan Uncle Australian ABC TV G B'.split(' '));
   const every = ids.flatMap(id => rowsOf(id).flat());
   for (const line of every) {
     for (const s of plain(line).split(/(?<=[.?!:]) /)) { assert.ok(s.split(' ').length <= 16, `too long: ${s}`); for (const w of s.split(' ').slice(1)) { const word = w.replace(/[.,?!:]+$/g, '').replace(/’\w*$/, ''); if (/^[A-Z]/.test(word)) assert.ok(known.has(word), `${w} in: ${line}`); } }

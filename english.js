@@ -12,14 +12,23 @@ function textFixView(q) {
   return `<div class="work lang kind-fix ${languageStage(q)}">${roadView()}<section class="show">${tryLike(q)}<p class="ask">${q.text}</p>${LANGUAGE_FIX.text(q)}</section>
     <section class="do">${LANGUAGE_FIX.side(q, q.example ? exampleSays : LANGUAGE_FIX.result(q))}${languageStage(q) === 'done' ? nextButton(q) : dontKnow()}</section></div>`;
 }
+// The answer is typed with the letters on the screen (language-type.js). One try, like a choice.
+function typedView(q) {
+  const done = languageStage(q) === 'done', answer = q.choices[q.answer].text;
+  const act = !done ? checkButton(typed.trim()) + dontKnow() : `<div role="status">${q.example ? exampleSays : q.ok ? '<p class="verdict">Yes, that is right.</p>' : LANGUAGE_TYPE.result(q)}<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul></div>${nextButton(q)}`;
+  return `<div class="work lang kind-${q.name} typing ${done ? 'done' : 'ask'}">${roadView()}
+    <section class="show">${tryLike(q)}<p class="ask">${q.text}</p>${LANGUAGE_TYPE.sentence(q, done ? `<b>${answer}</b>` : typed)}${done ? '' : LANGUAGE_TYPE.keys()}</section>
+    <section class="do">${act}</section></div>`;
+}
 function languageView(q) {
   if (q.fix) return textFixView(q);
+  if (q.type) return typedView(q);
   const stage = languageStage(q), asking = stage === 'ask', given = asking ? typed === '' ? null : Number(typed) : q.given, right = given === q.answer, lines = !q.sentence;
   const pick = (c, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${asking ? '' : 'disabled'} class="${asking ? '' : i === q.answer ? 'right' : i === given ? 'wrong' : ''}">${c.text}${c.name ? `<small>${c.name}</small>` : ''}</button>`;
   const why = `<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul>`, says = (good, text) => `<p class="verdict ${good ? '' : 'again'}">${text}</p>`;
   const named = c => c.name ? `the ${c.name}` : `“${c.text}”`;
   if (stage === 'type') return lettersView(q, 'Now type the right word.', languageSentence(q, 'write', given), false);
-  if (stage === 'fix') return fixView(q);
+  if (stage === 'fix') return fixView(q).replace('</div><button class="go"', `${q.steps.map(s => `<p class="tip">${s}</p>`).join('')}</div><button class="go"`); // the rule, too
   let ask = q.text, act, more = '';
   if (asking) act = `${q.tap || lines ? `<div class="tip">${art('hero-' + hero, 'class="hero"')}<p>${q.tap ? 'Tap a word.' : 'Tap a sentence.'}</p></div>` : `<div class="options">${q.choices.map(pick).join('')}</div>`}${checkButton(typed)}${dontKnow()}`;
   else if (stage === 'done' && q.write && !q.example) {
@@ -49,9 +58,10 @@ function languageSentence(q, stage, given, pick) {
     return `<span>${shown}${tail}</span>`;
   }).join(' ')}</p>`;
   const word = asking ? given === null ? '' : q.choices[given].text : `<b>${answer}</b>`;
-  return `<p class="paper">${q.sentence.replace(/(\S*)___(\S*)/, `<span>$1<span class="slot">${word}</span>$2</span>`).replace(/\*(\w+)/, asking ? '<u>$1</u>' : `<u>$1</u> <b>(${answer})</b>`)}</p>`;
+  return `<p class="paper ${q.sentence.length > 110 ? 'story' : ''}">${q.sentence.replace(/(\S*)___(\S*)/, `<span>$1<span class="slot">${word}</span>$2</span>`).replace(/\*(\w+)/, asking ? '<u>$1</u>' : `<u>$1</u> <b>(${answer})</b>`)}</p>`;
 }
 function checkLanguage(q) {
+  if (q.type) { if (typed.trim()) { q.given = typed.trim(); finish(LANGUAGE_TYPE.good(q, typed)); } return; }
   q.given = Number(typed);
   const right = q.given === q.answer;
   if (!right || !q.write) finish(right); // finding the wrong word comes first, writing it counts
@@ -130,6 +140,13 @@ function checkRead(item) {
   else { item.given = picked; readAgain(state, item); }
 }
 
+document.addEventListener('click', e => {
+  const b = e.target.closest('.typing [data-press]');
+  if (!b || stroke || screen !== 'work') return;
+  typed = LANGUAGE_TYPE.press(typed, b.dataset.press);
+  app.querySelector('.typing .slot').textContent = typed;
+  app.querySelector('[data-do=check]').disabled = !typed.trim();
+});
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-choice], [data-turn], .tapping .s, [data-more]');
   if (!b || stroke) return;

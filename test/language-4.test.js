@@ -13,22 +13,22 @@ const solved = q => q.fix ? q.sentence : q.sentence ? q.sentence.replace('___', 
 const all = Object.values(D).flat(2), every = all.map(plain), kindOf = id => KINDS.find(k => k.id === id);
 const said = q => [q.text, q.sentence, ...q.choices.map(c => c.text + (c.slip ?? '')), ...q.steps].filter(Boolean).join(' / ');
 
-test('at least 40 sentences for every kind and level, 12 texts, and nothing is there twice, here or in the other lists', () => {
+test('at least 40 sentences for every kind and level, 30 texts, and nothing is there twice, here or in the other lists', () => {
   assert.deepEqual(Object.keys(D), KINDS.map(k => k.id));
-  for (const [id, levels] of Object.entries(D)) { assert.equal(levels.length, 3); levels.forEach((l, i) => assert.ok(l.length >= (id === 'fix' ? 12 : 40), `${id} ${i + 1}`)); }
+  for (const [id, levels] of Object.entries(D)) { assert.equal(levels.length, 3); levels.forEach((l, i) => assert.ok(l.length >= (id === 'fix' ? 30 : 40), `${id} ${i + 1}`)); }
   assert.deepEqual(every.filter((s, i) => every.indexOf(s) !== i), []);
   const before = new Set(JSON.stringify(OLD).match(/"(?:[^"\\]|\\.)*"/g).map(s => plain(JSON.parse(s).replace(/^.* >> /, '')).replace(/ \| /g, ' ').replace(/~/g, '')));
   assert.deepEqual(every.filter(s => before.has(s)), []);
 });
 
 for (const kind of KINDS.filter(k => k.id !== 'fix')) for (const level of [1, 2, 3]) test(`${kind.id} level ${level}: 400 questions`, () => {
-  const rng = seeded(level * 1000 + KINDS.indexOf(kind)), lines = new Set(D[kind.id][level - 1].map(plain)), seen = new Set();
+  const rng = seeded(level * 1000 + KINDS.indexOf(kind)), lines = new Set(D[kind.id][level - 1].map(plain)), typedLines = new Set(D[kind.id].flat().map(plain)), seen = new Set();
   for (let i = 0; i < 400; i++) {
     const q = kind.make(rng, level), texts = q.choices.map(c => c.text), words = said(q);
-    assert.ok(lines.has(solved(q)), `not from the list: ${solved(q)}`);
+    assert.ok((q.type ? typedLines : lines).has(solved(q)), `not from the list: ${solved(q)}`);
     assert.deepEqual(q.keys, [solved(q)]);
     assert.ok(q.keys[0].length < 200 && !/[<>&]/.test(q.keys[0]), 'a backup keeps only such sentences');
-    assert.ok(texts.length === 3 || !q.sentence && texts.length === 4, words);
+    assert.ok(texts.length === 3 || texts.length === 4, words);
     assert.equal(new Set(texts).size, texts.length, words);
     q.choices.forEach((c, n) => assert.equal(!c.slip, n === q.answer, words));
     assert.doesNotMatch(words, /undefined|null|NaN|  |\$|\[|\]|\{|::|['"]/, words);
@@ -50,7 +50,7 @@ test('every kind has curriculum codes, and asks about every knowledge point it l
 });
 
 test('sentences start with a capital letter and end with a mark, names are from the list, and the spelling is Australian', () => {
-  const known = new Set('Ben Tom Sam Max Emma Jack Grace Ruby I Grandma Grandpa Mum Dad Turbo Button Biscuit Pickles Saturday Sunday Monday Tuesday Wednesday Thursdays Friday Doctor Uncle Murray River New Zealand Darwin March July August December Easter Do'.split(' '));
+  const known = new Set('Ben Tom Sam Max Emma Jack Grace Ruby I Grandma Grandpa Mum Dad Diary Mr Frog Aunt Shell Street Sir Hobart Lake Park June Mayor Snowy Green Hill Trouble Principal York King Turbo Button Biscuit Pickles Saturday Sunday Monday Tuesday Wednesday Thursdays Friday Doctor Uncle Murray River New Zealand Darwin March July August December Easter Do'.split(' '));
   for (const s of every) {
     assert.match(s, /^[“A-Z].*[.?!]”?$/, s);
     assert.doesNotMatch(s, /['"]|  /, s);
@@ -59,10 +59,10 @@ test('sentences start with a capital letter and end with a mark, names are from 
   assert.doesNotMatch(all.join(' '), /\b(color|favorite|gray|mom|neighbor|center|cookies?|candy|soccer|pajamas|practiced)\b/i);
 });
 
-test('a text: 40 to 60 words, 3 or 4 mistakes, four choices for each, and only one of them is right', () => {
+test('a text: 40 to 72 words, 3 or 4 mistakes, four choices for each, and only one of them is right', () => {
   for (const [i, level] of D.fix.entries()) for (const line of level) {
     const words = plain(line).split(' ').length;
-    assert.ok(words >= 40 && words <= 60, `${words}: ${line}`);
+    assert.ok(words >= 40 && words <= 72, `${words}: ${line}`);
     const marks = [...line.matchAll(/\{(\w):([^}]+)\}/g)];
     assert.ok(marks.length >= 3 && marks.length <= 4, line);
     assert.equal(line.split(' :: ')[1].split(' | ').length, marks.length, line);

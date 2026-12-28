@@ -52,7 +52,7 @@ const menu = () => `<div class="menu">
   ${levels(true)}
   <div class="kinds">${KINDS.map((k, i) => `<button data-kind="${i}"><span class="mini" lang="en-AU" aria-hidden="true">${CARDS[k.id]}</span>${k.name}</button>`).join('')}</div></div>`;
 
-const right = () => picked === q.answer;
+const right = () => q.type ? LANGUAGE_TYPE.good(q, q.given) : picked === q.answer;
 const state = i => stage === 'ask' ? '' : i === q.answer ? 'right' : i === picked ? 'wrong' : '';
 const button = (c, i) => `<button data-pick="${i}" aria-pressed="${picked === i}" ${stage === 'ask' ? '' : 'disabled'} class="${state(i)}">${c.text}${c.name ? `<small>${c.name}</small>` : ''}</button>`;
 function sentence() {
@@ -77,6 +77,9 @@ function verdict() {
 }
 const why = () => `<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul>`;
 function question() {
+  if (q.type) return `<div class="work lang kind-${q.id} typing ${stage}"><nav><button data-do="menu">返回</button>${levels()}<button data-do="another">换一题</button></nav>
+    <section class="show" lang="en-AU"><p class="ask">${q.text}</p>${LANGUAGE_TYPE.sentence(q, stage === 'ask' ? q.given : `<b>${q.choices[q.answer].text}</b>`)}${stage === 'ask' ? LANGUAGE_TYPE.keys() : ''}</section>
+    <section class="do" lang="en-AU">${stage === 'ask' ? `<button class="go" data-do="check" ${q.given.trim() ? '' : 'disabled'}>Check</button>` : `<div role="status">${right() ? say(true, 'Yes, that is right.') : LANGUAGE_TYPE.result(q)}${why()}</div><button class="go" data-do="next">Next</button>`}</section></div>`;
   if (q.fix) return `<div class="work lang kind-fix ${q.ok === undefined ? 'ask' : 'done'}"><nav><button data-do="menu">返回</button>${levels()}<button data-do="another">换一题</button></nav>
     <section class="show" lang="en-AU"><p class="ask">${q.text}</p>${LANGUAGE_FIX.text(q)}</section>
     <section class="do" lang="en-AU">${LANGUAGE_FIX.side(q, LANGUAGE_FIX.result(q))}${q.ok === undefined ? '' : '<button class="go" data-do="next">Next</button>'}</section></div>`;
@@ -102,15 +105,16 @@ function render() {
   const box = app.querySelector('.pad');
   if (box) { box.append(canvas); canvas.className = stage === 'write' ? '' : 'fixed'; canvas.setAttribute('aria-label', stage === 'write' ? 'Write here' : 'Your writing'); drawPad(); }
 }
-function another() { q = { ...kind.make(Math.random, level), id: kind.id }; picked = null; strokes = []; stroke = null; stage = q.write && !q.tap ? 'write' : 'ask'; }
+function another() { q = { ...kind.make(Math.random, level), id: kind.id }; if (q.type) q.given = ''; picked = null; strokes = []; stroke = null; stage = q.write && !q.tap ? 'write' : 'ask'; }
 
 app.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || stroke) return;
-  const { level: l, kind: k, pick, fix, pad, do: action } = b.dataset;
+  const { level: l, kind: k, pick, fix, pad, press, do: action } = b.dataset;
   if (pad) { if (pad === 'undo') strokes.pop(); else strokes = []; drawPad(); return; }
   if (l) { level = Number(l); if (q) another(); }
   else if (k) { kind = KINDS[k]; const own = kind.levels ?? [1, 2, 3]; level = Math.min(Math.max(level, own[0]), own.at(-1)); another(); }
+  else if (press) q.given = LANGUAGE_TYPE.press(q.given, press);
   else if (pick) picked = Number(pick);
   else if (fix) { if (LANGUAGE_FIX.tap(q, fix)) q.ok = LANGUAGE_FIX.good(q); }
   else if (action === 'check') stage = q.write ? 'write' : 'done';
