@@ -211,6 +211,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       const q = await page.evaluate(() => { renderedAt = 0; const { picture, explain, ...q } = current(), r = q.kind === 'read' && readQuestion(q);
         return { ...q, has: ['next', 'cover', 'penDone', 'spellCheck', 'dictNext', 'dictDone', 'capsCheck', 'seen', 'buildCheck', 'ready', 'hearNext', 'hearDone'].filter(x => app.querySelector(`[data-do=${x}]`)), want: q.write || ['word', 'dict'].includes(q.kind) ? wanted(q) : '', caps: q.kind === 'dict' ? SPELLING.capitals(q.id) : [], parts: q.kind === 'build' ? partsOf(q) : [], ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
       const tap = sel => page.locator(sel).first().tap();
+      if (await page.locator('.resting').count()) return tap('[data-do=restOver]');
       if (q.has.includes('next')) return tap('[data-do=next]');
       const how = page.locator('[data-method]'); // after some mistakes: how to answer this kind of question, before the text
       if (await how.count()) { if (await how.getAttribute('data-method') === 'check') { await tap('[data-try="0"]'); await page.evaluate(() => { renderedAt = 0; }); } return tap('[data-method]'); }
@@ -685,7 +686,8 @@ async function progress(browser, engine, size, base) {
   await page.click('#home'); await page.click('.leave'); await page.waitForSelector('.parent');
   // The child's own door: the same stars in English, and back home
   await press('[data-do=home]'); await press('[data-do=stars]'); await page.waitForSelector('#legend li', { state: 'attached' }); await page.waitForTimeout(900);
-  assert.match(await page.innerText('h1'), /^You have got \d+ stars?\.( \d+ more things? (?:is|are) still growing\.)?$/); assert.ok(!(await chinese()));
+  assert.match(await page.innerText('#mine h1'), /^The next star/); assert.ok(await page.locator('#mine li').count() > 5); assert.ok(!/Marble|Not yet/.test(await page.innerText('#mine'))); await shot('17-map-mine'); await page.tap('[data-all]'); await page.waitForTimeout(400);
+  assert.match(await page.innerText('#now'), /^You have got \d+ stars?\.( \d+ more things? (?:is|are) still growing\.)?$/); assert.ok(!(await chinese()));
   await shot('17-map-child');
   await page.locator('.card').first().click(); await page.waitForFunction(() => document.getElementById('stops').classList.contains('shown')); await page.waitForTimeout(900);
   assert.match(await page.innerText('#panel'), /Go home and tap Today or Picture maths/); assert.ok(!(await chinese()));
@@ -1844,7 +1846,7 @@ async function warmUp(t, slip) {
     const { parts, wrong } = await page.evaluate(() => { const q = drillQuestion(piece); return { parts: q.order?.length ?? 1, wrong: Number([...document.querySelectorAll('[data-do=try]')].map(b => b.dataset.n).sort().at(-1)) }; });
     await t.layout(`practice ${i}`); if (slip) { await press(`[data-do=try][data-n="${wrong}"]`); assert.match(await page.innerText('.says'), /^Not yet\. ./); await t.layout(`practice ${i}, again`); }
     for (let n = 0; n < parts; n++) await press(`[data-do=try][data-n="${n}"]`);
-    assert.equal(await page.innerText('.says'), 'Yes!'); await t.layout(`practice ${i}, why`); if (i === 1) await t.shot('writing-0-practice');
+    assert.equal(await page.innerText('.verdict'), 'Yes, that is right.'); await t.layout(`practice ${i}, why`); if (i === 1) await t.shot('writing-0-practice');
     if (i === 2) { await page.reload(); await openWritingDoor(t, '.drill'); assert.match(await page.innerText('.count'), /^4 of 4/); } else await press('[data-do=nextAsk]');
   }
   await page.waitForSelector('.pad canvas'); await t.layout('practice, own sentence');
@@ -2245,8 +2247,8 @@ async function againNow(browser, engine, size, base) {
   await press('[data-do=home]');
   await press('[data-do=stars]');
   await page.waitForSelector('#legend li', { state: 'attached' });
-  assert.equal(await page.locator('#legend li').count(), 5);
-  assert.ok(!(await page.innerText('#legend')).includes('Not here yet'));
+  assert.equal(await page.locator('#legend li').count(), 4);
+  assert.ok(!(await page.innerText('#legend')).includes('Not here yet')); await page.tap('[data-all]');
   await shot('again-map-child');
   await page.evaluate(() => sessionStorage.setItem('ai-tutor-grownup', '1'));
   await page.goto(base + 'map.html');
