@@ -663,10 +663,10 @@ async function progress(browser, engine, size, base) {
   await page.click('#home'); await page.click('.leave'); await page.waitForSelector('.parent');
   // The child's own door: the same stars in English, and back home
   await press('[data-do=home]'); await press('[data-do=stars]'); await page.waitForSelector('#legend li', { state: 'attached' }); await page.waitForTimeout(900);
-  assert.match(await page.innerText('h1'), /^You have got \d+ stars\. \d+ more (is|are) growing\.$/); assert.ok(!(await chinese()));
+  assert.match(await page.innerText('h1'), /^You have got \d+ stars?\.( \d+ more things? (?:is|are) still growing\.)?$/); assert.ok(!(await chinese()));
   await shot('17-map-child');
   await page.locator('.card').first().click(); await page.waitForFunction(() => document.getElementById('stops').classList.contains('shown')); await page.waitForTimeout(900);
-  assert.match(await page.innerText('#panel'), /You can start this one now/); assert.ok(!(await chinese()));
+  assert.match(await page.innerText('#panel'), /Go home and tap Today or Picture maths/); assert.ok(!(await chinese()));
   await shot('18-map-child-road');
   await page.click('#home'); await page.click('.leave'); await t.home('Hello!');
   assert.deepEqual(await t.saved(), JSON.parse(JSON.stringify(child)), 'looking changes nothing');
