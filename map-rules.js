@@ -12,6 +12,8 @@ function indexMap({ topics, links }, covered = new Set(topics.map(t => t.id))) {
 }
 
 const isMastered = (progress, id) => !!progress[id] && progress[id].stage >= MASTERED;
+// The child map does not list topics that have no questions yet. The parent map does.
+const legendStates = (childView, names) => names.filter(s => !(childView && s === 'none'));
 const required = links => links.filter(l => l.strength === 'hard');
 const recommended = links => links.filter(l => l.strength === 'soft');
 
@@ -97,4 +99,4 @@ function suggest(index, progress, max = 3, subject = null) {
   return bothSubjects(list, max).sort((a, b) => stepUp(a, b) || a.order - b.order);
 }
 
-if (typeof module !== 'undefined') module.exports = { MASTERED, STEP_UP, proven, indexMap, isMastered, chain, needs, assumed, isOpen, reminders, states, recommend, bothSubjects, suggest };
+if (typeof module !== 'undefined') module.exports = { MASTERED, STEP_UP, proven, indexMap, isMastered, legendStates, chain, needs, assumed, isOpen, reminders, states, recommend, bothSubjects, suggest };

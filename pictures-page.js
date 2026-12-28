@@ -28,7 +28,8 @@ function question() {
   const pics = q.choices && q.choices[0].pic, dial = q.dial !== undefined, slip = CLOCK && done && MATHS_3.why(q, given());
   const button = (c, i) => `<button data-pick="${i}" aria-pressed="${picked === i}" ${done ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === picked ? 'wrong' : ''}">${c.pic ? `<b>${letter(i)}</b>${c.pic}` : c.text}</button>`;
   const slot = `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${done ? q.answer : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${q.unit}</span>` : ''}</p>`;
-  const show = `<p class="story">${queue.length ? `<span class="part">${queue.indexOf(q) + 1} of ${queue.length}</span> ` : ''}${q.text}</p>
+  const key = done ? '' : PICTURES.blockKey(q.picture, ...(q.choices || []).map(c => c.pic));
+  const show = `<p class="story">${queue.length ? `<span class="part">${queue.indexOf(q) + 1} of ${queue.length}</span> ` : ''}${q.text}</p>${key}
     ${pics ? `${q.picture && !done ? `<div class="picture ${q.strip ? '' : 'side'}">${q.picture}</div>` : ''}<div class="tiles ${q.strip ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}
     ${done ? `<div class="picture">${q.explain}</div>` : pics ? '' : `<div class="picture">${dial ? MATHS_3.dial(MATHS_3.timeOn(q, typed)) : q.picture}</div>`}${q.choices || dial ? '' : slot}`;
   const check = ready => `<button class="go" data-do="check" ${ready ? '' : 'disabled'}>Check</button>`;

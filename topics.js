@@ -157,14 +157,14 @@ const topicOf = ({ kind, id, topic }) => kind === 'challenge' ? null : kind === 
 
 // A question about this point, at this level or the nearest one that has any. Says which level it really is.
 const noSuch = new Set(); // levels where 100 tries found nothing. The rarest kind there is comes up once in 10
-function makeQuestion(topic, level, rng) {
+function makeQuestion(topic, level, rng, noteMiss = true) {
   const makers = makersOf(topic);
   for (const l of [level, level - 1, level + 1, level - 2, level + 2].filter(l => l >= 1 && l <= 3 && !noSuch.has(topic + l))) {
     for (let i = 0; i < 100 * makers.length; i++) {
       const { then, ...q } = makers[i % makers.length].make(rng, l);
       if (q.topic === topic) return { ...q, level: l };
     }
-    noSuch.add(topic + l);
+    if (noteMiss) noSuch.add(topic + l); // a search for one more question must not hide a level from later days
   }
 }
 

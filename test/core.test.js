@@ -220,7 +220,8 @@ test('time up after one of two: right changes nothing, wrong goes back; the rest
     s.math = known(3, 2, START);
     s.words.cake = { stage: 1, due: START };
     const before = structuredClone(s), [first] = C.pick(C.SKILL_IDS, s.math, { size: 1 }, START);
-    const at = run(structuredClone(s), START, () => true, seeded(1)).items.findIndex(i => i.kind === 'math');
+    // The same answers, so an extra question before the sums does not move the point where time runs out.
+    const at = run(structuredClone(s), START, () => ok, seeded(1)).items.findIndex(i => i.kind === 'math' && !i.again);
     run(s, START, () => ok, seeded(1), at + 1);
     assert.equal(s.session, null);
     assert.deepEqual(s.math[first.id], ok ? before.math[first.id] : { stage: 0, due: START });

@@ -439,7 +439,13 @@ async function languageDay(browser, engine, size, base) {
     },
   };
   for (const [i, q] of plan.entries()) {
-    assert.equal(await page.evaluate(() => state.session.pos), i);
+    // A wrong answer in Today inserts one extra question. It is not in the plan taken at the start.
+    while (await page.evaluate(() => !!state.session?.items[state.session.pos]?.again)) {
+      assert.equal(await page.innerText('.try'), 'Now try one like it.');
+      await t.step(true); // right, so the first answer still decides the stage
+      await t.step(true);
+    }
+    assert.deepEqual(await page.evaluate(() => { const item = state.session.items[state.session.pos]; return { id: item.id, kind: item.kind, example: !!item.example }; }), { id: q.id, kind: q.kind, example: !!q.example });
     if (q.example) { // shown first, and it counts for nothing
       const before = await saved();
       assert.deepEqual([await verdict(), await page.innerText('[data-do=next]'), plan[i + 1].id], ['Look how this one is done.', 'My turn', q.id]);
@@ -632,6 +638,10 @@ async function movingHands(browser, engine, size, base) {
   assert.match(await page.innerText('.slip'), /^Start with the hour\./); await t.shot('hands-2-wrong');
   await page.reload(); await page.evaluate(() => { screen = 'work'; render(); });
   assert.equal(await page.innerText('.verdict'), 'You made 3:37. The answer is 2:36.');
+  // The one like it is about the clock again, at the same level, and the clock still fits
+  const { id, level } = await page.evaluate(() => { renderedAt = 0; return current(); }); await page.tap('[data-do=next]');
+  assert.equal(await page.innerText('.try'), 'Now try one like it.'); assert.deepEqual(await page.evaluate(() => { const q = current(); return [q.id, q.level, q.again]; }), [id, level, true]);
+  await t.layout('a clock like it'); await t.step(true); assert.equal(await page.innerText('.verdict'), 'Yes, that is right.');
   const { dial, answer } = await ask(3), far = (answer - dial + 720) % 720; await t.later(5000); // the clock begins at the time now. Over the 12 with the pen
   await is(dial, 'the time now'); await drag('pen', 80, ...[0, .3, .6, 1].map(x => (dial + Math.round(x * far)) % 60 * 6)); await is(answer, 'the long hand by pen, into the next hour');
   await page.evaluate(() => { renderedAt = 0; }); await page.tap('[data-do=check]'); assert.equal(await page.innerText('.verdict'), 'Yes, that is right.');
@@ -1667,6 +1677,173 @@ async function writingFull(browser, engine, size, base) {
   await t.close();
 }
 
+// A wrong answer in each of the four kinds, then one new question. Also the check-up line, the block key, and the child's map.
+async function againNow(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, press, shot } = t;
+  await press('[data-do=start]');
+  // The first check-up question is place value, but not always three digits. Put a three-digit one there so the key is seen at its smallest picture.
+  await page.evaluate(() => {
+    let made;
+    for (let i = 0; i < 60 && !made; i++) {
+      const q = PICTURES.KINDS.find(k => k.id === 'place').make(repeatable(11 + i), 2);
+      if (q && !q.choices && q.answer >= 100 && /class="hundred"/.test(q.picture || '')) made = q;
+    }
+    if (!made) throw new Error('no three-digit blocks');
+    const line = state.session.items[0].line;
+    state.session.items[0] = { kind: 'made', id: made.topic, ...made, level: 2, line };
+    render();
+  });
+  assert.equal(await page.innerText('.start-note'), 'We are finding your starting place. We do not say right or wrong yet.');
+  const opening = await page.innerText('#app');
+  assert.ok(!/that is right|the answer is|not yet\.|not that one|you chose|you wrote|question \d|\d+ of \d+/i.test(opening), opening);
+  const blocksKey = () => page.evaluate(() => {
+    const key = document.querySelector('.place-key'), pic = document.querySelector('.picture'), story = document.querySelector('.story'), note = document.querySelector('.start-note');
+    const px = el => el ? parseFloat(getComputedStyle(el).fontSize) : 0, left = el => !!el && ['left', 'start'].includes(getComputedStyle(el).textAlign);
+    const html = pic ? pic.innerHTML : '';
+    return {
+      size: px(key), text: key ? key.textContent.replace(/\s+/g, ' ').trim() : '',
+      outside: !!key && !!pic && !!(key.compareDocumentPosition(pic) & Node.DOCUMENT_POSITION_FOLLOWING) && !/class="key"|place-key|= 100/.test(html),
+      hundreds: html.includes('class="hundred"'),
+      note: px(note), noteLeft: left(note), noteDark: !!note && getComputedStyle(note).color === getComputedStyle(story).color,
+    };
+  });
+  const openKey = await blocksKey();
+  assert.deepEqual(openKey.text.match(/= \d+/g), ['= 100', '= 10', '= 1'], openKey.text);
+  assert.ok(openKey.outside && openKey.hundreds && openKey.size >= 16, JSON.stringify(openKey));
+  assert.ok(openKey.note >= 18 && openKey.noteLeft && openKey.noteDark, JSON.stringify(openKey));
+  await shot('again-1-start');
+  await shot('start-2-place');
+  await t.step(false);
+  assert.equal(await page.locator('.start-note').count(), 0, 'only before the first check-up question');
+
+  const plant = spec => page.evaluate(spec => {
+    const rng = n => repeatable(n);
+    let q;
+    if (spec.kind === 'math') q = { kind: 'math', id: 'within10', ...SKILLS.find(s => s.id === 'within10').make(rng(spec.seed)) };
+    else if (spec.kind === 'think') q = { kind: 'think', id: 'moreThan', ...THINK.find(s => s.id === 'moreThan').make(rng(spec.seed)) };
+    else if (spec.kind === 'made') {
+      for (let i = 0; i < 80 && !q; i++) {
+        const made = PICTURES.KINDS.find(k => k.id === 'place').make(rng(spec.seed + i), 2);
+        if (made && !made.choices && made.answer >= 100 && made.topic === 'mt_aPBzD28_mT' && /class="hundred"/.test(made.picture || '')) q = { kind: 'made', id: made.topic, ...made, level: 2 };
+      }
+    } else {
+      for (let i = 0; i < 80 && !q; i++) {
+        const lang = makeLanguage('mt_QEr24lqzvH', 1, rng(spec.seed + i), new Set(), []);
+        if (lang && !lang.write && lang.choices && lang.level === 1) q = { kind: 'language', id: lang.topic, ...lang };
+      }
+    }
+    if (!q) throw new Error('no question for ' + spec.kind);
+    state.placement.done = true;
+    state.log.push({ date: today(), seconds: 30, done: false, kind: 'practice' });
+    state.session = { date: today(), door: 'today', kind: 'practice', pos: 0, items: [q], at: state.log.length - 1 };
+    stepShown = null; typed = ''; strokes = []; screen = 'work';
+    window.questionMark = JSON.stringify({ id: q.id, text: q.text, answer: q.answer, sentence: q.sentence || '', picture: q.picture || '', choices: q.choices || [], keys: q.keys || [], level: q.level });
+    render();
+  }, spec);
+  const different = () => page.evaluate(() => {
+    const q = current(), first = JSON.parse(questionMark);
+    const same = q.text === first.text && q.answer === first.answer && (q.sentence || '') === first.sentence && (q.picture || '') === first.picture
+      && JSON.stringify(q.choices || []) === JSON.stringify(first.choices) && JSON.stringify(q.keys || []) === JSON.stringify(first.keys);
+    return { again: !!q.again, kind: q.kind, id: q.id, level: q.level, firstLevel: first.level, firstId: first.id, same, try: document.querySelector('.try')?.textContent || '' };
+  });
+  const frozen = () => page.evaluate(() => JSON.stringify({
+    math: state.math, topics: state.topics, think: state.think, progress: progressOf(state),
+    thinkLog: state.log[state.session.at].think ?? null, wrong: state.log[state.session.at].wrong ?? null,
+  }));
+
+  const kinds = [['math', 3, false], ['think', 4, true], ['made', 5, false], ['language', 6, true]];
+  for (const [n, [kind, seed, right]] of kinds.entries()) {
+    await plant({ kind, seed });
+    await page.waitForTimeout(400);
+    if (kind === 'made') {
+      const blocks = await blocksKey();
+      assert.deepEqual(blocks.text.match(/= \d+/g), ['= 100', '= 10', '= 1'], blocks.text);
+      assert.ok(blocks.outside && blocks.hundreds && blocks.size >= 16, JSON.stringify(blocks));
+    }
+    await t.step(false);
+    assert.ok(await page.locator('.steps, .hint, .why, .verdict').count(), kind + ' explanation');
+    if (kind === 'made') assert.equal(await page.locator('.place-key').count(), 0, 'the explanation already names the values');
+    await shot(`again-${n + 2}-${kind}-wrong`);
+    await press('[data-do=next]');
+    const now = await different();
+    assert.deepEqual([now.again, now.try, now.same], [true, 'Now try one like it.', false], kind);
+    const line = await page.evaluate(() => {
+      const el = document.querySelector('.try'), story = document.querySelector('.story, .sum, .ask'), s = getComputedStyle(el);
+      return { size: parseFloat(s.fontSize), weight: Number(s.fontWeight), align: s.textAlign, dark: s.color === getComputedStyle(story).color };
+    });
+    assert.ok(line.size >= 20 && line.weight >= 700 && ['left', 'start'].includes(line.align) && line.dark, kind + ' ' + JSON.stringify(line));
+    if (kind === 'made') {
+      const again = await blocksKey();
+      assert.ok(again.outside && again.hundreds && again.size >= 16, JSON.stringify(again));
+    }
+    assert.equal(now.kind, kind);
+    assert.equal(now.id, now.firstId, kind);
+    if (Number.isInteger(now.firstLevel)) assert.equal(now.level, now.firstLevel, kind);
+    await shot(`again-${n + 2}-${kind}-like`);
+    const before = await frozen();
+    await t.step(right);
+    assert.equal(await frozen(), before, kind + ' records');
+    const fresh = await page.evaluate(() => state.log[state.session.at].fresh.at(-1));
+    assert.deepEqual(fresh, { kind, id: fresh.id, ok: right });
+    if (kind === 'math') {
+      assert.equal(await page.evaluate(() => state.session.items.filter(i => i.again).length), 1, 'no chain');
+      await press('[data-do=next]');
+      assert.equal(await page.evaluate(() => state.session), null, 'the extra was the last question');
+    }
+  }
+
+  await press('[data-do=home]');
+  await t.openParent();
+  const parent = await page.innerText('.parent');
+  for (const line of ['讲完当场会了', '讲完还不会', '这一步是在找起点。先不说对不对。']) assert.ok(parent.includes(line), line);
+  await press('[data-do=home]');
+  await press('[data-do=stars]');
+  await page.waitForSelector('#legend li', { state: 'attached' });
+  assert.equal(await page.locator('#legend li').count(), 5);
+  assert.ok(!(await page.innerText('#legend')).includes('Not here yet'));
+  await shot('again-map-child');
+  await page.evaluate(() => sessionStorage.setItem('ai-tutor-grownup', '1'));
+  await page.goto(base + 'map.html');
+  await page.waitForSelector('#legend li', { state: 'attached' });
+  assert.equal(await page.locator('#legend li').count(), 6);
+  assert.ok((await page.innerText('#legend')).includes('网页还没有这类题'));
+  await shot('again-map-parent');
+
+  await page.goto(base);
+  const yesterday = await page.evaluate(() => {
+    const s = newState();
+    s.placement.done = true;
+    s.placement.date = '2026-01-01';
+    s.log = [{ date: '2026-01-01', seconds: 40, done: false, kind: 'practice' }];
+    s.session = { date: '2026-01-01', door: 'today', kind: 'practice', pos: 1, at: 0, items: [
+      { kind: 'math', id: 'within10', text: '2 + 2 = ?', answer: 4, hint: 'Count.', ok: true, given: 4 },
+      { kind: 'math', id: 'within10', text: '3 + 1 = ?', answer: 4, hint: 'Count.' },
+    ] };
+    const raw = JSON.stringify(s);
+    localStorage.setItem('ai-tutor', raw);
+    return raw;
+  });
+  await page.reload();
+  assert.equal(await page.evaluate(() => localStorage.getItem('ai-tutor')), yesterday, 'an old half-done session was rewritten');
+  assert.equal(await page.locator('.warn').count(), 0);
+
+  await page.evaluate(() => {
+    const s = newState();
+    s.placement.done = true;
+    s.log = [{ date: today(), seconds: 40, done: false, kind: 'practice' }];
+    s.session = { date: today(), door: 'today', kind: 'practice', pos: 0, at: 0, items: [
+      { kind: 'math', id: 'within10', text: '8 + 5 = ?', answer: 13, hint: 'Start at 8. Count on 5: 9, 10, 11, 12, 13.', ok: false, given: 12 },
+    ] };
+    localStorage.setItem('ai-tutor', JSON.stringify(s));
+  });
+  await page.reload();
+  assert.equal(await page.locator('.warn').count(), 0);
+  await press('[data-do=start]');
+  const kept = await page.innerText('#app');
+  assert.ok(kept.includes('8 + 5') && kept.includes('You wrote 12'), kept);
+  await t.close();
+}
+
 (async () => {
   fs.mkdirSync(shots, { recursive: true });
   const server = http.createServer((req, res) => {
@@ -1683,7 +1860,7 @@ async function writingFull(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait smallLesson
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, readingDay, languageDay, progress, fits, english, drawings, movingHands, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, languageDay, progress, fits, english, drawings, movingHands, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

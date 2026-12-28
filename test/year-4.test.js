@@ -55,6 +55,68 @@ test('60 days: one new Year 4 point a day, never more than a third of the questi
     assert.deepEqual(C.importBackup(C.exportBackup(state)), state);
   }
 });
+const prepare = () => {
+  const s = ready();
+  for (const id of new Set([...T.MADE, ...T.LANGUAGE_TOPICS])) if (level(id) !== 4) s.topics[id] = { ...sure };
+  for (const id of C.SKILL_IDS) if (id !== 'times6to9') s.math[id] = { stage: 3, due: on(40) };
+  return s;
+};
+
+test('Year 4 questions get one more of the same level, with different numbers or a different picture', () => {
+  const shown = q => JSON.stringify((q.choices || []).map(c => c.text ?? c.pic).sort());
+  const same = (a, b) => a.text === b.text && (a.picture || '') === (b.picture || '') && (a.sentence || '') === (b.sentence || '') && shown(a) === shown(b);
+  assert.equal(KINDS.length, 10);
+  for (const kind of KINDS) for (const lv of [1, 2, 3]) {
+    const q = kind.make(seeded(lv * 17 + kind.id.length), lv), item = { kind: 'made', id: q.topic, level: lv, ...q }, s = ready();
+    s.log.push({ date: START, seconds: 0, done: false, kind: 'practice', door: 'maths' });
+    s.session = { date: START, door: 'maths', kind: 'practice', pos: 0, items: [item], at: 0 };
+    C.record(s, false, START);
+    C.next(s, START, seeded(1));
+    const extra = s.session && s.session.items[1];
+    assert.equal(extra && extra.again, true, `${kind.id} ${lv}`);
+    assert.deepEqual([extra.kind, extra.id, extra.level], ['made', q.topic, lv]);
+    assert.ok(!same(extra, item), `${kind.id} ${lv}`);
+  }
+});
+
+test('the question after a mistake does not open a Year 4 point', () => {
+  const s = prepare();
+  C.openDoor(s, START, 'maths', seeded(1));
+  const item = s.session.items.find(i => !i.example && level(i.id) === 4);
+  assert.ok(item);
+  while (s.session.items[s.session.pos] !== item) {
+    if (s.session.items[s.session.pos].ok === undefined) C.record(s, true, START);
+    C.next(s, START, seeded(2));
+  }
+  const opened = [...(s.log.at(-1).opened || [])], year4 = opened.filter(id => level(id) === 4);
+  assert.deepEqual(year4, [item.id]);
+  C.record(s, false, START);
+  const ofAfter = s.log.at(-1).of, rightAfter = s.log.at(-1).right;
+  C.next(s, START, seeded(2));
+  const extra = s.session.items[s.session.pos];
+  assert.equal(extra.again, true);
+  assert.equal(extra.id, item.id);
+  C.record(s, true, START);
+  assert.equal(s.topics[item.id].stage, 0);
+  assert.equal(s.log.at(-1).of, ofAfter);
+  assert.equal(s.log.at(-1).right, rightAfter);
+  assert.deepEqual(s.log.at(-1).opened, opened);
+  assert.deepEqual(Object.keys(C.progressOf(s)).filter(id => level(id) === 4), [item.id]);
+});
+
+test('the question after a mistake does not push Year 4 past a third of the maths questions', () => {
+  const s = prepare();
+  C.openDoor(s, START, 'maths', seeded(1));
+  const item = s.session.items.find(i => !i.example && level(i.id) === 4);
+  assert.ok(item);
+  s.session.pos = s.session.items.indexOf(item);
+  C.record(s, false, START);
+  C.next(s, START, seeded(2));
+  const maths = s.session.items.filter(i => !i.example && (i.kind === 'made' || i.kind === 'math' || i.kind === 'challenge'));
+  const year4 = maths.filter(i => level(i.id) === 4);
+  assert.ok(year4.some(i => i.again) && year4.length <= maths.length / 3, `${year4.length} of ${maths.length}`);
+});
+
 test('one new Year 4 point a day, through every door', () => {
   const s = ready();
   for (const id of new Set([...T.MADE, ...T.LANGUAGE_TOPICS])) if (level(id) !== 4) s.topics[id] = { ...sure };
