@@ -468,7 +468,7 @@ app.addEventListener('click', e => {
   else if (action === 'restart') restart();
   else if (action === 'restore') restore();
   else if (action && Date.now() - renderedAt > 350) { // a double tap must not press the next screen's button
-    const inLesson = screen === 'lesson' || ['lesson', 'lessons'].includes(action); // a lesson saves only at its end
+    const inLesson = screen === 'lesson' || action.startsWith('lesson'); // a lesson saves only at its end
     (inLesson ? lessonActions : screen === 'writing' && action !== 'home' ? writingActions : screen === 'desk' ? deskActions : actions)[action](b.dataset);
     if (action !== 'home' && !inLesson) save();
     render();

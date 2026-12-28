@@ -141,7 +141,8 @@ function registerSteps(lesson) {
 
   registerLesson({
     ...lesson, onEvent, sayId: () => l.say, now: () => l,
-    start() { letGo(); l = newSteps(lesson); },
+    start(kept) { letGo(); l = kept ?? newSteps(lesson); },
+    keep: () => l,
     view() {
       const text = lesson.lines[l.say];
       return l.part === 'end' ? lessonEnd(l.aloneTold >= 2, l.aloneTold >= 2 ? lesson.tellSoon : lesson.tell) : { watch: watchPage, together: togetherPage, alone: alonePage }[l.part](text);

@@ -143,7 +143,8 @@ registerLesson({
   picture: `<svg viewBox="0 0 160 110" aria-hidden="true"><path d="M8 10Q80 2 152 9Q157 55 151 101Q80 108 9 102Q3 55 8 10Z" fill="#fdeeb5"/><g fill="none" stroke-width="4" stroke-linecap="round"><path d="M14 74H146" stroke="#1d2f3f"/>
     <path d="M136 74Q104 6 72 74" stroke="#1b6b4f"/><path d="M72 74Q61 40 50 74Q38 40 26 74" stroke="#b34d14"/><path d="M136 68v12M72 68v12M50 68v12M26 68v12" stroke="#1d2f3f"/></g>
     <g font-family="Edu SA Beginner" font-size="19" font-weight="700" text-anchor="middle" fill="#1d2f3f"><text x="135" y="97">54</text><text x="72" y="97">34</text><text x="26" y="97">26</text><text x="104" y="32" fill="#1b6b4f">− 20</text></g></svg>`,
-  start() { lesson = newLesson(); jumpsShown = 0; },
+  start(kept) { lesson = kept ?? newLesson(); jumpsShown = 0; },
+  keep: () => lesson,
   sayId: () => lesson.say,
   view: () => ({ watch: watchView, together: togetherView, alone: aloneView, end: l => lessonEnd(l.wrong, 'Tell a grown-up how you did it.') })[lesson.part](lesson, LESSON_LINES[lesson.say]),
   check() { if (!typed) return; lessonCheck(lesson, Number(typed)); typed = ''; lessonSay(); },

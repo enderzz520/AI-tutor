@@ -294,8 +294,30 @@
 .parent .lesson-card { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
 .parent .lesson-card > button { margin: 4px 8px 0 0; }
 
+/* The page of cards: a tab for each subject, up to eight cards, then the next page */
+.lessons .card > div:first-of-type { flex: 1; }
+.lesson-tabs { display: flex; gap: 10px; }
+.lesson-tabs button { min-height: 60px; padding: 6px 22px; font-size: 24px; }
+.lesson-tabs [aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.lesson-tabs small { margin-left: 6px; padding: 2px 10px; border-radius: 12px; background: #b34d14; color: #fff; font-size: 16px; }
+.lesson-cards .open { background: var(--go); }
+.lesson-cards:has(> :nth-child(7)) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.lesson-cards:has(> :nth-child(7)) button { max-width: none; padding: 10px 8px; }
+.lesson-cards:has(> :nth-child(7)) svg { max-height: 13vh; }
+.plain.lessons:has(.lesson-pages) { gap: 12px; padding: 12px 24px; }
+.lesson-cards:has(> :nth-child(7)) b { font-size: 23px; line-height: 1.15; }
+.lesson-cards:has(> :nth-child(7)) em { font-size: 18px; padding: 4px 12px; }
+.lesson-pages { width: 100%; max-width: 1040px; display: flex; align-items: center; justify-content: space-between; }
+.lesson-pages button { min-height: 60px; min-width: 150px; padding: 6px 24px; background: #fffdf8; }
+.lesson-pages p { padding: 6px 20px; border-radius: 16px; background: #fffdf8; font-weight: 600; }
+.lesson-rest summary { min-height: 44px; font-weight: 600; }
+
 /* Portrait iPad: keep everything inside 1000 px with zero scrolling */
 @media (orientation: portrait) {
+  .lesson-cards:has(> :nth-child(7)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lesson-cards:has(> :nth-child(7)) svg { max-height: 8vh; }
+  .plain.lessons { gap: 12px; padding: 14px 24px; }
+  .lessons .card { flex-wrap: wrap; gap: 12px 24px; }
   .lesson-bar .show, .lesson-share .show, .lesson-teach .show { padding: 12px 24px; gap: 10px; }
   .lesson-bar .do, .lesson-share .do, .lesson-teach .do { min-height: 0; padding: 14px max(24px, 8vw) 16px; gap: 10px; }
   .lesson-bar .keys button, .lesson-share .keys button, .lesson-teach .keys button { min-height: 64px; font-size: 34px; }

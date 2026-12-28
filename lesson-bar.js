@@ -683,7 +683,8 @@ if (typeof module !== 'undefined') {
     picture: `<svg viewBox="0 0 160 110" aria-hidden="true"><path d="M8 10Q80 2 152 9Q157 55 151 101Q80 108 9 102Q3 55 8 10Z" fill="#d6ebf5"/><g stroke="#1d2f3f" stroke-width="3" stroke-linejoin="round"><path d="M20 26H138V50H20Z" fill="#ffd65c"/><path d="M20 62H94V86H20Z" fill="#a9d98a"/><path d="M94 62H138V86H94Z" fill="none" stroke-dasharray="6 5"/></g>
       <text x="57" y="81" text-anchor="middle" font-family="Edu SA Beginner" font-size="22" font-weight="700" fill="#1d2f3f">?</text></svg>`,
     lines: BAR_LINES,
-    start() { cleanupBarDrag(); barState = newBarLesson(); },
+    start(kept) { cleanupBarDrag(); barState = kept ?? newBarLesson(); },
+    keep: () => barState,
     sayId() { return barState.say; },
     view() {
       const l = barState, text = BAR_LINES[l.say];

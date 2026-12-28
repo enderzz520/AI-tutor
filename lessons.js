@@ -1,15 +1,18 @@
 // The Lessons door: a page of cards, what all small lessons share, and when a card says that it can help.
-// Each lesson is a file of its own that calls registerLesson. To add one: write the file and load it in index.html after this one.
+// Each lesson calls registerLesson. To add one: write it in a file that index.html loads after this one, and register it. It then gets a card, resumes where it was left, and shows on the parent page.
+// The easiest way is registerSteps in lesson-steps.js. English lessons go into lesson-english.js and say subject: 'english'.
 if (typeof module !== 'undefined') globalThis.addDays = require('./core.js').addDays;
 
 // id        goes into the records, so it never changes
+// subject   'maths' (when left out) or 'english': which tab of the page it is on
 // name, zh  for the child and for the parent page
 // picture   a drawing, viewBox 0 0 160 110
 // minutes   about how long
 // helps     the questions it is for: the id of a sum or a thinking question (questions.js), or an mt_ id for picture and English questions
 // lines     everything the teacher says, by name of the recording
 // parent()  what to talk about afterwards, as list items
-// start(), view(), sayId(), check(), next()   one lesson, from the beginning. sayId: the line to read out now
+// start(kept), view(), sayId(), check(), next()   one lesson, from the beginning, or from what keep() gave. sayId: the line to read out now
+// keep()    where the child is now, as plain JSON. Without it the lesson always starts at the beginning
 // result()  null until the end, then { right, of }: only what was done alone
 // onEvent(e)   if it has things to drag or tap: every click and pointer event while it is on the screen
 const LESSONS = [];
@@ -32,17 +35,42 @@ function canHelp({ helps, id }, { log, lessons }, today) {
 
 if (typeof module !== 'undefined') module.exports = { LESSONS, registerLesson, canHelp };
 
+// ---------- Left half way ----------
+// Its own key, not in the records: a backup does not need it. { [lesson id]: { date, at } }
+const LESSON_KEY = 'ai-tutor-lessons-open', LESSON_WAITS = 14; // days. After that it starts again
+function openLessons(today) {
+  try {
+    const all = JSON.parse(localStorage.getItem(LESSON_KEY)) ?? {};
+    return Object.fromEntries(Object.entries(all).filter(([, x]) => x?.at && x.date > addDays(today, -LESSON_WAITS)));
+  } catch { return {}; }
+}
+function keepLesson(id, at, today) {
+  const { [id]: old, ...all } = openLessons(today);
+  try { localStorage.setItem(LESSON_KEY, JSON.stringify(at ? { ...all, [id]: { date: today, at } } : all)); } catch {} // full: the lesson only starts again
+}
+
 // ---------- The page of cards ----------
+// One tab for each subject that has lessons, and eight cards on a page. What was left half way and what can help now come first.
+const SUBJECTS = { maths: 'Maths', english: 'English' }, CARDS = 8;
+const subjectOfLesson = l => l.subject ?? 'maths';
+let lessonTab = 'maths', lessonSheet = 0; // the tab and the page
 const helpful = () => LESSONS.filter(l => canHelp(l, state, today()));
 function lessonsView() {
-  const first = helpful(), cards = [...first, ...LESSONS.filter(l => !first.includes(l))];
+  const open = openLessons(today()), help = helpful(), tabs = Object.keys(SUBJECTS).filter(s => LESSONS.some(l => subjectOfLesson(l) === s));
+  if (!tabs.includes(lessonTab)) lessonTab = tabs[0];
+  const own = LESSONS.filter(l => subjectOfLesson(l) === lessonTab), rank = l => help.includes(l) ? 0 : open[l.id] ? 1 : 2;
+  const cards = [0, 1, 2].flatMap(r => own.filter(l => rank(l) === r)), pages = Math.ceil(cards.length / CARDS);
+  lessonSheet = Math.min(lessonSheet, pages - 1);
+  const card = l => `<button data-do="lesson" data-lesson="${l.id}">${l.picture}<b>${l.name}</b>${help.includes(l) ? '<em>This one can help you.</em>' : open[l.id] ? '<em class="open">Keep going</em>' : `<span>About ${l.minutes} minutes</span>`}${state.lessons.some(x => x.id === l.id) ? '<i role="img" aria-label="done">✓</i>' : ''}</button>`;
+  const tab = s => `<button data-do="lessonTab" data-tab="${s}" aria-pressed="${s === lessonTab}">${SUBJECTS[s]}${help.some(l => subjectOfLesson(l) === s) ? ' <small>For you</small>' : ''}</button>`;
   return `<div class="plain island lessons" ${scene()}>
-    <header class="card"><button data-do="home">Home</button><div><h1>Lessons</h1><p>Pick one. First you watch, then you try.</p></div></header>
-    <div class="lesson-cards">${cards.map(l => `<button data-do="lesson" data-lesson="${l.id}">${l.picture}<b>${l.name}</b><span>About ${l.minutes} minutes</span>${first.includes(l) ? '<em>This one can help you.</em>' : ''}${state.lessons.some(x => x.id === l.id) ? '<i role="img" aria-label="done">✓</i>' : ''}</button>`).join('')}</div></div>`;
+    <header class="card"><button data-do="home">Home</button><div><h1>Lessons</h1><p>First you watch, then you try.</p></div>${tabs.length > 1 ? `<div class="lesson-tabs" role="group" aria-label="Pick a subject">${tabs.map(tab).join('')}</div>` : ''}</header>
+    <div class="lesson-cards">${cards.slice(lessonSheet * CARDS, (lessonSheet + 1) * CARDS).map(card).join('')}</div>
+    ${pages > 1 ? `<nav class="lesson-pages"><button data-do="lessonBack" ${lessonSheet ? '' : 'disabled'}>Back</button><p>Page ${lessonSheet + 1} of ${pages}</p><button data-do="lessonMore" ${lessonSheet < pages - 1 ? '' : 'disabled'}>More</button></nav>` : ''}</div>`;
 }
 
 // ---------- What the lessons share ----------
-let taught = null; // the lesson on the screen. It lives in memory only: closed half way, it begins again
+let taught = null; // the lesson on the screen
 const lessonView = () => taught.view();
 const lessonRoad = moves => `<div class="road" aria-hidden="true" ${scene()}>${art('buddy-pebble', 'class="pebble"')}${art('hero-' + hero, `class="hero" style="--at:${1 - .93 ** moves}"`)}</div>`;
 const lessonPage = (moves, show, act, kind = '') => `<div class="work lesson ${kind}">${lessonRoad(moves)}<section class="show">${show}</section><section class="do">${act}
@@ -60,25 +88,32 @@ const lessonEnd = (enough, text) => `<div class="plain island end ${island()}" $
 
 // Called straight from the tap, so Safari lets the recording start.
 const lessonSay = () => readAloud({ kind: 'lesson', id: taught.sayId() });
+const noteLesson = () => { const at = taught.keep?.(); keepLesson(taught.id, taught.result() || !at?.moves ? null : at, today()); };
 const lessonActions = {
-  lessons() { cheer = null; screen = 'lessons'; },
+  lessons() { cheer = null; lessonSheet = 0; const help = helpful(); if (help.length) lessonTab = subjectOfLesson(help[0]); screen = 'lessons'; },
+  lessonTab({ tab }) { lessonTab = tab; lessonSheet = 0; },
+  lessonBack() { lessonSheet--; },
+  lessonMore() { lessonSheet++; },
   lesson(data) {
     taught = LESSONS.find(l => l.id === data.lesson);
     typed = ''; strokes = [];
-    taught.start();
+    const kept = taught.keep && openLessons(today())[taught.id]?.at;
+    try { taught.start(kept); if (kept && !(taught.sayId() in taught.lines)) throw new Error('an old one'); if (kept) taught.view(); }
+    catch { taught.start(); } // the lesson was changed since
     screen = 'lesson';
     lessonSay();
     for (const id in taught.lines) fetchClip(id);
   },
-  check() { taught.check(); },
-  // The end is the only moment a lesson writes anything down.
+  check() { taught.check(); noteLesson(); },
+  // Only the end goes into the records.
   next() {
     taught.next();
     const result = taught.result();
     if (result) { state.lessons.push({ id: taught.id, date: today(), ...result }); save(); }
+    noteLesson();
   },
   again: lessonSay,
-  home() { hush(); if (taught.result()) cheer = 'door'; screen = 'start'; },
+  home() { hush(); if (screen === 'lesson') noteLesson(); if (taught?.result()) cheer = 'door'; screen = 'start'; },
 };
 
 if (typeof document !== 'undefined') {
@@ -88,6 +123,10 @@ if (typeof document !== 'undefined') {
 }
 
 // ---------- For the grown-ups ----------
-const lessonsParent = table => `${state.lessons.length ? table(['日期', '小课', '自己做对'], state.lessons.slice(-12).reverse().map(({ id, date, right, of }) => [date, LESSONS.find(l => l.id === id)?.zh ?? '以前的小课', `${right} / ${of} 题`])) : ''}
-  <p>孩子从首页的 Lessons 进去上课。上完以后，花一分钟聊一聊：</p>
-  ${LESSONS.map(l => `<h3>${l.zh} <span lang="en">${l.name}</span></h3><ul>${l.parent()}</ul>`).join('')}`;
+// The lessons of the last two weeks are open, the others wait behind one line.
+const lessonsParent = table => {
+  const about = l => `<h3>${l.zh} <span lang="en">${l.name}</span></h3><ul>${l.parent()}</ul>`, recent = LESSONS.filter(l => state.lessons.some(x => x.id === l.id && x.date > addDays(today(), -14))), rest = LESSONS.filter(l => !recent.includes(l));
+  return `${state.lessons.length ? table(['日期', '小课', '自己做对'], state.lessons.slice(-12).reverse().map(({ id, date, right, of }) => [date, LESSONS.find(l => l.id === id)?.zh ?? '以前的小课', `${right} / ${of} 题`])) : ''}
+  <p>孩子从首页的 Lessons 进去上课。${recent.length ? '最近两周上过的，花一分钟聊一聊：' : ''}</p>${recent.map(about).join('')}
+  ${rest.length ? `<details class="lesson-rest"><summary>${recent.length ? '其他小课' : '每节小课'}教什么、可以怎么问（${rest.length} 节）</summary>${rest.map(about).join('')}</details>` : ''}`;
+};

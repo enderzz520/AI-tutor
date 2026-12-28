@@ -653,7 +653,8 @@ if (typeof module !== 'undefined') {
     picture: `<svg viewBox="0 0 160 110" aria-hidden="true"><path d="M8 10Q80 2 152 9Q157 55 151 101Q80 108 9 102Q3 55 8 10Z" fill="#fbdccf"/><g fill="#fffdf6" stroke="#4b3a2a" stroke-width="3"><ellipse cx="48" cy="34" rx="27" ry="19" fill="#fdeeb5" stroke="#17624f" stroke-width="4"/><ellipse cx="112" cy="34" rx="27" ry="19"/><ellipse cx="48" cy="78" rx="27" ry="19"/><ellipse cx="112" cy="78" rx="27" ry="19"/></g>
       <g fill="#7a3fa0"><circle cx="40" cy="39" r="5"/><circle cx="56" cy="39" r="5"/><circle cx="48" cy="26" r="5"/><circle cx="104" cy="39" r="5"/><circle cx="120" cy="39" r="5"/><circle cx="112" cy="26" r="5"/><circle cx="40" cy="83" r="5"/><circle cx="56" cy="83" r="5"/><circle cx="48" cy="70" r="5"/><circle cx="104" cy="83" r="5"/><circle cx="120" cy="83" r="5"/><circle cx="112" cy="70" r="5"/></g></svg>`,
     lines: SHARE_LINES,
-    start() { cleanupShareDrag(); shareState = newShareLesson(); },
+    start(kept) { cleanupShareDrag(); shareState = kept ?? newShareLesson(); },
+    keep: () => shareState,
     sayId() { return shareState.say; },
     view() {
       const l = shareState, text = SHARE_LINES[l.say];
