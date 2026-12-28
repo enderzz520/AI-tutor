@@ -16,8 +16,9 @@ const MATHS_TRY = (() => {
     '+': (a, b) => Math.min(a, b) < 10 ? `Start at ${Math.max(a, b)}. Count on ${Math.min(a, b)}.` : PLACES(Math.max(a, b), 'Add'),
     '−': (a, b) => b < 10 ? `Start at ${a}. Count back ${b}.` : PLACES(a, 'Take away'),
     '×': (a, b) => {
-      if (a > 12) return a % 10 ? `Break ${a} into ${a - a % 10} and ${a % 10}. Find ${b} times each part. Then add.` : `${a} is ${a / 10} tens. How many tens are ${b} times that?`;
-      const [n, s] = [2, 5, 10].includes(a) && ![2, 5, 10].includes(b) ? [b, a] : [a, b];
+      const parts = [...String(a)].map((d, i, all) => d * 10 ** (all.length - 1 - i)).filter(Boolean);
+      if (a > 10 && a !== 100) return parts.length > 1 ? `Break ${a} into ${parts.join(', ').replace(/, (\d+)$/, ' and $1')}. Find ${b} times each part. Then add.` : `${a} is ${a / 10} tens. What is ${b} times ${a / 10} tens?`;
+      const [n, s] = [2, 5, 10, 100].includes(a) && ![2, 5, 10].includes(b) ? [b, a] : [a, b];
       return `Think of ${n} groups of ${s}. Count in ${s}s.`;
     },
     '÷': (a, b) => `${b} times what makes ${a}?`,
@@ -29,6 +30,8 @@ const MATHS_TRY = (() => {
     [/^(\d+), .*The numbers should go (up|down) by (\d+) each time/, ([, from, way, by]) => `Start at ${from}. Go ${way} ${by} each time. Stop when a number does not match.`],
     [/^(\d+) × \? = (\d+)0\. What number is missing/, ([, a, tens]) => `${tens}0 is ${tens} tens. ${a} times how many tens makes ${tens} tens? Write those tens as a number.`],
     [/^\d+ boxes have the same number of crayons/, () => 'Put 10 in each box first. Then share the crayons that are left.'],
+    [/^Take away (\d) tens from these blocks/, ([, k]) => `Look at the sticks. Are there ${k}? If not, swap 1 hundred for 10 tens first.`],
+    [/^What number is \d+ hundreds, (\d+) tens/, ([, tens]) => tens > 9 && `Work out ${tens} tens first. It is ${tens > 10 ? 'more than ' : ''}100. Then add the other parts.`],
     [/^What number is \d+ tens and (\d+) ones/, ([, ones]) => `10 ones make 1 ten. How many tens can you make from ${ones} ones?`]];
   function asked(q) {
     for (const [re, say] of ASKED) { const m = q.text.replace(/<[^>]*>/g, '').match(re); if (m) return say(m); }

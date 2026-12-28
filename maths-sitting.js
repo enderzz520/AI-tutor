@@ -72,9 +72,11 @@ const MATHS_SITTING = (() => {
 
   // Sums that the child can do, one by one, until half of the maths is typed. They are practice only and change no record (extra, see record in core.js).
   // Behind the door Picture maths they also stand in when there is not enough to ask yet: it always has five or six questions.
+  const canDo = (state, items) => ['within10', 'within10', 'within10', ...SKILL_IDS.filter(id => id !== 'within10' && state.math[id]?.stage > 0 && !items.some(i => i.kind === 'math' && i.id === id)).slice(-4)]; // the first sums: anyone can do them
+  const extraSum = (id, rng) => ({ kind: 'math', id, extra: true, ...SKILLS.find(s => s.id === id).make(rng) });
   function addSums(state, items, rng) {
     const door = state.session.door === 'maths', maths = () => items.filter(i => real(i) || i.kind === 'math' && !i.example), made = () => items.filter(i => i.kind === 'made' && !i.example);
-    const known = ['within10', 'within10', 'within10', ...SKILL_IDS.filter(id => id !== 'within10' && state.math[id]?.stage > 0 && !items.some(i => i.kind === 'math' && i.id === id)).slice(-4)]; // the first sums: anyone can do them
+    const known = canDo(state, items);
     // No room for one more: an extra choice goes, or behind the door one that can wait, or a word on a reading day
     const give = () => {
       const out = i => !typed(i) && i.kind === 'made' && !i.example && !i.set, spare = door || made().length > 2;
@@ -83,7 +85,7 @@ const MATHS_SITTING = (() => {
       return x;
     };
     while (known.length && (maths().filter(typed).length * 2 < maths().length || door && maths().length < 5)) {
-      const id = known.pop(), sum = { kind: 'math', id, extra: true, ...SKILLS.find(s => s.id === id).make(rng) };
+      const sum = extraSum(known.pop(), rng);
       if (items.some(i => i.text === sum.text)) continue;
       while (!room(items, [sum]) || door && maths().length > 5) if (!give()) return;
       items.splice(items.findLastIndex(i => real(i) || i.kind === 'math') + 1, 0, sum);
@@ -104,7 +106,7 @@ const MATHS_SITTING = (() => {
       return q;
     };
     const twice = x => items.some(i => real(i) && i !== x && sameTemplate(i, x)), free = () => items.filter(i => i.kind === 'made' && !i.example && !i.set).sort((a, b) => !a.fill - !b.fill);
-    for (const x of free()) if (twice(x) && !change(x, false) && maySwap(state, x)) items.splice(items.indexOf(x), 1);
+    for (const x of free()) if (twice(x) && !change(x, false) && maySwap(state, x)) items.splice(items.indexOf(x), 1, ...(free().length > 2 ? [] : [extraSum(canDo(state, items).pop(), rng)])); // in the first days there may be no other point: then a sum
     for (const x of free()) {
       const maths = items.filter(i => real(i) || i.kind === 'math' && !i.example);
       if (maths.filter(typed).length * 2 >= maths.length) break;

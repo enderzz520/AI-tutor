@@ -160,8 +160,9 @@ function checkDay(old, s, today) {
   if (day === 'reading') {
     assert.deepEqual([of('math').length, of('language').length, of('dict').length, ids('read').length], [0, 0, 0, 1]);
     const [id] = ids('read'), long = T.TEXTS[id][0] === 4; // with a long text the words wait for the next day, and a picture question may go
-    assert.ok(of('made').length >= (long ? 1 : 2) && of('made').length <= 3 + more, `${of('made').length} pictures`);
-    assert.ok(of('word').length <= 2 && (of('made').length > 1 || !of('word').length));
+    const maths = of('made').length + items.filter(i => i.extra).length; // a sum stands in for a question that would look the same (maths-sitting.js)
+    assert.ok(maths >= (long ? 1 : 2) && of('made').length <= 3 + more, `${of('made').length} pictures`);
+    assert.ok(of('word').length <= 2 && (maths > 1 || !of('word').length));
     assert.ok(!long || old.reading.level === 4 || old.reading.now, `${id} is too hard yet`);
     if (!old.reading.now) assert.deepEqual([of('read').map(i => i.at), of('read').map(i => i.n)], [Array.from({ length: C.textSize(id) }, (_, n) => n), s.reading.now?.asks ?? of('read').map(i => i.n)], 'all questions of this sitting');
     if (Object.keys(T.TEXTS).some(x => !old.reading.texts[x] && (T.TEXTS[x][0] < 4 || old.reading.level === 4))) assert.ok(!old.reading.texts[id], `${id} came twice`);
