@@ -61,7 +61,7 @@
 .lang.compare .why { margin: 0; }
 .lang .why li + li { margin-top: 10px; }
 .lang.done .slip, .lang.done .slip + .why { font-size: 24px; line-height: 1.3; } /* both stand here after a wrong choice */
-.lang.kind-speech.done .slip, .lang.kind-speech.done .slip + .why, .lang.kind-parts.done .slip, .lang.kind-parts.done .slip + .why { font-size: 22px; } /* the longest ones */
+.lang.kind-speech.done .slip, .lang.kind-speech.done .slip + .why, .lang.kind-parts.done .slip, .lang.kind-parts.done .slip + .why, .lang.kind-context.done .slip, .lang.kind-context.done .slip + .why { font-size: 22px; } /* the longest ones */
 .lang .tip { text-align: center; font-size: 28px; }
 .lang .tip .hero { height: 170px; }
 .lang .word { font-size: 72px; line-height: 1.1; }
