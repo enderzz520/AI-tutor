@@ -76,6 +76,18 @@ test('three months in a row share no text and no question', () => {
   }
 });
 
+test('new seeds: three in a row share no question, and six in a row no text', () => {
+  const texts = seed => EXAM.paper(seed, 'reading').map(x => x.q.passage.id);
+  for (let seed = 3e8 + 1; seed < 3e8 + 13; seed++) {
+    for (const part of ['maths', 'language']) for (const later of [1, 2]) { const then = new Set(EXAM.paper(seed + later, part).map(x => looks(x.q))); assert.ok(!EXAM.paper(seed, part).some(x => then.has(looks(x.q)))); }
+    assert.equal(new Set([0, 1, 2, 3, 4, 5].flatMap(n => texts(seed + n))).size, 18);
+  }
+});
+
+test('a sheet from the time with three sets keeps its texts', () => {
+  for (const seed of [1, 2, 3, 4, 99999999, 1e8]) assert.deepEqual([...new Set(EXAM.paper(seed, 'reading').map(x => x.q.passage.exam))], [seed % 3 + 1]);
+});
+
 test('stopping and going on: a saved sheet gives the same questions and answers in a new page', () => {
   const sheet = EXAM.start(8);
   EXAM.paper(8, 'language').slice(0, 7).forEach((x, n) => EXAM.answer(sheet, 'language', n, rightFor(x.q)));
@@ -134,9 +146,9 @@ test('no NAPLAN bands', () => {
   for (const f of ['exam.js', 'exam-page.js', 'exam-book.js']) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), /naplan|\bband\b|等级/i);
 });
 
-test('reading: only the nine texts for the test, the same kinds of question every time', () => {
+test('reading: only the eighteen texts for the test, the same kinds of question every time', () => {
   const kinds = seed => EXAM.paper(seed, 'reading').map(x => x.q.kind), used = new Set();
-  for (let seed = 1; seed <= 9; seed++) { assert.deepEqual(kinds(seed), kinds(1)); for (const x of EXAM.paper(seed, 'reading')) used.add(x.q.passage.id); }
+  for (const seed of Array.from({ length: 12 }, (_, i) => 3e8 + 1 + i)) { assert.deepEqual(kinds(seed), kinds(1)); for (const x of EXAM.paper(seed, 'reading')) used.add(x.q.passage.id); }
   assert.deepEqual([...used].sort(), READING.EXAM.map(t => t.id).sort());
   assert.ok(READING.TEXTS.every(t => !used.has(t.id)));
 });

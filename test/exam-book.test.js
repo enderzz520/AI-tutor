@@ -54,6 +54,22 @@ test('two new iPads get other papers, and one iPad gets other papers three month
   assert.equal(new Set(tests.flatMap(s => EXAM.paper(s, 'reading').map(x => x.q.passage.id))).size, 9);
 });
 
+test('six months without a text that was there before. A child who has done some of the old sets gets the new ones first', () => {
+  const done = (book, n) => { const t = EXAM.next(book, later(n * 30), seeded(n + 1)); for (const p of PARTS) EXAM.handIn(t, p, later(n * 30)); return EXAM.paper(t.seed, 'reading')[0].q.passage.exam; };
+  const fresh = { tests: [], open: false, later: null }, sets = Array.from({ length: 12 }, (_, n) => done(fresh, n));
+  assert.deepEqual([new Set(sets.slice(0, 6)).size, sets.slice(6)], [6, sets.slice(0, 6)]);
+  for (const first of [7, 8, 9]) for (const before of [1, 2, 3, 5]) { // tests with the seeds from before
+    const tests = Array.from({ length: before }, (_, n) => { const t = { ...EXAM.start(first + n), began: DAY }; for (const p of PARTS) EXAM.handIn(t, p, DAY); return t; });
+    const s = C.newState(); s.exam = { tests, open: false, later: null };
+    const back = C.importBackup(C.exportBackup(s)).exam, old = tests.map(t => EXAM.score(t));
+    assert.ok(back.tests.every(t => PARTS.every(p => EXAM.fits(t, p))), 'the questions are the same as before');
+    const seen = new Set(tests.map(t => t.seed % 3 + 1)), next = Array.from({ length: 6 - seen.size }, (_, n) => done(back, n + 1));
+    assert.equal(new Set([...seen, ...next]).size, 6, `${first} ${before}: ${next}`);
+    assert.deepEqual(back.tests.slice(0, before).map(t => EXAM.score(t)), old);
+    const more = C.newState(); more.exam = back; assert.deepEqual(C.importBackup(C.exportBackup(more)).exam, back);
+  }
+});
+
 test('what was wrong is asked again in a few days, what was right counts as one right answer', () => {
   const s = pretendChild(DAY), before = copy(s), t = doTest(s, DAY, x => !['money', 'verb'].includes(x.id));
   assert.equal(BOOK.note(s), true); const once = copy(s); assert.equal(BOOK.note(s), false, 'only once'); assert.deepEqual(s, once);

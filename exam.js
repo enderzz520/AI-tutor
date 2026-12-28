@@ -10,7 +10,7 @@
 //   EXAM.compare(before, now)     two scores next to each other
 //   EXAM.next(book, date, rng)    begins the next test. book: { tests: [sheets], open, later }, state.exam in the records (core.js)
 //   EXAM.clean(book, tools)       checks a book from a backup, see importBackup in core.js
-// The seed goes up by one for each test: three in a row never share a text, a sentence or a sum. Every iPad begins somewhere else.
+// The seed goes up for each test: three in a row never share a sentence or a sum, and six in a row never share a text. Every iPad begins somewhere else.
 if (typeof module !== 'undefined') Object.assign(globalThis, { PICTURES: require('./pictures.js'), CHALLENGE: require('./challenge.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), READING: require('./reading.js'), THINK: require('./questions.js').THINK });
 const EXAM = (() => {
   // VERSION: put it up when the plan changes. Tests with different versions are not compared.
@@ -74,12 +74,14 @@ const EXAM = (() => {
   // A word to spell must not be on the paper anywhere else.
   const givesAway = (a, b) => [[a, b], [b, a]].some(([x, y]) => x.write && wordsOf(y).includes(x.write.toLowerCase()));
 
-  const turn = seed => ((seed % ROUND) + ROUND) % ROUND; // which third of the sentences, and which set of texts
+  const turn = seed => ((seed % ROUND) + ROUND) % ROUND; // which third of the sentences
+  // Which set of texts. There were only sets 1 to 3 at first, with seeds up to 1e8. Those sheets keep their texts, and all new seeds are above SIX.
+  const SIX = 3e8, setOf = seed => seed < SIX ? turn(seed) + 1 : seed % 6 + 1;
   function readingPaper(seed, rng) {
     return [1, 2, 3].flatMap(level => {
-      const { then, ...first } = READING.ask(READING.EXAM.find(t => t.level === level && t.exam === turn(seed) + 1), rng), places = PLAN.reading.filter(s => s.level === level);
+      const { then, ...first } = READING.ask(READING.EXAM.find(t => t.level === level && t.exam === setOf(seed)), rng), places = PLAN.reading.filter(s => s.level === level);
       const items = [first, ...then].flatMap(q => { const at = places.findIndex(s => s.kind === q.kind); if (at < 0) return []; const [{ from, kind, ...slot }] = places.splice(at, 1); return [{ ...slot, q }]; }); // in the order of the text
-      if (places.length) throw new Error(`The text for level ${level}, set ${turn(seed) + 1} has no question for ${places.map(s => s.kind)}`);
+      if (places.length) throw new Error(`The text for level ${level}, set ${setOf(seed)} has no question for ${places.map(s => s.kind)}`);
       return items;
     });
   }
@@ -141,7 +143,10 @@ const EXAM = (() => {
   // ---------- One test after the other ----------
   const open = book => { const last = book.tests.at(-1); return last && PARTS.some(p => !last.parts[p].done) ? last : null; }; // the one that is not finished
   function next(book, date, rng = Math.random) {
-    const last = book.tests.at(-1), sheet = { ...start(last ? last.seed + 1 : 1 + Math.floor(rng() * 1e8)), began: date };
+    const last = book.tests.at(-1), first = !last ? SIX + 1 + Math.floor(rng() * 1e8) : last.seed + 1 + (last.seed < SIX ? SIX : 0);
+    // Two seeds are for the next third of the sentences, with two sets of texts. Take the set that was not used for the longest time.
+    const used = seed => book.tests.findLastIndex(t => setOf(t.seed) === setOf(seed));
+    const sheet = { ...start(used(first + ROUND) < used(first) ? first + ROUND : first), began: date };
     book.tests.push(sheet);
     Object.assign(book, { open: false, later: null });
     return sheet;
