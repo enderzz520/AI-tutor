@@ -61,7 +61,7 @@ function showMeaning(word) {
   for (const w of app.querySelectorAll('dfn')) w.setAttribute('aria-pressed', open && w.dataset.w === word);
   box.hidden = !open;
   box.dataset.word = open ? word : '';
-  if (open) box.innerHTML = `<p><b>${word.replaceAll('·', '-')}</b>: ${READING.WORDS[current().id][word]}</p>${voice() ? '<button data-hear="word">Say it</button>' : ''}<button data-w="${word}">Close</button>`;
+  if (open) box.innerHTML = `<p><b>${word.replaceAll('·', '-')}</b>: ${READING.meaning(current().id, word)}</p>${voice() ? '<button data-hear="word">Say it</button>' : ''}<button data-w="${word}">Close</button>`;
   moreText();
   if (open) app.querySelector('dfn[aria-pressed=true]').scrollIntoView({ block: 'nearest' });
 }
@@ -70,7 +70,7 @@ function showMeaning(word) {
 // Before a new text, when the same kind of question went wrong in 2 of the last 5 (READING.toTeach). First it is shown, then there is one to try. The try does not count.
 let method = null; // { kind, demo, step, trying, picked, missed, done }
 function methodNow(item) {
-  const { reading } = state, fresh = !checking() && item.n === 0 && item.ok === undefined && reading.now?.id === item.id, kind = fresh && READING.toTeach(reading, today());
+  const { reading } = state, fresh = !checking() && (item.at ?? item.n) === 0 && item.ok === undefined && reading.now?.id === item.id, kind = fresh && READING.toTeach(reading, today());
   if (!kind) return method = null;
   if (method?.kind !== kind) { const all = READING.METHODS[kind]; method = { kind, demo: all[(reading.taught?.[kind]?.times ?? 0) % all.length], step: 0, trying: false, picked: null, done: false }; }
   return method;
@@ -108,7 +108,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-hear], [data-w], [data-method], [data-try]');
   if (!b || stroke || screen !== 'work') return;
   const { hear, w, method: action, try: choice } = b.dataset;
-  if (hear === 'word') { const { word } = app.querySelector('.meaning').dataset; if (heard) HEARING.stop(); say([word.replaceAll('·', ''), aloud(READING.WORDS[current().id][word])], .75); showHeard(); }
+  if (hear === 'word') { const { word } = app.querySelector('.meaning').dataset; if (heard) HEARING.stop(); say([word.replaceAll('·', ''), aloud(READING.meaning(current().id, word))], .75); showHeard(); }
   else if (hear) { HEARING[hear](); if (heard) heard.of = current().id + current().n; showHeard(hear !== 'stop'); }
   else if (w) showMeaning(w);
   else if (choice) { method.picked = Number(choice); render(); }

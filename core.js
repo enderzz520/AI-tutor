@@ -543,12 +543,16 @@ function nextText({ reading: { level, texts } }, rng) {
   return some[Math.floor(rng() * some.length)];
 }
 const readQuestion = ({ id, n, seed }) => READING.one(id, n, repeatable(seed + n));
+// How many questions one sitting has. A text can have more: then now.asks says which ones. A text that was begun before there were more has no asks, and goes on with the first ones.
+const textSize = id => Math.min(TEXTS[id][0] + 4, 7);
+const textAsks = ({ id, asks }) => asks ?? Array.from({ length: textSize(id) }, (_, n) => n);
 // The questions of the text of today, from where the child stopped.
 function readItems(state, rng) {
-  const now = state.reading.now ??= { id: nextText(state, rng), seed: Math.floor(rng() * 1e9), got: [] }, { id, seed, got, missed } = now;
-  return Array.from({ length: TEXTS[id][1] }, (_, n) => {
+  if (!state.reading.now) { const id = nextText(state, rng); state.reading.now = { id, seed: Math.floor(rng() * 1e9), got: [], asks: READING.sitting(id, textSize(id), rng) }; }
+  const { now } = state.reading, { id, seed, got, missed } = now;
+  return textAsks(now).map((n, at, { length: of }) => {
     const { topic, kind } = readQuestion({ id, n, seed });
-    return { kind: 'read', id, n, seed, topic, about: kind, ...(missed !== undefined && n === got.length - 1 ? { ok: false, missed } : {}) };
+    return { kind: 'read', id, n, at, of, seed, topic, about: kind, ...(missed !== undefined && at === got.length - 1 ? { ok: false, missed } : {}) };
   }).slice(missed === undefined ? got.length : got.length - 1);
 }
 
@@ -765,8 +769,9 @@ function recordRead({ reading, topics }, item, today) {
   const { now } = reading, { id, seed, got } = now;
   got.push(item.ok);
   if (!item.ok) now.missed = item.missed;
-  if (got.length < TEXTS[id][1]) return;
-  const all = got.map((ok, n) => ({ ok, ...readQuestion({ id, n, seed }) })), right = got.filter(Boolean).length, share = right / got.length;
+  const asks = textAsks(now);
+  if (got.length < asks.length) return;
+  const all = got.map((ok, i) => ({ ok, ...readQuestion({ id, n: asks[i], seed }) })), right = got.filter(Boolean).length, share = right / got.length;
   reading.texts[id] = { date: today, right, of: got.length, missed: [...new Set(all.filter(q => !q.ok).map(q => q.kind))] };
   reading.now = null;
   for (const topic of new Set(all.map(q => q.topic))) {
@@ -777,7 +782,7 @@ function recordRead({ reading, topics }, item, today) {
   const [level] = TEXTS[id];
   textLevel(reading, share >= GOOD_TEXT && level >= reading.level ? 2 : share < HARD_TEXT && level <= reading.level ? 0 : 1, share);
 }
-// The second try is over, right or wrong.
+// The text question is over: right at a later try, or the answer was shown.
 function readAgain(state, item) { item.done = true; if (state.reading.now) delete state.reading.now.missed; }
 
 // Wrong 3 times in a row: a grown-up should help. The records themselves come from the log.
@@ -957,14 +962,14 @@ function importBackup(text) {
   const place = x => int(x, 0, 99), TEXT_IDS = Object.keys(TEXTS);
   const reading = r => {
     const now = r.now === null ? null : obj(r.now);
-    if (now) { id(now.id, TEXT_IDS); need(Array.isArray(now.got) && now.got.length < TEXTS[now.id][1] && (now.missed === undefined || now.got.at(-1) === false)); }
+    if (now) { id(now.id, TEXT_IDS); if (now.asks !== undefined) need(Array.isArray(now.asks) && now.asks.length && now.asks.every((n, i) => Number.isInteger(n) && n < TEXTS[now.id][1] && n > (now.asks[i - 1] ?? -1))); need(Array.isArray(now.got) && now.got.length < textAsks(now).length && (now.missed === undefined || now.got.at(-1) === false)); }
     // Newer, and a help only: what is wrong in these two is left out, and the rest of the backup still counts.
     const isDate = x => { try { return Boolean(date(x)); } catch { return false; } }, some = {};
     if (isObj(r.taught)) some.taught = Object.fromEntries(Object.entries(r.taught).filter(([k, x]) => /^[a-z]{1,10}$/.test(k) && isObj(x) && isDate(x.date) && Number.isInteger(x.times) && x.times > 0 && x.times < 1000).slice(0, 20).map(([k, x]) => [k, { date: x.date, times: x.times }]));
     if (Array.isArray(r.recent) && r.recent.length <= 4 && r.recent.every(x => [0, 1, 2].includes(x))) some.recent = [...r.recent];
     return { level: int(r.level, 1, 4), good: int(r.good, 0, 1), ...some,
       texts: table(r.texts, TEXT_IDS, t => ({ date: date(t.date), right: place(t.right), of: place(t.of), missed: list(t.missed, x => { need(typeof x === 'string' && /^[a-z]{1,10}$/.test(x)); return x; }) })),
-      now: now && { id: now.id, seed: int(now.seed, 0, 1e9), got: list(now.got, bool), ...(now.missed === undefined ? {} : { missed: Array.isArray(now.missed) ? list(now.missed, place) : place(now.missed) }) } };
+      now: now && { id: now.id, seed: int(now.seed, 0, 1e9), got: list(now.got, bool), ...(now.asks === undefined ? {} : { asks: [...now.asks] }), ...(now.missed === undefined ? {} : { missed: Array.isArray(now.missed) ? list(now.missed, place) : place(now.missed) }) } };
   };
 
   const match = (x, form) => { need(typeof x === 'string' && form.test(x)); return x; }, few = x => { need(Array.isArray(x) && x.length <= 50); return list(x, place); };
@@ -1026,5 +1031,5 @@ function importBackup(text) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
+  module.exports = { canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
 }

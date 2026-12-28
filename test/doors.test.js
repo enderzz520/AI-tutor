@@ -17,7 +17,7 @@ for (const [name, make] of Object.entries(CHILDREN)) test(`doors, ${name} child:
     for (let n = 0; n < 10; n++) {
       const topics = copy(s.topics), { items } = live(s, START, () => right, rng, Infinity, door), asked = real(items);
       assert.ok(asked.every(i => KINDS[door].includes(i.kind)), door);
-      if (door === 'reading') assert.deepEqual([new Set(asked.map(i => i.id)).size, asked.length], [1, T.TEXTS[asked[0].id][1]]);
+      if (door === 'reading') assert.deepEqual([new Set(asked.map(i => i.id)).size, asked.length], [1, C.textSize(asked[0].id)]);
       else if (door === 'challenge') assert.deepEqual([new Set(asked.map(i => i.id)).size, asked.length], [3, 3], 'three different kinds');
       else {
         const again = items.filter(i => i.again).length;

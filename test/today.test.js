@@ -31,7 +31,7 @@ test('at most 3 new points a day, 4 only in the first days after "where to start
 test('one point that is always wrong takes one place at most, rests a day, and the rest goes on', () => {
   const COMPARE = T.AREAS.time[0], opened = s => new Set(s.log.flatMap(e => e.opened ?? [])).size;
   let withIt = 0, without = 0, stuck = 0;
-  for (const seed of SEEDS) {
+  for (const seed of [...SEEDS, 6, 7, 8, 9, 10]) { // how many points open differs a lot from one seed to the next
     without += opened(days(60, share(.9), seed));
     let last = null;
     const s = days(60, (i, rng) => i.id !== COMPARE && rng() < .9, seed, (old, day, items) => {

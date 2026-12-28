@@ -28,6 +28,9 @@ const READING_TEXTS_EXAM = [
     { kind: 'main', topic: 'mt_aFvsj35QzC', ask: 'What is this text mostly about?', right: 'what goes on inside a seed', proof: ['How does it turn into something so soft', 'The steam pushes and pushes', 'the skin breaks'],
       wrong: [['what a seed needs to grow', 'The text does not talk about growing.'], ['what to do with small seeds', 'They are in the last part, but it does not say what to do with them.'], ['what popcorn tastes like', 'It says that popcorn is soft, but not how it tastes.']],
       why: 'The water in the seed turns into steam, and the steam breaks the skin.' },
+    { kind: 'word', late: true, word: 'crack', ask: '“They may be too dry, or their skin may have a crack that lets the steam out.” What does “crack” mean here?', right: 'a thin gap', proof: ['or their skin may have a crack'],
+      wrong: [['a sudden, sharp noise', 'You can hear a crack. But can a noise let the steam out?'], ['a funny joke', 'You can crack a joke. But is this about seeds or about people?'], ['to break an egg', 'You can crack an egg. But look: “a crack”. Is that a thing, or something that you do?']],
+      why: 'The steam gets out through the gap. Then it cannot push, and the seed does not pop.' },
   ] },
 
   { id: 'jumper', exam: 1, level: 2, type: 'letter', alt: 'A girl in a huge striped jumper. The sleeves reach the floor and a dog looks out at the bottom', body: [
@@ -120,6 +123,9 @@ const READING_TEXTS_EXAM = [
     { kind: 'main', topic: 'mt_aFvsj35QzC', ask: 'What is this text mostly about?', right: 'what keeps the footprints there', proof: ['but what happened to their footprints', 'The Moon has no wind', 'the dust kept the shape'],
       wrong: [['who left the first footprint', 'The text does not tell us who was first.'], ['where the footprints lead', 'The text does not tell us where they walked.'], ['what the footprints look like', 'It only tells us about the dust that they are in.']],
       why: 'Most of the text tells us why the footprints are still there.' },
+    { kind: 'word', late: true, word: 'fine', ask: '“The ground is covered in fine, grey dust.” What does “fine” mean here?', right: 'made of very tiny bits', proof: ['The ground is covered in fine'],
+      wrong: [['happy and well', 'You can say, “I am fine.” But can dust be happy?'], ['sunny and dry', 'The weather can be fine. But what does the word tell you about here?'], ['money that you must pay', 'You can get a fine if you park in the wrong place. But who would you pay on the Moon?']],
+      why: 'The dust is as fine as flour. That is why it can keep the shape of a boot so well.' },
   ] },
 
   { id: 'tuba', exam: 2, level: 2, type: 'letter', alt: 'A big shiny tuba with a banana sticker sits alone on the back seat of a bus', body: [
@@ -215,6 +221,9 @@ const READING_TEXTS_EXAM = [
     { kind: 'main', topic: 'mt_aFvsj35QzC', ask: 'What is this text mostly about?', right: 'what a flash and a boom can tell you', proof: ['So why do you see the flash first', 'Sound is much slower', 'start to count the seconds'],
       wrong: [['what makes a flash so bright', 'The text says that light is fast. It does not say why it is bright.'], ['how long a storm can last', 'Half an hour is how long you should stay inside, not how long a storm lasts.'], ['how to keep your house safe', 'The text tells you to go inside, but not what to do to the house.']],
       why: 'It tells us why the boom comes later and how to use that to find out how far away the storm is.' },
+    { kind: 'word', late: true, word: 'at once', ask: '“Light is so fast that you see the flash at once.” What does “at once” mean here?', right: 'with no wait', proof: ['Light is so fast that'],
+      wrong: [['only one time', '“Once” can mean one time. But is this about how often, or about how soon?'], ['a long time ago', 'A story can begin with “Once”. But are you watching this storm now?'], ['after three seconds', 'What needs three seconds to go one kilometre: light or sound?']],
+      why: 'The light gets to you so fast that you do not have to wait for it.' },
   ] },
 
   { id: 'late', exam: 3, level: 2, type: 'letter', alt: 'A girl looks at a messy room. A book lies under the couch', body: [
@@ -309,6 +318,9 @@ const READING_TEXTS_EXAM = [
     { kind: 'main', topic: 'mt_aFvsj35QzC', ask: 'What is this text mostly about?', right: 'what makes the eyes shine', proof: ['Two green lights look out', 'Light goes in, hits the mirror', 'The eyes do not make any light'],
       wrong: [['what cats look for at night', 'The text does not tell us what the cat was doing there.'], ['which cats have green eyes', 'It only tells us about green lights.'], ['why cars have bright lights', 'A car comes around the corner, but the text does not tell us about its lights.']],
       why: 'The mirror sends the light back, and that is what we see.' },
+    { kind: 'word', late: true, word: 'hits', ask: '“Light goes in, hits the mirror and comes out again.” What does “hits” mean here?', right: 'gets to', proof: ['Light goes in, hits the mirror'],
+      wrong: [['breaks', 'Is the mirror still there afterwards? What does the light do next?'], ['is angry with', 'A person may hit somebody in anger. But can light be angry?'], ['sings to', 'A song can be a hit. But can light sing?']],
+      why: 'The light goes into the eye until it gets to the mirror. Then it turns back.' },
   ] },
 
   { id: 'toothfairy', exam: 4, level: 2, type: 'letter', alt: 'A boy sleeps with his mouth wide open. One front tooth is missing, and a note is under his pillow', body: [
@@ -405,6 +417,9 @@ const READING_TEXTS_EXAM = [
     { kind: 'main', topic: 'mt_aFvsj35QzC', ask: 'What is this text mostly about?', right: 'where the tears come from', proof: ['Tears run down his face', 'It floats up and stings your eyes', 'So they make tears'],
       wrong: [['where onions come from', 'The text does not say where they grow.'], ['what Dad is going to cook', 'We only read that he is cutting an onion.'], ['what to do if you are sad', 'Dad is not sad.']],
       why: 'It tells us how the gas gets into our eyes, and why we cry.' },
+    { kind: 'word', late: true, word: 'run', ask: '“Tears run down his face, but he is not sad.” What does “run” mean here?', right: 'flow', proof: ['Tears run down his face'],
+      wrong: [['move fast on two legs', 'You can run like that. But do tears have legs?'], ['race against each other', 'People run in a race. But is there a winner here?'], ['work, like a machine', 'An engine can run. But what does water do on your face?']],
+      why: 'Water can run, too: down a hill, out of a tap or down your face.' },
   ] },
 
   { id: 'monkeyhat', exam: 5, level: 2, type: 'letter', alt: 'A monkey in a zoo sits on a branch and wears a straw hat with a red ribbon', body: [
@@ -501,6 +516,9 @@ const READING_TEXTS_EXAM = [
     { kind: 'main', topic: 'mt_aFvsj35QzC', ask: 'What is this text mostly about?', right: 'how its feet hold on', proof: ['even walk upside down', 'they hold on to it', 'Then the hairs let go'],
       wrong: [['how fast it can run', 'It can run up a wall, but the text does not tell us how fast.'], ['why its feet are so dry', 'The text says that they are dry, but it does not tell us why.'], ['how to catch it on a wall', 'The text does not tell you how to catch it.']],
       why: 'Every part is about its feet: no glue, tiny hairs, and how they let go.' },
+    { kind: 'word', late: true, word: 'step', ask: '“To take a step, the gecko curls up its toes.” What does “step” mean here?', right: 'one move of a foot', proof: ['To take a step'],
+      wrong: [['a part of a stair', 'You can sit on a step. But what is the gecko walking on?'], ['a thing to do in a recipe', 'A recipe has steps. But is the gecko cooking?'], ['a short ladder', 'What does the gecko need to climb a wall: a ladder, or its toes?']],
+      why: 'The gecko lets go with one foot, moves it and puts it down again. That is one step.' },
   ] },
 
   { id: 'cheesebox', exam: 6, level: 2, type: 'letter', alt: 'An open pizza box with only a heap of cheese in it. A boy looks under the lid', body: [
