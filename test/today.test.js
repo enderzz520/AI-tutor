@@ -180,3 +180,16 @@ test('records from before this version: nothing is lost and the next day is an o
   for (const k of ['topics', 'math', 'words', 'dict', 'writing', 'lessons', 'challenge']) assert.deepEqual(now[k], old[k], k);
   assert.deepEqual(now.log.slice(0, -1), old.log);
 });
+
+test('a day with a lesson in Today: the door after it is the same before and after, right or wrong', () => {
+  let n = 0;
+  for (const seed of SEEDS) for (const after of [true, false]) {
+    const s = C.newState(), rng = seeded(seed);
+    for (let d = 0; d < 50; d++) {
+      const lesson = s.placement.done && C.lessonToday(s, on(d), C.nextDay(s)), before = C.nextDoor(s, on(d));
+      live(s, on(d), i => lesson ? after : i.id !== T.AREAS.time[0] && rng() < .8, rng);
+      if (lesson) { n++; assert.equal(C.nextDoor(s, on(d)), before, `day ${d}`); }
+    }
+  }
+  assert.ok(n > 10, `${n} lessons`);
+});

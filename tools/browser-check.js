@@ -1165,15 +1165,16 @@ async function openings(browser, engine, size, base) {
     await t.home('Hello!', []); assert.ok(!/Keep going/.test(await page.innerText('.home')), 'nothing old goes on');
     await page.waitForLoadState('networkidle'); await shot('0-home');
     await press('[data-door=today]');
-    const kinds = [];
+    const kinds = []; let taught = false;
     for (let i = 1; kinds.length < 3; i++) {
       const { kind, example, ok } = await page.evaluate(() => ({ kind: current().kind, example: current().example, ok: current().ok }));
       if (ok === undefined && !await page.evaluate(() => current().warm)) kinds.push(kind); // two easy sums come before "where to start"
       await shot(`${i}-${example ? 'example' : 'question'}-${kind}`);
+      if (kind === 'lesson') { taught = true; kinds.pop(); for (const b of ['[data-do=lesson]', '[data-do=home]', '[data-door=today]', '[data-do=next]']) await press(b); continue; } // begun and put off. The question it is about comes next
       await page.evaluate(() => { window.from = state.session.pos; });
       while (await page.evaluate(() => state.session?.pos === window.from)) await t.step(true);
     }
-    assert.ok(['made', 'read', 'language'].includes(kinds[0]), `${name} begins with ${kinds}`);
+    assert.ok(taught || ['made', 'read', 'language'].includes(kinds[0]), `${name} begins with ${kinds}`);
     assert.equal(await page.evaluate(() => state.session.kind), child ? 'practice' : 'check', 'the old check-up never comes back');
     const now = await t.saved();
     if (child) {
