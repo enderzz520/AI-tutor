@@ -543,12 +543,16 @@ function nextText({ reading: { level, texts } }, rng) {
   return some[Math.floor(rng() * some.length)];
 }
 const readQuestion = ({ id, n, seed }) => READING.one(id, n, repeatable(seed + n));
+// How many questions one sitting has. A text can have more: then now.asks says which ones. A text that was begun before there were more has no asks, and goes on with the first ones.
+const textSize = id => Math.min(TEXTS[id][0] + 4, 7);
+const textAsks = ({ id, asks }) => asks ?? Array.from({ length: textSize(id) }, (_, n) => n);
 // The questions of the text of today, from where the child stopped.
 function readItems(state, rng) {
-  const now = state.reading.now ??= { id: nextText(state, rng), seed: Math.floor(rng() * 1e9), got: [] }, { id, seed, got, missed } = now;
-  return Array.from({ length: TEXTS[id][1] }, (_, n) => {
+  if (!state.reading.now) { const id = nextText(state, rng); state.reading.now = { id, seed: Math.floor(rng() * 1e9), got: [], asks: READING.sitting(id, textSize(id), rng) }; }
+  const { now } = state.reading, { id, seed, got, missed } = now;
+  return textAsks(now).map((n, at, { length: of }) => {
     const { topic, kind } = readQuestion({ id, n, seed });
-    return { kind: 'read', id, n, seed, topic, about: kind, ...(missed !== undefined && n === got.length - 1 ? { ok: false, missed } : {}) };
+    return { kind: 'read', id, n, at, of, seed, topic, about: kind, ...(missed !== undefined && at === got.length - 1 ? { ok: false, missed } : {}) };
   }).slice(missed === undefined ? got.length : got.length - 1);
 }
 
@@ -765,8 +769,9 @@ function recordRead({ reading, topics }, item, today) {
   const { now } = reading, { id, seed, got } = now;
   got.push(item.ok);
   if (!item.ok) now.missed = item.missed;
-  if (got.length < TEXTS[id][1]) return;
-  const all = got.map((ok, n) => ({ ok, ...readQuestion({ id, n, seed }) })), right = got.filter(Boolean).length, share = right / got.length;
+  const asks = textAsks(now);
+  if (got.length < asks.length) return;
+  const all = got.map((ok, i) => ({ ok, ...readQuestion({ id, n: asks[i], seed }) })), right = got.filter(Boolean).length, share = right / got.length;
   reading.texts[id] = { date: today, right, of: got.length, missed: [...new Set(all.filter(q => !q.ok).map(q => q.kind))] };
   reading.now = null;
   for (const topic of new Set(all.map(q => q.topic))) {
@@ -1026,5 +1031,5 @@ function importBackup(text) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
+  module.exports = { canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
 }
