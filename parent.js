@@ -64,7 +64,7 @@ function parentView() {
       ${state.think.help.map(id => `<p class="warn">「${byId(THINK, id).name}」这一类需要大人一起看。</p>`).join('')}
       ${last('think', t => `${byId(THINK, t.id).name}，${t.ok ? '做对' : '做错'}`)}
       <h3>带图题</h3>${kinds(MAKERS)}
-      ${lessonParent()}`)}
+      ${lessonParent()}${extraLessonsParent()}`)}
     ${block('language', '语言', '找错词、动词、标点、大写、代词', kinds(LANGUAGE_KINDS))}
     ${block('reading', '阅读', texts.length ? `读过 ${texts.length} 篇，共 ${Object.keys(TEXTS).length} 篇` : '还没有读过', `
       <p>现在读第 ${reading.level} 档，共 3 档。只数第一次就答对的。</p>
