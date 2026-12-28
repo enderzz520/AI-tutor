@@ -360,7 +360,7 @@
 /* Portrait iPad: keep everything inside 1000 px with zero scrolling */
 @media (orientation: portrait) {
   .lesson-cards:has(> :nth-child(7)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lesson-cards:has(> :nth-child(7)) svg { max-height: 8vh; }
+  .lesson-cards:has(> :nth-child(7)) svg { max-height: 7vh; }
   .plain.lessons { gap: 12px; padding: 14px 24px; }
   .lessons .card { flex-wrap: wrap; gap: 12px 24px; }
   .lesson-bar .show, .lesson-share .show, .lesson-teach .show { padding: 12px 24px; gap: 10px; }
