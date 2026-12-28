@@ -25,7 +25,9 @@
 .parent .missed b { color: var(--again); }
 .parent .missed b.right { color: var(--go); }
 .parent .missed .drawing svg { display: block; width: auto !important; max-width: 100% !important; height: auto; max-height: 150px; margin: 4px 0; }
+.parent .missed .drawing svg text { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; font-weight: 700; text-anchor: middle; }
 .parent .first .missed .drawing svg { max-height: 104px; }
+@media (max-height: 760px) { .parent .first .missed .drawing svg { max-height: 84px; } }
 .parent .missed .drawing.small { display: block; }
 .parent .missed .drawing.small svg { max-height: 84px; }
 .parent .topic-part { margin-top: 26px; }
@@ -61,4 +63,17 @@
 .parent .skills.all li:not(.done) span { font-weight: 500; color: var(--soft); }
 .parent .skills.all span span { white-space: normal; font-weight: inherit; }
 .parent .sounds small { display: block; }
+.parent .areas em { display: inline-block; padding: 1px 9px; border-radius: 10px; background: #fdf3cf; border: 1.5px solid #d9b64a; font-style: normal; font-size: 15px; }
+.parent svg.weeks { display: block; width: 100%; max-width: 420px; margin: 6px 0; }
+.weeks text { font-size: 17px; font-weight: 600; fill: var(--ink, #1d2f3f); }
+.weeks .soft { font-size: 15px; font-weight: 500; fill: var(--soft); }
+.weeks .mark { fill: #17624f; }
+.weeks .line { fill: none; stroke: #17624f; stroke-width: 2; }
+.weeks .base { stroke: var(--line); stroke-width: 1.5; }
+.parent .block > summary { min-height: 56px; }
+/* On the home page: the dot when a backup is late, and the line after the first Today of a week */
+.for-adults { display: flex; align-items: center; gap: 10px; }
+.backup-dot { width: 14px; height: 14px; border-radius: 50%; background: #ffc83d; border: 2px solid #8a6410; }
+.show-line { min-height: 44px; margin-top: 4px; padding: 2px 18px; font-size: 20px; }
+.grownups.here { outline: 4px solid #d99a1a; outline-offset: 3px; }
 @media (max-width: 700px) { .parent .first { grid-template-columns: 1fr; } .parent .areas li { grid-template-columns: 1fr; gap: 2px; } }

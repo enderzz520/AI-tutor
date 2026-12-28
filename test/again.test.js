@@ -289,10 +289,10 @@ test('the child map hides topics with no questions, and the check-up says what i
     today: () => DAY, addDays: C.addDays, KNOWN: C.KNOWN, freshNote: C.freshNote, mathsYear: C.mathsYear, SKILL_IDS: C.SKILL_IDS, WORD_IDS: C.WORD_IDS, SENTENCE_IDS: C.SENTENCE_IDS,
     CHALLENGE_GAP: C.CHALLENGE_GAP, progressOf: C.progressOf, summary: C.summary, savedCopies: () => [], scene: () => '', art: () => '', hero: 'marble',
     broken: false, saveFailed: false, inkFailed: false, lessonsParent: () => '', examParent: () => '', examNote: () => '', LESSONS: [{ id: 'one', zh: '小课甲', helps: [] }, { id: 'two', zh: '小课乙', helps: [], subject: 'english' }], subjectOfLesson: l => l.subject ?? 'maths', writingParent: () => '', WRITE_BETTER: require('../writing-better.js'), WRITING_UNITS: require('../writing-data.js').WRITING_UNITS, exportBackup: C.exportBackup, voiceNews: () => '', voiceParent: () => '',
-    INDEX: C.INDEX, REPORT: require('../report.js'), BACKUP: { questions: () => ({}), reminder: () => '', lastSays: () => '', parent: () => '' }, TEXTS: T.TEXTS,
+    INDEX: C.INDEX, REPORT: require('../report.js'), BACKUP: { questions: () => ({}), reminder: () => '', lostSays: () => '', lastSays: () => '', parent: () => '' }, TEXTS: T.TEXTS,
     MAKERS: T.MAKERS, LANGUAGE_KINDS: T.LANGUAGE_KINDS, CHALLENGES: T.CHALLENGES, ON_MAP: T.ON_MAP, makersOf: T.makersOf,
   });
-  vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../parent.js'), 'utf8'), { filename: 'parent.js' });
+  for (const f of ['parent.js', 'parent-more.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), { filename: f });
   const say = () => startText();
   global.state = C.newState();
   assert.match(say(), /这一步是在找起点。先不说对不对。/);
@@ -318,6 +318,7 @@ test('the child map hides topics with no questions, and the check-up says what i
   Object.assign(state.spell.heard, { [LISTENING[2].id]: { date: DAY, right: 2, of: 3 } }); state.spell.taught['sh, ch, th'] = DAY;
   const page = parentView();
   for (const line of ['讲完还不会', '讲完当场会了', '这一步是在找起点。先不说对不对。']) assert.ok(page.includes(line), line);
+  assert.match(page, /data-block="naplan" ><summary>/, 'closed until it is tapped'); assert.match(page, /先补前三块/); assert.match(page, /开始练还不满 4 周/); assert.match(page, /没有网也能用[^]*备份[^]*换到另一台 iPad/);
   // Everything there is, done or not
   for (const k of T.LANGUAGE_KINDS) assert.ok(page.includes(k.name), k.name);
   for (const u of WRITING_UNITS) assert.ok(page.includes(u.title ?? u.prompt), u.id);

@@ -6,6 +6,7 @@ const REPORT = (() => {
   const ENOUGH = 10; // practices, before a year is named
   const STUCK = 3, TWICE = 2, WEEK = 7; // days with a mistake in two weeks, or mistakes in one week
   const TEST = [2028, 3]; // NAPLAN of Year 3
+  const MONTH = 28, FEW = 8; // four weeks, and the fewest days of practice in them that say something about the speed
 
   // ---------- Questions that went wrong ----------
   // { [topic]: [{ date, ask, among, said, right, pic, saidPic, rightPic }] }, the newest first. among: the choices, when they are short. said is '' when the child wrote it by hand, and UNSURE after "I don't know yet". Pictures only when they are small.
@@ -30,13 +31,13 @@ const REPORT = (() => {
     }
     if (item.fix) return cut({ ask: `${item.text} ${item.sentence}`, said: item.slips ? `点错了 ${item.slips} 次` : UNSURE, right: item.fix.map(f => `${f.shown} → ${f.choices[f.answer].text}`).join('；') });
     if (item.form) return cut({ ...formMiss(item), pic: item.picture || undefined });
-    const q = item, given = q.given ?? null, chosen = x => q.choices[x].pic ? `图 ${PICTURES.letter(x)}` : plain(q.choices[x].text);
+    const q = item, given = q.given ?? null, toldAll = q.kind === 'challenge' && q.told > 2, chosen = x => q.choices[x].pic ? `图 ${PICTURES.letter(x)}` : plain(q.choices[x].text);
     // One word of the sentence is meant: it goes into brackets
     const sentence = !q.sentence ? '' : q.write && !q.tap ? q.sentence.split(' ').map((w, i) => i === q.answer ? `[${w}]` : w).join(' ') : q.sentence.replace(/\*(\w+)/, '[$1]');
     const among = q.choices && !q.tap && !q.write && !q.choices[0].pic ? q.choices.map(c => plain(c.text)).join(' / ') : '';
     return cut({ ask: [plain(q.text), sentence].filter(Boolean).join(' '), among: among.length < 90 && among || undefined, pic: q.picture || undefined,
-      said: given === null ? UNSURE : q.write && given === q.answer ? '' : q.choices ? chosen(given) : number(q, given), right: q.write || (q.choices ? chosen(q.answer) : number(q, q.answer)),
-      saidPic: given === null ? undefined : q.choices?.[given]?.pic, rightPic: q.choices?.[q.answer]?.pic });
+      said: given === null || toldAll ? toldAll ? '看了完整讲解，没有自己答' : UNSURE : q.write && given === q.answer ? '' : q.choices ? chosen(given) : number(q, given), right: q.write || (q.choices ? chosen(q.answer) : number(q, q.answer)),
+      saidPic: given === null || toldAll ? undefined : q.choices?.[given]?.pic, rightPic: q.choices?.[q.answer]?.pic });
   }
   const size = store => JSON.stringify(store).length;
   function keep(store, topic, one) {
@@ -54,7 +55,7 @@ const REPORT = (() => {
     const out = {}, text = x => typeof x === 'string' && x.length <= TEXT;
     if (!store || typeof store !== 'object' || Array.isArray(store)) return out;
     for (const [t, list] of Object.entries(store)) {
-      if (!Object.hasOwn(POINT_WORDS, t) || !Array.isArray(list)) continue;
+      if (t !== 'challenge' && !Object.hasOwn(POINT_WORDS, t) || !Array.isArray(list)) continue;
       const good = list.filter(m => m && /^\d{4}-\d\d-\d\d$/.test(m.date) && text(m.ask) && text(m.said) && text(m.right)).slice(0, MOST).map(({ date, ask, among, said, right, drawn }) => ({ date, ask, ...(text(among) && { among }), said, right, ...(drawn === true && { drawn }) }));
       if (good.length) out[t] = good;
     }
@@ -129,17 +130,34 @@ const REPORT = (() => {
     ['数学', '钱、时间、测量', ['Measurement', 'Mathematical Thinking']], ['数学', '图形、图表、可能性', ['Geometry', 'Data & Statistics', 'Probability']],
     ['语言', '拼写', ['Spelling & Word Study', 'Phonics & Word Reading']], ['语言', '语法和标点', ['Grammar & Punctuation']], ['阅读', '阅读和词义', ['Reading Comprehension', 'Vocabulary']],
   ];
-  // Counts of knowledge points up to Year 3 that have questions here. say: how far, in four steps, by what was right again on a later day
-  function areas(state) {
-    const progress = progressOf(state);
+  // The points that began in the last four weeks. The log says so for Today
+  const begunLately = (state, today) => new Set(state.log.filter(e => e.date > addDays(today, -MONTH) && e.date <= today).flatMap(e => e.opened ?? []));
+  // Counts of knowledge points up to Year 3 that have questions here, the area with most left to do first. fresh: begun in the last four weeks. say: how it goes
+  function areas(state, today) {
+    const progress = progressOf(state), lately = begunLately(state, today);
     return AREAS.map(([paper, name, domains]) => {
       const ids = INDEX.topics.filter(t => domains.includes(t.domain) && t.level <= 3 && COVERED.has(t.id)).map(t => t.id), n = { sure: 0, looks: 0, learning: 0 };
       for (const id of ids) if (progress[id]) n[progress[id].stage < MASTERED ? 'learning' : proven(progress[id]) ? 'sure' : 'looks']++;
-      const share = n.sure / ids.length;
-      // near: a guess counts half, one that is being learnt a quarter. Only for saying which are furthest away
-      return { paper, name, all: ids.length, ...n, none: ids.length - n.sure - n.looks - n.learning, share, near: (n.sure + n.looks / 2 + n.learning / 4) / ids.length,
-        say: share >= .8 ? '差不多稳了' : (n.sure + n.looks) / ids.length >= .6 ? n.looks > n.sure ? '多半会，还没查' : '还差一些' : share >= .4 ? '还差一些' : n.sure + n.looks + n.learning ? '还差很多' : '还没开始' };
-    });
+      const share = n.sure / ids.length, near = (n.sure + n.looks / 2 + n.learning / 4) / ids.length; // near: a guess counts half, one that is being learnt a quarter. Only for the order
+      return { paper, name, all: ids.length, ...n, none: ids.length - n.sure - n.looks - n.learning, left: ids.length * (1 - near), fresh: ids.filter(id => lately.has(id) && progress[id]).length, share, near,
+        say: share >= .8 ? '差不多稳了' : (n.sure + n.looks) / ids.length >= .6 ? n.looks > n.sure ? '多半会，还没查' : '大半会了' : share >= .4 ? '大约会一半' : n.learning > n.sure + n.looks ? '正在学' : n.sure + n.looks + n.learning ? '刚学了一部分' : '还没开始' };
+    }).sort((a, b) => b.left - a.left);
+  }
+  // How far it goes until the test at the speed of the last four weeks. Counts what was begun, because the records do not say when something was learnt.
+  // why: there is too little to say anything. Otherwise now and then: shares of all points
+  function pace(state, today) {
+    const list = areas(state, today), sum = key => list.reduce((n, a) => n + a[key], 0), all = sum('all'), begun = all - sum('none'), fresh = sum('fresh');
+    const { days } = span(state, addDays(today, -MONTH), today), base = { all, begun, fresh, days }, first = state.log.find(e => e.kind === 'practice')?.date;
+    if (!first || first > addDays(today, 1 - MONTH)) return { ...base, why: 'short' };
+    if (days < FEW) return { ...base, why: 'few' };
+    if (!fresh && begun < all) return { ...base, why: 'none' };
+    const months = Math.max(0, (Date.UTC(TEST[0], TEST[1] - 1, 1) - Date.parse(today)) / 864e5 / MONTH);
+    return { ...base, now: begun / all, then: Math.min(1, (begun + fresh * months) / all) };
+  }
+  // The last eight weeks, from the first practice on: how many days, and how many questions were right at once. Too few questions say nothing.
+  function weeks(state, today) {
+    const first = state.log.find(e => e.seconds || e.of)?.date;
+    return !first ? [] : Array.from({ length: 8 }, (_, i) => addDays(today, -WEEK * (8 - i))).filter(d => addDays(d, WEEK) >= first).map(d => { const w = span(state, d, addDays(d, WEEK)); return { from: addDays(d, 1), days: w.days, of: w.of, right: w.right, share: w.of >= 10 ? w.right / w.of : null }; });
   }
   const monthsLeft = today => { const [y, m] = today.split('-').map(Number); return (TEST[0] - y) * 12 + TEST[1] - m; };
 
@@ -183,7 +201,7 @@ const REPORT = (() => {
     return 'on';
   }
 
-  return { ENOUGH, MOST, ROOM, miss, keep, bare, clean, take, originals, sample, how, build, areas, monthsLeft, practise, ahead };
+  return { ENOUGH, MOST, ROOM, miss, keep, bare, clean, take, originals, sample, how, build, areas, pace, weeks, monthsLeft, practise, ahead };
 })();
 
 if (typeof module !== 'undefined') module.exports = REPORT;
