@@ -164,7 +164,7 @@ function drawPad() {
   for (const s of strokes) { const { pts } = s; useInk(s); pts.forEach((_, i) => inkTo(pts, i)); inkEnd(pts); }
   padButtons();
 }
-const useInk = ({ fix }) => { ctx.strokeStyle = ctx.fillStyle = fix ? FIX : '#1d2f3f'; };
+const useInk = ({ fix, mark }) => { ctx.strokeStyle = ctx.fillStyle = mark ? MARK : fix ? FIX : '#1d2f3f'; };
 const padButtons = () => { for (const b of app.querySelectorAll('[data-pad]')) b.disabled = !strokes.length && !past.length; };
 const padSize = new ResizeObserver(drawPad);
 function setUpPad() {
