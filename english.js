@@ -72,15 +72,15 @@ function readView(q) {
     <div class="side">${askView(q)}</div></div>`;
 }
 function askView(item) {
-  const q = readQuestion(item), done = readDone(item), { missed } = item, given = done ? item.given : picked, again = item.ok === false && !done, right = done && READING.right(q, given);
+  const q = readQuestion(item), done = readDone(item), { missed, missedAgain } = item, given = done ? item.given : picked, again = item.ok === false && !done, crossed = i => i === missed || i === missedAgain, right = done && READING.right(q, given);
   const ready = q.order ? picked?.length === q.order.length : picked !== null;
   let give = '';
-  if (q.choices) give = `<div class="options">${q.choices.map((c, i) => done && ![q.answer, given, missed].includes(i) ? '' : `<button data-choice="${i}" aria-pressed="${given === i}" ${done || missed === i ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === given || missed === i ? 'wrong' : ''}">${cap(c.text)}</button>`).join('')}</div>`;
+  if (q.choices) give = `<div class="options">${q.choices.map((c, i) => done && ![q.answer, given, missed].includes(i) ? '' : `<button data-choice="${i}" aria-pressed="${given === i}" ${done || crossed(i) ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === given || crossed(i) ? 'wrong' : ''}">${cap(c.text)}</button>`).join('')}</div>`;
   else if (q.order) give = done ? `<ol class="options told">${q.answer.map(i => `<li>${q.order[i]}</li>`).join('')}</ol>`
     : `<p class="how">Tap them in order. Tap again to undo.</p><div class="options turns">${q.order.map((s, i) => `<button data-turn="${i}" aria-pressed="${picked.includes(i)}"><span class="turn">${picked.includes(i) ? picked.indexOf(i) + 1 : ''}</span>${s}</button>`).join('')}</div>`;
   else if (!done) { const s = picked === null ? '' : READING.sentences(q.passage)[picked]; give = `<p class="tapped ${s ? '' : 'empty'}">${!s ? 'Tap a sentence in the text.' : /[“”]/.test(s) ? s : `“${s}”`}</p>`; }
   const says = right ? '<p class="verdict">Yes, that is right.</p>'
-    : again ? `<p class="verdict again">Not yet.</p><p class="look">${READING.nudge(q, missed)}</p>`
+    : again ? `<p class="verdict again">Not yet.</p><p class="look">${READING.nudge(q, missed, missedAgain !== undefined)}</p>`
     : !done ? '' : q.choices ? `<p class="verdict again">The answer is: ${stop(cap(q.choices[q.answer].text))}</p><p><span class="yours">You chose “${stop(cap(q.choices[given].text))}”</span> ${q.choices[given].why}</p>`
     : `<p class="verdict again">${q.tap ? 'The answer is the yellow sentence.' : 'Here is the right order.'}</p>`;
   return `<section class="ask">${checking() ? '' : `<p class="part">Question ${item.n + 1} of ${TEXTS[item.id][1]}</p>`}<p class="question">${q.text}</p>
@@ -90,7 +90,7 @@ function askView(item) {
 // Lights up sentences, and lets them be tapped when that is the question. scroll: bring the lit ones into view.
 function markText(item, scroll) {
   const q = readQuestion(item), done = readDone(item), pane = app.querySelector('.pane'), on = Boolean(q.tap && !done);
-  const lit = checking() || item.ok === undefined ? [] : done ? q.evidence : READING.hint(q);
+  const lit = checking() || !done && item.missedAgain === undefined ? [] : done ? q.evidence : READING.hint(q);
   pane.classList.toggle('tapping', on);
   for (const s of pane.querySelectorAll('.s')) {
     const n = Number(s.dataset.s), mine = Boolean(q.tap) && (done ? item.given : picked) === n;
@@ -123,10 +123,12 @@ function setUpText(before) {
   if (app.querySelector('.method')) markMethod(); else markText(current(), true);
   moreText();
 }
+// The first wrong answer gets a question to think about, the second one lights up where to look, and only the third one gets the answer. The first try is the one that counts.
 function checkRead(item) {
   const q = readQuestion(item), right = READING.right(q, picked);
   if (checking()) { finish(right); return; }
   if (item.ok === undefined) { item[right ? 'given' : 'missed'] = picked; answer(right); if (!right) freshPick(item); }
+  else if (!right && item.missedAgain === undefined) { item.missedAgain = picked; freshPick(item); }
   else { item.given = picked; readAgain(state, item); }
 }
 

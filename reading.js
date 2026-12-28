@@ -62,13 +62,15 @@ const READING = (() => {
 
   // given: a choice, a sentence number, or the places in the order the child tapped them
   const right = (q, given) => q.order ? q.answer.every((n, i) => n === given[i]) : given === q.answer;
-  // One question to think about after a first wrong answer. The reason beside the choice, when it asks something; else the one for this question; else one for this kind. It starts with the yellow part, or with where it says to look.
-  function nudge(q, missed) {
+  // After a first wrong answer: one question to think about, and nothing is lit. The reason beside the choice, when it asks something; else the one for this question; else one for this kind. It starts with where to look.
+  // After a second one (again): the sentences of hint() are lit, and the child tries once more. The answer comes after the third.
+  function nudge(q, missed, again) {
+    if (again) return q.tap ? 'The answer is in the yellow part. Which sentence is it?' : q.order ? 'Read the yellow parts from the top. Which one comes first?' : 'Read the yellow part slowly. Then choose again.';
     const own = q.choices?.[missed]?.why ?? '', n = source(q.passage.id).ask.findIndex(a => a.ask === q.text);
     const says = /\?(?!”)/.test(own) ? own : NUDGES[q.passage.id]?.[n] ?? (q.tap ? ANY.tap[q.kind] : q.order ? ANY.order : ANY.choose);
-    return /\b(Look|Read|Find)\b|yellow part/.test(says) ? says : `Look at the yellow part. ${says}`;
+    return /\b(Look|Read|Find)\b/.test(says) ? says : `Look back at the text. ${says}`;
   }
-  // The sentences to light up after a first wrong answer. When the answer is a sentence to tap, its whole paragraph is lit, or there would be nothing left to find. A line that stands alone is lit with the others of its list.
+  // The sentences to light up after a second wrong answer. When the answer is a sentence to tap, its whole paragraph is lit, or there would be nothing left to find. A line that stands alone is lit with the others of its list.
   function hint(q) {
     if (!q.tap) return q.evidence;
     const { body } = q.passage, first = i => body.slice(0, i).reduce((n, b) => n + b.length - 1, 0);

@@ -37,12 +37,12 @@ function more() {
   bar.hidden = pane.scrollHeight <= pane.clientHeight + bar.offsetHeight;
   bar.textContent = atEnd(pane) ? 'Back to the top ↑' : 'More ↓';
 }
-function ask(next) { q = next; picked = q.order ? [] : null; tries = 0; done = false; draw(); }
+function ask(next) { q = next; picked = q.order ? [] : null; q.missed = []; tries = 0; done = false; draw(); }
 
 const quote = s => /[“”]/.test(s) ? s : `“${s}”`;
 function verdict() {
   if (right()) return `<p class="verdict">Yes, that is right.</p>`;
-  if (!done) return `<p class="verdict again">Not yet.</p><p class="look">${READING.nudge(q, q.missed)}</p>`;
+  if (!done) return `<p class="verdict again">Not yet.</p><p class="look">${READING.nudge(q, q.missed[0], tries === 2)}</p>`;
   if (q.choices) return `<p class="verdict again">The answer is: ${stop(cap(q.choices[q.answer].text))}</p><p><span class="yours">You chose “${stop(cap(q.choices[picked].text))}”</span> ${q.choices[picked].why}</p>`;
   return `<p class="verdict again">${q.tap ? 'The answer is the yellow sentence.' : 'Here is the right order.'}</p>`;
 }
@@ -50,7 +50,7 @@ function draw() {
   const again = tries && !done && !picked?.length && (q.order || picked === null), box = app.querySelector('.side');
   const show = done || again;
   let give = '';
-  if (q.choices) give = `<div class="options">${q.choices.map((c, i) => done && ![q.answer, picked, q.missed].includes(i) ? '' : `<button data-pick="${i}" aria-pressed="${picked === i}" ${done || q.missed === i ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : (done && i === picked) || q.missed === i ? 'wrong' : ''}">${cap(c.text)}</button>`).join('')}</div>`;
+  if (q.choices) give = `<div class="options">${q.choices.map((c, i) => done && ![q.answer, picked, q.missed[0]].includes(i) ? '' : `<button data-pick="${i}" aria-pressed="${picked === i}" ${done || q.missed.includes(i) ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : (done && i === picked) || q.missed.includes(i) ? 'wrong' : ''}">${cap(c.text)}</button>`).join('')}</div>`;
   else if (q.order) give = done ? `<ol class="options told">${q.answer.map(i => `<li>${q.order[i]}</li>`).join('')}</ol>`
     : `<div class="options turns">${q.order.map((s, i) => `<button data-turn="${i}" aria-pressed="${picked.includes(i)}"><span class="turn">${picked.includes(i) ? picked.indexOf(i) + 1 : ''}</span>${s}</button>`).join('')}</div>`;
   else if (!done) give = `<p class="tapped ${picked === null ? 'empty' : ''}">${picked === null ? 'Tap a sentence in the text.' : quote(READING.sentences(q.passage)[picked])}</p>`;
@@ -61,7 +61,7 @@ function draw() {
     <div class="foot">${done ? `<button class="go" data-do="next">${last ? 'Finish' : 'Next'}</button>` : `<button class="go" data-do="check" ${ready() ? '' : 'disabled'}>Check</button>`}</div>`;
   READING.fit(box);
   app.querySelector('.part').textContent = `Question ${queue.indexOf(q) + 1} of ${queue.length}`;
-  const lit = done ? q.evidence : tries ? READING.hint(q) : [], pane = app.querySelector('.pane');
+  const lit = done ? q.evidence : tries === 2 ? READING.hint(q) : [], pane = app.querySelector('.pane');
   pane.classList.toggle('tapping', Boolean(q.tap && !done));
   for (const s of pane.querySelectorAll('.s')) {
     const n = Number(s.dataset.s), on = Boolean(q.tap && !done);
@@ -83,8 +83,8 @@ function reveal(lit) {
 }
 function check() {
   tries++;
-  if (right() || tries === 2) done = true;
-  else { if (q.choices) q.missed = picked; picked = q.order ? [] : null; }
+  if (right() || tries === 3) done = true;
+  else { q.missed.push(picked); picked = q.order ? [] : null; }
   draw();
 }
 

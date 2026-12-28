@@ -135,12 +135,14 @@ test('hard words: 3 to 5 in every text of the practice, each to be tapped once, 
   for (const t of READING.EXAM) assert.ok(!READING.page(t, true).includes('<dfn'), 'none in the monthly check');
 });
 
-test('after a first wrong answer there is always one question to think about, and it does not say the answer', () => {
+test('after a first wrong answer there is always one question to think about, and it does not say the answer. After the second one the yellow part comes, still without the answer', () => {
   each((q, t) => {
     const wrong = q.choices ? q.choices.map((_, i) => i).filter(i => i !== q.answer) : [0];
     for (const i of wrong) {
       const says = READING.nudge(q, i);
       assert.match(says, /\?/, `${t.id}: ${q.text}`);
+      assert.ok(!/yellow (part|sentence)/.test(says), `${t.id}: nothing is yellow yet: ${says}`);
+      assert.match(READING.nudge(q, i, true), /yellow part/);
       if (q.choices) { const right = q.choices[q.answer].text.toLowerCase().replace(/\.$/, ''); assert.ok(!new RegExp(`(?<![\\w’])${right.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w’])`).test(says.toLowerCase()) || t.exam, `${t.id}: ${says} = ${right}`); }
     }
   });

@@ -777,7 +777,7 @@ function recordRead({ reading, topics }, item, today) {
   const [level] = TEXTS[id];
   textLevel(reading, share >= GOOD_TEXT && level >= reading.level ? 2 : share < HARD_TEXT && level <= reading.level ? 0 : 1, share);
 }
-// The second try is over, right or wrong.
+// The text question is over: right at a later try, or the answer was shown.
 function readAgain(state, item) { item.done = true; if (state.reading.now) delete state.reading.now.missed; }
 
 // Wrong 3 times in a row: a grown-up should help. The records themselves come from the log.

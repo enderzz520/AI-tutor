@@ -36,10 +36,10 @@ const READING_TEXTS_2 = [
     ['timed', '1:00 Song practice. Face the wall, please.'],
     ['timed', '2:45 Say “Good morning!” to your teacher.'],
     ['h', 'What to wear'],
-    ['p', 'Wear your jumper back to front.', 'Keep your shoes on the right feet.', 'We tried that last year, and it hurt.'],
+    ['p', 'Wear your jumper back to front.', 'Keep your shoes on the right feet.', 'We swapped them last year, and it hurt.'],
   ], ask: [
     { kind: 'find', ask: 'One rule is there because something hurt last year. Tap the rule.', tap: 'Keep your shoes on the right feet',
-      why: 'Last year they put their shoes on the wrong feet, and it hurt!' },
+      why: 'Last year they swapped their shoes, left for right, and it hurt!' },
     { kind: 'find', ask: 'Which of these comes first in the day?', right: 'lunch', proof: ['9:15 Lunch', '10:00 Running race'],
       wrong: [['the race', 'The race is at 10:00. Something on this list comes before it.'], ['maths', 'Maths is at 11:00.'], ['story time', 'Story time is at 12:00.']],
       why: 'Lunch is at 9:15. That is very early for lunch!' },

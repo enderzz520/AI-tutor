@@ -1,4 +1,4 @@
-// Opens the one-file sample page for reading in WebKit and Chromium. Every text, also the ones for the monthly check, is done twice: all right, then all wrong.
+// Opens the one-file sample page for reading in WebKit and Chromium. Every text, also the ones for the monthly check, is done twice: all right, then all wrong, three times each.
 // It has no sound. Playwright is not part of this repo. Run one part, or up to three at the same time:
 //   NODE_PATH=<folder>/node_modules node tools/reading-check.js <webkit|chromium> <landscape|portrait|phone> [folder for screenshots]
 const assert = require('node:assert/strict');
@@ -83,10 +83,16 @@ function litInView() {
         await page.locator('[data-do=check]').tap();
         if (!correct) {
           assert.equal(await page.locator('.verdict').textContent(), 'Not yet.');
+          assert.equal(await page.locator('.lit').count(), 0, 'a hint first, nothing is lit');
+          assert.ok(await page.locator('[data-do=check]').isDisabled());
+          await look(`${n + 1}-hint`, true);
+          await give(2);
+          await page.locator('[data-do=check]').tap();
+          assert.equal(await page.locator('.verdict').textContent(), 'Not yet.');
           assert.ok(await page.evaluate(litInView), `${id} ${n + 1}: the lit sentence is out of view`);
           assert.ok(await page.locator('[data-do=check]').isDisabled());
           await look(`${n + 1}-again`, true);
-          await give(2);
+          await give(3);
           await page.locator('[data-do=check]').tap();
         }
         assert.equal(await page.locator('.verdict').textContent() === 'Yes, that is right.', correct);
