@@ -1,6 +1,6 @@
 # AI-tutor
 
-给孩子在家用的练习网页：iPad 出题，孩子用笔写在屏幕上。首页有一个 Today（每天的混合练习，最多 15 分钟）和八个门：带图数学、挑战题、阅读、语言、听写、写作、小课、星图，随时能进。只做数学和英文。设计和复习规则见 [docs/plan.md](docs/plan.md)。
+给孩子在家用的练习网页：iPad 出题，孩子用笔写在屏幕上。首页有一个 Today（每天的混合练习，15 分钟左右，最长 20 分钟）和八个门：带图数学、挑战题、阅读、语言、听写、写作、小课、星图，随时能进。只做数学和英文。设计和复习规则见 [docs/plan.md](docs/plan.md)。
 
 ## 在 iPad 上用
 
@@ -68,7 +68,7 @@ Listen and write 里先选一样：写词、听故事、Read aloud、Read words�
 - `maths-4.js`：接着往上的数学题 10 类，每类 3 档，多数是 Year 4，画图的工具来自 `pictures.js`。知识点清单、还没有题的点和模拟的数字见 [docs/year-4.md](docs/year-4.md)
 - `maths-4.html`：看这 10 类题样子的页面，没有从别处链接，也不保存记录
 - `tools/three-children.js`：让三个假孩子练 60 天，看新知识点开得多快、什么时候到 Year 4
-- `challenge.js`：挑战题 24 种，每种的想法都不同：多步和推理 10 种、图形和空间 8 种、找图形规律 6 种。每种标着难度、知识点编号和星图上缺什么，每题有三级提示，每个错项写着错在哪种想法。Today 每次出 1 道，Challenge 门一次 3 道。画图的工具来自 `pictures.js`
+- `challenge.js`：挑战题 24 种，每种的想法都不同：多步和推理 10 种、图形和空间 8 种、找图形规律 6 种。每种标着难度、知识点编号和星图上缺什么，每题有三级提示，每个错项写着错在哪种想法。Today 每天出 2 道或更少，Challenge 门一次 3 道。画图的工具来自 `pictures.js`
 - `challenge.html`、`challenge-page.js`、`challenge.css`：看这些题样子的页面，没有从别处链接，也不保存记录
 - `language.js`、`language-data.js`：语言题，8 类，每类 3 档：找错词再写对、写对错词、动词、句首和句末、名字的大写、词的种类、代词、介词。句子都是自己写的，错词由程序从对的词生成。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号
 - `language-2.js`、`language-data-2.js`：语言题的另外 9 类，和前 8 类一起进 Language 门和 Today：撇号、完整句子和断句、列举的逗号、引号、连词、a/an 和 each/some、读音相同的词、比较的词、不规则复数。撇号和引号没有第 1 档
