@@ -729,7 +729,7 @@ async function fits(browser, engine, size, base) {
   for (const { word, parts, more } of await page.evaluate(() => SOUND_WORDS)) for (const ok of [undefined, false]) await show({ kind: 'build', id: word, tiles: [...parts, ...more], put: parts.map((_, i) => i), ok }, 'boxes ' + word);
   for (const { id, ask } of await page.evaluate(() => LISTENING)) {
     const base = { kind: 'hear', id, plays: 1, orders: ask.map(() => [0, 1, 2, 3]) };
-    await show({ ...base, got: [] }, id); for (const n of ask.keys()) { await show({ ...base, ready: true, got: Array(n).fill(true) }, `${id} ask ${n}`); await show({ ...base, ready: true, got: Array(n + 1).fill(false), given: 1 }, `${id} why ${n}`); }
+    await show({ ...base, got: [] }, id); for (const n of ask.keys()) { await show({ ...base, ready: true, got: Array(n).fill(true) }, `${id} ask ${n}`); await show({ ...base, ready: true, got: Array(n + 1).fill(false), given: ask[n][4] ? '1' : 1 }, `${id} why ${n}`); }
     await show({ ...base, ready: true, told: true, got: ask.map(() => false) }, id + ' told'); await show({ ...base, ready: true, told: true, tell: 'tell', got: ask.map(() => false), ok: false }, id + ' tell');
   }
   // What the system voice reads aloud has no speech marks
@@ -965,7 +965,8 @@ async function sound(browser, engine, size, base) {
   assert.ok(await tap('[data-do=next]')); assert.equal(await last(), 'ahead neighbour'); assert.equal(await quiet(), false);
   assert.ok(await tap('[data-do=again]')); assert.equal(await count(), 2); assert.equal(await last(), 'ahead neighbour');
   await t.scribble(); await press('[data-do=penDone]:not([disabled])'); assert.equal(await quiet(), true);
-  await t.letters('neighbour'); await press('[data-do=spellCheck]'); assert.ok(await tap('[data-do=next]')); assert.equal(await last(), 'ahead right');
+  await t.letters('neighbour'); assert.ok(await tap('[data-do=spellCheck]')); // right: the next word, from the same tap
+  assert.equal(await last(), 'ahead right');
 
   // Going to the background stops it. Coming back stays quiet.
   const hide = hidden => page.evaluate(hidden => { Object.defineProperty(document, 'hidden', { value: hidden, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
@@ -1090,7 +1091,7 @@ async function writing(browser, engine, size, base) {
   // Only the usual records are stored
   const stored = await page.evaluate(async () => [Object.keys(localStorage), sessionStorage.length, (await indexedDB.databases()).length, localStorage.getItem('ai-tutor')]);
   assert.deepEqual(stored.slice(0, 3), [['ai-tutor'], 0, 0]);
-  assert.deepEqual(Object.keys(JSON.parse(stored[3]).session.items[0]).sort(), ['caps', 'given', 'id', 'kind', 'marks', 'order', 'step', 'ticks', 'wrote']);
+  assert.deepEqual(Object.keys(JSON.parse(stored[3]).session.items[0]).sort(), ['caps', 'given', 'hard', 'id', 'kind', 'marks', 'order', 'step', 'ticks', 'wrote']);
   assert.ok(stored[3].length < 1500);
 
   // Next question: empty, and a finger right after the pen still leaves nothing
