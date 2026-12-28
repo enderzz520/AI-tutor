@@ -71,6 +71,7 @@
 - `maths-forms.js`、`maths-forms.css`：四种新答法：选几张卡片、排顺序、填表、找出错的那一步。`maths-again.js`：答错后「Try it with new numbers」，同一道题换新数字再做一次
 - `lesson.js`、`lesson-bar.js`、`lesson-share.js`：三节小课「两位数减法（退位）」「两步应用题画图」「一堆东西的几分之一」，各自包括老师说的每一句话、规则和界面。`lesson-common.js` 是编故事用的名字，`lessons.css` 是除第一节外的样式
 - `lesson-steps.js`、`lesson-place.js`、`lesson-times.js`、`lesson-pay.js`：后加的三节小课「位值：百、十、一」「乘法是什么」「付钱和找零」。怎么一步一步走、错了怎么办、怎么拖和点都在 `lesson-steps.js`，后三个文件只写自己的话、步骤和图。大纲见 [docs/lessons.md](docs/lessons.md)
+- `lesson-english.js`、`lesson-english.css`：英文小课 6 节：一句话到哪里结束、撇号两种用法、过去式、引号、同音词、名词动词形容词。用 iPad 自带的声音，等录音的句子列在 [docs/english-lesson-lines.md](docs/english-lesson-lines.md)
 - `app.js`、`style.css`、`index.html`：界面
 - `reading-data.js`、`reading-data-2.js`、`reading-data-3.js`、`reading-data-4.js`、`reading-data-5.js`：阅读短文 97 篇和 607 道题（五个文件各 12 篇 70 题、12 篇 73 题、9 篇 56 题、28 篇 196 题、36 篇 212 题），分 4 档，每题写着正确答案、证据句和每个错项错在哪。它们都在每天的练习里，`topics.js` 的 `TEXTS` 列着每篇的档、题数和标题
 - `reading-words.js`：每篇 3 到 5 个难词和按文中意思写的解释。`reading-nudges.js`：第一次答错后问孩子的一句话，不说答案。`reading-methods.js`：9 类题的方法示范，每类 2 个，各带一道试做题

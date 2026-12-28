@@ -1,0 +1,13 @@
+/* The small lessons about English (lesson-english.js). Every rule starts with one of its own classes. */
+[class*="lesson-en-"] .en-card { width: 100%; max-width: 640px; margin: 0; padding: 22px 26px; font: 500 36px/1.4 "Edu SA Beginner"; text-align: center; text-wrap: balance; background: #fff; border: 2px solid var(--line); border-radius: 26px 20px 28px 18px / 20px 27px 18px 25px; }
+[class*="lesson-en-"] .en-card b { color: #b4501a; }
+[class*="lesson-en-"] .en-card u { text-decoration: underline 4px var(--go); text-underline-offset: .2em; }
+[class*="lesson-en-"] .en-card s { text-decoration: line-through 4px #b4501a; }
+[class*="lesson-en-"] .en-words { max-width: 640px; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font: 500 34px/1.2 "Edu SA Beginner"; }
+[class*="lesson-en-"] .en-words > * { min-width: 56px; min-height: 60px; padding: 6px 12px; display: flex; align-items: center; justify-content: center; font: inherit; border: 2px solid var(--line); border-radius: 14px; background: #fff; }
+[class*="lesson-en-"] .en-words .on { background: #fdeeb5; border-color: var(--go); border-width: 3px; }
+[class*="lesson-en-"] .teach-eq { max-width: 640px; font-size: 34px; line-height: 1.5; text-wrap: balance; }
+[class*="lesson-en-"] .steps b { color: var(--go); }
+[class*="lesson-en-"] .en-choices { display: grid; gap: 12px; }
+[class*="lesson-en-"] .en-choices button { min-height: 68px; padding: 6px 12px; font: 500 28px/1.25 "Edu SA Beginner"; }
+[class*="lesson-en-"] .en-choices [aria-pressed=true] { background: #fdeeb5; border-color: var(--go); }

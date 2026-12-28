@@ -73,14 +73,14 @@ if (typeof module !== 'undefined') module.exports = { newSteps, questionOf, step
 //   step.tap(work, { take, drop }), step.drop(work, take, drop)   something was tapped, or dragged to a place. data-take: can be dragged. data-drop: a place
 //   step.cell(work, name, first), step.isOn(work, name)           a finger went over [data-cell]. first: it came down there
 //   step.picture(l) for a question done alone, step.noPad (no box to draw in), step.explain       lines that say how it is done
-//   write(number or typed text), keys()   when a number is not just digits
+//   write(number or typed text), keys()   when a number is not just digits. wrote(number): how to say what the child chose
 //   tell, tellSoon what to tell a grown-up, after a good day and after a hard one
 function registerSteps(lesson) {
   let l = null, drag = null, sweep = null, dragged = -Infinity;
   const write = lesson.write ?? (n => n), letGo = () => { drag?.ghost?.remove(); drag = sweep = null; };
   const redraw = () => { if (screen === 'lesson') renderLessonStage(); };
   const row = step => `<p class="row now teach-eq">${step.sum ?? ''}<span class="slot">${l.done ? write(step.want) : write(typed)}</span>${step.unit ?? ''}</p>`;
-  const wroteThat = step => step.hand || l.given === null ? '' : `You wrote ${write(l.given)}. `;
+  const wroteThat = step => step.hand || l.given === null ? '' : lesson.wrote?.(l.given) ?? `You wrote ${write(l.given)}. `;
   const hint = (step, text) => `<p class="hint ${l.misses ? 'again' : ''}" role="status">${l.misses ? wroteThat(step) : ''}${text}</p>`;
   const kind = `lesson-teach lesson-${lesson.id}`;
 
@@ -99,7 +99,7 @@ function registerSteps(lesson) {
     const step = stepOf(lesson, l), helped = l.misses === 2 || l.done;
     const show = `<p class="lesson-tag">By yourself ${l.index + 1} of ${l.alone.length}</p><p class="share-title small">${step.text}</p>${step.picture(l)}${row(step)}
       ${l.misses && !l.done ? hint(step, text) : ''}${noVoice && !l.misses && !l.done ? lessonNoVoice(text) : ''}${helped || step.noPad ? '' : tools('Use the box if you like.') + pad(0, false)}`;
-    const act = l.done ? `<p class="verdict ${l.told ? 'again' : ''}" role="status">${l.told ? `The answer is ${write(step.want)}.` : text}</p><ol class="steps">${step.explain.map(x => `<li>${x}</li>`).join('')}</ol>${lessonGo}` : lesson.keys?.() ?? keypad();
+    const act = l.done ? `<p class="verdict ${l.told ? 'again' : ''}" role="status">${l.told && !lesson.wrote ? `The answer is ${write(step.want)}.` : text}</p><ol class="steps">${step.explain.map(x => `<li>${x}</li>`).join('')}</ol>${lessonGo}` : lesson.keys?.() ?? keypad();
     return lessonPage(l.moves, show, act, `${kind} phase-alone`);
   }
 
