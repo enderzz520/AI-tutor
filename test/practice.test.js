@@ -152,7 +152,7 @@ function checkDay(old, s, today) {
     assert.ok(of('word').length <= 2 && (of('made').length > 1 || !of('word').length));
     assert.ok(!long || old.reading.level === 4 || old.reading.now, `${id} is too hard yet`);
     if (!old.reading.now) assert.deepEqual(of('read').map(i => i.n), Array.from({ length: T.TEXTS[id][1] }, (_, n) => n), 'the whole text');
-    if (Object.keys(old.reading.texts).length < (old.reading.level === 4 ? 49 : 41)) assert.ok(!old.reading.texts[id], `${id} came twice`);
+    if (Object.keys(T.TEXTS).some(x => !old.reading.texts[x] && (T.TEXTS[x][0] < 4 || old.reading.level === 4))) assert.ok(!old.reading.texts[id], `${id} came twice`);
     else assert.ok(Object.entries(old.reading.texts).every(([x, t]) => T.TEXTS[x][0] === 4 && old.reading.level < 4 || t.date >= old.reading.texts[id].date), 'the one from longest ago');
   } else {
     // More pictures only when more points may begin, and then up to 2 English questions about known things make room
@@ -236,7 +236,7 @@ test('60 days with two doors before every practice: the same rules hold for ever
 test('150 days, everything right: every point with questions gets its turn, and the texts start again with the oldest', () => {
   const { s } = sixty(() => true, 1, { days: 150 });
   assert.deepEqual([...T.MADE, ...T.LANGUAGE_TOPICS].filter(id => !s.topics[id]), []);
-  assert.equal(Object.keys(s.reading.texts).length, 49);
+  assert.equal(Object.keys(s.reading.texts).length, 61);
 });
 
 // ---------- Reading ----------

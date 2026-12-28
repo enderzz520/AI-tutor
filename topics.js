@@ -94,6 +94,18 @@ const TEXTS = { // id: [level, questions, title]
   elephant: [4, 7, 'Who Painted the Elephant?'],
   waterclock: [4, 7, 'Make a Clock That Drips'],
   lights: [4, 7, 'Lights for the Skate Park?'],
+  humming: [4, 7, 'When Pop Hums'],
+  beedance: [4, 7, 'The Dance That Is a Map'],
+  papertown: [4, 7, 'The Town That Was Not There'],
+  wonder: [4, 7, 'The Wonder Pencil'],
+  upstairs: [4, 7, 'Notes Under the Door'],
+  voice: [4, 7, 'The Week I Lost My Voice'],
+  glove: [4, 7, 'The Left Glove'],
+  shadow: [4, 7, 'Ask a Stick'],
+  parcel: [4, 7, 'Special Delivery'],
+  noises: [4, 7, 'Ask a Noise Maker'],
+  camptwo: [4, 7, 'Two Stars or Five?'],
+  captain: [4, 7, 'Vote for the Girl with the Form'],
 };
 const READING_TOPICS = ['mt_E5KC4AnRLW', 'mt_ukLvUD8DFA', 'mt_WZnwITSWr8', 'mt_zlSoIKPyId', 'mt_w4wKFP3jud', 'mt_ZhUuT__i2H', 'mt_QB4qIGJIIj', 'mt_JcLwbDGGvJ', 'mt_aFvsj35QzC', 'mt_OltpfaX7l6', 'mt_sMAcZW6vWM'];
 // Points of the picture and English questions that are not on the map (test/daily.test.js finds any that are missing here). They are practised, but the map

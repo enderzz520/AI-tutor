@@ -43,9 +43,10 @@ test('a guess is a guess until it was right in a check, in new records and in ol
 
 // ---------- 60 days ----------
 const runs = Object.fromEntries(Object.entries(CHILDREN).map(([name, right]) => [name, SEEDS.map(seed => sixtyDays(path.join(__dirname, '..'), right, seed))]));
-// A long reading text and ten more maths points share the day's new slots. Year 3 is still ahead on day 60, and two seeds still have two Year 2 points. Those points are next, not locked behind Year 4.
+// On a day with a long text of reading level 4 there is less room for new points, and a good reader has 20 of them. The extra maths points share those slots, so on day 60 a few Year 2 points and 17 Year 3 points are still closed, and the last ones of Year 3 open on day 84.
 test('60 days: always right gets to Year 4, often wrong never does', () => {
-  for (const r of runs['全对']) { assert.ok(r.last[4] > 14, `day ${r.last[4]}`); assert.ok(r.left[2] <= 2 && r.left[3] <= 17, `left to open: ${JSON.stringify(r.left)}`); }
+  for (const r of runs['全对']) { assert.ok(r.last[4] > 14, `day ${r.last[4]}`); assert.ok(r.left[2] <= 5 && r.left[3] <= 17, `left to open: ${JSON.stringify(r.left)}`); }
+  const { left } = sixtyDays(path.join(__dirname, '..'), CHILDREN['全对'], 1, 84); assert.deepEqual([left[2], left[3]], [0, 0], 'all open on day 84');
   for (const r of runs['常错']) assert.ok(!r.last[4] && !YEAR_4.some(id => r.state.topics[id]) && !r.state.math.times6to9);
 });
 test('60 days: one new Year 4 point a day, never more than a third of the questions, and the log says what began', () => {

@@ -244,4 +244,4 @@
 | How language choices affect the reader、How images are framed、Texts as clues to time | 作者为什么用这个词；为什么拍得这么近；从哪里看出是很久以前 |
 | 要大人看：Justifying views about texts、Building writing stamina、Building on others in discussions、Language that builds relationships、Paraphrasing and summarising、Presenting an argument | 不出题 |
 
-**短文多长**：前三档是 60–100、100–180、180–280 个词。第 4 档已经有 8 篇，280–380 个词，每篇 7 题，直接找得到的最多 2 题，其余要把两三处连起来想、看图表，或者想作者为什么这样写。两篇放在一起比时，每篇 100 多个词。这是照前三档接着往上估的，不是课纲写的数字。这 8 篇的题记在阅读原有的知识点上，没有新开 Year 4 的英语知识点。
+**短文多长**：前三档是 60–100、100–180、180–280 个词。第 4 档已经有 20 篇，280–380 个词，每篇 7 题，直接找得到的最多 2 题，其余要把两三处连起来想、看图表，或者想作者为什么这样写。两篇放在一起比时，每篇 100 多个词。这是照前三档接着往上估的，不是课纲写的数字。这 20 篇的题记在阅读原有的知识点上，没有新开 Year 4 的英语知识点。

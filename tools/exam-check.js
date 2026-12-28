@@ -129,7 +129,7 @@ function faults(tablet) {
     if (seed === 1 && part === 'maths') for (const other of ['sample', 'compare']) { await tap('[data-do=menu]'); await tap(`[data-do=${other}]`); await look(`0-${other}`); }
     await context.close();
   };
-  const jobs = [1, 2, 3].flatMap(seed => EXAM.PARTS.map(part => [seed, part]));
+  const jobs = [...[1, 2, 3].flatMap(seed => EXAM.PARTS.map(part => [seed, part])), ...[3, 4, 5].map(n => [3e8 + n, 'reading'])]; // the last three are sets 4 to 6 of the texts
   await Promise.all([0, 1, 2].map(async i => { for (const [seed, part] of jobs.filter((_, j) => j % 3 === i)) await work(seed, part); }));
   await browser.close();
   assert.deepEqual(asked, [], 'the one-file page asks for nothing else');

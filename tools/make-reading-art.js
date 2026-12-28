@@ -97,6 +97,6 @@ const ART = {
     + at(522, 100, c(0, 0, 22, '#fff', INK, 3.5) + p('M0-9L9-2L5 9H-5L-9-2Z', INK, INK, 2) + p('M0-9V-21M9-2L20-6M5 9L12 18M-5 9L-12 18M-9-2L-20-6', 'none', INK, 3))),
 };
 
-const texts = [...require('../reading-data-3.js'), ...require('../reading-data-exam.js')];
+const texts = [...require('../reading-data-3.js'), ...require('../reading-data-exam.js').filter(t => t.exam < 4)];
 for (const { id } of texts) fs.writeFileSync(path.join(__dirname, `../art/read-${id}.svg`), ART[id].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(' role="img" aria-label=""', ''));
 console.log(`${texts.length} drawings`);
