@@ -34,6 +34,8 @@ const LOOK = () => {
     for (const id of all.filter(id => !ids.length || ids.includes(id))) {
       for (const right of [true, false]) {
         await open(id); let left = false;
+        // Voices can arrive late. The bar of the short texts must not write over the lesson
+        assert.ok(await p.evaluate(() => { const page = app.innerHTML; showHeard(); return page === app.innerHTML; }), `${id}: late voices change the page`);
         for (let n = 0; !await count('.end'); n++) {
           assert.ok(n < 120, `${id} never ends`);
           const now = await at(), name = `${id}-${right ? 'right' : 'wrong'}-${String(n).padStart(2, '0')}`;
