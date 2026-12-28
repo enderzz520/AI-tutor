@@ -8,18 +8,25 @@ const MATHS_MORE = (() => {
   const { int, oneOf, range, shuffle, NAMES, INK, PAPER, AGAIN, SKY, LEAF, SUN, CORAL, PLUM, TEAL, pic, svg, at, beside, below, rect, circle, poly, label, line, path } = PICTURES.TOOLS;
   const T = { threes: 'mt_aHAM29nidj', shares: 'mt_Xp-rj46S2w', tens: 'mt_izien3ZX51', props: 'mt_Lb2ZnMdkYR', mental: 'mt_pjfmCMMPjO', units: 'mt_DOe893F6gN', life: 'mt_K3R0yaHVcx', follow: 'mt_zQfWqImxva', places: 'mt_QqG6IdmTSE', big: 'mt_JwP9QFv6gQ' };
   const kid = rng => oneOf(rng, NAMES);
-  const grouped = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const grouped = n => { const s = String(n); return s.length >= 5 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : s; };
   const SMALL = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
   const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
   const chunk = n => n < 20 ? SMALL[n] : n < 100 ? TENS[Math.floor(n / 10)] + (n % 10 ? '-' + SMALL[n % 10] : '') : `${SMALL[Math.floor(n / 100)]} hundred${n % 100 ? ' and ' + chunk(n % 100) : ''}`;
-  // Australian: "and" before a remainder under 100. Remainders of 100 or more are not used.
-  const words = n => n === 1000000 ? 'one million' : n < 1000 ? chunk(n) : n % 1000 ? `${chunk(Math.floor(n / 1000))} thousand and ${chunk(n % 1000)}` : `${chunk(Math.floor(n / 1000))} thousand`;
+  // "and" only when the last three digits are under 100. A hundreds group after "thousand" follows a comma.
+  const words = n => {
+    if (n === 1000000) return 'one million';
+    if (n < 1000) return chunk(n);
+    const head = `${chunk(Math.floor(n / 1000))} thousand`, rest = n % 1000;
+    if (!rest) return head;
+    return rest < 100 ? `${head} and ${chunk(rest)}` : `${head}, ${chunk(rest)}`;
+  };
 
   const safeNumber = v => Number.isInteger(v) && v >= 0 && v <= 1000000;
+  const showNum = t => { const s = String(t); return /^\d+$/.test(s) && s.length >= 5 ? grouped(Number(s)) : s; };
   function choose4(rng, right, pairs) {
-    const text = String(right), list = [[text, '']];
+    const text = showNum(right), list = [[text, '']];
     for (const [v, why] of pairs) {
-      const t = String(v);
+      const t = showNum(v);
       if (!why || t === text || t.startsWith('-') || t.includes('.') || list.some(([x]) => x === t)) continue;
       list.push([t, why]);
       if (list.length === 4) break;
@@ -113,20 +120,41 @@ const MATHS_MORE = (() => {
     grid: { rects: [[0, 0, 90, 60], [90, 0, 90, 60], [0, 60, 90, 60], [90, 60, 90, 60]], angles: 4 },
     strips: { rects: [[0, 0, 180, 30], [0, 30, 180, 30], [0, 60, 180, 30], [0, 90, 180, 30]], angles: 4 },
     uneven: { rects: [[0, 0, 100, 120], [100, 0, 50, 120], [150, 0, 30, 120]], angles: 0 },
+    eighths: { rects: [[0, 0, 45, 60], [45, 0, 45, 60], [90, 0, 45, 60], [135, 0, 45, 60], [0, 60, 45, 60], [45, 60, 45, 60], [90, 60, 45, 60], [135, 60, 45, 60]], angles: 8 },
   };
   const TRIS = [[[0, 0], [180, 0], [90, 60]], [[180, 0], [180, 120], [90, 60]], [[180, 120], [0, 120], [90, 60]], [[0, 120], [0, 0], [90, 60]]];
+  const paint = i => COLOURS[i % COLOURS.length];
   function shape(kind, cls, round) {
     if (round) {
-      const n = CUTS[kind].angles || 3, body = range(n, i => wedge(100, 100, 78, i * 2 * Math.PI / n, (i + 1) * 2 * Math.PI / n, COLOURS[i], cls)).join('');
-      if (kind === 'uneven') return pic(200, 200, [[0, Math.PI], [Math.PI, Math.PI * 1.3], [Math.PI * 1.3, Math.PI * 2]].map((a, i) => wedge(100, 100, 78, a[0], a[1], COLOURS[i], cls)).join(''));
+      const n = CUTS[kind].angles || 3, body = range(n, i => wedge(100, 100, 78, i * 2 * Math.PI / n, (i + 1) * 2 * Math.PI / n, paint(i), cls)).join('');
+      if (kind === 'uneven') return pic(200, 200, [[0, Math.PI], [Math.PI, Math.PI * 1.3], [Math.PI * 1.3, Math.PI * 2]].map((a, i) => wedge(100, 100, 78, a[0], a[1], paint(i), cls)).join(''));
       return pic(200, 200, body);
     }
-    if (kind === 'triangles') return pic(180, 120, TRIS.map((p, i) => poly(p, COLOURS[i], 3, `class="${cls}"`)).join(''));
+    if (kind === 'triangles') return pic(180, 120, TRIS.map((p, i) => poly(p, paint(i), 3, `class="${cls}"`)).join(''));
     const spec = kind === 'triangles' ? CUTS.grid : CUTS[kind];
-    return pic(180, 120, spec.rects.map((r, i) => piece(...r, COLOURS[i], cls)).join(''));
+    return pic(180, 120, spec.rects.map((r, i) => piece(...r, paint(i), cls)).join(''));
   }
-  const PART = { 2: 'a half', 3: 'a third', 4: 'a quarter' };
-  const FAIR = { 2: 'Yes, they are halves', 3: 'Yes, they are thirds', 4: 'Yes, they are quarters' };
+  const PART = { 2: 'a half', 3: 'a third', 4: 'a quarter', 8: 'an eighth' };
+  const FAIR = { 2: 'Yes, they are halves', 3: 'Yes, they are thirds', 4: 'Yes, they are quarters', 8: 'Yes, they are eighths' };
+  const partWhy = [['a half', 'Halves means 2 equal parts.'], ['a third', 'Thirds means 3 equal parts.'], ['a quarter', 'Quarters means 4 equal parts.'], ['a fifth', 'Count the parts again. There are not 5.'], ['an eighth', 'Eighths means 8 equal parts.']];
+  const fairWhy = [['Yes, they are halves', 'Halves means 2 parts the same size.'], ['Yes, they are thirds', 'Thirds means 3 parts the same size.'], ['Yes, they are quarters', 'Quarters means 4 parts the same size.'], ['Yes, they are eighths', 'Eighths means 8 parts the same size.'], ['No, they are not the same size', 'Fair shares match. Here the parts are different sizes.']];
+  function named(rng, kind, round, askName) {
+    const n = { halves: 2, thirds: 3, grid: 4, eighths: 8 }[kind];
+    const picture = draw(shape(kind, 'part', round), round ? 'A circle cut into parts' : 'A rectangle cut into parts');
+    if (askName) {
+      const answer = PART[n];
+      return { topic: T.shares, text: 'The parts are the same size. Each part is a what?', picture, ...choose4(rng, answer, partWhy),
+        steps: [`Count the parts. There are ${n}.`, `They are the same size, so each one is ${answer}.`], explain: picture };
+    }
+    const answer = FAIR[n];
+    return { topic: T.shares, text: 'Are the parts of this shape the same size?', picture, ...choose4(rng, answer, fairWhy),
+      steps: [`There are ${n} parts and they match.`, `So ${answer[0].toLowerCase() + answer.slice(1)}.`], explain: picture };
+  }
+  function shaded(den, num, round) {
+    const spec = { 2: CUTS.halves, 3: CUTS.thirds, 4: CUTS.grid, 8: CUTS.eighths }[den];
+    if (round) return pic(200, 200, range(den, i => wedge(100, 100, 78, i * 2 * Math.PI / den, (i + 1) * 2 * Math.PI / den, i < num ? CORAL : PAPER, i < num ? 'on' : 'off')).join(''));
+    return pic(180, 120, spec.rects.map((r, i) => piece(...r, i < num ? CORAL : PAPER, i < num ? 'on' : 'off')).join(''));
+  }
   function shares(rng, level) {
     if (level === 3) {
       const fair = ['grid', 'strips', 'triangles'], mode = int(rng, 1, 4);
@@ -139,21 +167,26 @@ const MATHS_MORE = (() => {
       return { topic: T.shares, text: 'Look at both shapes. Which sentence is true?', picture, ...choose4(rng, rightAnswer, [['Both show quarters', 'Quarters are 4 parts the same size. Check both shapes.'], ['Only the first shows quarters', 'Count the equal parts in the second shape too.'], ['Only the second shows quarters', 'Count the equal parts in the first shape too.'], ['Neither shows quarters', 'Four parts the same size are quarters, even when the parts are a different shape.']]),
         steps: ['Fair shares are the same size. The parts do not have to be the same shape.', rightAnswer === 'Both show quarters' ? 'Each shape has 4 parts the same size, so both show quarters.' : 'Count only the shapes whose 4 parts are the same size.'], explain: picture };
     }
-    const round = rng() < .4, kind = oneOf(rng, level === 1 ? ['halves', 'thirds', 'grid'] : ['halves', 'thirds', 'grid', 'strips', 'triangles', 'uneven']), name = { halves: 'halves', thirds: 'thirds', grid: 'quarters', strips: 'quarters', triangles: 'quarters', uneven: 'uneven' }[kind];
-    const picture = draw(shape(kind, 'part', round && kind !== 'triangles'), round ? 'A circle cut into parts' : 'A rectangle cut into parts');
-    if (rng() < .55 && name !== 'uneven') {
-      const answer = PART[name === 'halves' ? 2 : name === 'thirds' ? 3 : 4];
-      return { topic: T.shares, text: 'The parts are the same size. Each part is a what?', picture, ...choose4(rng, answer, [['a half', 'Halves means 2 equal parts.'], ['a third', 'Thirds means 3 equal parts.'], ['a quarter', 'Quarters means 4 equal parts.'], ['a fifth', 'Count the parts again. There are not 5.']]),
-        steps: [`Count the parts. There are ${answer === 'a half' ? 2 : answer === 'a third' ? 3 : 4}.`, `They are the same size, so each one is ${answer}.`], explain: picture };
+    if (level === 1) {
+      const round = rng() < .5, kind = oneOf(rng, ['halves', 'grid', 'uneven']);
+      if (kind === 'uneven') {
+        const picture = draw(shape('uneven', 'part', round), round ? 'A circle cut into parts' : 'A rectangle cut into parts');
+        return { topic: T.shares, text: 'Are the parts of this shape the same size?', picture, ...choose4(rng, 'No, they are not the same size', fairWhy),
+          steps: ['Look at the width of each part.', 'They are not the same, so these are not fair shares.'], explain: picture };
+      }
+      return named(rng, kind, round, rng() < .5);
     }
-    const answer = name === 'uneven' ? 'No, they are not the same size' : FAIR[name === 'halves' ? 2 : name === 'thirds' ? 3 : 4];
-    return { topic: T.shares, text: 'Are the parts of this shape the same size?', picture, ...choose4(rng, answer, [['Yes, they are halves', 'Halves means 2 parts the same size.'], ['Yes, they are thirds', 'Thirds means 3 parts the same size.'], ['Yes, they are quarters', 'Quarters means 4 parts the same size.'], ['No, they are not the same size', 'Fair shares match. Here the parts are different sizes.']]),
-      steps: name === 'uneven' ? ['Look at the width of each part.', 'They are not the same, so these are not fair shares.'] : [`There are ${answer === FAIR[2] ? 2 : answer === FAIR[3] ? 3 : 4} parts and they match.`, `So ${answer[0].toLowerCase() + answer.slice(1)}.`.replace('yes, ', 'Yes, ')], explain: picture };
+    if (rng() < .4) return named(rng, oneOf(rng, ['thirds', 'eighths']), rng() < .5, rng() < .5);
+    const den = oneOf(rng, [2, 3, 4, 8]), num = int(rng, 1, den - 1), round = rng() < .5, right = `${num}/${den}`;
+    const picture = draw(shaded(den, num, round), round ? 'A circle with some parts coloured' : 'A rectangle with some parts coloured');
+    const wrongs = [[`${den - num}/${den}`, 'That is the white part. Count the coloured parts.'], [`${num}/${den + 1}`, 'Count the parts again. The bottom number is how many equal parts there are.'], [`${num + 1}/${den}`, 'Count the coloured parts again.'], [`1/${den}`, 'That is only one part. Count every coloured part.'], [`${num}/${Math.max(2, den - 1)}`, 'The bottom number is the total number of parts.'], [`${den}/${den}`, 'That would be the whole shape. Count only the coloured parts.'], [`${num}/1`, 'The bottom number is how many equal parts, not 1.']];
+    return { topic: T.shares, text: 'What fraction is coloured?', picture, ...choose4(rng, right, wrongs),
+      steps: [`The shape has ${den} equal parts.`, `${num} of them ${num === 1 ? 'is' : 'are'} coloured, so the fraction is ${right}.`], explain: picture };
   }
 
   // ---------- 10 or 100 more or less, up to 1000 ----------
   const PLACE = [[1000000, 'millions', ''], [100000, 'hundred', 'thousands'], [10000, 'ten', 'thousands'], [1000, 'thousands', ''], [100, 'hundreds', ''], [10, 'tens', ''], [1, 'ones', '']];
-  function placeBoxes(n, chart = 0) {
+  function placeBoxes(n, chart = 0, hide = false) {
     const start = PLACE.findIndex(([w]) => n >= w);
     const cols = PLACE.slice(start < 0 ? 6 : start);
     let left = n;
@@ -161,32 +194,43 @@ const MATHS_MORE = (() => {
     if (left || digits.some(d => d > 9)) throw new Error('bad places ' + n);
     // Wide enough that "thousands" does not run into the next column, including on a 7-place million.
     const W = cols.length >= 6 ? 108 : cols.length === 5 ? 104 : 112, size = cols.length >= 6 ? 16 : 18;
-    const body = cols.map(([, a, b], i) => at(4 + i * W, 4, label(W / 2 - 2, b ? 14 : 22, a, size) + (b ? label(W / 2 - 2, 36, b, size) : '') + rect(4, 52, W - 12, 68, [PAPER, INK], 'stroke-width="3" rx="8"') + label(W / 2 - 2, 86, digits[i], 32, `data-worth="${cols[i][0]}" data-chart="${chart}" class="digit"`))).join('');
+    const body = cols.map(([, a, b], i) => at(4 + i * W, 4, label(W / 2 - 2, b ? 14 : 22, a, size) + (b ? label(W / 2 - 2, 36, b, size) : '') + rect(4, 52, W - 12, 68, [PAPER, INK], 'stroke-width="3" rx="8"') + (hide ? '' : label(W / 2 - 2, 86, digits[i], 32, `data-worth="${cols[i][0]}" data-chart="${chart}" class="digit"`)))).join('');
     return pic(cols.length * W + 4, 136, body);
   }
   function tens(rng, level) {
-    const step = level === 1 ? 10 : level === 2 ? 100 : oneOf(rng, [10, 100]);
+    if (level === 3) {
+      const more = rng() < .55, n = more ? int(rng, 0, 890) : int(rng, 120, 1000);
+      const mid = n + (more ? 100 : -100), answer = mid + (more ? 10 : -10);
+      const picture = draw(placeBoxes(n), 'The number in its places');
+      return { topic: T.tens, text: more ? `Add 100 to ${n}, then add 10. What number do you have?` : `Take 100 from ${n}, then take 10. What number do you have?`, picture, ...asAnswer(rng, answer, [[mid, more ? 'You added 100 and stopped. There is still 10 to add.' : 'You took away 100 and stopped. There is still 10 to take.'], [n + (more ? 10 : -10), more ? 'You added 10 and forgot the 100.' : 'You took away 10 and forgot the 100.'], [n, 'That is the number you started with.'], [answer + (more ? 10 : -10), 'You did the 10 twice.'], [n + (more ? 200 : -200), 'That changes the hundreds by 2. This is 100, then 10.']]),
+        steps: [more ? `${n} + 100 = ${mid}.` : `${n} − 100 = ${mid}.`, more ? `Then add 10: ${mid} + 10 = ${answer}.` : `Then take 10: ${mid} − 10 = ${answer}.`], explain: draw(wideHops([n, mid, answer], [more ? '+100' : '−100', more ? '+10' : '−10']), 'Hundreds first, then tens') };
+    }
+    const step = level === 1 ? 10 : 100;
     const more = rng() < .55;
-    let n = more ? int(rng, 0, Math.floor((1000 - step) / 10)) * 10 + int(rng, 0, 9) : int(rng, step, 1000);
+    let n = more ? int(rng, 0, Math.floor((1000 - step) / 10)) * 10 + int(rng, 0, 9) : int(rng, step + 10, 1000);
     if (step === 10 && rng() < .7) n = more ? int(rng, 0, 9) * 100 + 90 + int(rng, 0, 9) : int(rng, 1, 9) * 100 + int(rng, 0, 9);
-    if (n + (more ? step : -step) > 1000 || n + (more ? step : -step) < 0) n = more ? 1000 - step : step;
+    if (n + (more ? step : -step) > 1000 || n + (more ? step : -step) < 10) n = more ? 1000 - step : step + 10;
     const answer = n + (more ? step : -step), other = step === 10 ? 100 : 10, moved = n + (more ? other : -other);
     const picture = draw(placeBoxes(n), 'The number in its places');
     return { topic: T.tens, text: `What is ${step} ${more ? 'more' : 'less'} than ${n}?`, picture, ...asAnswer(rng, answer, [[n + (more ? 1 : -1), more ? 'You added 1. The jump is ' + step + '.' : 'You took away 1. The jump is ' + step + '.'], [n + (more ? -step : step), more ? 'That is ' + step + ' less, and the question asks for more.' : 'That is ' + step + ' more, and the question asks for less.'], [moved, `That changes the ${other === 100 ? 'hundreds' : 'tens'} by 1. This jump is ${step}.`], [answer + (more ? step : -step), 'You jumped twice.'], [n + (more ? step : -step) + (more ? 100 : -100) * (step === 10 ? 0 : 0) + 1, 'You changed the ones as well.']]),
       steps: [`Find the ${step === 100 ? 'hundreds' : 'tens'} digit of ${n}.`, `${more ? 'Add' : 'Take away'} ${step}: ${n} ${more ? '+' : '−'} ${step} = ${answer}.`], explain: draw(wideHops([n, answer], [`${more ? '+' : '−'}${step}`]), 'The jump') };
   }
 
+  function dots(rows, cols) {
+    const s = 28;
+    return pic(cols * s + 8, rows * s + 8, range(rows, r => range(cols, c => circle(16 + c * s, 16 + r * s, 10, SUN, 'stroke-width="3"')).join('')).join(''));
+  }
   // ---------- Swap, regroup, or split a multiplication ----------
   function props(rng, level) {
     if (level === 1) {
       let a, b;
       do { a = int(rng, 3, 9); b = int(rng, 3, 9); } while (a === b);
       const right = `${b} × ${a}`;
-      return { topic: T.props, text: `Which one is the same as ${a} × ${b}?`, picture: draw(wideHops([`${a} × ${b}`, right], ['swap']), 'The two factors swap places'), ...expr(rng, right, [[`${a} + ${b}`, 'You added. These are groups, so use ×.'], [`${Math.max(a, b)} − ${Math.min(a, b)}`, 'You took one away from the other. Swap the factors instead.'], [`${a} × ${b - 1}`, `That is ${b - 1} groups of ${a}, one group too few.`], [`${a}${b}`, 'Putting the digits side by side is not multiplying.']]),
+      return { topic: T.props, text: `Which one is the same as ${a} × ${b}?`, picture: draw(dots(a, b), 'Rows and columns of dots'), ...expr(rng, right, [[`${a} + ${b}`, 'You added. These are groups, so use ×.'], [`${Math.max(a, b)} − ${Math.min(a, b)}`, 'You took one away from the other. Swap the factors instead.'], [`${a} × ${b - 1}`, `That is ${b - 1} groups of ${a}, one group too few.`], [`${a}${b}`, 'Putting the digits side by side is not multiplying.']]),
         steps: [`${a} × ${b} means ${a} groups of ${b}.`, `${b} groups of ${a} is the same number of things: ${b} × ${a} = ${a * b}.`], explain: draw(wideHops([`${a} × ${b}`, `${a * b}`], ['=']), 'Both multiplications') };
     }
     if (level === 2) {
-      const a = int(rng, 3, 8), ones = int(rng, 2, 5), b = 10 + ones;
+      const a = int(rng, 2, 9), ones = int(rng, 2, 9), b = 10 + ones;
       const right = `${a} × 10 + ${a} × ${ones}`;
       return { topic: T.props, text: `Which one equals ${a} × ${b}?`, picture: draw(placeBoxes(b), 'The number split into tens and ones'), ...expr(rng, right, [[`${a} × 10 + ${ones}`, `You multiplied ${a} by 10, but not by ${ones}. Both parts need × ${a}.`], [`${a} × 10 + ${a} × ${ones + 1}`, `${b} is 10 + ${ones}, not 10 + ${ones + 1}.`], [`${a} + 10 + ${ones}`, 'You added the three numbers. Each part is multiplied.'], [`${a} × ${ones} + 10`, `The 10 also has to be multiplied by ${a}.`]]),
         steps: [`Split ${b} into 10 + ${ones}.`, `${a} × 10 = ${a * 10} and ${a} × ${ones} = ${a * ones}.`, `Add the parts: ${a * 10} + ${a * ones} = ${a * b}.`], explain: draw(wideHops([`${a} × 10`, `${a} × ${ones}`, String(a * b)], [`${a * 10}`, `${a * ones}`]), 'The two parts added') };
@@ -196,35 +240,61 @@ const MATHS_MORE = (() => {
       do { a = int(rng, 2, 5); b = int(rng, 2, 5); } while (a === b);
       const c = oneOf(rng, [2, 4, 5]);
       const right = `${a * b} × ${c}`;
-      return { topic: T.props, text: `Which one equals ${a} × ${b} × ${c}?`, picture: draw(wideHops([a, b, c, a * b * c], ['×', '×', '=']), 'Three factors'), ...expr(rng, right, [[`${a} × ${b} + ${c}`, 'You added the last number. All three are multiplied.'], [`${a + b + c}`, 'You added. The signs are ×.'], [`${a} × ${b} × ${c + 1}`, 'Check the last factor. It changed.'], [`${a + b} × ${c}`, 'You added the first two. Multiply them.'], [`${a} × ${c} + ${b}`, 'You added a factor. All three are multiplied.'], [`${a * b} + ${c}`, 'You added the last number to the first product.']]),
+      return { topic: T.props, text: `Which one equals ${a} × ${b} × ${c}?`, picture: draw(wideHops([a, b, c, '?'], ['×', '×', '=']), 'Three factors'), ...expr(rng, right, [[`${a} × ${b} + ${c}`, 'You added the last number. All three are multiplied.'], [`${a + b + c}`, 'You added. The signs are ×.'], [`${a} × ${b} × ${c + 1}`, 'Check the last factor. It changed.'], [`${a + b} × ${c}`, 'You added the first two. Multiply them.'], [`${a} × ${c} + ${b}`, 'You added a factor. All three are multiplied.'], [`${a * b} + ${c}`, 'You added the last number to the first product.']]),
         steps: [`First do ${a} × ${b} = ${a * b}.`, `Then ${a * b} × ${c} = ${a * b * c}.`, `${a} × ${b * c} gives the same answer. Multiply in any order.`], explain: draw(wideHops([`${a} × ${b}`, `${a * b} × ${c}`, String(a * b * c)], ['=', '=']), 'One way to group the factors') };
     }
     const a = int(rng, 3, 9), b = int(rng, 2, 9), product = a * b;
-    return { topic: T.props, text: `Which one equals ${product} ÷ ${a}?`, picture: draw(wideHops([product, a, b], ['÷', '=']), 'A division'), ...expr(rng, String(b), [[`${a} ÷ ${product}`, 'You swapped the two numbers. Division does not swap like multiplication.'], [String(a), `That is the number you divided by, not the answer.`], [String(product - a), 'You took away. This question is division.'], [String(product), 'That is the number you started with. You have not divided yet.'], [String(b + a), 'You added. This question is division.'], [String(product + a), 'You added the two numbers. Divide them.']]),
+    const points = a === b ? [product, '?'] : [product, a, '?'], jumps = a === b ? [`÷ ${a}`] : ['÷', '='];
+    return { topic: T.props, text: `Which one equals ${product} ÷ ${a}?`, picture: draw(wideHops(points, jumps), 'A division'), ...expr(rng, String(b), [[`${a} ÷ ${product}`, 'You swapped the two numbers. Division does not swap like multiplication.'], [String(a), `That is the number you divided by, not the answer.`], [String(product - a), 'You took away. This question is division.'], [String(product), 'That is the number you started with. You have not divided yet.'], [String(b + a), 'You added. This question is division.'], [String(product + a), 'You added the two numbers. Divide them.']]),
       steps: [`${product} ÷ ${a} asks how many groups of ${a} are in ${product}.`, `${b} × ${a} = ${product}, so the answer is ${b}.`], explain: draw(wideHops([`${b} × ${a}`, String(product)], ['=']), 'The matching multiplication') };
   }
 
   // ---------- Mental multiplication and division ----------
-  function mental(rng, level) {
-    if (level === 1 && rng() < .25) {
-      const a = int(rng, 2, 9), zero = rng() < .5, answer = zero ? 0 : a;
-      return { topic: T.mental, text: `What is ${a} × ${zero ? 0 : 1}?`, picture: draw(wideHops([a, zero ? 0 : 1, answer], ['×', '=']), 'A multiplication'), ...asAnswer(rng, answer, zero ? [[a, 'You left the first number as it was. Groups of 0 are 0.'], [1, 'Multiplying by 0 is not 1.'], [a * 10, 'You put a zero on the end. × 0 means there are no groups.']] : [[1, 'You wrote the 1 and forgot the other factor.'], [a + 1, 'You added 1. × 1 leaves the number as it is.'], [a * 11, 'You wrote the digit twice. × 1 does not do that.']]),
-        steps: zero ? [`${a} groups of 0 is still nothing.`, `${a} × 0 = 0.`] : [`1 group of ${a} is ${a}.`, `${a} × 1 = ${a}.`], explain: draw(wideHops([`${a} × ${zero ? 0 : 1}`, String(answer)], ['=']), 'The answer') };
-    }
-    if (level < 3 && rng() < .55) {
-      const a = int(rng, 2, 9), tens = level === 1 ? oneOf(rng, [2, 3, 4, 5]) : oneOf(rng, [4, 6, 7, 8, 9]), b = tens * 10, answer = a * b;
-      return { topic: T.mental, text: `What is ${a} × ${b}?`, picture: draw(placeBoxes(b), 'The tens number'), ...asAnswer(rng, answer, [[a * tens, `You worked out ${a} × ${tens} and left off the zero. ${a} × ${b} is 10 times bigger.`], [a + b, 'You added. The sign is ×.'], [answer * 10, 'One zero is enough. You put on an extra one.'], [a * (tens + 1), `That is ${a} × ${tens + 1}, not ${a} × ${tens}.`]]),
-        steps: [`${b} is ${tens} tens.`, `${a} × ${tens} = ${a * tens}, so ${a} × ${b} = ${answer}.`], explain: draw(wideHops([`${a} × ${tens}`, String(a * tens), String(answer)], ['=', 'add the zero']), 'Use the smaller fact, then the zero') };
-    }
-    if (level > 1 && rng() < .5) {
-      const [a, c] = rng() < .5 ? [2, 5] : [4, 5], b = int(rng, 3, 9), answer = a * b * c;
-      return { topic: T.mental, text: `What is ${a} × ${b} × ${c}?`, picture: draw(wideHops([a, b, c], ['×', '×']), 'Three factors'), ...asAnswer(rng, answer, [[a * b, `You stopped after ${a} × ${b}. There is still a × ${c}.`], [b * c, `You did ${b} × ${c} and left out the ${a}.`], [a + b + c, 'You added the three numbers. Multiply them.'], [a * b * c * 10, 'No extra zero this time. None of the factors is a ten.']]),
-        steps: [`${a} × ${c} = ${a * c} is a friendly pair. Do that first.`, `Then ${a * c} × ${b} = ${answer}.`], explain: draw(wideHops([`${a} × ${c}`, `${a * c} × ${b}`, String(answer)], ['=', '=']), 'The friendly pair first') };
-    }
-    const pairs = level === 1 ? [[60, 3], [80, 4], [40, 2], [90, 3], [50, 5], [30, 3]] : level === 2 ? [[120, 3], [240, 6], [180, 3], [360, 4], [150, 5], [80, 4]] : [[240, 6], [360, 4], [480, 6], [360, 9], [250, 5], [420, 6], [180, 9]];
-    const [n, d] = oneOf(rng, pairs), answer = n / d;
-    return { topic: T.mental, text: `What is ${n} ÷ ${d}?`, picture: draw(placeBoxes(n), 'The number being shared'), ...asAnswer(rng, answer, [[n * d, 'You multiplied. The sign is ÷.'], [n / d / 10, 'You dropped a zero from the answer.'], [answer * 10, 'The zero stays in the number you share, not as an extra one on the answer.'], [n - d, 'You took away. This question shares into equal groups.'], [d, 'That is how many groups, not how many are in each group.']]),
+  function timesTen(rng, a, b) {
+    const tens = b / 10, answer = a * b;
+    return { topic: T.mental, text: `What is ${a} × ${b}?`, picture: draw(placeBoxes(b), 'The tens number'), ...asAnswer(rng, answer, [[a * tens, `You worked out ${a} × ${tens} and left off the zero. ${a} × ${b} is 10 times bigger.`], [a + b, 'You added. The sign is ×.'], [answer * 10, 'One zero is enough. You put on an extra one.'], [a * (tens + 1), `That is ${a} × ${tens + 1}, not ${a} × ${tens}.`]]),
+      steps: [`${b} is ${tens} tens.`, `${a} × ${tens} = ${a * tens}, so ${a} × ${b} = ${answer}.`], explain: draw(wideHops([`${a} × ${tens}`, String(a * tens), String(answer)], ['=', 'add the zero']), 'Use the smaller fact, then the zero') };
+  }
+  function shareOut(rng, n, d) {
+    const answer = n / d;
+    return { topic: T.mental, text: `What is ${n} ÷ ${d}?`, picture: draw(wideHops([n, d, '?'], ['÷', '=']), 'A division'), ...asAnswer(rng, answer, [[n * d, 'You multiplied. The sign is ÷.'], [answer * 10, 'The zero stays in the number you share, not as an extra one on the answer.'], [n - d, 'You took away. This question shares into equal groups.'], [d, 'That is how many are in a group, not the number of groups.'], [n + d, 'You added. The sign is ÷.']]),
       steps: [`${answer} × ${d} = ${n}.`, `So ${n} ÷ ${d} = ${answer}.`], explain: draw(wideHops([`${answer} × ${d}`, String(n)], ['=']), 'Check with multiplication') };
+  }
+  function mental(rng, level) {
+    if (level === 1) {
+      const roll = rng();
+      if (roll < .2) {
+        const a = int(rng, 2, 9), zero = rng() < .5, factor = zero ? 0 : 1, answer = zero ? 0 : a;
+        return { topic: T.mental, text: `What is ${a} × ${factor}?`, picture: draw(wideHops([`${a} × ${factor}`, '?'], ['=']), 'A multiplication'), ...asAnswer(rng, answer, zero ? [[a, 'You left the first number as it was. Groups of 0 are 0.'], [1, 'Multiplying by 0 is not 1.'], [a * 10, 'You put a zero on the end. × 0 means there are no groups.']] : [[1, 'You wrote the 1 and forgot the other factor.'], [a + 1, 'You added 1. × 1 leaves the number as it is.'], [a * 11, 'You wrote the digit twice. × 1 does not do that.']]),
+          steps: zero ? [`${a} groups of 0 is still nothing.`, `${a} × 0 = 0.`] : [`1 group of ${a} is ${a}.`, `${a} × 1 = ${a}.`], explain: draw(wideHops([`${a} × ${factor}`, String(answer)], ['=']), 'The answer') };
+      }
+      if (roll < .7) return timesTen(rng, int(rng, 2, 9), oneOf(rng, [20, 30, 40, 50]));
+      const [n, d] = oneOf(rng, [[60, 3], [80, 4], [40, 2], [90, 3], [50, 5], [30, 3]]);
+      return shareOut(rng, n, d);
+    }
+    if (level === 2) {
+      if (rng() < .6) return timesTen(rng, int(rng, 2, 9), oneOf(rng, [60, 70, 80, 90]));
+      const [n, d] = oneOf(rng, [[120, 3], [240, 6], [180, 3], [360, 4], [150, 5], [160, 4], [210, 3], [320, 8], [270, 9], [200, 5]]);
+      return shareOut(rng, n, d);
+    }
+    const roll = rng();
+    if (roll < .4) {
+      const k = int(rng, 3, 9), kind = int(rng, 0, 3);
+      const [a, b, c] = [[25, 4, k], [4, 25, k], [15, 2, k], [50, 2, k]][kind], answer = a * b * c;
+      return { topic: T.mental, text: `What is ${a} × ${b} × ${c}?`, picture: draw(wideHops([a, b, c, '?'], ['×', '×', '=']), 'Three factors'), ...asAnswer(rng, answer, [[a * b, `You stopped after ${a} × ${b}. There is still a × ${c}.`], [b * c, `You did ${b} × ${c} and left out the ${a}.`], [a + b + c, 'You added the three numbers. Multiply them.'], [answer + a, 'You added a factor at the end. Multiply all three.']]),
+        steps: [`${a} × ${b} = ${a * b} is a friendly pair. Do that first.`, `Then ${a * b} × ${c} = ${answer}.`], explain: draw(wideHops([`${a} × ${b}`, `${a * b} × ${c}`, String(answer)], ['=', '=']), 'The friendly pair first') };
+    }
+    if (roll < .7) {
+      const d = oneOf(rng, [20, 30, 40, 50, 60, 70, 80]), q = int(rng, 4, 9);
+      return shareOut(rng, d * q, d);
+    }
+    let a = 6, mult = 80, c = 4, answer = 120;
+    for (let i = 0; i < 40; i++) {
+      const A = int(rng, 2, 9), M = oneOf(rng, [20, 30, 40, 50, 60, 70, 80, 90]), C = int(rng, 2, 9), ans = A * M / C;
+      if (Number.isInteger(ans) && ans !== A && ans !== M && ans !== C && ans <= 999) { a = A; mult = M; c = C; answer = ans; break; }
+    }
+    return { topic: T.mental, text: `What is ${a} × ${mult} ÷ ${c}?`, picture: draw(wideHops([a, mult, c, '?'], ['×', '÷', '=']), 'Multiply, then divide'), ...asAnswer(rng, answer, [[a * mult, `You did ${a} × ${mult} and forgot to divide by ${c}.`], [a * mult * c, 'The last sign is ÷, not ×.'], [a + mult, 'You added. The first sign is ×.'], [mult, `That is the middle number. You still have to use ${a} and ${c}.`], [answer + c, 'You added at the end. The last sign is ÷.']]),
+      steps: [`First ${a} × ${mult} = ${a * mult}.`, `Then ${a * mult} ÷ ${c} = ${answer}.`], explain: draw(wideHops([`${a} × ${mult}`, String(a * mult), String(answer)], ['=', `÷ ${c}`]), 'Multiply, then divide') };
   }
 
   // ---------- Choose the unit ----------
@@ -239,32 +309,53 @@ const MATHS_MORE = (() => {
   ];
   const WEATHER = [['cold morning', 8], ['warm afternoon', 22], ['hot day', 35]];
   const UNIT_WHY = { cm: 'Centimetres measure a small length.', m: 'Metres measure a long length, like a door or a path.', g: 'Grams measure a light weight.', kg: 'Kilograms measure a heavy weight.', mL: 'Millilitres measure a small drink.', L: 'Litres measure a big amount, like a bucket.', '°C': 'Temperature is measured in degrees Celsius.' };
+  const PAIR = { cm: 'm', m: 'cm', g: 'kg', kg: 'g', mL: 'L', L: 'mL' };
+  const UNIT_KIND = { cm: 'length', m: 'length', g: 'mass', kg: 'mass', mL: 'capacity', L: 'capacity', '°C': 'temp' };
+  const otherKind = unit => ['cm', 'm', 'g', 'kg', 'mL', 'L', '°C'].filter(u => UNIT_KIND[u] !== UNIT_KIND[unit]);
   function unitPic(thing, n, claim) {
     return pic(460, 150, circle(70, 78, 42, SKY, 'stroke-width="3"') + label(250, 48, thing, 26, 'class="thing"') + label(250, 105, n, 42, 'class="shown"') + (claim ? label(360, 105, claim, 28, 'class="claim"') : ''));
   }
+  const measureStem = (thing, tail, n) => {
+    const article = /^[aeiou]/.test(thing) ? 'An' : 'A';
+    return tail === 'weighs' || tail === 'holds' ? `${article} ${thing} ${tail} about ${n} ___` : `${article} ${thing} is about ${n} ___ ${tail}`;
+  };
   function units(rng, level) {
-    if (level === 3 && rng() < .45) {
-      const weather = rng() < .3, who = kid(rng);
-      if (weather) {
-        const [name, n] = oneOf(rng, WEATHER), said = oneOf(rng, ['cm', 'kg', 'mL']);
-        return { topic: T.units, text: `${who} says a ${name} is about ${n} ${said}. Which one should it say?`, picture: draw(unitPic(name, n, said), 'A temperature written with the wrong unit'), ...choose4(rng, `${n} °C`, [[`${n} ${said}`, `${said} does not measure how warm something is.`], [`${n} cm`, UNIT_WHY.cm], [`${n} kg`, UNIT_WHY.kg], [`${n} mL`, UNIT_WHY.mL], [`${n} °C`, UNIT_WHY['°C']]]),
-          steps: ['How warm or cold something is uses degrees Celsius.', `A ${name} of about ${n} is ${n} °C.`] , explain: draw(unitPic(name, n, '°C'), 'The temperature with the right unit') };
+    if (level === 3) {
+      const who = kid(rng);
+      if (rng() < .5) {
+        const weather = rng() < .25;
+        if (weather) {
+          const [name, n] = oneOf(rng, WEATHER), said = oneOf(rng, ['cm', 'kg', 'mL']);
+          const pool = ['cm', 'kg', 'mL', 'm', 'g', 'L'].filter(u => u !== said);
+          return { topic: T.units, text: `${who} says a ${name} is about ${n} ${said}. Which one should it say?`, picture: draw(unitPic(name, n, said), 'A temperature written with the wrong unit'), ...choose4(rng, `${n} °C`, pool.map(u => [`${n} ${u}`, `${u} does not measure how warm something is.`])),
+            steps: ['How warm or cold something is uses degrees Celsius.', `A ${name} of about ${n} is ${n} °C.`], explain: draw(unitPic(name, n, '°C'), 'The temperature with the right unit') };
+        }
+        const [thing, , unit, sizes] = oneOf(rng, THINGS), n = oneOf(rng, sizes), said = oneOf(rng, ['cm', 'm', 'g', 'kg', 'mL', 'L'].filter(u => u !== unit));
+        const article = /^[aeiou]/.test(thing) ? 'an' : 'a';
+        const pool = ['cm', 'm', 'g', 'kg', 'mL', 'L', '°C'].filter(u => u !== unit && u !== said);
+        return { topic: T.units, text: `${who} says ${article} ${thing} is about ${n} ${said}. Which one should it say?`, picture: draw(unitPic(thing, n, said), 'A measure written with the wrong unit'), ...choose4(rng, `${n} ${unit}`, pool.map(u => [`${n} ${u}`, UNIT_WHY[u] + ` A ${thing} uses ${unit}.`])),
+          steps: [UNIT_WHY[unit], `So a ${thing} of about ${n} is ${n} ${unit}.`], explain: draw(unitPic(thing, n, unit), 'The measure with the right unit') };
       }
-      const [thing, tail, unit, sizes] = oneOf(rng, THINGS), n = oneOf(rng, sizes), said = oneOf(rng, ['cm', 'm', 'g', 'kg', 'mL', 'L'].filter(u => u !== unit));
-      const article = /^[aeiou]/.test(thing) ? 'an' : 'a';
-      return { topic: T.units, text: `${who} says ${article} ${thing} is about ${n} ${said}. Which one should it say?`, picture: draw(unitPic(thing, n, said), 'A measure written with the wrong unit'), ...choose4(rng, `${n} ${unit}`, [[`${n} ${said}`, `That is the unit ${who} said. It does not match a ${thing}.`], ...['cm', 'm', 'g', 'kg', 'mL', 'L'].filter(u => u !== unit && u !== said).slice(0, 3).map(u => [`${n} ${u}`, UNIT_WHY[u] + ` A ${thing} uses ${unit}.`])]),
-        steps: [UNIT_WHY[unit], `So a ${thing} of about ${n} is ${n} ${unit}.`], explain: draw(unitPic(thing, n, unit), 'The measure with the right unit') };
+      const weather = rng() < .2;
+      const thing = weather ? oneOf(rng, WEATHER)[0] : oneOf(rng, THINGS)[0];
+      const n = weather ? WEATHER.find(([name]) => name === thing)[1] : oneOf(rng, THINGS.find(([name]) => name === thing)[3]);
+      const unit = weather ? '°C' : THINGS.find(([name]) => name === thing)[2];
+      const sentence = (num, u) => `${/^[aeiou]/.test(thing) ? 'An' : 'A'} ${thing} is about ${num} ${u}`;
+      const wrongUnits = otherKind(unit);
+      return { topic: T.units, text: 'Which sentence is right?', picture: draw(unitPic(thing, n), 'The thing and the number'), ...choose4(rng, sentence(n, unit), [[sentence(n, wrongUnits[0]), UNIT_WHY[wrongUnits[0]] + ` This one needs ${unit}.`], [sentence(n * 10, unit), 'The number in the picture is not ten times bigger.'], [sentence(n, wrongUnits[1]), UNIT_WHY[wrongUnits[1]] + ` This one needs ${unit}.`]]),
+        steps: [UNIT_WHY[unit], `The sentence should say ${n} ${unit}.`], explain: draw(unitPic(thing, n, unit), 'The right unit') };
     }
-    if (rng() < .2) {
+    if (level === 1 && rng() < .2) {
       const [name, n] = oneOf(rng, WEATHER);
       return { topic: T.units, text: `A ${name} is about ${n} ___. Which unit fits?`, picture: draw(unitPic(name, n), 'A temperature'), ...choose4(rng, '°C', [['°C', UNIT_WHY['°C']], ['cm', 'Centimetres measure length, not how warm it is.'], ['kg', 'Kilograms measure weight, not how warm it is.'], ['mL', 'Millilitres measure a drink, not how warm it is.']]),
         steps: [UNIT_WHY['°C'], `${n} degrees Celsius is written ${n} °C.`], explain: draw(unitPic(name, n, '°C'), 'The temperature') };
     }
-    const row = oneOf(rng, THINGS), [thing, tail, unit, sizes] = row, n = oneOf(rng, sizes);
-    const article = /^[aeiou]/.test(thing) ? 'An' : 'A';
-    const sentence = tail === 'weighs' || tail === 'holds' ? `${article} ${thing} ${tail} about ${n} ___. Which unit fits?` : `${article} ${thing} is about ${n} ___ ${tail}. Which unit fits?`;
-    const wrongs = ['cm', 'm', 'g', 'kg', 'mL', 'L', '°C'].filter(u => u !== unit).map(u => [u, u === '°C' ? 'Degrees Celsius measure temperature.' : UNIT_WHY[u] + ` This one needs ${unit}.`]);
-    return { topic: T.units, text: sentence, picture: draw(unitPic(thing, n), 'The thing being measured'), ...choose4(rng, unit, wrongs),
+    const [thing, tail, unit, sizes] = oneOf(rng, THINGS), n = oneOf(rng, sizes);
+    const ask = level === 1 ? 'Which unit fits?' : 'Which unit is the right size?';
+    const wrongs = level === 1
+      ? otherKind(unit).map(u => [u, u === '°C' ? 'Degrees Celsius measure temperature.' : UNIT_WHY[u] + ` This one needs ${unit}.`])
+      : [[PAIR[unit], `${PAIR[unit]} is the other ${UNIT_KIND[unit]} unit. A ${thing} uses ${unit}.`], ...otherKind(unit).map(u => [u, u === '°C' ? 'Degrees Celsius measure temperature.' : UNIT_WHY[u] + ` This one needs ${unit}.`])];
+    return { topic: T.units, text: `${measureStem(thing, tail, n)}. ${ask}`, picture: draw(unitPic(thing, n), 'The thing being measured'), ...choose4(rng, unit, wrongs),
       steps: [UNIT_WHY[unit], `The number ${n} and a ${thing} go together, so the unit is ${unit}.`], explain: draw(unitPic(thing, n, unit), 'The right unit') };
   }
 
@@ -282,22 +373,24 @@ const MATHS_MORE = (() => {
   }
   function life(rng, level) {
     if (level === 1) {
-      const cols = int(rng, 3, 6), rows = int(rng, 2, 4), skip = rng() < .5, answer = cols * rows - (skip ? 1 : 0);
+      const cols = int(rng, 2, 6), rows = int(rng, 2, 5), skip = rng() < .5, answer = cols * rows - (skip ? 1 : 0);
       const per = 2 * (cols + rows), wrongs = [[per, 'You counted the distance around the edge. Count the squares inside.'], [cols + rows, 'You added the sides. Multiply the rows by the columns, then check a gap.'], [cols, 'That is one row. Count every row.'], [rows, 'That is one column. Count every column.'], [answer + 1, 'You filled a square that is not there.'], [answer - 1, 'You missed a square.']];
       return { topic: T.life, text: 'How many squares does this shape cover?', picture: draw(cells(cols, rows, skip), 'A shape on a grid'), unit: 'squares', ...asAnswer(rng, answer, wrongs),
         steps: skip ? [`A full rectangle of ${cols} by ${rows} would be ${cols * rows}.`, `One corner square is missing: ${cols * rows} − 1 = ${answer}.`] : [`There are ${rows} rows with ${cols} squares in each.`, `${rows} × ${cols} = ${answer}.`], explain: draw(cells(cols, rows, skip), 'The squares counted by the grid') };
     }
     if (level === 2 && rng() < .55) {
       // Lengths that differ do so by enough that the shorter bar is at most half as long. Equal lengths stay equal, so 1 m and 100 cm look the same.
-      const pairs = [[[150, 'cm'], [3, 'm']], [[250, 'cm'], [1, 'm']], [[200, 'cm'], [2, 'm']], [[3, 'm'], [100, 'cm']], [[4, 'm'], [150, 'cm']], [[2, 'm'], [500, 'cm']], [[100, 'cm'], [1, 'm']]];
+      const pairs = [[[150, 'cm'], [3, 'm']], [[250, 'cm'], [1, 'm']], [[200, 'cm'], [2, 'm']], [[3, 'm'], [100, 'cm']], [[4, 'm'], [150, 'cm']], [[2, 'm'], [500, 'cm']], [[100, 'cm'], [1, 'm']], [[5, 'm'], [200, 'cm']], [[6, 'm'], [250, 'cm']], [[8, 'm'], [300, 'cm']], [[400, 'cm'], [2, 'm']], [[350, 'cm'], [1, 'm']], [[50, 'cm'], [2, 'm']], [[7, 'm'], [150, 'cm']]];
       const [p, q] = oneOf(rng, pairs).map(([n, u]) => ({ text: `${n} ${u}`, cm: u === 'm' ? n * 100 : n }));
       const answer = p.cm === q.cm ? 'They are the same' : p.cm > q.cm ? p.text : q.text;
-      const twist = p.text.startsWith('2 ') ? '2 cm' : '20 cm';
-      return { topic: T.life, text: `Which is longer, ${p.text} or ${q.text}?`, picture: draw(comparePic(p, q), 'Two lengths drawn to scale'), ...choose4(rng, answer, [[p.text, p.cm === q.cm ? `${p.text} is the same length as ${q.text}. Neither is longer.` : `${p.text} is ${p.cm} cm. Compare that with ${q.cm} cm.`], [q.text, q.cm === p.cm ? `${q.text} is the same length as ${p.text}. Neither is longer.` : `${q.text} is ${q.cm} cm. Compare that with ${p.cm} cm.`], ['They are the same', 'Change both to centimetres first. 1 m = 100 cm.'], [twist, 'The 2 in 2 m is not 2 cm. 2 m = 200 cm.']]),
+      const metres = [p, q].find(item => item.text.endsWith(' m'));
+      let twist = `${metres.cm / 10} m`;
+      if ([p.text, q.text, 'They are the same'].includes(twist)) twist = `${p.cm + q.cm} cm`;
+      return { topic: T.life, text: `Which is longer, ${p.text} or ${q.text}?`, picture: draw(comparePic(p, q), 'Two lengths drawn to scale'), ...choose4(rng, answer, [[p.text, p.cm === q.cm ? `${p.text} is the same length as ${q.text}. Neither is longer.` : `${p.text} is ${p.cm} cm. Compare that with ${q.cm} cm.`], [q.text, q.cm === p.cm ? `${q.text} is the same length as ${p.text}. Neither is longer.` : `${q.text} is ${q.cm} cm. Compare that with ${p.cm} cm.`], ['They are the same', 'Change both to centimetres first. 1 m = 100 cm.'], [twist, `${twist} is not either length. Change both to centimetres and compare.`]]),
         steps: ['Change metres to centimetres. 1 m = 100 cm.', p.cm === q.cm ? `${p.text} and ${q.text} are both ${p.cm} cm, so they are the same.` : `${p.text} is ${p.cm} cm and ${q.text} is ${q.cm} cm. ${answer} is longer.`], explain: draw(comparePic(p, q), 'The two lengths') };
     }
     if (level === 2) {
-      const toCm = rng() < .5, n = int(rng, 2, 8), answer = toCm ? n * 100 : n, from = toCm ? n : n * 100;
+      const toCm = rng() < .5, n = int(rng, 2, 12), answer = toCm ? n * 100 : n, from = toCm ? n : n * 100;
       const text = toCm ? `How many centimetres is ${n} m?` : `How many metres is ${from} cm?`;
       return { topic: T.life, text, picture: draw(pic(420, 120, label(210, 36, '1 m = 100 cm', 24) + label(210, 90, toCm ? `${n} m` : `${from} cm`, 32, 'class="shown"')), 'A conversion'), ...asAnswer(rng, answer, toCm ? [[n * 10, 'You added one zero. A metre has two zeros in centimetres: × 100.'], [n, 'You left the number as it was. The unit changed, so the number changes.'], [n * 1000, 'That is millimetres in a metre. Centimetres use × 100.']] : [[from, 'You did not change the unit. 100 cm = 1 m.'], [from / 10, 'You only dropped one zero. 100 cm = 1 m, so drop two zeros.'], [from * 10, 'You made it bigger. Centimetres are smaller, so the number of metres is smaller.']]),
         steps: ['1 m = 100 cm.', toCm ? `${n} × 100 = ${answer}.` : `${from} ÷ 100 = ${answer}.`], explain: draw(wideHops([toCm ? `${n} m` : `${from} cm`, String(answer)], [toCm ? '× 100' : '÷ 100']), 'The conversion') };
@@ -311,20 +404,15 @@ const MATHS_MORE = (() => {
     }
     if (roll < .67) {
       let w, h, area;
-      do { w = int(rng, 3, 6); h = int(rng, 2, 5); area = w * h; } while (area === 2 * (w + h));
-      const s = 36, body = range(h, r => range(w, c => rect(36 + c * s, 28 + r * s, 32, 32, TEAL, 'stroke-width="3" rx="3" class="cell"')).join('')).join('');
-      return { topic: T.life, text: `A rug is ${w} m long and ${h} m wide. How many square metres does it cover?`, picture: draw(pic(w * s + 56, h * s + 48, body + label(36 + w * s / 2, 12, `${w} m`, 16) + label(16, 28 + h * s / 2, `${h} m`, 16)), 'A rug marked in metres'), unit: 'square metres', ...asAnswer(rng, area, [[2 * (w + h), 'You found the distance around the rug. Area covers the inside.'], [w + h, 'You added the sides. Area multiplies them.'], [w, 'That is only the length.'], [h, 'That is only the width.']]),
+      do { w = int(rng, 3, 8); h = int(rng, 2, 6); area = w * h; } while (area === 2 * (w + h));
+      const s = 36, left = 52, top = 28;
+      const outline = rect(left, top, w * s, h * s, TEAL, 'stroke-width="3" rx="6"') + label(left + w * s / 2, 14, `${w} m`, 18) + label(24, top + h * s / 2, `${h} m`, 18);
+      return { topic: T.life, text: `A rug is ${w} m long and ${h} m wide. How many square metres does it cover?`, picture: draw(pic(left + w * s + 16, top + h * s + 16, outline), 'A rug marked with its length and width'), unit: 'square metres', ...asAnswer(rng, area, [[2 * (w + h), 'You found the distance around the rug. Area covers the inside.'], [w + h, 'You added the sides. Area multiplies them.'], [w, 'That is only the length.'], [h, 'That is only the width.']]),
         steps: [`The rug is a rectangle ${w} by ${h}.`, `Area: ${w} × ${h} = ${area} square metres.`], explain: draw(pic(w * s + 8, h * s + 8, range(h, r => range(w, c => rect(c * s, r * s, 32, 32, TEAL, 'stroke-width="3" class="cell"')).join('')).join('')), 'One square for each square metre') };
     }
-    if (rng() < .5) {
-      const who = kid(rng), n = oneOf(rng, [50, 80, 100, 150, 200, 250]), answer = n * 2;
-      return { topic: T.life, text: `A recipe needs ${n} g of flour. ${who} makes double. How many grams of flour?`, picture: draw(pic(220, 140, rect(50, 20, 120, 100, SUN, 'stroke-width="3" rx="16"') + label(110, 70, `${n} g`, 28, 'class="shown"')), 'A bag of flour'), unit: 'g', ...asAnswer(rng, answer, [[n, 'That is one recipe. Double means two of them.'], [n + 2, 'Double means × 2, not + 2.'], [n * 10, 'You put on a zero. Double means × 2.'], [Math.round(n / 2), 'That is half. The recipe is being doubled.']]),
-        steps: [`One recipe uses ${n} g.`, `Double: ${n} × 2 = ${answer}.`], explain: draw(wideHops([`${n} g`, `${n} g`, `${answer} g`], ['+', '=']), 'Two lots of flour') };
-    }
-    const who = kid(rng), n = oneOf(rng, [8, 10, 12, 14, 16, 18]), red = n / 2;
-    const cols = Math.min(6, n), s = 42, apple = range(n, i => { const x = 22 + (i % cols) * s, y = 22 + Math.floor(i / cols) * s; return `<g class="apple">${circle(x, y, 16, i < red ? CORAL : LEAF, 'stroke-width="3"')}${i < red ? `<circle cx="${x}" cy="${y}" r="6" fill="${SUN[0]}" stroke="${SUN[1]}" stroke-width="2" class="red"/>` : ''}</g>`; }).join('');
-    return { topic: T.life, text: `There are ${n} apples. Half of them are red. How many apples are red?`, picture: draw(pic(cols * s + 8, Math.ceil(n / cols) * s + 8, apple), 'Apples, half of them red'), unit: 'apples', ...asAnswer(rng, red, [[n, 'That is all the apples. Half of them is less.'], [2, 'Half does not mean the answer is 2. Split the apples into 2 equal groups.'], [n * 2, 'You doubled. Half is ÷ 2.'], [red + 1, 'The two groups have to match. One more red apple would not be half.']]),
-      steps: [`Half means ÷ 2.`, `${n} ÷ 2 = ${red}.`], explain: draw(wideHops([`${n} apples`, String(red)], ['÷ 2']), 'Half the apples') };
+    const who = kid(rng), n = oneOf(rng, [50, 80, 100, 150, 200, 250]), answer = n * 2;
+    return { topic: T.life, text: `A recipe needs ${n} g of flour. ${who} makes double. How many grams of flour?`, picture: draw(pic(220, 140, rect(50, 20, 120, 100, SUN, 'stroke-width="3" rx="16"') + label(110, 70, `${n} g`, 28, 'class="shown"')), 'A bag of flour'), unit: 'g', ...asAnswer(rng, answer, [[n, 'That is one recipe. Double means two of them.'], [n + 2, 'Double means × 2, not + 2.'], [n * 10, 'You put on a zero. Double means × 2.'], [Math.round(n / 2), 'That is half. The recipe is being doubled.']]),
+      steps: [`One recipe uses ${n} g.`, `Double: ${n} × 2 = ${answer}.`], explain: draw(wideHops([`${n} g`, `${n} g`, `${answer} g`], ['+', '=']), 'Two lots of flour') };
   }
 
   // ---------- Follow the steps, including one decision ----------
@@ -332,56 +420,71 @@ const MATHS_MORE = (() => {
     const W = 520;
     return pic(W, lines.length * 42 + 8, lines.map((t, i) => rect(6, 6 + i * 42, W - 12, 36, [PAPER, INK], 'stroke-width="2.5" rx="8"') + label(W / 2, 24 + i * 42, t, 16, 'class="step"')).join(''));
   }
+  const shownSteps = lines => draw(cards(lines), lines.join(' '));
   function follow(rng, level) {
     const explain = (points, jumps) => draw(wideHops(points.map(String), jumps), 'The steps worked out');
+    const ask = 'Follow the steps. What do you have?';
     if (level === 1) {
       const n = int(rng, 3, 12), a = int(rng, 2, 9), addFirst = rng() < .5;
       const answer = addFirst ? (n + a) * 2 : n * 2 + a;
       const lines = addFirst ? [`Start with ${n}.`, `Add ${a}.`, 'Double it.'] : [`Start with ${n}.`, 'Double it.', `Add ${a}.`];
       const stopped = addFirst ? n + a : n * 2;
-      return { topic: T.follow, text: `${lines.join(' ')} What do you have?`, picture: draw(cards(lines), 'The steps to follow'), ...asAnswer(rng, answer, [[stopped, 'You did the first step and stopped. There is another step.'], [addFirst ? n * 2 + a : (n + a) * 2, 'You did the steps in the wrong order. Read from the top.'], [n + a, 'You added, but you also have to double.'], [n * 2, 'You doubled, but you also have to add.'], [n, 'That is the number you started with.'], [a, 'That is only the number you add. Do both steps.']]),
+      return { topic: T.follow, text: ask, picture: shownSteps(lines), ...asAnswer(rng, answer, [[stopped, 'You did the first step and stopped. There is another step.'], [addFirst ? n * 2 + a : (n + a) * 2, 'You did the steps in the wrong order. Read from the top.'], [n + a, 'You added, but you also have to double.'], [n * 2, 'You doubled, but you also have to add.'], [n, 'That is the number you started with.'], [a, 'That is only the number you add. Do both steps.']]),
         steps: addFirst ? [`Add first: ${n} + ${a} = ${n + a}.`, `Then double: ${n + a} × 2 = ${answer}.`] : [`Double first: ${n} × 2 = ${n * 2}.`, `Then add: ${n * 2} + ${a} = ${answer}.`], explain: explain(addFirst ? [n, n + a, answer] : [n, n * 2, answer], addFirst ? [`+${a}`, '×2'] : ['×2', `+${a}`]) };
     }
     if (level === 2) {
       const n = int(rng, 4, 24), cut = int(rng, 8, 16), sub = int(rng, 1, Math.min(4, n - 1)), add = int(rng, 1, 5);
       const more = n > cut, answer = more ? n - sub : n + add, other = more ? n + add : n - sub;
       const lines = [`Start with ${n}.`, `If it is more than ${cut}, take away ${sub}.`, `If it is not, add ${add}.`];
-      return { topic: T.follow, text: `${lines.join(' ')} What do you have?`, picture: draw(cards(lines), 'The steps to follow'), ...asAnswer(rng, answer, [[other, `Check the first line. ${n} is ${more ? 'more' : 'not more'} than ${cut}, so use that line only.`], [n, 'You have not done the step yet.'], [n - sub + add, 'You did both lines. Only one of them matches.'], [more ? n + sub : n + add + sub, 'You went the wrong way on the line that matches.'], [n * 2, 'You doubled the starting number. Use the line that matches.'], [n + add + sub + 1, 'You used both lines and then added 1. Only one line matches.']]),
+      return { topic: T.follow, text: ask, picture: shownSteps(lines), ...asAnswer(rng, answer, [[other, `Check the first line. ${n} is ${more ? 'more' : 'not more'} than ${cut}, so use that line only.`], [n, 'You have not done the step yet.'], [n - sub + add, 'You did both lines. Only one of them matches.'], [more ? n + sub : n + add + sub, 'You went the wrong way on the line that matches.'], [n * 2, 'You doubled the starting number. Use the line that matches.'], [n + add + sub + 1, 'You used both lines and then added 1. Only one line matches.']]),
         steps: [`${n} is ${more ? 'more' : 'not more'} than ${cut}.`, more ? `So take away ${sub}: ${n} − ${sub} = ${answer}.` : `So add ${add}: ${n} + ${add} = ${answer}.`], explain: explain([n, answer], [more ? `−${sub}` : `+${add}`]) };
     }
     const roll = rng();
     if (roll < .34) {
       const n = int(rng, 3, 12), answer = n * 3;
       const lines = [`Start with ${n}.`, 'Double it.', `Add ${n} once more.`];
-      return { topic: T.follow, text: `${lines.join(' ')} What do you have?`, picture: draw(cards(lines), 'The steps to follow'), ...asAnswer(rng, answer, [[n * 2, `You doubled ${n} and stopped. Add ${n} once more.`], [n * 2 + 1, 'Add the starting number, not 1.'], [n * 4, 'You doubled twice. The last step adds the starting number once.'], [n + n, 'That is only two lots. The steps make three lots.']]),
+      return { topic: T.follow, text: ask, picture: shownSteps(lines), ...asAnswer(rng, answer, [[n * 2, `You doubled ${n} and stopped. Add ${n} once more.`], [n * 2 + 1, 'Add the starting number, not 1.'], [n * 4, 'You doubled twice. The last step adds the starting number once.'], [n + n, 'That is only two lots. The steps make three lots.']]),
         steps: [`Double: ${n} × 2 = ${n * 2}.`, `Add the starting number again: ${n * 2} + ${n} = ${answer}.`, `That is ${n} three times.`], explain: explain([n, n * 2, answer], ['×2', `+${n}`]) };
     }
     if (roll < .67) {
       const once = x => x % 2 ? x + 1 : x / 2;
       const n = int(rng, 5, 30), mid = once(n), answer = once(mid);
       const lines = [`Start with ${n}.`, 'Do this two times:', 'If the number is even, halve it.', 'If it is odd, add 1.'];
-      return { topic: T.follow, text: `${lines.join(' ')} What do you have?`, picture: draw(cards(lines), 'The steps to follow'), ...asAnswer(rng, answer, [[mid, 'That is after one time. Do the steps again.'], [n, 'You have not done the steps yet.'], [n + 2, 'You added 1 twice. An even number is halved instead.'], [n * 2, 'You doubled. Even numbers are halved, and odd numbers go up by 1.'], [mid + 2, 'Check the second number before you choose halve or add.']]),
+      return { topic: T.follow, text: ask, picture: shownSteps(lines), ...asAnswer(rng, answer, [[mid, 'That is after one time. Do the steps again.'], [n, 'You have not done the steps yet.'], [n + 2, 'You added 1 twice. An even number is halved instead.'], [n * 2, 'You doubled. Even numbers are halved, and odd numbers go up by 1.'], [mid + 2, 'Check the second number before you choose halve or add.']]),
         steps: [`${n} is ${n % 2 ? 'odd, so add 1' : 'even, so halve it'}: ${mid}.`, `${mid} is ${mid % 2 ? 'odd, so add 1' : 'even, so halve it'}: ${answer}.`], explain: explain([n, mid, answer], [n % 2 ? '+1' : '÷2', mid % 2 ? '+1' : '÷2']) };
     }
     const start = int(rng, 3, 16), add = int(rng, 2, 9), got = start * 2 + add;
-    const lines = [`I doubled a number, then added ${add}, and got ${got}.`, 'What did I start with?'];
-    return { topic: T.follow, text: lines.join(' '), picture: draw(cards([`Doubled a number.`, `Added ${add}.`, `Got ${got}.`]), 'What was done to the number'), ...asAnswer(rng, start, [[got - add, `You took away ${add} and stopped. That number was doubled, so halve it.`], [start + add, 'You halved and then added again. Stop after the halving.'], [got, 'That is the number you ended with, not the one you started with.'], [start + 1, 'That is one more than the starting number.'], [add % 2 === 0 ? got / 2 : start + 2, add % 2 === 0 ? `You halved ${got} first. Undo the last step first: take away ${add}.` : 'You changed the starting number by 2. Undo the adding, then halve.']]),
+    const lines = ['Doubled a number.', `Added ${add}.`, `Got ${got}.`];
+    return { topic: T.follow, text: 'Follow the steps. What did I start with?', picture: shownSteps(lines), ...asAnswer(rng, start, [[got - add, `You took away ${add} and stopped. That number was doubled, so halve it.`], [start + add, 'You halved and then added again. Stop after the halving.'], [got, 'That is the number you ended with, not the one you started with.'], [start + 1, 'That is one more than the starting number.'], [add % 2 === 0 ? got / 2 : start + 2, add % 2 === 0 ? `You halved ${got} first. Undo the last step first: take away ${add}.` : 'You changed the starting number by 2. Undo the adding, then halve.']]),
       steps: [`Undo the adding first: ${got} − ${add} = ${got - add}.`, `Undo the doubling: ${got - add} ÷ 2 = ${start}.`], explain: explain([got, got - add, start], [`−${add}`, '÷2']) };
   }
 
   // ---------- A digit one place to the left is 10 times as big ----------
+  const g = n => n >= 10000 ? grouped(n) : String(n);
+  function placePair(rng, digit, smallPlaces, shift) {
+    const big = digit * 10 ** (smallPlaces + shift), small = digit * 10 ** smallPlaces, answer = 10 ** shift;
+    const picture = draw(beside([placeBoxes(big, 0), placeBoxes(small, 1)], 24), 'The same digit in two numbers');
+    if (rng() < .5) {
+      return { topic: T.places, text: `The ${digit} in ${g(big)} is how many times the ${digit} in ${g(small)}?`, picture, ...asAnswer(rng, answer, [[10 ** (shift - 1) || 1, shift === 1 ? 'The digit itself is not the answer. Look at how far it moved.' : 'That is one place. This digit moved two places, so × 10 again.'], [big - small, 'You found the difference. The question asks how many times as big.'], [digit, 'That is the digit. Its place decides what it is worth.'], [10 ** (shift + 1), 'That is one place too many.']]),
+        steps: [`In ${g(small)}, the ${digit} is worth ${g(small)}.`, `In ${g(big)}, the ${digit} is worth ${g(big)}.`, `${g(big)} ÷ ${g(small)} = ${answer}. Each place to the left is × 10.`], explain: draw(wideHops([g(small), g(big)], [`× ${answer}`]), 'How many times as big') };
+    }
+    return { topic: T.places, text: `What is ${g(big)} ÷ ${g(small)}?`, picture, ...asAnswer(rng, answer, [[10 ** (shift - 1) || digit, 'Count the places the digit moved. Each place is × 10.'], [big - small, 'You took away. The sign is ÷.'], [answer * 10, 'Count the zeros in the right place. One extra zero is 10 times too many.'], [big, 'You have not divided yet.']]),
+      steps: [`${g(small)} × ${answer} = ${g(big)}.`, `So ${g(big)} ÷ ${g(small)} = ${answer}.`], explain: draw(wideHops([`${g(small)} × ${answer}`, g(big)], ['=']), 'Check with multiplication') };
+  }
   function places(rng, level) {
     const digit = int(rng, 2, 9);
-    const shift = level < 3 ? 1 : 2;
-    const smallPlaces = level === 1 ? 0 : int(rng, 0, 2);
-    const big = digit * 10 ** (smallPlaces + shift), small = digit * 10 ** smallPlaces, answer = 10 ** shift;
-    if (rng() < .55) {
-      return { topic: T.places, text: `The ${digit} in ${big} is how many times the ${digit} in ${small}?`, picture: draw(beside([placeBoxes(big, 0), placeBoxes(small, 1)], 24), 'The same digit in two numbers'), ...asAnswer(rng, answer, [[10 ** (shift - 1) || 1, shift === 1 ? 'The digit itself is not the answer. Look at how far it moved.' : 'That is one place. This digit moved two places, so × 10 again.'], [big - small, 'You found the difference. The question asks how many times as big.'], [digit, 'That is the digit. Its place decides what it is worth.'], [10 ** (shift + 1), 'That is one place too many.']]),
-        steps: [`In ${small}, the ${digit} is worth ${small}.`, `In ${big}, the ${digit} is worth ${big}.`, `${big} ÷ ${small} = ${answer}. Each place to the left is × 10.`], explain: draw(wideHops([small, big], [`× ${answer}`]), 'How many times as big') };
+    if (level === 1 && rng() < .5) {
+      const answer = digit * 10;
+      if (rng() < .5) {
+        return { topic: T.places, text: `What is ${digit} × 10?`, picture: draw(wideHops([digit, 10, '?'], ['×', '=']), 'Ten times a one-digit number'), ...asAnswer(rng, answer, [[digit, 'You left the number as it was. × 10 puts a zero on the end.'], [digit + 10, 'You added. The sign is ×.'], [digit * 100, 'That is × 100, two zeros. This is × 10.'], [answer + digit, 'You added the digit again after the zero.']]),
+          steps: [`${digit} × 10 puts a zero on the end.`, `${digit} × 10 = ${answer}.`], explain: draw(wideHops([digit, answer], ['× 10']), 'Ten times the digit') };
+      }
+      return { topic: T.places, text: `Which number is 10 times ${digit}?`, picture: draw(placeBoxes(digit), 'The digit in its place'), ...asAnswer(rng, answer, [[digit, 'That is the digit itself. 10 times it is bigger.'], [digit + 10, 'You added 10. 10 times means × 10.'], [digit * 100, 'That is 100 times the digit.'], [answer + 10, 'You added an extra 10 after multiplying.']]),
+        steps: [`10 times ${digit} is ${digit} × 10.`, `${digit} × 10 = ${answer}.`], explain: draw(wideHops([digit, answer], ['× 10']), 'Ten times the digit') };
     }
-    const dividend = digit * 10 ** (smallPlaces + shift), divisor = digit * 10 ** smallPlaces;
-    return { topic: T.places, text: `What is ${dividend} ÷ ${divisor}?`, picture: draw(beside([placeBoxes(dividend, 0), placeBoxes(divisor, 1)], 24), 'The two numbers'), ...asAnswer(rng, answer, [[10 ** (shift - 1) || digit, 'Count the places the digit moved. Each place is × 10.'], [dividend - divisor, 'You took away. The sign is ÷.'], [answer * 10, 'Count the zeros in the right place. One extra zero is 10 times too many.'], [dividend, 'You have not divided yet.']]),
-      steps: [`${divisor} × ${answer} = ${dividend}.`, `So ${dividend} ÷ ${divisor} = ${answer}.`], explain: draw(wideHops([`${divisor} × ${answer}`, String(dividend)], ['=']), 'Check with multiplication') };
+    const shift = level < 3 ? 1 : 2;
+    const smallPlaces = level === 1 ? 0 : level === 2 ? int(rng, 1, 2) : int(rng, 0, 2);
+    return placePair(rng, digit, smallPlaces, shift);
   }
 
   // ---------- Read, write, and order numbers up to one million ----------
@@ -424,10 +527,10 @@ const MATHS_MORE = (() => {
       } else n = (rng() < .5 ? int(rng, 1, 9) * 100 : int(rng, 2, 9) * 10) * 1000 + oneOf(rng, [0, 1, 2, 5, 6, 8, 10, 20, 40, 50]);
       const say = words(n);
       const pairs = n === 1000000 ? [[100000, 'A hundred thousand has five zeros. A million has six.'], [10000, 'Ten thousand is much smaller than a million.'], [999999, 'That is one less than a million.'], [1000, 'A thousand has three zeros. A million has six.']] : bigWrongs(n);
-      return { topic: T.big, text: `Which number is ${say}?`, picture: draw(placeBoxes(n), 'The number in its places'), ...choose4(rng, grouped(n), pairs.map(([v, why]) => [grouped(v), why])),
+      return { topic: T.big, text: `Which number is ${say}?`, picture: draw(placeBoxes(n, 0, true), 'Empty place boxes'), ...choose4(rng, grouped(n), pairs.map(([v, why]) => [grouped(v), why])),
         steps: n === 1000000 ? ['One million is a 1 followed by six zeros.', grouped(n) + '.'] : [`${say} is ${n >= 1000 ? chunk(Math.floor(n / 1000)) + ' thousand' : say}.`, n % 1000 ? `The rest is ${chunk(n % 1000)}. Keep the zeros in the empty places.` : 'There is nothing after the thousands, so the other places are 0.', grouped(n) + '.'], explain: draw(placeBoxes(n), 'Each digit in its place') };
     }
-    if (level === 1 || rng() < .45) {
+    if (level < 3) {
       const digits = level === 1 ? 4 : 5 + int(rng, 0, 1);
       let n = int(rng, 10 ** (digits - 1), 10 ** digits - 1);
       if (!String(n).includes('0')) n -= n % 10;
