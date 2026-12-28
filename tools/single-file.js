@@ -1,6 +1,7 @@
 // Puts one page into one HTML file that works without a network. Keep the file outside this repo.
 //   node tools/single-file.js /tmp/pictures.html                     the picture questions
 //   node tools/single-file.js /tmp/challenge.html challenge.html    the challenge questions
+//   node tools/single-file.js /tmp/exam.html exam.html              the monthly test. For looking only: open it with ?sample. Next to index.html it is the test of the pretend child
 //   node tools/single-file.js /tmp/try/index.html index.html         the daily practice, with the records of a pretend child
 //   node tools/single-file.js /tmp/try/map.html map.html             the knowledge map of the same child. Next to index.html the buttons between the two work
 // The practice and the map keep their records under a name of their own, so a real child's records stay untouched. The recordings are left out.
@@ -15,7 +16,7 @@ const [out, page = 'pictures.html'] = process.argv.slice(2);
 if (!out) throw new Error('Say where the file goes: node tools/single-file.js <file.html> [page]');
 const sample = !['pictures.html', 'challenge.html'].includes(page);
 let first = '';
-if (page === 'index.html') first = `const ART = ${JSON.stringify(Object.fromEntries(fs.readdirSync(path.join(root, 'art')).filter(f => /\.(webp|svg)$/.test(f)).map(f => [path.parse(f).name, data(`art/${f}`)])))};\n`;
+if (['index.html', 'exam.html'].includes(page)) first = `const ART = ${JSON.stringify(Object.fromEntries(fs.readdirSync(path.join(root, 'art')).filter(f => /\.(webp|svg)$/.test(f)).map(f => [path.parse(f).name, data(`art/${f}`)])))};\n`;
 if (sample) first += `if (!localStorage.getItem('ai-tutor')) localStorage.setItem('ai-tutor', ${JSON.stringify(JSON.stringify(pretendChild()))});\n`;
 const inline = text => (sample ? text.replaceAll("'ai-tutor", "'ai-tutor-sample") : text)
   .replaceAll('art/${name}.webp', '${ART[name]}').replaceAll('art/bg-${island()}.webp', "${ART['bg-' + island()]}").replaceAll('art/read-${t.id}.svg', "${ART['read-' + t.id]}")

@@ -18,6 +18,7 @@ function load() {
     const good = s => s?.date === today() && s.door && state.log[s.at];
     if (good(session)) state.session = session;
     state.parked = Object.fromEntries(Object.entries(parked).filter(([, s]) => good(s)));
+    if (EXAM_BOOK.note(state)) save();
   } catch {
     state = newState();
     // Unreadable records are set aside, never thrown away.
@@ -74,7 +75,7 @@ function say(texts, rate) {
 const sentence = q => SENTENCES.find(s => s.id === q.id).text;
 function readBySystem(q) {
   if (q.kind === 'word') say([q.id, WORDS[q.id], q.id], 0.8);
-  else if (q.kind === 'lesson') say([LESSON_LINES[q.id]], 0.6);
+  else if (q.kind === 'lesson') say([taught.lines[q.id]], 0.6);
   else { const text = sentence(q).replace(/[“”]/g, '').replace(/’/g, "'"); say([text, text], 0.6); } // speech marks are not read out
 }
 
@@ -269,7 +270,7 @@ const current = () => state.session.items[state.session.pos];
 function render() {
   renderedAt = Date.now();
   const pane = app.querySelector('.pane'), before = pane && { text: pane.dataset.text, top: pane.scrollTop };
-  app.innerHTML = { start: startView, work: workView, parent: parentView, lesson: lessonView, writing: writingView }[screen]();
+  app.innerHTML = { start: startView, work: workView, parent: parentView, lesson: lessonView, lessons: lessonsView, writing: writingView }[screen]();
   setUpPad();
   setUpText(before);
   scrollTo(0, 0);
@@ -388,6 +389,7 @@ const actions = {
     fetchClips();
   },
   write: openWriting,
+  ...examActions,
   check() {
     const q = current();
     if (q.kind === 'read') { checkRead(q); return; }
@@ -481,7 +483,7 @@ app.addEventListener('click', e => {
   else if (action === 'restart') restart();
   else if (action === 'restore') restore();
   else if (action && Date.now() - renderedAt > 350) { // a double tap must not press the next screen's button
-    const inLesson = screen === 'lesson' || action === 'lesson'; // the lesson never saves anything
+    const inLesson = screen === 'lesson' || ['lesson', 'lessons'].includes(action); // a lesson saves only at its end
     (inLesson ? lessonActions : screen === 'writing' && action !== 'home' ? writingActions : actions)[action](b.dataset);
     if (action !== 'home' && !inLesson) save();
     render();

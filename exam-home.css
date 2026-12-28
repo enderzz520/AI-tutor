@@ -1,0 +1,14 @@
+/* The card of the monthly test on the home page, and its part of the parent page (exam-book.js). */
+.home .exam-card { flex: none; min-height: 84px; padding: 8px 24px; display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; text-align: left; line-height: 1.2; border: 3px solid #b27312; background: #ffe08a; }
+.exam-card b { display: block; font: 700 32px/1.15 "Edu SA Beginner"; }
+.exam-card small { font-size: 19px; font-weight: 500; }
+.exam-card .papers { display: flex; gap: 10px; }
+.exam-card .papers span { padding: 8px 14px; border: 2px dashed #8a6410; border-radius: 16px; font-size: 19px; white-space: nowrap; }
+.exam-card .papers .did { border-style: solid; border-color: var(--go); background: var(--go); color: #fff; }
+.exam-card i { font-style: normal; }
+.block.exam details { margin: 8px 0; border: 2px solid var(--line); border-radius: 14px; }
+.block.exam details summary { min-height: 52px; padding: 8px 16px; font-weight: 600; }
+.block.exam details summary::after { margin-left: auto; }
+.block.exam details > div { padding: 4px 16px 14px; }
+.block.exam li { margin-bottom: 8px; }
+.block.exam details button { margin: 6px 8px 0 0; }

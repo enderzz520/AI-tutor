@@ -1,6 +1,6 @@
 # AI-tutor
 
-给孩子在家用的练习网页：iPad 出题，孩子用笔写在屏幕上。首页有一个 Today（每天的混合练习，最多 15 分钟）和七个门：带图数学、挑战题、阅读、语言、听写、写作、星图，随时能进。只做数学和英文。设计和复习规则见 [docs/plan.md](docs/plan.md)。
+给孩子在家用的练习网页：iPad 出题，孩子用笔写在屏幕上。首页有一个 Today（每天的混合练习，最多 15 分钟）和八个门：带图数学、挑战题、阅读、语言、听写、写作、小课、星图，随时能进。只做数学和英文。设计和复习规则见 [docs/plan.md](docs/plan.md)。
 
 ## 在 iPad 上用
 
@@ -13,11 +13,13 @@
 
 写作（Writing）一篇分四次做，每次约 10 分钟：看范文、写提纲、写正文、自己检查。随时可以停，下次接着写。网页不打分，也不说写得对不对。写过的在家长页「写作」里看，能存成图片。字不在「复制备份」里，清除 Safari 的网站数据就没了，想留的请存成图片。
 
+每月小考：找起点做完、又练过 3 天以后，首页会出现一张 Three short tests 的卡片，以后每满 4 周一次。三张小卷，一天最多做一张，每张约 20 分钟，考的时候不说对错，做完再看错题讲解。错的过几天会在 Today 里再练。家长页「小考」里看结果，也可以提前开或推迟一周。
+
 进入家长页：在首页按住右下角的 Grown-ups 按钮 3 秒。
 
 家长页最上面写着这周新会的、下一步学什么、卡住的。点「打开星图」看全部知识点和真实进度。孩子从首页的 My map 看到的是英文简单版。
 
-家长页里可以试一节小课「两位数减法」：先看老师做，再一起做，再自己做，最后讲给大人听。随时可以点 Stop 退出。小课不进平常的练习，也不记进度。
+首页的 Lessons 是小课：先看老师做，再一起做，再自己做，最后讲给大人听。随时可以点 Stop 退出，下次从头上。上完会记下哪天上的、自己做对几题，在家长页「小课」里看，那里也写着上完可以问孩子的话。同一类题在两天里都做错，Lessons 门上会出现 For you，最多 7 天。小课不改变 Today 出什么题。
 
 在 Mac 上改完代码想先看一眼，双击 `index.html` 就能打开。到拼写和听写时会出声朗读。
 
@@ -27,7 +29,7 @@
 - `questions.js`：算术题和思考题的生成
 - `core.js`：每天练什么、各个门、复习规则、备份
 - `start.js`：头两天的「找起点」问什么
-- `home.js`：首页，Today 和七个门
+- `home.js`：首页，Today 和八个门
 - `english.js`：语言题和阅读短文在练习里的界面
 - `parent.js`：家长页
 - `writing-data.js`：写作的 6 个单元：范文、题目、理由。加单元只改这个文件，格式写在开头
@@ -40,7 +42,11 @@
 - `language.js`、`language-data.js`：语言题，8 类，每类 3 档：找错词再写对、写对错词、动词、句首和句末、名字的大写、词的种类、代词、介词。句子都是自己写的，错词由程序从对的词生成。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号
 - `language-2.js`、`language-data-2.js`：语言题的另外 9 类，和前 8 类一起进 Language 门和 Today：撇号、完整句子和断句、列举的逗号、引号、连词、a/an 和 each/some、读音相同的词、比较的词、不规则复数。撇号和引号没有第 1 档
 - `language.html`、`language-page.js`、`language.css`：看这些题样子的页面，没有从别处链接，也不保存记录
-- `lesson.js`：小课「两位数减法」，包括老师说的每一句话、规则和界面
+- `exam.js`：每月小考，三张小卷，每次题型和档次一样、题目不一样，也负责算分和比较两次。蓝图和规则见 [docs/exam.md](docs/exam.md)
+- `exam.html`、`exam-page.js`、`exam.css`：考试的页面，从首页的卡片进。加 `?sample` 是给大人看样子的，记录单独存
+- `exam-book.js`、`exam-home.css`：小考什么时候来、错的题怎么进练习、首页的卡片、家长页的「小考」
+- `lessons.js`：Lessons 门：卡片页、各节小课共用的界面、什么时候显示「This one can help you.」。加一节课：写一个文件，里面用 `registerLesson` 登记一条，再在 `index.html` 里载入。要填什么写在文件开头
+- `lesson.js`、`lesson-bar.js`、`lesson-share.js`：三节小课「两位数减法（退位）」「两步应用题画图」「一堆东西的几分之一」，各自包括老师说的每一句话、规则和界面。`lesson-common.js` 是编故事用的名字，`lessons.css` 是后两节的样式
 - `app.js`、`style.css`、`index.html`：界面
 - `reading-data.js`、`reading-data-2.js`、`reading-data-3.js`：阅读短文 33 篇和 199 道题（三批各 12 篇 70 题、12 篇 73 题、9 篇 56 题），每题写着正确答案、证据句和每个错项错在哪。三批都在每天的练习里，`topics.js` 的 `TEXTS` 列着每篇的档、题数和标题
 - `reading-data-exam.js`：只给小考用的 9 篇短文，分三套（`exam: 1、2、3`），每套第 1、2、3 档各一篇，三套一样难。它们不在练习里，也不在 `reading.html` 的普通列表里，要看就打开 `reading.html?exam`
@@ -122,6 +128,13 @@ NODE_PATH=/tmp/pw/node_modules node tools/map-check.js webkit phone  # 浏览器
 ```sh
 NODE_PATH=/tmp/pw/node_modules node tools/language-check.js webkit landscape   # 或 chromium；portrait、phone
 node tools/language-single.js /tmp/language.html                               # 只要单文件版本，不联网也能用
+```
+
+每月小考另有一个检查，不出声，截图存在仓库外面。它打开的是单文件版本：
+
+```sh
+NODE_PATH=/tmp/pw/node_modules node tools/exam-check.js webkit landscape   # 或 chromium；portrait、phone
+node tools/single-file.js /tmp/exam.html exam.html                         # 只要单文件版本，不联网也能用，打开时网址后面加 ?sample
 ```
 
 阅读短文另有一个检查，不出声，截图存在仓库外面。它打开的是单文件版本：

@@ -1,5 +1,6 @@
-// One small lesson: two-digit take away with regrouping. Opened from the parent page. It lives in memory only and never touches the records.
+// One small lesson: two-digit take away with regrouping. One of the cards behind the Lessons door, see lessons.js.
 // The rules come first and need no page, so Node can test them. The screens are below.
+if (typeof module !== 'undefined') globalThis.registerLesson = require('./lessons.js').registerLesson;
 
 // Everything the teacher says. Each line has its own recording: python tools/make-audio.py
 // Only the fixed example may say numbers. The other sums are random.
@@ -44,8 +45,8 @@ for (let a = 11; a < 100; a++) for (let b = 11; b < a; b++)
 // What went wrong the first time, so the hint fits.
 const lessonMistake = ({ from, to }, given) => given > from ? 'lesson-up' : Math.abs(given - to) === 1 ? 'lesson-close' : 'lesson-other';
 
-// say: the line to read out now. moves: steps forward so far, for the hero on the road.
-const newLesson = () => ({ part: 'watch', frame: 0, round: 1, moves: 0, used: [], say: 'lesson-watch-0' });
+// right, of: the sums done alone. say: the line to read out now. moves: steps forward so far, for the hero on the road.
+const newLesson = () => ({ part: 'watch', frame: 0, round: 1, moves: 0, used: [], right: 0, of: 0, say: 'lesson-watch-0' });
 
 function lessonNewSum(l, say, rng) {
   const free = LESSON_SUMS.filter(([a, b]) => !(a === LESSON_EXAMPLE.a && b === LESSON_EXAMPLE.b) && !l.used.includes(`${a} ${b}`));
@@ -58,7 +59,8 @@ function lessonCheck(l, given) {
   l.given = given;
   if (l.part === 'alone') {
     l.ok = given === l.sum.answer;
-    if (!l.ok) l.wrong++;
+    l.of++;
+    if (l.ok) l.right++; else l.wrong++;
     l.say = l.ok ? 'lesson-right' : 'lesson-alone-wrong';
     return;
   }
@@ -112,19 +114,10 @@ function numberLine({ a, steps }, done, help) {
   return html;
 }
 
-const lessonRoad = () => `<div class="road" aria-hidden="true" ${scene()}>${art('buddy-pebble', 'class="pebble"')}${art('hero-' + hero, `class="hero" style="--at:${1 - .93 ** lesson.moves}"`)}</div>`;
-const lessonPage = (show, act, kind = '') => `<div class="work lesson ${kind}">${lessonRoad()}<section class="show">${show}</section><section class="do">${act}
-  <div class="pair"><button data-do="again">Hear it again</button><button data-do="home">Stop</button></div></section></div>`;
-const lessonGo = '<button class="go" data-do="next">Next</button>';
-
-function lessonView() {
-  const l = lesson, text = LESSON_LINES[l.say];
-  return { watch: watchView, together: togetherView, alone: aloneView, end: lessonEndView }[l.part](l, text);
-}
 function watchView({ frame }, text) {
   const { a, b, answer, steps } = LESSON_EXAMPLE, s = steps[frame - 1];
   const words = s ? `${s.from} − ${s.take} = ${s.to}` : frame ? `${a} − ${b} = ${answer}` : 'Watch the line.';
-  return lessonPage(`<p class="sum">${a} − ${b}</p>${numberLine(LESSON_EXAMPLE, Math.min(frame, 3))}
+  return lessonPage(lesson.moves, `<p class="sum">${a} − ${b}</p>${numberLine(LESSON_EXAMPLE, Math.min(frame, 3))}
     ${noVoice ? `<p class="warn">This iPad cannot read aloud. Ask a grown-up to read it to you.</p><p>${text}</p>` : `<div class="says">${art('buddy-pebble')}<p>${words}</p></div>`}`, lessonGo, 'listen');
 }
 function togetherView({ sum, step, misses, given }, text) {
@@ -133,38 +126,26 @@ function togetherView({ sum, step, misses, given }, text) {
     const now = i === step;
     return `<p class="row ${now ? 'now' : ''}">${from} − ${take} = <span class="slot">${now && !told ? typed : to}</span>${now ? '' : '<span class="tick">✓</span>'}</p>`;
   }).join('');
-  return lessonPage(`<p class="sum small">${sum.a} − ${sum.b}${step === 3 ? ` = ${sum.answer}` : ''}</p>
+  return lessonPage(lesson.moves, `<p class="sum small">${sum.a} − ${sum.b}${step === 3 ? ` = ${sum.answer}` : ''}</p>
     <div class="rows">${rows}</div>
     <p class="hint ${misses ? 'again' : ''}" role="status">${misses ? `You wrote ${given}. ` : ''}${text}</p>
     ${numberLine(sum, step + told, misses === 2)}`, over ? lessonGo : keypad(), 'together');
 }
 function aloneView({ sum, given, ok }, text) {
   const answered = given !== null;
-  return lessonPage(`${answered ? '' : tools('Use the box if you like.')}
+  return lessonPage(lesson.moves, `${answered ? '' : tools('Use the box if you like.')}
     <p class="sum">${sum.a} − ${sum.b} = <span class="slot">${answered ? sum.answer : typed}</span></p>${pad(0, answered)}`,
   answered ? `<p class="verdict ${ok ? '' : 'again'}" role="status">${ok ? text : `You wrote ${given}. The answer is ${sum.answer}.`}</p>${lessonGo}` : keypad());
 }
-const lessonEndView = l => `<div class="plain island end ${island()}" ${scene()}><div class="card">
-  <h1>${l.wrong ? 'That is enough for today.' : 'All done for today.'}</h1>
-  <p class="big">Tell a grown-up how you did it.</p></div>
-  <div class="meet">${art('hero-' + hero, `class="${hero}"`)}${art('buddy-pebble')}</div>
-  ${grownups}</div>`;
 
-const lessonParent = () => {
-  const { a, b, steps: [tens, ones, rest] } = LESSON_EXAMPLE;
-  return `<h3>小课</h3>
-    <button data-do="lesson">试一节小课：两位数减法</button> <span>试看，不记进度</span>
-    <p>孩子做完以后，花一分钟聊一聊：</p><ul>
-    <li><b>今天学了：</b>两位数减两位数，个位不够减。先减整十，再减到整十，最后减剩下的。</li>
-    <li><b>问孩子：</b>「${a} 减 ${b}，减了 ${tens.take} 以后，为什么先减 ${ones.take}，再减 ${rest.take}？」</li>
-    <li><b>听到这个意思就是懂了：</b>先减 ${ones.take} 正好到 ${ones.to}，${b % 10} 里还剩 ${rest.take}，再减掉就是 ${rest.to}。用中文、英文说都行。</li></ul>`;
-};
-
-// ---------- Actions ----------
-// Called straight from the tap, so Safari lets the recording start.
-const lessonSay = () => readAloud({ kind: 'lesson', id: lesson.say });
-const lessonActions = {
-  lesson() { lesson = newLesson(); jumpsShown = 0; screen = 'lesson'; lessonSay(); for (const id in LESSON_LINES) fetchClip(id); },
+registerLesson({
+  id: 'sub2d', name: 'Take away big numbers', zh: '两位数减法（退位）', minutes: 5, helps: ['sub2d2dBorrow'], lines: LESSON_LINES,
+  picture: `<svg viewBox="0 0 160 110" aria-hidden="true"><path d="M8 10Q80 2 152 9Q157 55 151 101Q80 108 9 102Q3 55 8 10Z" fill="#fdeeb5"/><g fill="none" stroke-width="4" stroke-linecap="round"><path d="M14 74H146" stroke="#1d2f3f"/>
+    <path d="M136 74Q104 6 72 74" stroke="#1b6b4f"/><path d="M72 74Q61 40 50 74Q38 40 26 74" stroke="#b34d14"/><path d="M136 68v12M72 68v12M50 68v12M26 68v12" stroke="#1d2f3f"/></g>
+    <g font-family="Edu SA Beginner" font-size="19" font-weight="700" text-anchor="middle" fill="#1d2f3f"><text x="135" y="97">54</text><text x="72" y="97">34</text><text x="26" y="97">26</text><text x="104" y="32" fill="#1b6b4f">− 20</text></g></svg>`,
+  start() { lesson = newLesson(); jumpsShown = 0; },
+  sayId: () => lesson.say,
+  view: () => ({ watch: watchView, together: togetherView, alone: aloneView, end: l => lessonEnd(l.wrong, 'Tell a grown-up how you did it.') })[lesson.part](lesson, LESSON_LINES[lesson.say]),
   check() { if (!typed) return; lessonCheck(lesson, Number(typed)); typed = ''; lessonSay(); },
   next() {
     const before = lesson.sum;
@@ -173,6 +154,11 @@ const lessonActions = {
     if (lesson.sum !== before) { jumpsShown = 0; strokes = []; }
     lessonSay();
   },
-  again: lessonSay,
-  home() { hush(); screen = 'start'; },
-};
+  result: () => lesson.part === 'end' ? { right: lesson.right, of: lesson.of } : null,
+  parent() {
+    const { a, b, steps: [tens, ones, rest] } = LESSON_EXAMPLE;
+    return `<li><b>今天学了：</b>两位数减两位数，个位不够减。先减整十，再减到整十，最后减剩下的。</li>
+      <li><b>问孩子：</b>「${a} 减 ${b}，减了 ${tens.take} 以后，为什么先减 ${ones.take}，再减 ${rest.take}？」</li>
+      <li><b>听到这个意思就是懂了：</b>先减 ${ones.take} 正好到 ${ones.to}，${b % 10} 里还剩 ${rest.take}，再减掉就是 ${rest.to}。用中文、英文说都行。</li>`;
+  },
+});
