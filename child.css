@@ -3,7 +3,7 @@
 /* Right: a green strip. Shadow and margin take no room, so no page gets taller. */
 .verdict.yes { margin: -4px 0; padding: 4px 14px; border-radius: 12px; background: #d3ecd9; box-shadow: inset 7px 0 0 var(--go); color: #0f4a3b; }
 .verdict.yes::before { content: "✓ "; }
-.eg { font-weight: 700; color: #1b5f86; }
+.work b.eg { font-weight: 700; color: #1b5f86; }
 
 /* Short first. The rest behind the button */
 .folded .later { display: none; }
@@ -77,8 +77,6 @@
 
 /* The scratch paper is used, the answer box is empty */
 .calls { outline: 5px solid #f2a900; outline-offset: 3px; border-radius: 14px; background-color: #fff3c4; }
-@media (prefers-reduced-motion: no-preference) { .calls { animation: calls .6s 3; } }
-@keyframes calls { 50% { outline-color: #fff3c4; } }
 
 /* The warm-up before writing: the same strip, and the reason straight under it */
 .writer .verdict.yes { flex: none; margin: 14px 32px 0; font-size: 30px; line-height: 1.25; }
@@ -92,3 +90,6 @@
   .grown .can { font-size: 25px; }
   .grown p { font-size: 20px; }
 }
+/* Narrow places: the strip stays on one line, the cards of the lessons keep their room */
+.spell .verdict.yes { font-size: 28px; }
+@media (orientation: portrait) { .lessons header.card { padding-top: 7px; padding-bottom: 7px; } }

@@ -25,6 +25,7 @@ test('nothing is made up: wrong today, only an example, or only a guess says not
   assert.deepEqual(GROWTH.today(s, [right, { ...right, ok: false }], DAY), []);
   assert.deepEqual(GROWTH.today(s, [{ ...right, example: true }], DAY), []);
   assert.deepEqual(GROWTH.today(s, [], DAY), []);
+  for (const kind of ['sound', 'which', 'build', 'hear', 'pick', 'listen', 'readout', 'lesson', 'challenge']) assert.deepEqual(GROWTH.today(s, [{ kind, id: 'x', ok: true }], DAY), [], kind); // no star of its own
   assert.deepEqual(GROWTH.today(base({ [CLOCK]: { stage: 3, due: on(14), level: 1, run: 1, guess: true } }), [right], DAY), []);
 });
 test('the next star says what is missing, and one more right answer really lights it', () => {
