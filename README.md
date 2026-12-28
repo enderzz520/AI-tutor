@@ -57,9 +57,9 @@
 - `lessons.js`：Lessons 门：卡片页、各节小课共用的界面、什么时候显示「This one can help you.」。加一节课：写一个文件，里面用 `registerLesson` 登记一条，再在 `index.html` 里载入。要填什么写在文件开头
 - `lesson.js`、`lesson-bar.js`、`lesson-share.js`：三节小课「两位数减法（退位）」「两步应用题画图」「一堆东西的几分之一」，各自包括老师说的每一句话、规则和界面。`lesson-common.js` 是编故事用的名字，`lessons.css` 是后两节的样式
 - `app.js`、`style.css`、`index.html`：界面
-- `reading-data.js`、`reading-data-2.js`、`reading-data-3.js`：阅读短文 33 篇和 199 道题（三批各 12 篇 70 题、12 篇 73 题、9 篇 56 题），每题写着正确答案、证据句和每个错项错在哪。三批都在每天的练习里，`topics.js` 的 `TEXTS` 列着每篇的档、题数和标题
+- `reading-data.js`、`reading-data-2.js`、`reading-data-3.js`、`reading-data-4.js`：阅读短文 49 篇和 311 道题（四批各 12 篇 70 题、12 篇 73 题、9 篇 56 题、16 篇 112 题），分 4 档，每题写着正确答案、证据句和每个错项错在哪。四批都在每天的练习里，`topics.js` 的 `TEXTS` 列着每篇的档、题数和标题
 - `reading-data-exam.js`：只给小考用的 9 篇短文，分三套（`exam: 1、2、3`），每套第 1、2、3 档各一篇，三套一样难。它们不在练习里，也不在 `reading.html` 的普通列表里，要看就打开 `reading.html?exam`
-- `reading.js`、`reading-art.js`、`reading-art-2.js`：出题、判对错，和前两批的配图。第三批和小考的配图是 `art/read-*.svg`，显示到那一篇才下载，由 `tools/make-reading-art.js` 画出来。返回的样子和带图数学题接近，多了短文和证据句
+- `reading.js`、`reading-art.js`、`reading-art-2.js`：出题、判对错，和前两批的配图。第三批、第四批和小考的配图是 `art/read-*.svg`，显示到那一篇才下载，由 `tools/make-reading-art.js` 和 `tools/make-reading-art-4.js` 画出来。返回的样子和带图数学题接近，多了短文和证据句
 - `reading.html`、`reading-page.js`、`reading.css`：看这些短文样子的页面，没有从别处链接，也不保存记录
 - `audio/`：拼写词、听写句子和小课的录音，`list.json` 记着每个文件读的是什么
 - `art/`：英雄、伙伴、怪物和 9 座岛的图片，来自 [SmartHog](https://github.com/enderzz520/smarthog-adventure) 的 `smarthog-v1` 分支，已压缩

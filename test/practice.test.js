@@ -147,12 +147,13 @@ function checkDay(old, s, today) {
   for (const i of real) if (['made', 'language'].includes(i.kind) && !old.topics[i.id]) { const first = items.find(x => x.id === i.id); assert.ok(first.example && items[items.indexOf(first) + 1].id === i.id, `${i.id} was not shown first`); }
   if (day === 'reading') {
     assert.deepEqual([of('math').length, of('language').length, of('dict').length, ids('read').length], [0, 0, 0, 1]);
-    assert.ok(of('made').length >= 2 && of('made').length <= 2 + more, `${of('made').length} pictures`);
-    assert.ok(of('word').length <= 2);
-    const [id] = ids('read');
+    const [id] = ids('read'), long = T.TEXTS[id][0] === 4; // with a long text the words wait for the next day, and a picture question may go
+    assert.ok(of('made').length >= (long ? 1 : 2) && of('made').length <= 2 + more, `${of('made').length} pictures`);
+    assert.ok(of('word').length <= 2 && (of('made').length > 1 || !of('word').length));
+    assert.ok(!long || old.reading.level === 4 || old.reading.now, `${id} is too hard yet`);
     if (!old.reading.now) assert.deepEqual(of('read').map(i => i.n), Array.from({ length: T.TEXTS[id][1] }, (_, n) => n), 'the whole text');
-    if (Object.keys(old.reading.texts).length < 33) assert.ok(!old.reading.texts[id], `${id} came twice`);
-    else assert.ok(Object.values(old.reading.texts).every(t => t.date >= old.reading.texts[id].date), 'the one from longest ago');
+    if (Object.keys(old.reading.texts).length < (old.reading.level === 4 ? 49 : 41)) assert.ok(!old.reading.texts[id], `${id} came twice`);
+    else assert.ok(Object.entries(old.reading.texts).every(([x, t]) => T.TEXTS[x][0] === 4 && old.reading.level < 4 || t.date >= old.reading.texts[id].date), 'the one from longest ago');
   } else {
     // More pictures only when more points may begin, and then up to 2 English questions about known things make room
     const pictures = of('made').length, spared = 4 - of('language').length;
@@ -213,7 +214,7 @@ for (const [name, isRight] of Object.entries(CHILDREN)) test(`60 days, ${name}: 
   for (let seed = 1; seed <= 6; seed++) {
     const { s, seen, today } = sixty(isRight, seed), sum = C.summary(s, today);
     assert.ok(Math.abs(seen.reading - seen.language) <= 1, 'the days take turns');
-    if (name === 'all right') assert.ok(mastered(s) >= 60 && Object.keys(s.reading.texts).length >= 24 && s.reading.level === 3, `${mastered(s)}`);
+    if (name === 'all right') assert.ok(mastered(s) >= 60 && Object.keys(s.reading.texts).length >= 24 && s.reading.level === 4, `${mastered(s)}`);
     if (name === 'all wrong') { assert.deepEqual([sum.mastered, s.reading.level], [[], 1]); assert.ok(sum.stuck.length); assert.ok(Object.values(s.topics).every(r => r.stage === 0 && r.level === 1)); }
     if (name.startsWith('strong')) {
       const maths = MAP.topics.filter(x => x.subject === 'maths').map(x => x.id), p = C.progressOf(s), n = [0, 0];
@@ -235,22 +236,21 @@ test('60 days with two doors before every practice: the same rules hold for ever
 test('150 days, everything right: every point with questions gets its turn, and the texts start again with the oldest', () => {
   const { s } = sixty(() => true, 1, { days: 150 });
   assert.deepEqual([...T.MADE, ...T.LANGUAGE_TOPICS].filter(id => !s.topics[id]), []);
-  assert.equal(Object.keys(s.reading.texts).length, 33);
+  assert.equal(Object.keys(s.reading.texts).length, 49);
 });
 
 // ---------- Reading ----------
-test('a child who has read the 24 texts from before gets the 9 new ones first, and never one of the monthly check', () => {
-  const fresh = require('../reading-data-3.js').map(t => t.id), exam = READING.EXAM.map(t => t.id);
+test('a child who has read the 33 texts from before gets the 8 new ones first, and never one of the monthly check', () => {
+  const all = require('../reading-data-4.js'), fresh = all.filter(t => t.level === 3).map(t => t.id), exam = READING.EXAM.map(t => t.id);
   assert.ok(!fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').includes('reading-data-exam'), 'the page does not even load them');
   for (const level of [1, 2, 3]) for (let seed = 1; seed <= 5; seed++) {
     const s = C.newState(), rng = seeded(seed), read = [];
     s.placement.done = true; s.reading.level = level;
-    for (const id of Object.keys(T.TEXTS)) if (!fresh.includes(id)) s.reading.texts[id] = { date: '2027-01-01', right: 4, of: T.TEXTS[id][1], missed: [] };
-    assert.equal(Object.keys(s.reading.texts).length, 24);
+    for (const id of Object.keys(T.TEXTS)) if (!all.some(t => t.id === id)) s.reading.texts[id] = { date: '2027-01-01', right: 4, of: T.TEXTS[id][1], missed: [] };
+    assert.equal(Object.keys(s.reading.texts).length, 33);
     const old = C.importBackup(C.exportBackup(s));
-    for (let d = 0; read.length < 12; d++) read.push(...new Set(live(old, C.addDays(START, d), () => rng() < .8, rng).items.filter(i => i.kind === 'read').map(i => i.id)));
-    assert.equal(T.TEXTS[read[0]][0], level, 'the first one is of the level of the child');
-    assert.deepEqual(read.slice(0, 9).sort(), [...fresh].sort());
+    for (let d = 0; read.length < 12; d++) read.push(...new Set(live(old, C.addDays(START, d), i => i.kind !== 'read' || i.n > 2, rng).items.filter(i => i.kind === 'read').map(i => i.id)));
+    assert.deepEqual(read.slice(0, 8).sort(), [...fresh].sort());
     assert.ok(!read.some(id => exam.includes(id)));
   }
 });
@@ -264,6 +264,20 @@ test('reading: 2 good texts in a row are a level up, a hard one is a level down'
   };
   assert.deepEqual([read(1), read(1)], [2, 3]);
   assert.deepEqual([read(.6), read(.3), read(1), read(.6), read(1), read(.3)], [3, 2, 2, 2, 2, 1]);
+});
+
+test('reading level 4: only 2 good texts of level 3 in a row open it, a hard one closes it, and no text of it comes before', () => {
+  const s = reader(3), day = share => {
+    if (C.nextDay(s) !== 'reading') live(s, C.addDays(START, s.log.length), () => true, seeded(s.log.length));
+    let n = 0, id;
+    live(s, C.addDays(START, s.log.length), i => { if (i.kind !== 'read') return true; id = i.id; return n++ < Math.round(share * 7); }, seeded(s.log.length));
+    assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
+    return [T.TEXTS[id][0], s.reading.level];
+  };
+  assert.deepEqual([day(1), day(.6), day(1)], [[3, 3], [3, 3], [3, 3]], 'one good text is not enough');
+  assert.deepEqual([day(1), day(.6), day(.3), day(.6)], [[3, 4], [4, 4], [4, 3], [3, 3]]);
+  for (const id in T.TEXTS) if (T.TEXTS[id][0] < 4) s.reading.texts[id] = { date: START, right: 4, of: 7, missed: [] };
+  assert.ok(day(.6)[0] < 4, 'all read, but still not a text of level 4');
 });
 
 test('reading: closing the page in the middle goes on at the same question, on the next day too', () => {
@@ -342,7 +356,7 @@ test('new records: bad ones in a backup are refused', () => {
   C.startSession(s, '2027-03-01', seeded(1)); if (s.log.at(-1).day !== 'reading') { s.log.at(-1).done = true; C.startSession(s, '2027-03-02', seeded(1)); }
   const edit = f => { const o = JSON.parse(C.exportBackup(s)); f(o); return JSON.stringify(o); };
   C.importBackup(edit(() => {}));
-  for (const bad of [o => { o.placement.lines.x = o.placement.lines.add; }, o => { o.placement.lines.add.level = 4; }, o => { o.placement.lines.add.got = [1]; }, o => { o.placement.tune = 9; }, o => { o.reading.level = 0; }, o => { o.challenge = []; }, o => { o.challenge.level = 4; }, o => { o.challenge.run = ['x']; }, o => { o.challenge.kinds['<b>'] = { date: START, how: 'not' }; }, o => { o.challenge.kinds.latin = { date: START, how: 'x' }; },
+  for (const bad of [o => { o.placement.lines.x = o.placement.lines.add; }, o => { o.placement.lines.add.level = 4; }, o => { o.placement.lines.add.got = [1]; }, o => { o.placement.tune = 9; }, o => { o.reading.level = 0; }, o => { o.reading.level = 5; }, o => { o.challenge = []; }, o => { o.challenge.level = 4; }, o => { o.challenge.run = ['x']; }, o => { o.challenge.kinds['<b>'] = { date: START, how: 'not' }; }, o => { o.challenge.kinds.latin = { date: START, how: 'x' }; },
     o => { o.reading.texts['<b>'] = { date: START, right: 1, of: 5, missed: [] }; }, o => { Object.values(o.reading.texts)[0].missed = ['<b>']; }, o => { Object.values(o.reading.texts)[0].date = 'x'; },
     o => { o.reading.now.id = 'x'; }, o => { o.reading.now.got = Array(9).fill(true); }, o => { o.reading.now.seed = 'x'; }, o => { o.said = ['<b>']; }, o => { o.said = {}; }, o => { o.log.at(-1).day = 'x'; }]) assert.throws(() => C.importBackup(edit(bad)), undefined, String(bad));
 });

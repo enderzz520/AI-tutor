@@ -436,10 +436,11 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   }
   const third = items.filter(i => i.kind === 'made' && !i.example)[2];
   drop(i => i === third || i.example && items[items.indexOf(i) + 1] === third);
+  // A long text of level 4: the words wait for the language day, and then one picture question less
+  if (items.some(i => i.kind === 'read' && TEXTS[i.id][0] === 4)) { drop(i => i.kind === 'word'); const last = real('made').at(-1); drop(i => i === last || i.example && items[items.indexOf(i) + 1] === last); }
   drop(i => i.example && i.kind === 'think');
   drop(i => i.kind === 'math');
   drop(i => i.kind === 'think');
-  if (items.some(i => i.kind === 'read')) { const last = real('made').at(-1); drop(i => i === last || i.example && items[items.indexOf(i) + 1] === last); } // a long text of level 4: one picture question
   const opened = [...new Set(items.filter(i => !['read', 'challenge'].includes(i.kind)).map(topicOf).filter(chosen.isNew))];
   if (opened.length) entryOf(state).opened = opened;
 }
