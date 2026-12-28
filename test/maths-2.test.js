@@ -121,7 +121,7 @@ const RULES = [
   [/^The column graph (?:should show|shows) the same.* column for (\w+) be/, (q, [c]) => { const a = rows(q.picture), b = columns(q.picture); assert.equal(b[c], 0); for (const x in b) assert.ok(x === c || a[x] === b[x]); assert.ok(a[c] <= Math.max(...labels(q.picture, 'tick').map(Number)), 'it fits on the scale'); return a[c]; }],
   [/makes a picture graph.* stands for (\d+) .* does (\w+) need/, (q, [each, c]) => columns(q.picture)[c] / each],
   [/needs the exact number for (\w+)/, (q, [c]) => { const a = written(q.picture), b = columns(q.picture); for (const x in b) assert.ok(near(b[x], Number(a[x]))); assert.ok(b[c] % 10, 'it stops between two lines'); return says(q, 'The table'); }],
-  [/wants to see the biggest one/, q => { const [x, y] = Object.values(columns(q.picture)).sort((a, b) => b - a); assert.ok(x > y); return says(q, 'The columns'); }],
+  [/wants to see the biggest one/, q => { const [x, y] = Object.values(columns(q.picture)).sort((a, b) => b - a); assert.ok(x - y >= 6, `the highest column stands out: ${x} and ${y}`); return says(q, 'The columns'); }],
   [/^One number is missing in the table.* (more|fewer) /, (q, [way]) => { const a = written(q.picture), b = columns(q.picture); assert.deepEqual(Object.keys(b).filter(c => Number(a[c]) !== b[c]).map(c => a[c]), ['?']);
     const [x, y] = Object.keys(b).map(c => [q.text.replace(/^.*?\. /, '').toLowerCase().indexOf(c.toLowerCase()), b[c]]).filter(([at]) => at >= 0).sort((p, r) => p[0] - r[0]).map(p => p[1]); assert.ok(way === 'more' ? x > y : x < y, q.text); return Math.abs(x - y); }],
 ];

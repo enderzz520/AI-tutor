@@ -336,7 +336,10 @@ const MATHS_2 = (() => {
   }
   function displays(rng, level) {
     const base = { topic: 'mt_QpJydot2Kh' }, theme = oneOf(rng, THEMES), n = 3, cats = theme.noun === 'day' ? theme.cats.slice(0, n) : some(rng, theme.cats, n), who = oneOf(rng, NAMES), roll = rng(), two = (a, b) => svg(beside([a, b], 26), TWO);
-    const values = some(rng, level === 1 ? range(7, i => i + 2) : level === 2 ? range(5, i => 2 * i + 2) : range(28, i => i + 12).filter(v => v % 10 > 2 && v % 10 < 9 && v % 5), n), i = int(rng, 0, n - 1), c = cats[i], v = values[i], theme2 = { fruit: 'fruit', pet: 'pet', sport: 'sport', day: 'day' }[theme.noun];
+    const draw = () => some(rng, level === 1 ? range(7, i => i + 2) : level === 2 ? range(5, i => 2 * i + 2) : range(28, i => i + 12).filter(v => v % 10 > 2 && v % 10 < 9 && v % 5), n), lead = l => { const [a, b] = [...l].sort((x, y) => y - x); return a - b; };
+    let values = draw();
+    while (level === 3 && lead(values) < 6) values = draw(); // the highest column has to stand out without reading a number
+    const i = int(rng, 0, n - 1), c = cats[i], v = values[i], theme2 = { fruit: 'fruit', pet: 'pet', sport: 'sport', day: 'day' }[theme.noun];
     if (level === 1 && roll < .5) { // one column does not match
       const wrong = v + (v > 2 && rng() < .5 ? -1 : 1), drawn = values.map((x, k) => k === i ? wrong : x), tallied = rng() < .5, first = tell => (tallied ? tallyTable(theme, cats, values, tell) : pictograph(theme, cats, values, 1, tell));
       return { ...base, text: `Both displays should show the same numbers. Which column is wrong?`, picture: two(first([]), columns(theme, cats, drawn, 1)), ...pick(rng, cap(c), [...cats.filter(x => x !== c).map(x => [cap(x), `${cap(x)}: both displays show ${values[cats.indexOf(x)]}. That one is right.`]), ['No column is wrong', `Check ${cap(c)} again. One display shows ${v} and the other shows ${wrong}.`]]),
