@@ -22,7 +22,9 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
       shot: async name => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${engine}-${name}.png`) }); },
       close: async () => { assert.deepEqual(bad, []); await context.close(); } };
   };
-  const child = pretendChild(today), noShare = () => { navigator.canShare = undefined; }, says = p => p.locator('.backup-says').last().innerText();
+  const child = pretendChild(today), NEAR = 'mt_own_nearest'; // stuck here too: it has no lesson, so its button makes five questions
+  child.topics[NEAR] = { stage: 0, due: today, level: 1, run: -1 }; for (const e of child.log.filter(e => e.done).slice(-4)) e.wrong = [...e.wrong ?? [], NEAR];
+  const noShare = () => { navigator.canShare = undefined; }, says = p => p.locator('.backup-says').last().innerText();
   const records = { 'ai-tutor': JSON.stringify(child), 'ai-tutor-missed': JSON.stringify({ mt_U0waNfD8PB: [{ date: today, ask: '3 + 4 = ?', said: '8', right: '7' }] }) };
   let file;
 
@@ -68,13 +70,13 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
   }
   for (const size of [{ width: 1024, height: 690 }, { width: 810, height: 1000 }]) { // A few of this kind, half of it, then the rest
     const t = await ipad(records, noShare, size), { page } = t;
-    await t.parent(); const button = page.locator('.first [data-do=practise], .weak-point [data-do=practise]').first(), topic = await button.getAttribute('data-topic');
-    await page.waitForTimeout(400); await button.tap(); await page.waitForSelector('.work'); await t.shot(`few-${size.width}`);
+    await t.parent(); const button = page.locator('.first [data-do=practise], .weak-point [data-do=practise]').filter({ hasText: '做几题' }).first(), topic = await button.getAttribute('data-topic');
+    await page.waitForTimeout(400); await page.evaluate(() => document.querySelectorAll('.weak-point').forEach(d => { d.open = true; })); await button.tap(); await page.waitForSelector('.work'); await t.shot(`few-${size.width}`);
     const s = (await t.saved()).session; assert.equal(s.door, `help-${topic}`); assert.equal(s.items.length, 5);
     await page.reload(); await page.waitForTimeout(400); assert.deepEqual((await t.saved()).session.items.map(i => i.id), s.items.map(i => i.id), 'still there');
     assert.ok(await page.evaluate(() => { const e = document.scrollingElement; return e.scrollWidth <= innerWidth; }));
     // All five as a child: the first one wrong, the others right
-    if (await page.locator('.home').count()) { await t.parent(); await page.waitForTimeout(400); await button.tap(); }
+    if (await page.locator('.home').count()) { await t.parent(); await page.waitForTimeout(400); await page.evaluate(() => document.querySelectorAll('.weak-point').forEach(d => { d.open = true; })); await button.tap(); }
     await page.waitForSelector('.work'); const wrong = (await t.saved()).session.items[0], kept = JSON.parse(await t.missed())[topic]?.length ?? 0;
     for (let n = 0, missedOne = false; n < 40 && await page.evaluate(() => screen === 'work' && !!state.session && !cheer); n++) {
       await page.evaluate(() => { renderedAt = 0; }); const next = page.locator('[data-do=next]');

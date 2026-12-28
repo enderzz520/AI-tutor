@@ -65,8 +65,9 @@ function firstScreen(r) {
     return weekText(r) + card('weakest', '现在最弱的一件事', r.count < 3 ? '<p class="lead">还看不出来</p><p>再做两三次 Today，这里就会写出来。</p>' : '<p class="lead">没有反复做错的</p><p>最近两周错过的，后来都做对了。</p>')
       + card('weekend', '周末花 10 分钟这样帮', chief ? `<p>一起看看${r.ahead.fresh.includes(chief) ? '马上要学的' : '正在练的'}<b>「${topicName(chief)}」</b>。</p>${askLine({ id: chief })}${doneLine({ id: chief })}${helpButton({ id: chief })}` : '<p>让孩子挑一篇短文，读给你听。</p><button class="go" data-do="start" data-door="reading">一起读一篇短文</button>');
   }
-  return weekText(r) + card('weakest', '现在最弱的一件事', `<p class="lead">${topicName(w.id)}</p><p>${often(w)}${w.stuck ? '' : '，还不算卡住'}。</p>${original(w)}`)
-    + card('weekend', '周末花 10 分钟这样帮', `<ol><li>${ofReading(w.id) && w.asked[0] ? '点开左边的「先看短文」一起读，再看那道题，不急着说答案。' : '一起看左边这道题，不急着说答案。'}${askLine(w)}</li><li>${doneLine(w)}</li><li>${w.lesson ? '再让孩子上这节小课，讲的就是这个：' : ofReading(w.id) ? '再一起读一篇别的，你在旁边听：' : '再让孩子自己做，你在旁边看：'}${helpButton(w)}</li></ol>`);
+  const shown = original(w), sees = shown.includes('class="missed"');
+  return weekText(r) + card('weakest', '现在最弱的一件事', `<p class="lead">${topicName(w.id)}</p><p>${often(w)}${w.stuck ? '' : '，还不算卡住'}。</p>${shown}`)
+    + card('weekend', '周末花 10 分钟这样帮', `<ol><li>${ofReading(w.id) && w.asked[0] ? '点开左边的「先看短文」一起读，再看那道题，不急着说答案。' : sees ? '一起看左边这道题，不急着说答案。' : ofReading(w.id) ? '一起读一篇短文，读几句就停下来问。' : '陪孩子做一道这一种的题，不急着说答案。'}${askLine(w)}</li><li>${doneLine(w)}</li><li>${w.lesson ? '再让孩子上这节小课，讲的就是这个：' : ofReading(w.id) ? '再一起读一篇别的，你在旁边听：' : '再让孩子自己做，你在旁边看：'}${helpButton(w)}</li></ol>`);
 }
 
 // ---------- Below it ----------
@@ -135,7 +136,7 @@ const lessonTable = () => Object.entries({ maths: '数学', english: '英文' })
 }).join('');
 const writingList = () => [['opinion', '劝说文'], ['story', '故事']].map(([kind, name]) => {
   const all = WRITING_UNITS.filter(u => u.kind === kind), last = u => state.writing.findLast(p => p.unit === u.id && p.date);
-  return `<h3>${name}：共 ${all.length} 篇，写完 ${all.filter(last).length} 篇</h3>${doneList(all.map(u => [`<span lang="en">${u.title ?? u.prompt}</span>`, last(u) ? `${dayOf(last(u).date)}写完` : state.writing.some(p => p.unit === u.id) ? '写到一半' : '']))}`;
+  return `<h3>${name}：共 ${all.length} 篇，写完 ${all.filter(last).length} 篇</h3>${doneList(all.map(u => [`<span lang="en">${u.title ?? u.prompt}${u.stage === 3 && u.prompt.length < 30 ? ` (${u.id})` : ''}</span>`, last(u) ? `${dayOf(last(u).date)}写完` : state.writing.some(p => p.unit === u.id) ? '写到一半' : '']))}`;
 }).join('');
 function soundText() {
   const { taught, built } = state.spell, all = Object.entries(SOUNDS), say = list => `<span lang="en">${list.map(([, g]) => safe(g.name)).join('; ')}</span>`, wrong = SOUND_WORDS.filter(w => built[w.word] && !built[w.word].right), tried = SOUND_WORDS.filter(w => built[w.word]).length;
@@ -201,7 +202,7 @@ function parentView() {
       <h3>听写整句</h3>${SENTENCE_IDS.every(id => state.dict.records[id]?.ok) ? top : `<p>现在在第 ${state.dict.level} 级，共 3 级。</p>`}
       ${last('dict', d => d.marks.every(Boolean) ? '全对' : ['单词', '大写', '标点'].filter((_, i) => !d.marks[i]).join('、') + '有错')}
       ${listenText()}`)}
-    ${block('writing', '写作', state.writing.some(p => p.date) ? `写完 ${state.writing.filter(p => p.date).length} 篇` : state.writing.length ? '正在写第一篇' : '还没有写过', writingList() + writingParent())}
+    ${block('writing', '写作', state.writing.some(p => p.date) ? `写完 ${state.writing.filter(p => p.date).length} 篇` : state.writing.length ? '正在写第一篇' : '还没有写过', writingParent() + writingList())}
     ${block('exam', '小考', examNote(), examParent())}
     ${block('log', '最近的练习', log.length ? `最近一次 ${log.at(-1).date}` : '还没有练习记录', log.length ? table(['日期', '内容', '用时', '结果'],
       log.slice(-12).reverse().map(e => [e.date, e.door ? BEHIND[e.door] : SESSIONS[e.day ?? e.kind], minutesOf(e.seconds), e.done ? '做完' : '没做完'])) : '')}

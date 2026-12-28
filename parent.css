@@ -25,6 +25,7 @@
 .parent .missed b { color: var(--again); }
 .parent .missed b.right { color: var(--go); }
 .parent .missed .drawing svg { display: block; width: auto !important; max-width: 100% !important; height: auto; max-height: 150px; margin: 4px 0; }
+.parent .first .missed .drawing svg { max-height: 104px; }
 .parent .missed .drawing.small { display: block; }
 .parent .missed .drawing.small svg { max-height: 84px; }
 .parent .topic-part { margin-top: 26px; }
