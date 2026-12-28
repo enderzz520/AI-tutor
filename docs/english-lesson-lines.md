@@ -1,6 +1,6 @@
 # 英文小课要录的句子
 
-一共 232 句，还没有录音，现在用 iPad 自带的声音读。家长同意后，用 tools/make-audio.py 录，再把这 6 节加进 test/audio.test.js 的 LINES。
+一共 384 句，还没有录音，现在用 iPad 自带的声音读。家长同意后，用 tools/make-audio.py 录，再把这 10 节加进 test/audio.test.js 的 LINES。
 
 ## 一句话到哪里结束（Where a sentence ends）
 
@@ -263,3 +263,175 @@
 | en-words-right | Yes, that is right. |
 | en-words-end | All done for today. Tell a grown-up a naming word, a doing word and a describing word. |
 | en-words-end-soon | Good try today. Tell a grown-up one doing word, and act it out. |
+
+## 连词：and、but、because、so（Words that join）
+
+| 名字 | 句子 |
+|---|---|
+| en-join-watch-0 | Here are two ideas. A small word can join them. We have four small words for that. |
+| en-join-watch-1 | And brings one more thing. I packed a hat and a torch. |
+| en-join-watch-2 | But brings a surprise. A tiny dog with a very loud bark. We did not expect that. |
+| en-join-watch-3 | Because tells us why. Why was I muddy? Because I fell in a puddle. |
+| en-join-watch-4 | So tells us what happened because of that. I fell in a puddle. So I was muddy. |
+| en-join-watch-5 | Look, the same two ideas. After because comes the reason. After so comes what happened next. Now we will do some together. |
+| en-join-step-join | Which word joins the two ideas? Tap it. |
+| en-join-help-join | Find the end of the first idea. The joining word comes just after it. |
+| en-join-told-join | This word joins the two ideas. |
+| en-join-err-idea | That word is inside one of the ideas. Look for the small word between them. |
+| en-join-step-does | So what does this word tell us? |
+| en-join-help-does | Read the part after the joining word. Is it a reason, a result, a surprise, or one more thing? |
+| en-join-told-does | This is the job of that word. |
+| en-join-err-job-why | The word for a reason is because. |
+| en-join-err-job-next | The word for what happened next is so. |
+| en-join-err-job-more | The word for one more thing is and. |
+| en-join-err-job-surprise | The word for a surprise is but. |
+| en-join-step-more | Which word joins these two parts? |
+| en-join-help-more | Is the second part just one more thing, or is it a surprise? |
+| en-join-told-more | Here is the word that fits. |
+| en-join-step-why | Look at the two parts. Which one came first? Now choose the word. |
+| en-join-help-why | Ask why it happened. If the answer comes after the gap, we need because. |
+| en-join-told-why | Now the two parts go together. |
+| en-join-err-but | The word but tells us that the second part is not what we expect. Here the two parts go well together. |
+| en-join-err-because | The word because brings the reason. The part after the gap is not the reason. |
+| en-join-err-so | The word so tells what happened because of the first part. That does not fit here. |
+| en-join-step-alone | Now try one by yourself. Is it one more thing, or a surprise? |
+| en-join-help-alone | Read the second part. Did you expect it? |
+| en-join-told-alone | This is the word that joins them. |
+| en-join-step-next | Here is another one. Read both parts first. |
+| en-join-help-next | Which part tells why? Is it before the gap or after it? |
+| en-join-told-next | The reason comes after the gap, so we need because. |
+| en-join-step-last | Here is the last one. What is the second part doing? |
+| en-join-help-last | One thing made the other thing happen. Which one happened first? |
+| en-join-told-last | The second part is what happened next, so we need so. |
+| en-join-right | Yes, that is right. |
+| en-join-end | All done for today. Tell a grown-up why you are hungry, with the word because. |
+| en-join-end-soon | Good try today. Tell a grown-up two things that you like, with the word and. |
+
+## 代词：he 和 him，they 和 them（He or him? They or them?）
+
+| 名字 | 句子 |
+|---|---|
+| en-they-watch-0 | The king has a goat. The king feeds the goat. We say the king again and again. |
+| en-they-watch-1 | So we use a small word. He feeds the goat. The king does it, so we say he. |
+| en-they-watch-2 | Now the goat does something. The goat bites him. It happens to the king, so we say him. |
+| en-they-watch-3 | They come in pairs. He and him. She and her. They and them. We and us. I and me. |
+| en-they-watch-4 | After small words like to, for and with, we use the second kind. The goat plays with them. |
+| en-they-watch-5 | Two people? Take the other name away. I ran. So we say, Tom and I ran. Now we will do some together. |
+| en-they-step-who | Find the small word he, she or they. Who is that? Tap the name of the person or the people. |
+| en-they-help-who | Go back to the start of the sentence. Who is it about? |
+| en-they-told-who | This is who the small word stands for. |
+| en-they-err-thing | That is a thing. For one thing we say it. |
+| en-they-err-not-who | That word does not name anybody. Look for a person or an animal. |
+| en-they-step-again | And here is what happened next. Which word goes in the gap? |
+| en-they-help-again | Does somebody do it here, or does it happen to them? |
+| en-they-told-again | This is the word for the one who does it. |
+| en-they-step-pair | Which word fits here? |
+| en-they-help-pair | Find the doing word. Who does it? And who does it happen to? |
+| en-they-told-pair | Now we know who does it, and who it happens to. |
+| en-they-step-two | Here are two people. Which word goes with the name? |
+| en-they-help-two | Cover the name and the word and. Now read it aloud. |
+| en-they-told-two | Take the name away, and it still sounds right. |
+| en-they-err-after | That word is for somebody it happens to. Here we need the one who does it. |
+| en-they-err-doer | That word is for the one who does it. Here somebody else does it. |
+| en-they-err-count | Count again. Is it one, or more than one? |
+| en-they-err-owns | That word needs a thing after it, like my hat, or their hat. |
+| en-they-step-alone | Now try one by yourself. Who does it here? |
+| en-they-help-alone | The gap comes before the doing word. So which kind do we need? |
+| en-they-told-alone | This is the word for the one who does it. |
+| en-they-step-next | Here is another one. Look at the word just before the gap. |
+| en-they-help-next | Somebody else does it here. So we need the second word of the pair. |
+| en-they-told-next | This is the second word of the pair. |
+| en-they-step-last | Here is the last one. There are two people again. |
+| en-they-help-last | Take the name away, and read what is left. |
+| en-they-told-last | It is the same word as when I am alone. |
+| en-they-right | Yes, that is right. |
+| en-they-end | All done for today. Tell a grown-up what you and a friend did. Start with the name of your friend. |
+| en-they-end-soon | Good try today. Tell a grown-up one thing that they gave to you. |
+
+## 复数：s、es、ies 和不规则的（More than one）
+
+| 名字 | 句子 |
+|---|---|
+| en-many-watch-0 | One frog, two frogs. For more than one, we mostly just add s. |
+| en-many-watch-1 | One fox, two foxes. Say it aloud. You hear one more beat, so we add e s. |
+| en-many-watch-2 | One puppy, two puppies. The letter before y is a consonant. So y changes to i, and we add e s. |
+| en-many-watch-3 | One monkey, two monkeys. The letter before y is a vowel. So y stays, and we just add s. |
+| en-many-watch-4 | Some words do not follow the rule. One foot, two feet. We have to remember them. |
+| en-many-watch-5 | And a sheep is very lazy. One sheep, two sheep. Now we will do some together. |
+| en-many-step-count | Which word tells you that there is more than one? Tap it. |
+| en-many-help-count | Look for a number word. |
+| en-many-told-count | This word tells us how many. |
+| en-many-err-not-count | That word does not tell us how many. |
+| en-many-step-beat | Now write it for more than one. |
+| en-many-help-beat | Say it for one, then for more. Can you hear one more beat at the end? |
+| en-many-told-beat | We hear one more beat, so we add e s. |
+| en-many-err-beat | Say it aloud. You hear one more beat at the end, so s is not enough. |
+| en-many-err-one | That is only one. But here we have more than one. |
+| en-many-err-no-beat | There is no extra beat at the end. So we do not need e s. |
+| en-many-step-y | This word ends in y. What happens to the y? |
+| en-many-help-y | Look at the letter before y. Is it a, e, i, o or u? |
+| en-many-told-y | Here is the word for more than one. |
+| en-many-err-y-goes | The letter before y is a consonant. So y cannot stay. |
+| en-many-err-y-stays | The letter before y is a vowel. So y stays as it is. |
+| en-many-err-half | You added e s. But y has to change to i first. |
+| en-many-step-odd | This word breaks the rule. What do we say for more than one? |
+| en-many-help-odd | Say each one aloud. Which one do we say for two? |
+| en-many-told-odd | This one is special. We have to remember it. |
+| en-many-err-made-up | You used the rule, and that was good thinking. But this word breaks the rule. |
+| en-many-err-twice | The word has changed already. So it does not need an s as well. |
+| en-many-step-alone | Now try one by yourself. Say it aloud first. |
+| en-many-help-alone | Do you hear one more beat? Then we need e s. |
+| en-many-told-alone | Here is the word for more than one. |
+| en-many-step-next | Here is another one, with y at the end. |
+| en-many-help-next | Which letter comes just before the y? Is it a vowel? |
+| en-many-told-next | The letter before y tells us what to do. |
+| en-many-step-last | Here is the last one. Take care, it breaks the rule. |
+| en-many-help-last | Do not just add s. What do you say for two? |
+| en-many-told-last | This is a word to remember. |
+| en-many-right | Yes, that is right. |
+| en-many-end | All done for today. Tell a grown-up two words that break the rule. |
+| en-many-end-soon | Good try today. Count some things at home, and tell a grown-up how many. |
+
+## 比较：bigger、biggest、more（Bigger and biggest）
+
+| 名字 | 句子 |
+|---|---|
+| en-bigger-watch-0 | Here are two animals. The horse is bigger than the dog. For two, the word ends in e r. |
+| en-bigger-watch-1 | Now there are three. The whale is the biggest of all. For three or more, it ends in e s t. |
+| en-bigger-watch-2 | Look at the spelling. Big gets one more g. Bigger. |
+| en-bigger-watch-3 | And in funny, y changes to i. Funnier, funniest. |
+| en-bigger-watch-4 | Careful does not get a new ending. We put more in front, or most. Words that end in f u l do that, and very long words. |
+| en-bigger-watch-5 | A few words break the rule. Good, better, best. Bad, worse, worst. Now we will do some together. |
+| en-bigger-step-clue | Do we compare two, or all of them? Tap the word that tells you. |
+| en-bigger-help-clue | Look for than, or for all. |
+| en-bigger-told-clue | Than is for two. All is for three or more. |
+| en-bigger-err-not-clue | That word does not tell us how many we compare. |
+| en-bigger-step-how-many | So which word goes in the gap? |
+| en-bigger-help-how-many | For two, it ends in e r. For all of them, it ends in e s t. |
+| en-bigger-told-how-many | This word fits the number of things. |
+| en-bigger-err-for-all | That word is for three or more. Here we only compare two. |
+| en-bigger-err-for-two | That word is for two. Here it wins against all the others. |
+| en-bigger-err-double | That says it two times. One way is enough. |
+| en-bigger-err-plain | That word does not compare. It only tells what one thing is like. |
+| en-bigger-step-spell | Take care with the spelling. Which one is right? |
+| en-bigger-help-spell | Look at the last letters before the ending. Does something double, or does y change? |
+| en-bigger-told-spell | This is how we write it. |
+| en-bigger-err-one-letter | Look at the small word, like hot or big. It has a short vowel and one last letter, so that letter doubles. |
+| en-bigger-err-y-change | Look at the word before it gets longer. It ends in a consonant and y. So y changes to i. |
+| en-bigger-step-long | This word does not take a new ending. How do we compare with it? |
+| en-bigger-help-long | Which small word can we put in front of it? |
+| en-bigger-told-long | With this word, we use more or most. |
+| en-bigger-err-too-long | This word does not get a new ending. Put a small word in front. |
+| en-bigger-step-alone | Now try one by yourself. Is it two, or all of them? |
+| en-bigger-help-alone | Look for than. Look for all. Which one is there? |
+| en-bigger-told-alone | This is the word that fits. |
+| en-bigger-step-next | Here is another one. Clap the word. How many beats has it got? |
+| en-bigger-help-next | With three beats or more, we use more or most. The word stays the same. |
+| en-bigger-told-next | The long word stays the same. |
+| en-bigger-step-last | Here is the last one. This word breaks the rule. |
+| en-bigger-help-last | Good, better, best. Bad, worse, worst. Which one fits? |
+| en-bigger-told-last | This is a word to remember. |
+| en-bigger-err-made-up | You used the rule, and that was good thinking. But good and bad break the rule. |
+| en-bigger-right | Yes, that is right. |
+| en-bigger-end | All done for today. Tell a grown-up who is taller, and who is the tallest at home. |
+| en-bigger-end-soon | Good try today. Find two spoons, and tell a grown-up which one is bigger. |
