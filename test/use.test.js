@@ -233,7 +233,7 @@ test('the page wires the speaker, the blank, the tap and the progress without to
   assert.match(app, /hear\(\) \{ const line = hearLine\(current\(\)\); if \(line\) say\(\[line\], 0\.8\); \}/);
   assert.match(app, /class="slot blank"/);
   assert.match(app, /aria-label="Your answer"/);
-  assert.match(app, /q\.ok \? q\.answer : \(q\.given \?\? ''\)/);
+  assert.match(app, /answered \? q\.given \?\? '' : typed/);
   assert.match(app, /Scratch paper\. Not the answer\./);
   assert.equal((app.match(/to go/g) ?? []).length, 1, 'how many are left is said in one place');
   assert.match(app, /note\.before\([^\n]*textContent: won/, 'what was done stands above what to do next, and does not replace it');

@@ -44,7 +44,7 @@ function writingDone() {
   if (cheer !== 'written') cheer = 'today';
   won = wonLine(items);
 }
-const toGo = () => { const s = [state.session, state.parked.today].find(s => s?.door === 'today'); return s.kind === 'check' ? '' : s.items.length + READ_OUT.extra(s) - s.pos - (s.items[s.pos].ok !== undefined); };
+const toGo = () => { const s = [state.session, state.parked.today].find(s => s?.door === 'today'); return s.kind === 'check' ? '' : s.items.length + READ_OUT.extra(s) - s.pos - MATHS_TRY.isDone(s.items[s.pos]); };
 
 function startView() {
   const check = toCheck(state, today(), 'today'), then = homePlan();

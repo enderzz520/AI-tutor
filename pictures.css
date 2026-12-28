@@ -73,6 +73,18 @@
   .made.done:not(.puzzle):is(:has(.slip), .choose:has(.answer)) .steps { margin-top: 8px; font-size: 21px; line-height: 1.35; }
   .made.done:not(.puzzle):is(:has(.slip), .choose:has(.answer)) .steps li + li { margin-top: 5px; }
 }
+/* The hint after the first wrong answer. Everything on the page moves together a little, so that the answer can still be typed without scrolling */
+.slip.again { align-self: stretch; margin: 0; padding: 8px 14px; background: #fdeeb5; border-radius: 14px; font-size: 20px; line-height: 1.3; font-weight: 400; text-align: left; color: inherit; }
+.bring { min-height: 60px; padding: 6px 24px; background: #fdeeb5; font-size: 22px; }
+.work.work:has(.slip.again) .show { gap: 10px; padding-top: 12px; padding-bottom: 14px; }
+.work.work:has(.slip.again) .story { font-size: 23px; line-height: 1.3; }
+.work.work:has(.slip.again) .show .pad.pad { min-height: 72px; }
+.work.work:has(.slip.again) .show .picture { min-height: 96px; }
+.work.work:has(.slip.again) .tools:has(+ .pad) { margin-bottom: 14px; } /* 24 px between the writing area and any button */
+.work.work:has(.slip.again) .pad + [data-do=check] { margin-top: 14px; }
+.work.work:has(.slip.again) .do { padding-top: 14px; padding-bottom: 14px; gap: 10px; }
+.work.work:has(.slip.again) .options { gap: 8px; }
+.work.work:has(.slip.again) .options button { min-height: 58px; padding: 4px 8px; font-size: 22px; line-height: 1.2; }
 /* A clock with hands to move */
 [data-dial] { touch-action: none; cursor: grab; max-width: 560px !important; } /* bigger than other drawings: a finger has to hit one minute */
 .turn { display: grid; gap: 18px; }

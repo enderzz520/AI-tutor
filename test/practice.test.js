@@ -140,7 +140,7 @@ const CHILDREN = {
 // Checks one practice against the records from just before it
 function checkDay(old, s, today) {
   const pace = C.newTopics(old), more = Math.max(0, pace - 2), harder = id => C.INDEX.byId[id]?.level === 4;
-  const { items } = s.session, { day } = s.log.at(-1), real = items.filter(i => !i.example), of = k => real.filter(i => i.kind === k), ids = k => [...new Set(of(k).map(i => i.id))];
+  const { items } = s.session, { day } = s.log.at(-1), real = items.filter(i => !i.example && !i.extra), of = k => real.filter(i => i.kind === k), ids = k => [...new Set(of(k).map(i => i.id))];
   // Writing, a story, reading aloud or reading words may come at the end, on its own
   const calm = items.filter(i => i.calm), [end] = calm, { room } = s.session, spent = C.estimate(items.filter(i => !i.calm)), first = !old.log.some(e => e.done && e.kind === 'practice' && !e.door) || old.log.some(e => e.kind === 'check' && e.date === today);
   assert.ok(calm.length <= 1 && (!end || items.at(-1) === end));
@@ -156,6 +156,7 @@ function checkDay(old, s, today) {
   assert.ok(of('think').length <= 1 && (of('think').length || first || got || spent > room - 65 - 120), 'no thinking question');
   // A picture, a text or English first. Sums are few, words and the sentence come at the end.
   assert.ok(['made', 'read', 'language'].includes(items[0].kind) && ['made', 'read', 'language'].includes(real[0].kind), items[0].kind);
+  assert.ok(items.filter(i => i.extra).every(i => i.kind === 'math') && items.filter(i => i.extra).length < 5); // extra sums make half of the maths typed (maths-sitting.js). They change no record
   assert.ok(of('math').length <= 2 && of('word').length <= 2 && of('dict').length <= 1);
   const listen = items.findIndex(i => ['word', 'dict'].includes(i.kind));
   assert.ok(listen < 0 || items.slice(listen).every(i => i.calm || ['word', 'dict'].includes(i.kind)));
@@ -164,7 +165,8 @@ function checkDay(old, s, today) {
   if (day === 'reading') {
     assert.deepEqual([of('math').length, of('language').length, of('dict').filter(i => !i.calm).length, ids('read').length], [0, 0, 0, 1]); // a sentence to write only at the very end, in the place of a story
     const [id] = ids('read'), long = T.TEXTS[id][0] === 4;
-    assert.ok(of('made').length >= 1 && of('made').length <= 3 + more, `${of('made').length} pictures`);
+    const maths = of('made').length + items.filter(i => i.extra).length; // a sum stands in for a question that would look the same (maths-sitting.js)
+    assert.ok(maths >= 1 && of('made').length <= 3 + more, `${of('made').length} pictures`);
     assert.ok(end?.kind !== 'writing', 'a text to read and one to write on the same day');
     assert.ok(!long || old.reading.level === 4 || old.reading.now, `${id} is too hard yet`);
     if (!old.reading.now) assert.deepEqual([of('read').map(i => i.at), of('read').map(i => i.n)], [Array.from({ length: C.textSize(id) }, (_, n) => n), s.reading.now?.asks ?? of('read').map(i => i.n)], 'all questions of this sitting');
