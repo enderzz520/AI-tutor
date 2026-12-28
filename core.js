@@ -46,6 +46,7 @@ const newState = () => ({
   topics: {}, // questions from MAKERS, English questions and reading, by knowledge point: { stage, due, level, run }
   reading: { level: 1, good: 0, texts: {}, now: null }, // texts: { date, right, of, missed }. now: the text that is not finished, { id, seed, got, missed }
   said: [], // the last sentences of the English questions
+  echo: [], // of those, the ones from the question after a mistake. Today's draw skips them, so the questions already chosen stay put
   log: [],
   session: null, // what is on the screen: { date, door, kind, pos, items, at }. door: 'today' or one of DOORS. at: its place in the log
   parked: {}, // the ones that were left for another door, by door
@@ -401,15 +402,31 @@ const dictated = ({ word, dict }) => [...word.map(w => WORDS[w.id]), ...(dict ? 
 function addSentences(state, items, chosen, size, rng) {
   const topics = [...chosen.language], spoken = chosen.word.map(w => w.id), today = dictated(chosen);
   for (let i = 0; topics.length && topics.length < size; i++) topics.push({ id: topics[i].id, fill: true });
+  const echo = new Set(state.echo || []);
   let said = state.said;
   for (const { id, fill } of topics) {
-    const level = levelOf(state, { kind: 'language', id }), q = makeLanguage(id, level, rng, new Set([...today, ...said]), spoken) ?? makeLanguage(id, level, rng, new Set(today), spoken);
+    const level = levelOf(state, { kind: 'language', id }), prior = said.filter(k => !echo.has(k));
+    // The extra question's sentences are kept out of this draw. A later one, from its own numbers, takes their place.
+    let q = makeLanguage(id, level, rng, new Set([...today, ...prior]), spoken) ?? makeLanguage(id, level, rng, new Set(today), spoken);
+    if (q?.keys?.some(k => echo.has(k))) q = otherSentence(id, level, q, new Set([...today, ...said]), spoken) || q;
     if (!q) continue;
     items.push({ kind: 'language', id, fill, ...(!state.topics[id] && chosen.sure(id) && !items.some(i => i.id === id) ? { confirm: true } : {}), ...q });
     today.push(...q.keys);
     said = [...said, ...q.keys].slice(-REMEMBER);
   }
+  state.echo = (state.echo || []).filter(k => said.includes(k));
   return said;
+}
+
+// Another sentence for the same point, when the draw landed on the question that followed a mistake. Its own numbers.
+function otherSentence(id, level, q, banned, spoken) {
+  let s = level;
+  for (const k of q.keys) for (let i = 0; i < k.length; i++) s = Math.imul(s ^ k.charCodeAt(i), 0x5bd1e995);
+  const alt = repeatable(s);
+  for (let n = 0; n < 30; n++) {
+    const next = makeLanguage(id, level, alt, banned, spoken);
+    if (next && !next.keys.some(k => banned.has(k))) return next;
+  }
 }
 
 // "Look how this one is done": before the first picture or English question about a point that is new, and before the first question
@@ -509,7 +526,8 @@ function recordSentence(dict, id, ok, today) {
 
 // After a wrong answer in Today, Picture maths or Language: one new question of the same kind and level.
 // Not after the extra itself, and at most 3 in a sitting. Its own draw, so the questions already chosen stay put.
-// A sentence already on the page is not used again. Vocabulary and estimate use the same rule.
+// The same sentence does not come back, even with the choices in another order. Vocabulary and estimate use the same rule.
+// When every sentence of that level was used, the one from longest ago comes back, never the one just answered.
 const LIKE_DOORS = new Set(['today', 'maths', 'language']), LIKE_KINDS = new Set(['math', 'think', 'made', 'language']);
 function likeIt(state) {
   const { items, pos, door, kind } = state.session, item = items[pos];
@@ -519,24 +537,42 @@ function likeIt(state) {
   let s = pos * 13 + level;
   for (let i = 0; i < text.length; i++) s = Math.imul(s ^ text.charCodeAt(i), 0x5bd1e995);
   const bare = t => (t || '').replace(/\*/g, '');
-  const banned = new Set(items.flatMap(x => [...(x.keys || []), bare(x.sentence)].filter(Boolean)));
-  const rng = repeatable(s), reused = q => items.some(x => {
-    if (bare(q.sentence) && bare(q.sentence) === bare(x.sentence)) return true;
-    if ((q.keys || []).some(k => (x.keys || []).includes(k))) return true;
-    // The prompt is shared across a language kind. It is the sentence only when nothing else tells the questions apart.
-    if (!bare(q.sentence) && !bare(x.sentence) && !(q.keys || []).length && !(x.keys || []).length && q.text === x.text) return true;
-    return q.text === x.text && q.answer === x.answer && (q.picture || '') === (x.picture || '') && bare(q.sentence) === bare(x.sentence) && JSON.stringify(q.choices || []) === JSON.stringify(x.choices || []) && JSON.stringify(q.keys || []) === JSON.stringify(x.keys || []);
-  });
-  for (let n = 0; n < 50; n++) {
-    const q = item.kind === 'math' ? SKILLS.find(x => x.id === item.id).make(rng)
-      : item.kind === 'think' ? THINK.find(x => x.id === item.id).make(rng)
-      : item.kind === 'made' ? makeQuestion(item.id, level, rng, false)
-      : makeLanguage(item.id, level, rng, banned, []);
-    if (!q || ((item.kind === 'made' || item.kind === 'language') && q.level !== level) || reused(q)) continue;
-    const rest = { ...q };
-    for (const k of ['then', 'ok', 'given', 'example', 'again', 'fill', 'confirm', 'last', 'told']) delete rest[k];
-    items.splice(pos + 1, 0, { ...rest, kind: item.kind, id: item.id, again: true });
-    return;
+  const shown = q => JSON.stringify((q.choices || []).map(c => c.text ?? c.pic).sort());
+  const asked = (q, x) => (q.keys || []).some(k => (x.keys || []).includes(k))
+    || (q.text === x.text && (q.picture || '') === (x.picture || '') && (q.sentence || '') === (x.sentence || '') && shown(q) === shown(x));
+  const spoken = items.filter(i => i.kind === 'word').map(i => i.id);
+  const heard = [...spoken.map(id => WORDS[id]), ...items.flatMap(i => i.kind === 'dict' ? [SENTENCES.find(x => x.id === i.id)?.text] : [])].filter(Boolean);
+  const sitting = items.flatMap(x => [...(x.keys || []), bare(x.sentence)].filter(Boolean));
+  const used = new Set([...sitting, ...state.said, ...heard]);
+  const rng = repeatable(s);
+  const draw = ban => item.kind === 'math' ? SKILLS.find(x => x.id === item.id).make(rng)
+    : item.kind === 'think' ? THINK.find(x => x.id === item.id).make(rng)
+    : item.kind === 'made' ? makeQuestion(item.id, level, rng, false)
+    : makeLanguage(item.id, level, rng, ban, spoken);
+  const fits = q => q && !((item.kind === 'made' || item.kind === 'language') && q.level !== level) && !items.some(x => asked(q, x));
+  let picked = null;
+  for (let n = 0; n < 50 && !picked; n++) {
+    const q = draw(used);
+    if (fits(q)) picked = q;
+  }
+  if (!picked && item.kind === 'language') {
+    const ban = new Set([...sitting, ...heard]), ageOf = q => (q.keys || []).reduce((a, k) => Math.min(a, state.said.lastIndexOf(k)), Infinity);
+    let age = Infinity;
+    for (let n = 0; n < 40; n++) {
+      const q = draw(ban);
+      if (!fits(q)) continue;
+      const at = ageOf(q);
+      if (at < age) { age = at; picked = q; if (at < 0) break; }
+    }
+  }
+  if (!picked) return;
+  const rest = { ...picked };
+  for (const k of ['then', 'ok', 'given', 'example', 'again', 'fill', 'confirm', 'last', 'told']) delete rest[k];
+  items.splice(pos + 1, 0, { ...rest, kind: item.kind, id: item.id, again: true });
+  if (rest.keys?.length) {
+    const added = rest.keys.filter(k => !state.said.includes(k));
+    state.said = [...state.said, ...rest.keys].slice(-REMEMBER);
+    state.echo = [...(state.echo || []), ...added].filter(k => state.said.includes(k));
   }
 }
 
@@ -584,7 +620,7 @@ function summary(state, today) {
 }
 
 // Look for the start again. Practice history, sentences, pictures, challenge questions, English questions and the texts stay.
-const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, challenge: state.challenge, reading: state.reading, said: state.said, lessons: state.lessons, writing: state.writing, exam: state.exam, log: state.log });
+const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, challenge: state.challenge, reading: state.reading, said: state.said, echo: state.echo, lessons: state.lessons, writing: state.writing, exam: state.exam, log: state.log });
 
 // ---------- Backup ----------
 const exportBackup = ({ session, parked, ...rest }) => JSON.stringify(rest);
@@ -643,6 +679,7 @@ function importBackup(text) {
     challenge: raw.challenge === undefined ? newState().challenge : puzzles(obj(raw.challenge)), // newer
     reading: raw.reading === undefined ? newState().reading : reading(obj(raw.reading)), // newer
     said: list(raw.said ?? [], x => { need(typeof x === 'string' && x.length < 200 && !/[<>&]/.test(x)); return x; }), // newer
+    echo: list(raw.echo ?? [], x => { need(typeof x === 'string' && x.length < 200 && !/[<>&]/.test(x)); return x; }), // newer: sentences of the question after a mistake
     lessons: list(raw.lessons ?? [], l => ({ id: match(obj(l).id, /^[a-z0-9-]{1,20}$/), date: date(l.date), right: place(l.right), of: place(l.of) })), // newer
     writing: list(raw.writing ?? [], piece), // newer
     exam: raw.exam === undefined ? newState().exam : EXAM.clean(raw.exam, { need, obj, int, bool, date, list }), // newer

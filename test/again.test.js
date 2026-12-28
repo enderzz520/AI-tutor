@@ -77,13 +77,14 @@ test('vocabulary and estimate also get one more, and it does not reuse the sente
   };
   for (const kind of words) {
     const item = one(kind.make, 'language');
-    const items = [item];
-    answer(sit('language', items), false);
+    const items = [item], s = sit('language', items);
+    answer(s, false);
     const extra = items[1];
     assert.equal(extra && extra.again, true, kind.id);
     assert.deepEqual([extra.kind, extra.id, extra.level], ['language', item.id, 1]);
     assert.notEqual(bare(extra.sentence), bare(item.sentence), kind.id);
     assert.ok((item.keys || []).every(k => !(extra.keys || []).includes(k)), kind.id);
+    assert.ok(extra.keys.every(k => s.said.includes(k)), kind.id);
   }
   for (const kind of sums) {
     const item = one(kind.make, 'made');
