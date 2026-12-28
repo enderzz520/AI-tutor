@@ -42,7 +42,7 @@ const LOOK = () => {
           if (right && !left && now.part === 'together' && n > 7) { left = true; await tap('.pair [data-do=home]'); await p.reload(); await ready(p); await open(id); assert.deepEqual(await at(), now, `${id} goes on where it was`); }
           if (await count('[data-do=next]')) { await tap('[data-do=next]'); continue; }
           const wrong = now.hand ? now.options.find(o => o !== now.right) : now.slips[now.misses % Math.max(1, now.slips.length)]?.[0] ?? now.want + 1;
-          if (now.hand) await tap(`[data-take="${right ? now.right : wrong}"]`); else await p.keyboard.type(String(right ? now.want : wrong));
+          if (now.hand) await tap(`[data-take="${right ? now.right : wrong}"]`); else for (const d of String(right ? now.want : wrong)) await tap(`.keys button:text-is("${d}")`);
           await tap('[data-do=check]');
         }
         await look(`${id} end`);

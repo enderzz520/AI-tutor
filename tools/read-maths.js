@@ -22,6 +22,9 @@ function wrongWords(text, end = true) {
 }
 // Only sums, no words that say why
 const onlySums = steps => !steps.some(s => (bare(s).replace(/[\d+−×÷=.,:$/?]/g, ' ').match(/[A-Za-z]{2,}/g) ?? []).length >= 3);
+// Wrong answers to a question with cards or steps
+const slipsIn = q => q.form === 'pick' ? q.cards.flatMap((c, i) => c.why ? [2 ** i] : []) : q.form === 'slip' ? q.lines.flatMap((_, l) => q.whys.map((_, w) => (l + 1) * 10 + w + 1)).filter(n => n !== q.answer)
+  : [Number([...String(q.answer)].reverse().join('')), ...q.cards.map((_, i) => Number(`${i + 1}${String(q.answer).slice(1)}`))].filter(n => n !== q.answer);
 function wrongIn(q) {
   const out = [], add = (where, text, end) => { for (const w of wrongWords(text, end)) out.push(`${w} | ${where}: ${bare(text)}`); };
   add('text', q.text, !/= \?$/.test(q.text) && !/^\d+ = /.test(q.text)); // a sum is not a sentence
@@ -31,7 +34,14 @@ function wrongIn(q) {
   for (const d of [q.picture, q.explain, ...(q.choices ?? []).map(c => c.pic)]) for (const t of drawn(d)) add('drawing', t, false);
   // What stands after the box when the answer is 1, and what is said about an answer
   if (q.unit) add('box', `1 ${PICTURES.unitOf(q.unit, 1)}`, false);
-  if (q.dial === undefined) { add('answer', PICTURES.answerIs(q)); add('verdict', PICTURES.verdict(q, q.choices ? (q.answer + 1) % q.choices.length : q.answer + 1)); }
+  if (q.form) { // the four other ways to answer: maths-forms.js
+    for (const c of q.cards ?? []) { if (!c.pic) add('card', String(c.t), false); if (c.why) add('why', c.why); }
+    for (const s of q.slots ?? []) { if (s.why) add('why', s.why); if (s.name) add('slot', s.name, false); }
+    for (const w of q.whys ?? []) add('reason', w);
+    for (const t of [...q.lines ?? [], ...(q.head ?? []), ...(q.rows ?? []).flat().filter(x => typeof x === 'string'), ...(q.right ? [q.right] : [])]) add('line', t, false);
+    add('answer', MATHS_FORMS.answerIs(q)); 
+    for (const given of slipsIn(q)) { add('verdict', MATHS_FORMS.verdict(q, given)); const why = MATHS_FORMS.why(q, given); if (why) add('why', why); }
+  } else if (q.dial === undefined) { add('answer', PICTURES.answerIs(q)); add('verdict', PICTURES.verdict(q, q.choices ? (q.answer + 1) % q.choices.length : q.answer + 1)); }
   if (onlySums(q.steps ?? [q.hint])) out.push(`only sums | step: ${(q.steps ?? [q.hint]).map(bare).join(' ')}`);
   return out;
 }
