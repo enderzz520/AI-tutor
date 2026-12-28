@@ -1,6 +1,6 @@
 // Check-up, review rules and backup. No DOM here, so Node can test it. See docs/plan.md for the rules.
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), require('./topics.js'), require('./map-rules.js'), require('./start.js'));
-if (typeof module !== 'undefined') Object.assign(globalThis, { READING: require('./reading.js'), CHALLENGE: require('./challenge.js'), EXAM: require('./exam.js'), SPELLING: require('./spelling.js') }); // reading.js needs start.js
+if (typeof module !== 'undefined') Object.assign(globalThis, { READING: require('./reading.js'), CHALLENGE: require('./challenge.js'), EXAM: require('./exam.js'), MATHS_SITTING: require('./maths-sitting.js'), SPELLING: require('./spelling.js') }); // reading.js needs start.js
 
 const INDEX = indexMap({ ...MAP, links: LINKS }, COVERED, TESTS, SHOWN_BY);
 const DAILY_INDEX = indexMap({ ...MAP, links: LINKS }, new Set([...COVERED].filter(id => id !== PLANNING)), TESTS, SHOWN_BY); // for choosing the questions of the day: the Writing door must not change them
@@ -212,7 +212,7 @@ function levelOf(state, item) {
 // 3 right in a row: a level up. 2 wrong in a row: a level down.
 function tuneLine(state, item, today) {
   const { lines, tune } = state.placement, id = lineOf(item), line = lines[id];
-  if (!tune || !line) return;
+  if (!tune || !line || item.ok && item.hinted) return; // right with the drawing does not make it harder
   line.run = item.ok ? Math.max(line.run, 0) + 1 : Math.min(line.run, 0) - 1;
   if (line.run !== 3 && line.run !== -2) return;
   const level = Math.min(Math.max(line.level + Math.sign(line.run), 1), 3), moved = level !== line.level;
@@ -717,6 +717,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   const opened = [...new Set(items.filter(i => !['read', 'challenge', 'lesson'].includes(i.kind) && (!i.calm || i.kind === 'dict')).map(topicOf).filter(chosen.isNew))];
   if (opened.length) entryOf(state).opened = opened;
   LANGUAGE_TYPE.writeSome(items); // two English questions with something to write, not only to choose
+  MATHS_SITTING.tidy(state, items);
 }
 
 // Something was wrong on two days: today it is taught in another way first, and then asked. The rest makes room, the most important last.
@@ -794,6 +795,7 @@ function record(state, ok, today) {
   const { items, pos, kind } = state.session, item = items[pos], entry = entryOf(state);
   if (item.ok !== undefined) return;
   item.ok = ok;
+  if (item.extra) return; // one more sum, only for practice (maths-sitting.js)
   if (item.again) { entry.fresh = [...(entry.fresh || []), { kind: item.kind, id: item.id, ok }]; return; }
   if (kind === 'practice') tuneLine(state, item, today);
   if (kind === 'practice' && item.kind !== 'challenge') { entry.of = (entry.of ?? 0) + 1; entry.right = (entry.right ?? 0) + ok; } // challenge questions are meant to be hard
@@ -825,8 +827,8 @@ function recordMade(state, item, today) {
   const { topics, placement: { tune, lines } } = state, line = tune ? lines[lineOf(item)] : null;
   const { level = 1, run = 0, ...old } = topics[item.id] || {}, { ok } = item;
   const r = !ok ? { stage: 0, due: today } : item.confirm ? { stage: KNOWN, due: addDays(today, GAPS[KNOWN]), guess: true } : item.fill ? old : after(topics[item.id], today);
-  const twice = run === (ok ? 1 : -1);
-  topics[item.id] = { stage: r.stage, due: r.due, level: line ? line.level : twice ? Math.min(Math.max(level + run, 1), topLevel(item.id)) : level, run: line || twice ? 0 : ok ? 1 : -1, ...(r.guess ? { guess: true } : {}) };
+  const helped = ok && item.hinted, twice = !helped && run === (ok ? 1 : -1); // right with the drawing: it counts, but not towards a harder level
+  topics[item.id] = { stage: r.stage, due: r.due, level: line ? line.level : twice ? Math.min(Math.max(level + run, 1), topLevel(item.id)) : level, run: line || twice ? 0 : helped ? run : ok ? 1 : -1, ...(r.guess ? { guess: true } : {}) };
   if (old.guess) for (const { rungs } of Object.values(START_LINES)) if (rungs.flat().includes(item.id)) settle(topics, item.id, ok, rungs, today);
   if (!ok && twice) stepBack(state, item.id, today);
 }
@@ -902,7 +904,7 @@ function likeIt(state) {
   const rng = repeatable(s);
   const draw = ban => item.kind === 'math' ? SKILLS.find(x => x.id === item.id).make(rng)
     : item.kind === 'think' ? THINK.find(x => x.id === item.id).make(rng)
-    : item.kind === 'made' ? makeQuestion(item.id, level, rng, false)
+    : item.set ? MATHS_SITTING.another(item, rng) : item.kind === 'made' ? makeQuestion(item.id, level, rng, false)
     : makeLanguage(item.id, level, rng, ban, spoken);
   const fits = q => q && !((item.kind === 'made' || item.kind === 'language') && q.level !== level) && !items.some(x => asked(q, x));
   let picked = null;
@@ -1131,5 +1133,6 @@ function importBackup(text, lost = null) {
 }
 
 if (typeof module !== 'undefined') {
+  Object.assign(globalThis, { levelOf, estimate, LIMIT_SECONDS, SKILL_IDS, repeatable, entryOf, backTo }); // maths-sitting.js needs them
   module.exports = { MOST_SECONDS, writingToday, wroteForToday, puzzlesToday, canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
 }

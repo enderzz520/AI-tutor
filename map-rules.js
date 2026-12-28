@@ -14,8 +14,8 @@ function indexMap({ topics, links }, covered = new Set(topics.map(t => t.id)), t
 }
 
 const isMastered = (progress, id) => !!progress[id] && progress[id].stage >= MASTERED;
-// The child map does not list topics that have no questions yet. The parent map does.
-const legendStates = (childView, names) => names.filter(s => !(childView && s === 'none'));
+// The child map does not list topics that have no questions yet, or that wait for others. The parent map does.
+const legendStates = (childView, names) => names.filter(s => !(childView && ['none', 'locked'].includes(s)));
 const required = links => links.filter(l => l.strength === 'hard');
 const recommended = links => links.filter(l => l.strength === 'soft');
 

@@ -230,10 +230,10 @@ test('text contrast is at least 4.5 to 1, measured in sRGB', () => {
 test('the page wires the speaker, the blank, the tap and the progress without touching a sum, a word or a recording', () => {
   const app = read('app.js'), css = read('style.css'), html = read('index.html'), map = read('map.js'), mapHtml = read('map.html'), use = read('use.js');
   assert.match(app, /clickCounts\(action, Date\.now\(\) - renderedAt, checking\(\)\)/);
-  assert.match(app, /hear\(\) \{ const line = hearLine\(current\(\)\); if \(line\) say\(\[line\], 0\.8\); \}/);
+  assert.match(app, /hear\(\) \{ const line = hearNow\(current\(\)\); if \(line\) say\(\[line\], 0\.8\); \}/);
   assert.match(app, /class="slot blank"/);
   assert.match(app, /aria-label="Your answer"/);
-  assert.match(app, /q\.ok \? q\.answer : \(q\.given \?\? ''\)/);
+  assert.match(app, /answered \? q\.given \?\? '' : typed/);
   assert.match(app, /Scratch paper\. Not the answer\./);
   assert.equal((app.match(/to go/g) ?? []).length, 1, 'how many are left is said in one place');
   assert.match(app, /note\.before\([^\n]*textContent: won/, 'what was done stands above what to do next, and does not replace it');
@@ -249,7 +249,7 @@ test('the page wires the speaker, the blank, the tap and the progress without to
   assert.match(spell, /function dictView/);
   assert.match(spell, /class="slot blank"/);
   assert.match(read('writing.js'), /writerHeard = tidy\(/);
-  assert.match(map, /From: Marble Skill Taxonomy \(v1\), changed\. /);
+  assert.match(map, /For grown-ups: about the map/); assert.match(mapHtml, /Marble Skill Taxonomy \(v1\) · © Generative Spark/); // the child sees the button, the names and licences are behind it
   assert.match(css, /\.slot \{[^}]*border-bottom: 5px solid var\(--ink\)/);
   assert.match(css, /\.work \.slot\.blank, \.work\.lang \.paper \.slot \{[^}]*border: 3px solid var\(--ink\)/);
   assert.match(css, /\.work \.slot\.blank:empty::before, \.work\.lang \.paper \.slot:empty::before \{ content: "Your answer"; color: #3a4a54;/);

@@ -57,7 +57,7 @@ function hearLine(q) {
   if (q.form) return formSay(q);
   if (q.fix) return tidy(q.text);
   if (q.kind === 'math' || q.kind === 'word' || q.kind === 'dict' || q.kind === 'read' || q.kind === 'sound' || q.kind === 'which' || q.kind === 'build' || q.kind === 'hear') return '';
-  if (q.ok === false && !q.example) {
+  if (q.ok === false && !q.example && !q.trying) {
     const bits = [];
     if (q.kind === 'think') bits.push('You wrote ' + q.given + '. The answer is ' + q.answer + '.');
     if (Array.isArray(q.steps) && q.steps.length) bits.push(...q.steps);
@@ -136,7 +136,9 @@ function gotRight(q) {
 
 // One true thing from this practice. One right answer is not the same as knowing it. Examples and wrong answers do not count.
 // A sum comes before a story, a picture, or a word.
+let wonFrom = []; // the questions of the practice that was just finished, for growth.js
 function wonLine(items) {
+  wonFrom = items;
   const real = (Array.isArray(items) ? items : []).filter(q => q && !q.example && q.ok === true);
   const last = kind => { for (let i = real.length - 1; i >= 0; i--) if (kind(real[i])) return real[i]; };
   const math = last(q => q.kind === 'math' && q.text);
@@ -503,4 +505,4 @@ function childName(topic) {
   return CHILD[name] || name || '';
 }
 
-if (typeof module !== 'undefined') module.exports = { spoken: hearLine, hearHtml, hearRow, clickCounts, wonLine, childName, ALOUD, tidy, SUM_SAY };
+if (typeof module !== 'undefined') module.exports = { spoken: hearLine, hearHtml, hearRow, clickCounts, wonLine, sumShown, gotRight, childName, ALOUD, tidy, SUM_SAY };

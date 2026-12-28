@@ -59,7 +59,7 @@ const MATHS_4 = (() => {
     }
     const th = int(rng, 1, 9), h = int(rng, 1, 9), tens = rng() < .5, d = tens ? [0, th, h, 0] : [th, h, 0, 0], n = number(d), one = tens ? 'ten' : 'hundred', big = tens ? 'hundred' : 'thousand';
     return { topic: T.place, text: `How many ${one}s make ${n}?`, picture: svg(digits(d), 'A number with four digits'), unit: `${one}s`, answer: th * 10 + h,
-      steps: [`1 ${big} is 10 ${one}s, so ${th} ${big}${th > 1 ? 's are' : ' is'} ${th * 10} ${one}s.`, `Add the ${h} ${one}${h > 1 ? 's' : ''}: ${th * 10} + ${h} = ${th * 10 + h}.`], explain: svg(chart(d, true), CHART) };
+      steps: [`1 ${big} is 10 ${one}s${th > 1 ? `, so ${th} ${big}s are ${th * 10} ${one}s` : ''}.`, `Add the ${h} ${one}${h > 1 ? 's' : ''}: ${th * 10} + ${h} = ${th * 10 + h}.`], explain: svg(chart(d, true), CHART) };
   }
 
   function numbers(rng, level) {

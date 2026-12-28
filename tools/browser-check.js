@@ -108,7 +108,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
         for (const el of document.querySelectorAll('p, li, .slot')) if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.push('text cut: ' + el.textContent);
         for (const el of document.querySelectorAll('.eq')) {
           const r = el.getBoundingClientRect(), box = el.closest('p, li').getBoundingClientRect();
-          if (el.getClientRects().length !== 1) out.push('sum broken over lines: ' + el.textContent);
+          if (el.getClientRects().length > 1) out.push('sum broken over lines: ' + el.textContent);
           if (r.right > box.right + 1) out.push('sum sticks out: ' + el.textContent);
         }
         const loose = [...document.querySelectorAll('.hint, .steps li')].map(el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join('|')).join('|');
@@ -212,6 +212,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       const q = await page.evaluate(() => { renderedAt = 0; const { picture, explain, ...q } = current(), r = q.kind === 'read' && readQuestion(q);
         return { ...q, has: ['next', 'cover', 'penDone', 'spellCheck', 'dictNext', 'dictDone', 'capsCheck', 'seen', 'buildCheck', 'ready', 'hearNext', 'hearDone', 'tellDone'].filter(x => app.querySelector(`[data-do=${x}]`)), want: q.write || ['word', 'dict'].includes(q.kind) ? wanted(q) : '', caps: q.kind === 'dict' ? SPELLING.capitals(q.id) : [], parts: q.kind === 'build' ? partsOf(q) : [], ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
       const tap = sel => page.locator(sel).first().tap();
+      if (await page.locator('.resting').count()) return tap('[data-do=restOver]');
       if (q.has.includes('next')) return tap('[data-do=next]');
       const how = page.locator('[data-method]'); // after some mistakes: how to answer this kind of question, before the text
       if (await how.count()) { if (await how.getAttribute('data-method') === 'check') { await tap('[data-try="0"]'); await page.evaluate(() => { renderedAt = 0; }); } return tap('[data-method]'); }
@@ -242,11 +243,20 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
         if (order) for (const i of right ? answer : [...answer].reverse()) await tap(`[data-turn="${i}"]`);
         else await tap(choices ? `[data-choice="${right ? answer : other}"]` : `.pane .s[data-s="${right ? answer : other}"]`);
       } else if (q.type) for (const key of q.choices[right ? q.answer : (q.answer + 1) % q.choices.length].text) await tap(`[data-press="${key === ' ' ? 'space' : key.toLowerCase()}"]`); // an English question that is typed: the keys are small letters
-      else if (q.choices) await tap(`[data-pick="${right ? q.answer : (q.answer + 1) % q.choices.length}"]`);
+      else if (q.choices) await tap(`[data-pick="${right ? q.answer : (q.answer + (q.trying ? 2 : 1)) % q.choices.length}"]`);
       else if (q.form) for (const x of formTaps(q, right)) await tap(`[data-form="${x}"]`);
       else if (q.dial !== undefined) await setClock(page, right ? q.answer : (q.answer + 60) % 720);
       else { assert.ok(q.answer !== undefined, JSON.stringify(q)); await t.type(right ? q.answer : q.answer + 1); }
-      return tap('[data-do=check]');
+      await tap('[data-do=check]');
+      if (!right && !q.trying) await t.second();
+    },
+    // Maths, after the first wrong answer: a hint, no answer yet, everything on the screen. Then wrong again.
+    second: async () => {
+      const q = await page.evaluate(() => { const { trying, answer, kind } = state.session ? current() : {}; return trying && { answer, kind }; });
+      if (!q) return;
+      assert.match(await page.innerText('.slip.again'), /^Not yet\. .{8,}/); assert.equal(await page.locator('.verdict, .steps').count(), 0, 'the answer comes after the second try');
+      await t.layout('the second try');
+      return t.step(false);
     },
     // The home page: Today, eight doors and what was just finished, all on the screen without scrolling
     home: async (title, ticks) => {
@@ -487,7 +497,7 @@ async function languageDay(browser, engine, size, base) {
     async math(q, n) {
       const right = await t.solve();
       if (n) { await t.type(9); const text = await page.innerText('.sum'); await reload(); assert.notEqual(await page.innerText('.sum'), text); }
-      await t.type(n ? right : right + 1); if (!n) await t.write(`${right + 1}`); await layout('sum'); await press('[data-do=check]');
+      await t.type(n ? right : right + 1); if (!n) await t.write(`${right + 1}`); await layout('sum'); await press('[data-do=check]'); if (!n) await t.second();
       assert.equal(await verdict(), n ? 'Yes, that is right.' : `You wrote ${right + 1}. The answer is ${right}.`);
       if (!n) { await t.shot('3-sum-wrong'); await reload(); assert.equal(await verdict(), `You wrote ${right + 1}. The answer is ${right}.`); }
       await press('[data-do=next]');
@@ -516,7 +526,7 @@ async function languageDay(browser, engine, size, base) {
       if (q.choices) await page.tap(`[data-pick="${given}"]`); else await t.type(given);
       assert.ok((await t.ink()).n > one, 'choosing keeps the writing');
       }
-      await t.shot(n ? 'picture-' + n : '4-picture'); await press('[data-do=check]');
+      await t.shot(n ? 'picture-' + n : '4-picture'); await press('[data-do=check]'); if (!n) await t.second();
       const said = await verdict();
       if (n) assert.equal(said, 'Yes, that is right.');
       else {
@@ -542,7 +552,7 @@ async function languageDay(browser, engine, size, base) {
       await t.type(all + 1);
       await t.write(`${n} + ${more} = ${n + more}`, `${n + more} + ${n} = ${all + 1}`);
       await t.shot('6-think');
-      await press('[data-do=check]');
+      await press('[data-do=check]'); await reload(); await t.shot('6-think-hint'); await t.second();
       assert.equal(await verdict(), `You wrote ${all + 1}. The answer is ${all}.`);
       assert.equal(await page.locator('.steps li').count(), 2);
       await t.shot('7-think-wrong'); await reload();
@@ -697,7 +707,8 @@ async function progress(browser, engine, size, base) {
   await page.click('#home'); await page.click('.leave'); await page.waitForSelector('.parent');
   // The child's own door: the same stars in English, and back home
   await press('[data-do=home]'); await press('[data-do=stars]'); await page.waitForSelector('#legend li', { state: 'attached' }); await page.waitForTimeout(900);
-  assert.match(await page.innerText('h1'), /^You have got \d+ stars?\.( \d+ more things? (?:is|are) still growing\.)?$/); assert.ok(!(await chinese()));
+  assert.match(await page.innerText('#mine h1'), /^The next star/); assert.ok(await page.locator('#mine li').count() > 5); assert.ok(!/Marble|Not yet/.test(await page.innerText('#mine'))); await shot('17-map-mine'); await page.tap('[data-all]'); await page.waitForTimeout(400);
+  assert.match(await page.innerText('#now'), /^You have got \d+ stars?\.( \d+ more things? (?:is|are) still growing\.)?$/); assert.ok(!(await chinese()));
   await shot('17-map-child');
   await page.locator('.card').first().click(); await page.waitForFunction(() => document.getElementById('stops').classList.contains('shown')); await page.waitForTimeout(900);
   assert.match(await page.innerText('#panel'), /Go home and tap Today or Picture maths/); assert.ok(!(await chinese()));
@@ -817,11 +828,11 @@ async function movingHands(browser, engine, size, base) {
   await drag('touch', 80, 6, 100, 214); await is(156, 'the long hand by finger, and the short one goes along');
   await page.tap('[data-hand="1"]'); await is(157, 'a button'); await page.tap('[data-hand="60"]'); await is(217, 'an hour on');
   await t.shot('hands-1');
-  await page.tap('[data-do=check]');
-  assert.equal(await page.innerText('.verdict'), 'You made 3:37. The answer is 2:36.');
-  assert.match(await page.innerText('.slip'), /^Start with the hour\./); await t.shot('hands-2-wrong');
+  await page.tap('[data-do=check]'); await t.second();
+  assert.equal(await page.innerText('.verdict'), 'You made 3:36. The answer is 2:36.');
+  assert.match(await page.innerText('.slip'), /^The minutes are right\./); await t.shot('hands-2-wrong');
   await page.reload(); await page.evaluate(() => { screen = 'work'; render(); });
-  assert.equal(await page.innerText('.verdict'), 'You made 3:37. The answer is 2:36.');
+  assert.equal(await page.innerText('.verdict'), 'You made 3:36. The answer is 2:36.');
   // The one like it is about the clock again, at the same level, and the clock still fits
   const { id, level } = await page.evaluate(() => { renderedAt = 0; return current(); }); await page.tap('[data-do=next]');
   assert.equal(await page.innerText('.try'), 'Now try one like it.'); assert.deepEqual(await page.evaluate(() => { const q = current(); return [q.id, q.level, q.again]; }), [id, level, true]);
@@ -833,19 +844,62 @@ async function movingHands(browser, engine, size, base) {
   await t.close();
 }
 
+// Maths: the second try can be right, the drawing behind the Hint button, "Show me how" the second time that a kind is wrong, and back from the lesson to the same page.
+async function secondTry(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, saved } = t, tap = sel => page.locator(sel).first().tap(), awake = () => page.evaluate(() => { renderedAt = 0; });
+  const plant = make => page.evaluate(make => {
+    const q = eval(make)();
+    state.placement.done = true; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice', door: 'maths' }]; state.lessons = [];
+    state.session = { date: today(), door: 'maths', at: 0, kind: 'practice', pos: 0, items: [].concat(q) }; screen = 'work'; typed = ''; strokes = []; stepShown = null; save(); render(); renderedAt = 0;
+    return current().answer;
+  }, make);
+  // Wrong, the page loaded again, then right: the records keep the first try
+  let answer = await plant("() => ({ kind: 'math', id: 'sub2d2dBorrow', last: true, one: true, ...SKILLS.find(k => k.id === 'sub2d2dBorrow').make(repeatable(4)) })");
+  await t.write('12'); await t.type(answer + 10); await tap('[data-do=check]'); await t.shot('try-1-hint'); await t.layout('the hint for a sum');
+  await page.reload(); await page.evaluate(() => { screen = 'work'; render(); renderedAt = 0; });
+  assert.match(await page.innerText('.slip.again'), /^Not yet\. You wrote \d+\. /); assert.ok(await page.isDisabled('[data-do=check]'));
+  await t.type(answer); await tap('[data-do=check]'); assert.equal(await page.innerText('.verdict'), 'Yes, that is right.'); await t.layout('right the second time');
+  assert.deepEqual(await page.evaluate(() => [state.math.sub2d2dBorrow.stage, entryOf(state).right, current().ok]), [0, 0, false]);
+  // New numbers, wrong again: the small lesson, and back to this page
+  await awake(); await tap('[data-do=redo]'); await awake(); await t.step(false); await t.layout('Show me how'); await t.shot('try-2-show');
+  const at = await page.evaluate(() => JSON.stringify([state.session.pos, current().text]));
+  await awake(); await tap('[data-lesson=sub2d]'); await page.waitForSelector('.work.lesson');
+  await page.evaluate(() => { taught.result = () => ({ right: 2, of: 2, passed: true }); state.lessons.push({ id: 'sub2d', date: today(), right: 2, of: 2, passed: true }); });
+  await tap('[data-do=home]');
+  assert.equal(await page.evaluate(() => JSON.stringify([state.session.pos, current().text])), at, 'back to the same question');
+  assert.equal(await page.locator('[data-lesson]').count(), 0); await awake(); await tap('[data-do=redo]');
+  assert.match(await page.innerText('.sum'), /^\d+ − Your answer|^\d+ −/); assert.equal(await page.innerText('.try'), 'This one asks in a different way.'); await t.layout('another way'); await t.step(true);
+  assert.equal(await page.innerText('.verdict'), 'Yes, that is right.');
+  // The hardest level: no drawing until Hint
+  answer = await plant("() => { let q; do q = MAKERS.find(k => k.id === 'steps').make(Math.random, 3); while (!MATHS_TRY.tucked({ kind: 'made', level: 3, ...q })); return { kind: 'made', id: q.topic, level: 3, ...q }; }");
+  assert.equal(await page.locator('.picture').count(), 0); await t.layout('no drawing'); await t.shot('try-3-tucked');
+  await tap('[data-do=drawing]'); assert.equal(await page.locator('.picture svg').count(), 1); await t.layout('the drawing');
+  await t.type(answer); await tap('[data-do=check]'); assert.equal(await page.innerText('.verdict'), 'Yes, that is right.');
+  assert.ok((await saved()).session.items[0].hinted);
+  // Three questions about one picture
+  await plant("() => { const { then, ...q } = MATHS_SETS.SETS[1].make(repeatable(2), 2); return [q, ...then].map(q => ({ kind: 'made', id: q.topic, ...q })); }");
+  const see = await page.innerHTML('.picture');
+  for (let n = 0; n < 3; n++) { assert.equal(await page.innerHTML('.picture'), see); await t.layout('one picture ' + n); await t.step(true); await t.layout('one picture, answered ' + n); await awake(); await t.step(true); }
+  assert.deepEqual(t.errors ?? [], []); await t.close();
+}
+
 // The kinds of maths-2.js and maths-more.js, at every level: a mistake with an explanation of its own, one more like it, and the answer to that one.
 async function mistakeKinds(browser, engine, size, base, which) {
   const t = await open(browser, engine, size, base), { page } = t;
   for (const [k, level] of await page.evaluate(which => (which === 'MATHS_MORE' ? MATHS_MORE : MATHS_2).KINDS.flatMap((_, k) => [1, 2, 3].map(level => [k, level])), which)) {
-    const { id, given, slip, choices } = await page.evaluate(([k, level, which]) => {
+    const { id, given, next, slip, choices } = await page.evaluate(([k, level, which]) => {
       const q = (which === 'MATHS_MORE' ? MATHS_MORE : MATHS_2).KINDS[k].make(Math.random, level), given = q.choices ? (q.answer + 1) % 4 : q.traps[0][0];
       state.session = { date: today(), door: 'maths', at: 0, kind: 'practice', pos: 0, items: [{ kind: 'made', id: q.topic, level, ...q }] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice', door: 'maths' }]; screen = 'work'; typed = ''; strokes = []; stepShown = null; save(); render(); renderedAt = 0;
-      return { id: q.topic, given, slip: MATHS_3.why(q, given), choices: !!q.choices };
+      const next = q.choices ? (q.answer + 2) % 4 : given; // the first choice is out for the second try
+      return { id: q.topic, given, next, slip: MATHS_3.why(q, next), choices: !!q.choices };
     }, [k, level, which]);
     const what = `${id} ${level}`, plain = x => x.replace(/\s+/g, ' ').trim();
-    if (choices) await page.locator(`[data-pick="${given}"]`).first().tap(); else await t.type(given);
-    await page.tap('[data-do=check]');
-    assert.ok(slip && plain(await page.innerText('.slip')) === plain(slip), what); await t.layout(what + ' wrong');
+    for (const x of [given, next]) {
+      if (choices) await page.locator(`[data-pick="${x}"]`).first().tap(); else await t.type(x);
+      await page.tap('[data-do=check]');
+      if (x === given && await page.locator('.slip.again').count()) await t.layout(what + ' the second try'); else break;
+    }
+    assert.ok(slip && plain(await page.locator('.slip').textContent()) === plain(slip), what); await t.layout(what + ' wrong');
     await page.evaluate(() => { renderedAt = 0; }); await page.tap('[data-do=next]');
     assert.equal(await page.innerText('.try'), 'Now try one like it.');
     assert.deepEqual(await page.evaluate(() => { const q = current(); return [q.id, q.level, q.again]; }), [id, level, true], what);
@@ -877,7 +931,7 @@ async function drawings(browser, engine, size, base) {
     await t.layout(where).catch(e => bad.push(e.message.split('\n')[0] + JSON.stringify(e.actual)));
     // The drawing is there, large enough, and inside its box
     const [n, low, room] = await page.evaluate(() => { const all = [...document.querySelectorAll('.picture > svg, .tiles svg')].map(x => x.getBoundingClientRect()); const pad = document.querySelector('.pad'); return [all.length, Math.min(...all.map(r => r.height)), pad ? pad.clientHeight : null]; });
-    if (n ? low < 50 : item.picture) bad.push(`${where}: drawing ${low} high`); // some questions are only numbers to choose from
+    if (n ? low < 50 : item.picture && !(await page.locator('.bring').count())) bad.push(`${where}: drawing ${low} high`); // some questions are only numbers to choose from
     if (!done && item.dial === undefined && !item.form && room < 85) bad.push(`${where}: only ${room} to write on`);
     if (/[一-鿿]/.test(await page.innerText('#app'))) bad.push(`${where}: Chinese words`);
   }
@@ -1121,7 +1175,7 @@ async function writing(browser, engine, size, base) {
 
   // Working out a sum is optional
   await t.write('8 + 5');
-  await t.type(12); await press('[data-do=check]');
+  await t.type(12); await press('[data-do=check]'); assert.ok((await ink()).n > 300, 'the writing stays for the second try'); await t.second();
   assert.ok((await ink()).n > 300);
   await press('[data-do=next]');
   assert.equal((await ink()).n, 0);
@@ -1133,7 +1187,7 @@ async function writing(browser, engine, size, base) {
 
 // Today five times (finding the start on two days, the short first one, a day with writing, a reading day) or every door twice, all right or all wrong, never loading the page again.
 // Wherever there is a writing area, a finger writes, then the pen, then a finger again.
-const TODAY = ['check 1', 'language', 'check 2', 'language 2', 'reading'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made', challenge: 'challenge', reading: 'read', language: 'language', listen: 'pick word dict sound which build hear' };
+const TODAY = ['check 1', 'language', 'check 2', 'language 2', 'reading'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made math', challenge: 'challenge', reading: 'read', language: 'language', listen: 'pick word dict sound which build hear' };
 async function everyDay(browser, engine, size, base, right, door) {
   const t = await open(browser, engine, size, base), { page, draw } = t, bad = [], kinds = {};
   for (const part of door ? [...DOORS, ...DOORS.map(d => d + ' again')] : TODAY) {
@@ -1293,7 +1347,7 @@ async function monthlyTest(browser, engine, size, base) {
     for (let n = 0; n < 7; n++) { await give(n); await tap('[data-do=next]'); }
     // The page is closed in the middle, and opened again from the home page
     const half = (await saved()).exam.tests[0].parts.maths.given; assert.equal(half.filter(g => g !== null).length, 7);
-    await page.goto('about:blank').catch(() => {}); await page.goto(base); assert.match(await page.innerText('.exam-card'), /One a day/);
+    await page.goto('about:blank').catch(() => {}); await page.goto(base); assert.match(await page.innerText('.exam-card'), /(Now do one|After Today, do one)\. Take your time/);
     await toTest(); assert.match(await page.innerText('[data-part=maths]'), /7 of 16 done[\s\S]*Keep going/); await tap('[data-part=maths]');
     assert.match(await page.innerText('.exam nav'), /Question 8 of 16/); assert.deepEqual((await saved()).exam.tests[0].parts.maths.given, half);
     for (let n = 7; n < 16; n++) { await give(n); await tap('[data-do=next]'); }
@@ -1491,7 +1545,7 @@ async function smallLesson(browser, engine, size, base) {
     const n = await t.solve();
     if (right) { await put(n, 'lesson-right'); assert.equal(await page.innerText('.verdict'), 'Yes, that is right.'); }
     else { // a hint and the line with only the first jump, then all three jumps and their sums
-      await put(n + 1, 'lesson-close'); assert.match(await hint(), new RegExp(`^You wrote ${n + 1}\\. You are very close`));
+      await put(n + 1, 'lesson-close'); assert.match(await hint(), /^You are very close\./); await page.tap('[data-show-me]'); assert.match(await hint(), new RegExp(`^You wrote ${n + 1}\\. You are very close`));
       assert.deepEqual([await count('.line .jump'), await count('.row'), await count('.keys')], [1, 0, 1]); assert.ok(!(await page.innerText('.sum')).includes(`= ${n}`));
       await layout('alone, hint'); await shot('lesson-alone-hint');
       await put(n + 1, 'lesson-alone-wrong'); assert.deepEqual([await count('.line .jump'), await count('.row'), await count('.keys')], [3, 3, 0]);
@@ -1551,7 +1605,7 @@ async function smallLesson(browser, engine, size, base) {
   await shot('lesson-2-together');
   const hidden = async to => { const text = await hint() + ' ' + await page.locator('.line').textContent(); assert.ok(!(text.replace(/− \d+/g, ' ').match(/\d+/g) || []).includes(String(to)), text); };
   let s = await step();
-  await put(s.from + 5, 'lesson-up'); assert.match(await hint(), new RegExp(`^You wrote ${s.from + 5}\\. That number went up`)); await hidden(s.to);
+  await put(s.from + 5, 'lesson-up'); assert.match(await hint(), /^Take away goes down\. Try again\./); await page.tap('[data-show-me]'); assert.match(await hint(), new RegExp(`^You wrote ${s.from + 5}\\. That number went up`)); await hidden(s.to);
   await shot('lesson-3-hint');
   await put(s.to - 1, 'lesson-line-tens'); await hidden(s.to); assert.ok((await page.locator('.line').textContent()).includes('?'));
   await put(s.to, 'lesson-step-1'); s = await step();
@@ -1857,7 +1911,7 @@ async function warmUp(t, slip) {
     const { parts, wrong } = await page.evaluate(() => { const q = drillQuestion(piece); return { parts: q.order?.length ?? 1, wrong: Number([...document.querySelectorAll('[data-do=try]')].map(b => b.dataset.n).sort().at(-1)) }; });
     await t.layout(`practice ${i}`); if (slip) { await press(`[data-do=try][data-n="${wrong}"]`); assert.match(await page.innerText('.says'), /^Not yet\. ./); await t.layout(`practice ${i}, again`); }
     for (let n = 0; n < parts; n++) await press(`[data-do=try][data-n="${n}"]`);
-    assert.equal(await page.innerText('.says'), 'Yes!'); await t.layout(`practice ${i}, why`); if (i === 1) await t.shot('writing-0-practice');
+    assert.equal(await page.innerText('.verdict'), 'Yes, that is right.'); await t.layout(`practice ${i}, why`); if (i === 1) await t.shot('writing-0-practice');
     if (i === 2) { await page.reload(); await openWritingDoor(t, '.drill'); assert.match(await page.innerText('.count'), /^4 of 4/); } else await press('[data-do=nextAsk]');
   }
   await page.waitForSelector('.pad canvas'); await t.layout('practice, own sentence');
@@ -2296,8 +2350,8 @@ async function againNow(browser, engine, size, base) {
   await press('[data-do=home]');
   await press('[data-do=stars]');
   await page.waitForSelector('#legend li', { state: 'attached' });
-  assert.equal(await page.locator('#legend li').count(), 5);
-  assert.ok(!(await page.innerText('#legend')).includes('Not here yet'));
+  assert.equal(await page.locator('#legend li').count(), 4);
+  assert.ok(!(await page.innerText('#legend')).includes('Not here yet')); await page.tap('[data-all]');
   await shot('again-map-child');
   await page.evaluate(() => sessionStorage.setItem('ai-tutor-grownup', '1'));
   await page.goto(base + 'map.html');
@@ -2357,7 +2411,7 @@ async function againNow(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // some parts: node tools/browser-check.js webkit portrait smallLesson,writingOld
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, readingHelp, languageDay, progress, fits, english, drawings, movingHands, mistakes, moreGaps, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, tallSteps, silent, writingDoor, writingUnits, writingAlone, writingQuick, writingOld, writingTrouble, writingFull].filter(f => !onlyPart || onlyPart.split(',').includes(f.name)).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, readingHelp, languageDay, progress, fits, english, drawings, movingHands, secondTry, mistakes, moreGaps, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, tallSteps, silent, writingDoor, writingUnits, writingAlone, writingQuick, writingOld, writingTrouble, writingFull].filter(f => !onlyPart || onlyPart.split(',').includes(f.name)).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);
