@@ -71,7 +71,7 @@ const TIMES_LINES = {
 const ROWS = 6, EACH = 7; // the field of dots to slide over
 function makeTimes(rng = Math.random) {
   const one = (rows, eaches, ok = () => true) => { const all = rows.flatMap(r => eaches.map(c => ({ r, c }))).filter(({ r, c }) => r !== c && ok(r, c)); return all[Math.floor(rng() * all.length)]; };
-  const cut = one([6, 7], [3, 4, 8], (r, c) => r * c !== 24), turn = one([3, 4], [5, 6, 7], (r, c) => r * c !== 24), build = one([3, 4, 5], [2, 3, 4, 5, 6], (r, c) => r * c !== 24 && r * c !== turn.r * turn.c);
+  const cut = one([6, 7], [4, 8], (r, c) => r * c !== 24), turn = one([3, 4], [5, 6, 7], (r, c) => r * c !== 24), build = one([3, 4, 5], [2, 3, 4, 5, 6], (r, c) => r * c !== 24 && r * c !== turn.r * turn.c);
   const thing = ['chairs', 'plants', 'stickers', 'eggs'][Math.floor(rng() * 4)];
   return {
     together: [{ kind: 'build', ...build }, { kind: 'turn', ...turn }, { kind: 'cut', ...cut }],

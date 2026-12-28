@@ -12,7 +12,7 @@
 .lesson-bar .says, .lesson-share .says, .lesson-teach .says { font-size: 34px; gap: 16px; }
 .lesson-bar .says img, .lesson-share .says img, .lesson-teach .says img { height: 76px; }
 .lesson-bar .read-line, .lesson-share .read-line, .lesson-teach .read-line { font-size: 22px; max-width: 32em; }
-.step-yes { margin-left: 10px; color: var(--go); }
+.lesson-teach .step-yes { margin-left: 10px; color: var(--go); }
 .lesson-tag { font-size: 18px; font-weight: 700; color: var(--soft); letter-spacing: .02em; }
 .do-note { font-size: 21px; font-weight: 600; color: var(--soft); text-align: center; }
 
@@ -185,8 +185,9 @@
 
 .share-eq { width: auto; min-width: 280px; padding: 4px 20px; font: 500 34px/1.25 "Edu SA Beginner"; text-align: center; }
 
-/* ---------- The lessons made of steps: place value, times, change ---------- */
-.teach-eq { width: auto; min-width: 200px; padding: 4px 20px; font: 500 36px/1.25 "Edu SA Beginner"; text-align: center; }
+/* ---------- The lessons made of steps: place value, times, change ----------
+   Every rule here starts with .lesson-teach (or .lesson-pay, or .teach-ghost for what is being dragged): other pages use the same short names. */
+.lesson-teach .teach-eq { width: auto; min-width: 200px; padding: 4px 20px; font: 500 36px/1.25 "Edu SA Beginner"; text-align: center; }
 
 .lesson-teach.phase-alone .pad { min-height: 64px; }
 /* No voice: there is more to read, so the rest is smaller */
@@ -199,91 +200,91 @@
 .lesson-pay.phase-alone .show:has(.warn) .pay-scene { display: none; }
 
 /* Place value */
-.place-mat { width: 100%; max-width: 560px; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
-.place-mat.wide-t .block-h { width: 36px; height: 36px; }
-.place-mat.wide-o { grid-template-columns: 1fr 1fr 332px; }
-.place-mat.wide-t { grid-template-columns: 1fr 332px 1fr; }
-.place-mat .place-col { min-width: 0; min-height: 190px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: #fff; border: 2px solid var(--line); border-radius: 18px; }
-.place-col b { font-size: 20px; line-height: 1.2; }
-.place-col strong { font: 700 34px/1.1 "Edu SA Beginner"; color: var(--go); }
-.place-col.glow { background: #fdeeb5; border-color: #b36a14; border-width: 3px; }
-.place-col > span { flex: 1; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 5px; }
-.wide-o .place-col > b, .wide-t .place-col > b { font-size: 18px; }
-.block-h { width: 56px; height: 56px; }
-.many .block-h { width: 44px; height: 44px; }
-.block-t { width: 11px; height: 74px; }
-.block-o { width: 22px; height: 22px; }
-.blocks-o { max-width: 150px; }
-.pick { width: 60px; min-height: 60px; padding: 0; display: flex; align-items: center; justify-content: center; touch-action: none; border-color: transparent; }
-.wide-o .blocks-o, .wide-t .blocks-t { max-width: none; width: 320px; flex: none; margin: auto 0; gap: 4px 4px; }
-.pick .block-o { width: 34px; height: 34px; }
-.wide-t .pick { min-height: 92px; }
-.pick.on { background: #fdeeb5; border-color: #b36a14; border-width: 3px; }
-.ring { width: 148px; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 6px; border: 3px dashed #b4501a; border-radius: 12px; }
-.place-slot { min-width: 62px; min-height: 62px; display: flex; align-items: center; justify-content: center; border: 3px dashed var(--soft); border-radius: 14px; background: #fffdf8; }
-.place-slot:not(:empty) { border-style: solid; border-color: var(--go); }
-.added svg:last-child { outline: 4px solid #d99b26; outline-offset: 3px; border-radius: 3px; }
-.place-number { font: 700 56px/1 "Edu SA Beginner"; letter-spacing: .06em; }
-.place-number span { padding: 0 6px; border-radius: 10px; }
-.place-number .glow { background: #fdeeb5; box-shadow: 0 0 0 3px #d99b26; }
-.place-number .gone { color: var(--soft); text-decoration: line-through 5px #b4501a; }
-.place-tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.place-tray button { min-height: 132px; padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; touch-action: none; cursor: grab; }
-.place-cards { display: flex; justify-content: center; gap: 16px; }
-.swap { display: flex; align-items: center; justify-content: center; gap: 20px; }
-.swap b { font-size: 44px; }
-.swap .block-o { width: 34px; height: 34px; }
-.swap .block-h { width: 130px; height: 130px; }
-.swap .block-t { width: 15px; height: 130px; }
-.swap-to .block-t.block-t { width: 20px; height: 190px; }
-.swap-from { display: flex; flex-wrap: wrap; gap: 8px; }
-.from-o { width: 206px; }
-.versus { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 20px; width: 100%; max-width: 640px; }
-.versus > div { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.versus .place-mat { gap: 4px; }
-.versus .place-mat .place-col { min-height: 170px; }
-.versus .place-col b { font-size: 15px; }
-.versus .block-h { width: 48px; height: 48px; }
-.versus .blocks-o { max-width: 56px; }
+.lesson-teach .place-mat { width: 100%; max-width: 560px; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+.lesson-teach .place-mat.wide-t .block-h { width: 36px; height: 36px; }
+.lesson-teach .place-mat.wide-o { grid-template-columns: 1fr 1fr 332px; }
+.lesson-teach .place-mat.wide-t { grid-template-columns: 1fr 332px 1fr; }
+.lesson-teach .place-mat .place-col { min-width: 0; min-height: 190px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: #fff; border: 2px solid var(--line); border-radius: 18px; }
+.lesson-teach .place-col b { font-size: 20px; line-height: 1.2; }
+.lesson-teach .place-col strong { font: 700 34px/1.1 "Edu SA Beginner"; color: var(--go); }
+.lesson-teach .place-col.glow { background: #fdeeb5; border-color: #b36a14; border-width: 3px; }
+.lesson-teach .place-col > span { flex: 1; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 5px; }
+.lesson-teach .wide-o .place-col > b, .lesson-teach .wide-t .place-col > b { font-size: 18px; }
+.lesson-teach .block-h, .teach-ghost .block-h { width: 56px; height: 56px; }
+.lesson-teach .many .block-h { width: 44px; height: 44px; }
+.lesson-teach .block-t, .teach-ghost .block-t { width: 11px; height: 74px; }
+.lesson-teach .block-o, .teach-ghost .block-o { width: 22px; height: 22px; }
+.lesson-teach .blocks-o { max-width: 150px; }
+.lesson-teach .pick { width: 60px; min-height: 60px; padding: 0; display: flex; align-items: center; justify-content: center; touch-action: none; border-color: transparent; }
+.lesson-teach .wide-o .blocks-o, .lesson-teach .wide-t .blocks-t { max-width: none; width: 320px; flex: none; margin: auto 0; gap: 4px 4px; }
+.lesson-teach .pick .block-o { width: 34px; height: 34px; }
+.lesson-teach .wide-t .pick { min-height: 92px; }
+.lesson-teach .pick.on { background: #fdeeb5; border-color: #b36a14; border-width: 3px; }
+.lesson-teach .ring { width: 148px; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 6px; border: 3px dashed #b4501a; border-radius: 12px; }
+.lesson-teach .place-slot { min-width: 62px; min-height: 62px; display: flex; align-items: center; justify-content: center; border: 3px dashed var(--soft); border-radius: 14px; background: #fffdf8; }
+.lesson-teach .place-slot:not(:empty) { border-style: solid; border-color: var(--go); }
+.lesson-teach .added svg:last-child { outline: 4px solid #d99b26; outline-offset: 3px; border-radius: 3px; }
+.lesson-teach .place-number { font: 700 56px/1 "Edu SA Beginner"; letter-spacing: .06em; }
+.lesson-teach .place-number span { padding: 0 6px; border-radius: 10px; }
+.lesson-teach .place-number .glow { background: #fdeeb5; box-shadow: 0 0 0 3px #d99b26; }
+.lesson-teach .place-number .gone { color: var(--soft); text-decoration: line-through 5px #b4501a; }
+.lesson-teach .place-tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.lesson-teach .place-tray button { min-height: 132px; padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; touch-action: none; cursor: grab; }
+.lesson-teach .place-cards { display: flex; justify-content: center; gap: 16px; }
+.lesson-teach .swap { display: flex; align-items: center; justify-content: center; gap: 20px; }
+.lesson-teach .swap b { font-size: 44px; }
+.lesson-teach .swap .block-o { width: 34px; height: 34px; }
+.lesson-teach .swap .block-h { width: 130px; height: 130px; }
+.lesson-teach .swap .block-t { width: 15px; height: 130px; }
+.lesson-teach .swap-to .block-t.block-t { width: 20px; height: 190px; }
+.lesson-teach .swap-from { display: flex; flex-wrap: wrap; gap: 8px; }
+.lesson-teach .from-o { width: 206px; }
+.lesson-teach .versus { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 20px; width: 100%; max-width: 640px; }
+.lesson-teach .versus > div { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.lesson-teach .versus .place-mat { gap: 4px; }
+.lesson-teach .versus .place-mat .place-col { min-height: 170px; }
+.lesson-teach .versus .place-col b { font-size: 15px; }
+.lesson-teach .versus .block-h { width: 48px; height: 48px; }
+.lesson-teach .versus .blocks-o { max-width: 56px; }
 
 /* Rows and times */
-.dots { --size: 40px; display: inline-flex; flex-direction: column; align-items: center; }
-.dot-row { display: flex; align-items: center; border-radius: 12px; }
-.dots i { flex: none; width: 24px; height: 24px; margin: calc((var(--size) - 24px) / 2); border-radius: 50%; background: #9bd3ee; border: 3px solid #2a78a0; }
-.dots b { width: 58px; font: 700 26px/1 "Edu SA Beginner"; text-align: center; color: var(--go); }
-.versus .dots { --size: 28px; }
-.dots .over { width: 50px; }
-.pick-dot { --size: 50px; }
-.pick-dot .dot { width: 50px; min-height: 50px; padding: 0; border: 0; border-radius: 0; background: none; touch-action: none; }
-.pick-dot i { display: block; background: #fffdf8; border-color: var(--line); }
-.pick-dot .dot.on { background: #fdeeb5; }
-.pick-dot .on i { background: #9bd3ee; border-color: #2a78a0; }
-.pick-row { gap: 0; }
-.pick-row .dot-row { --size: 44px; padding: 0 12px; touch-action: none; border-radius: 0; border-bottom: 3px solid transparent; cursor: pointer; }
-.pick-row .dot-row.on { background: #fdeeb5; }
-.pick-row .dot-row.on:not(:has(+ .on)) { border-bottom: 3px dashed #b4501a; }
+.lesson-teach .dots { --size: 40px; display: inline-flex; flex-direction: column; align-items: center; }
+.lesson-teach .dot-row { display: flex; align-items: center; border-radius: 12px; }
+.lesson-teach .dots i { flex: none; width: 24px; height: 24px; margin: calc((var(--size) - 24px) / 2); border-radius: 50%; background: #9bd3ee; border: 3px solid #2a78a0; }
+.lesson-teach .dots b { width: 58px; font: 700 26px/1 "Edu SA Beginner"; text-align: center; color: var(--go); }
+.lesson-teach .versus .dots { --size: 28px; }
+.lesson-teach .dots .over { width: 50px; }
+.lesson-teach .pick-dot { --size: 50px; }
+.lesson-teach .pick-dot .dot { width: 50px; min-height: 50px; padding: 0; border: 0; border-radius: 0; background: none; touch-action: none; }
+.lesson-teach .pick-dot i { display: block; background: #fffdf8; border-color: var(--line); }
+.lesson-teach .pick-dot .dot.on { background: #fdeeb5; }
+.lesson-teach .pick-dot .on i { background: #9bd3ee; border-color: #2a78a0; }
+.lesson-teach .pick-row { gap: 0; }
+.lesson-teach .pick-row .dot-row { --size: 44px; padding: 0 12px; touch-action: none; border-radius: 0; border-bottom: 3px solid transparent; cursor: pointer; }
+.lesson-teach .pick-row .dot-row.on { background: #fdeeb5; }
+.lesson-teach .pick-row .dot-row.on:not(:has(+ .on)) { border-bottom: 3px dashed #b4501a; }
 .lesson-teach .turn { padding: 8px 20px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.turn span { font-size: 24px; }
-.cut { display: flex; flex-direction: column; gap: 12px; }
-.cut-part { padding: 4px 12px; display: flex; align-items: center; justify-content: center; gap: 18px; border: 3px dashed var(--line); border-radius: 18px; background: #fff; }
-.cut-part.glow { background: #fdf6da; border-color: #b36a14; }
-.cut-part p { min-width: 150px; font: 700 28px/1.2 "Edu SA Beginner"; }
-.cut .dots { --size: 32px; }
+.lesson-teach .turn span { font-size: 24px; }
+.lesson-teach .cut { display: flex; flex-direction: column; gap: 12px; }
+.lesson-teach .cut-part { padding: 4px 12px; display: flex; align-items: center; justify-content: center; gap: 18px; border: 3px dashed var(--line); border-radius: 18px; background: #fff; }
+.lesson-teach .cut-part.glow { background: #fdf6da; border-color: #b36a14; }
+.lesson-teach .cut-part p { min-width: 150px; font: 700 28px/1.2 "Edu SA Beginner"; }
+.lesson-teach .cut .dots { --size: 32px; }
 
 /* Paying and change */
-.pay-scene { display: flex; align-items: center; justify-content: center; gap: 36px; }
-.pay-scene.small svg { max-height: 110px; }
-.pay-with { display: flex; align-items: center; justify-content: center; gap: 18px; }
-.pay-with svg { width: 84px; height: auto; }
-.pay-line { width: 100%; }
-.pay-line svg { max-width: 100%; height: auto; }
-.pay-counter { width: 100%; max-width: 560px; min-height: 100px; padding: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; background: #f1e2c6; border: 3px solid #bfa77a; border-radius: 18px; }
-.pay-counter > span { color: var(--soft); font-weight: 600; }
-.pay-counter button { min-height: 72px; min-width: 60px; padding: 0; background: none; border-color: transparent; }
-.pay-counter svg { max-width: 92px !important; height: auto; }
-.pay-now { font-size: 24px; } .pay-now b { font: 700 32px/1 "Edu SA Beginner"; color: var(--go); }
-.pay-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.pay-tray button { min-height: 96px; min-width: 104px; padding: 8px; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: grab; }
+.lesson-teach .pay-scene { display: flex; align-items: center; justify-content: center; gap: 36px; }
+.lesson-teach .pay-scene.small svg { max-height: 110px; }
+.lesson-teach .pay-with { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.lesson-teach .pay-with svg { width: 84px; height: auto; }
+.lesson-teach .pay-line { width: 100%; }
+.lesson-teach .pay-line svg { max-width: 100%; height: auto; }
+.lesson-teach .pay-counter { width: 100%; max-width: 560px; min-height: 100px; padding: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; background: #f1e2c6; border: 3px solid #bfa77a; border-radius: 18px; }
+.lesson-teach .pay-counter > span { color: var(--soft); font-weight: 600; }
+.lesson-teach .pay-counter button { min-height: 72px; min-width: 60px; padding: 0; background: none; border-color: transparent; }
+.lesson-teach .pay-counter svg { max-width: 92px !important; height: auto; }
+.lesson-teach .pay-now { font-size: 24px; } .lesson-teach .pay-now b { font: 700 32px/1 "Edu SA Beginner"; color: var(--go); }
+.lesson-teach .pay-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.lesson-teach .pay-tray button { min-height: 96px; min-width: 104px; padding: 8px; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: grab; }
 
 /* Parent page grouping for extra lessons */
 .parent .lesson-card { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
@@ -296,10 +297,9 @@
   .lesson-bar .keys button, .lesson-share .keys button, .lesson-teach .keys button { min-height: 64px; font-size: 34px; }
   .lesson-bar .do .go, .lesson-share .do .go, .lesson-teach .do .go { min-height: 68px; }
   .lesson-bar.phase-alone .pad, .lesson-share.phase-alone .pad { min-height: 120px; }
-  .lesson-teach .dots { --size: 28px; }
+  .lesson-teach .dots, .lesson-teach .cut .dots { --size: 28px; }
   .lesson-teach .pick-dot { --size: 50px; }
-  .lesson-teach .versus .dots { --size: 25px; }
-  .versus .dots i { width: 20px; height: 20px; margin: 2.5px; }
+  .lesson-teach .versus .dots i { width: 18px; height: 18px; margin: 1.5px; }
   .lesson-pay .keys button { min-height: 60px; }
   .lesson-pay .do-note { font-size: 18px; }
   .lesson-pay .pay-counter { min-height: 84px; padding: 4px; }

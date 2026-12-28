@@ -149,3 +149,17 @@ test('the files are loaded in the right order, and keep nothing and send nothing
   assert.ok(at.every((x, i) => x > (at[i - 1] ?? 0)), at.join());
   for (const f of ['lesson-steps', 'lesson-place', 'lesson-times', 'lesson-pay']) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, `../${f}.js`), 'utf8'), /localStorage|fetch\(|XMLHttp|https?:\/\/(?!www\.w3)/, f);
 });
+
+test('the styles of these lessons stay inside them: other pages use short names like pick, turn and ring too', () => {
+  const css = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\/\*[^]*?\*\//g, '');
+  const selectors = text => [...text.matchAll(/([^{}]+)\{/g)].map(m => m[1].trim()).filter(x => !x.startsWith('@')).flatMap(x => x.split(/,(?![^(]*\))/)).map(x => x.trim());
+  const inside = x => /^\.(lesson-(teach|pay|bar|share)|teach-ghost)\b/.test(x), all = selectors(css('lessons.css'));
+  // Every class that the drawings and pages of the new lessons use
+  const names = new Set(['lesson-steps.js', 'lesson-place.js', 'lesson-times.js', 'lesson-pay.js'].flatMap(f => [...fs.readFileSync(path.join(__dirname, '..', f), 'utf8').matchAll(/class="([^>]*?)"/g)].flatMap(m => m[1].match(/[a-z][a-z-]+/g) ?? [])));
+  const shared = ['lesson-tag', 'do-note', 'bar-chip', 'picked', 'placed']; // used by the older lessons as well, and named for them
+  const loose = all.filter(x => !inside(x) && !/^\.(bar|share)-/.test(x) && (x.match(/\.[a-z][\w-]*/g) ?? []).some(c => names.has(c.slice(1)) && !shared.includes(c.slice(1))));
+  assert.deepEqual(loose, []);
+  // And the whole part of the new lessons, whatever the names
+  const part = fs.readFileSync(path.join(__dirname, '../lessons.css'), 'utf8').match(/The lessons made of steps[^]*?\*\/([^]*?)\/\* Parent page/)[1].replace(/\/\*[^]*?\*\//g, '');
+  assert.ok(selectors(part).length > 80); assert.deepEqual(selectors(part).filter(x => !inside(x)), []);
+});

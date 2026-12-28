@@ -122,7 +122,7 @@ function registerSteps(lesson) {
       if (cell && cell !== sweep.last) { sweep.last = cell; step.cell(l.work, cell, false); colour(step); }
     } else if (e.type === 'pointermove' && drag?.id === e.pointerId) {
       if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 10) {
-        drag.ghost = document.createElement('div'); drag.ghost.className = 'drag-ghost'; drag.ghost.innerHTML = drag.look; document.body.append(drag.ghost);
+        drag.ghost = document.createElement('div'); drag.ghost.className = 'drag-ghost teach-ghost'; drag.ghost.innerHTML = drag.look; document.body.append(drag.ghost);
       }
       if (drag.ghost) Object.assign(drag.ghost.style, { left: e.clientX + 'px', top: e.clientY + 'px' });
     } else if (['pointerup', 'pointercancel'].includes(e.type)) {
