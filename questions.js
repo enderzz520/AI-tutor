@@ -294,7 +294,7 @@ const THINK = [
     const [who] = twoNames(rng), n = int(rng, 2, 5), cost = int(rng, 3, 9), left = int(rng, 2, 9), what = oneOf(rng, ['movie tickets', 'toy frogs', 'plants']);
     return thinkStory(`${who} buys ${n} ${what} for $${cost} each. After that, ${who} has $${left} left. How much money did ${who} have at the start?`, '$', n * cost + left,
       [`Find what ${who} paid: ${n} × ${cost} = ${n * cost} dollars.`, `Put back the money that is left: ${n * cost} + ${left} = ${n * cost + left}.`],
-      [[n * cost, `That is what ${who} paid. There was some money left as well.`], [n * cost - left, `You took away the $${left}. At the start ${who} still had that money, so add it.`], [cost + left, `That is only one. ${who} buys ${n}.`], [n + cost + left, `You added all the numbers. ${n} at $${cost} each means ${n} × ${cost}.`]]);
+      [[n * cost, `That is what ${who} paid. There was some money left as well.`], [n * cost - left, `You took away the $${left}. At the start ${who} still had that money, so add it.`], [cost + left, `You paid for only one. ${who} buys ${n}.`], [n + cost + left, `You added all the numbers. ${n} at $${cost} each means ${n} × ${cost}.`]]);
   } },
   { id: 'giveSame', name: '给几个才一样多', make(rng) {
     const [a, b] = twoNames(rng), thing = oneOf(rng, ['cards', 'blocks', 'shells']), give = int(rng, 2, 8), low = int(rng, 5, 20), high = low + 2 * give;
@@ -306,7 +306,7 @@ const THINK = [
     const [who] = twoNames(rng), each = int(rng, 2, 6), weeks = int(rng, 3, 8), has = int(rng, 4, 15), cost = has + each * weeks, toy = oneOf(rng, ['kite', 'robot', 'drum']);
     return thinkStory(`A ${toy} costs $${cost}. ${who} has $${has} and saves $${each} every week. After how many weeks can ${who} buy the ${toy}?`, 'weeks', weeks,
       [`Find how much is still missing: ${cost} − ${has} = ${cost - has} dollars.`, `Each week adds ${each}: ${cost - has} ÷ ${each} = ${weeks}.`],
-      [[cost - has, `That is how many dollars are missing. How many weeks of $${each} is that?`], [Math.floor(cost / each), `${who} does not start from nothing. Take away the $${has} first.`], [weeks + 1, 'That is one week too many. Count again.'], [weeks - 1, 'Nearly! That is still one week too early.'], [cost - has - each, `You took away $${each} once. Count how many times $${each} fits.`]]);
+      [[cost - has, `That is how many dollars are missing. How many weeks of $${each} is that?`], [weeks + 1, `That is one week too many. Write down how much ${who} has after each week.`], [Math.floor(cost / each), `${who} does not start from nothing. Take away the $${has} first.`], [weeks - 1, 'Nearly! That is still one week too early.'], [cost - has - each, `You took away $${each} once. Count how many times $${each} fits.`]]);
   } },
   { id: 'repack', name: '换一种装法', make(rng) {
     const [n, each, other] = oneOf(rng, [[4, 6, 3], [6, 4, 3], [3, 8, 4], [6, 5, 3], [5, 6, 10], [4, 10, 5], [8, 3, 4], [4, 9, 6], [9, 4, 6], [6, 6, 4], [8, 5, 10], [5, 4, 2], [3, 10, 6], [6, 8, 4]]), thing = oneOf(rng, ['muffins', 'eggs', 'tennis balls']);
@@ -318,7 +318,7 @@ const THINK = [
     const [who] = twoNames(rng), size = oneOf(rng, [4, 5, 6, 8, 10]), packs = int(rng, 3, 6), spare = int(rng, 1, size - 1), need = size * packs - spare;
     return thinkStory(`${who} needs ${need} balloons for a party. Balloons only come in packs of ${size}. ${who} buys just enough packs. How many balloons will be spare?`, 'balloons', spare,
       [`Count in ${size}s until there are enough: ${packs} × ${size} = ${packs * size}.`, `Take away the ones for the party: ${packs * size} − ${need} = ${spare}.`],
-      [[packs, 'That is how many packs to buy. How many balloons are not used?'], [size - spare, `That is how many more ${who} needs after the last full pack. ${who} opens one more pack. What is left in it?`], [packs * size, 'That is all the balloons in the packs. Most of them are used at the party.'], [need - size, `That is after one pack. ${who} buys more packs.`]]);
+      [[packs, 'That is how many packs to buy. How many balloons are not used?'], [size - spare, `That is how many more ${who} needs after the last full pack. ${who} opens one more pack. What is left in it?`], [packs * size, 'That is all the balloons in the packs. Most of them are used at the party.'], [need - size, `After one pack, ${who} still needs ${need - size}. Keep adding packs.`]]);
   } },
   { id: 'recipe', name: '按份数放大，有用不到的数', make(rng) {
     const [who] = twoNames(rng), eggs = int(rng, 2, 4), made = oneOf(rng, [6, 10]), times = int(rng, 2, 5), minutes = oneOf(rng, [15, 20, 25]);
@@ -360,7 +360,7 @@ const THINK = [
     const [who] = twoNames(rng), first = int(rng, 2, 8), more = int(rng, 2, 5), days = int(rng, 3, 4), list = Array.from({ length: days }, (_, i) => first + more * i), all = list.reduce((a, b) => a + b);
     return thinkStory(`On day 1, ${who} does ${first} star jumps. Every day ${who} does ${more} more than the day before. How many star jumps does ${who} do in the first ${days} days altogether?`, 'star jumps', all,
       [`Write down every day: ${list.join(', ')}.`, `Add all the days: ${list.join(' + ')} = ${all}.`],
-      [[list.at(-1), `That is only day ${days}. Add all the days.`], [first * days, `You used ${first} for every day. The number grows by ${more} each day.`], [first + more * days, `You went one day too far, and you did not add the days together.`], [all - first, 'You left out day 1.'], [all - list.at(-1), `You left out day ${days}.`], [first + more, 'That is only day 2. Write down every day.']]);
+      [[list.at(-1), `That is only day ${days}. Add all the days.`], [first * days, `You used ${first} for every day. The number grows by ${more} each day.`], [2 * first + more, `Did you add only two days? Write down all ${days} days, then add them.`], [first + more * days, `You went one day too far, and you did not add the days together.`], [all - first, 'You left out day 1.'], [all - list.at(-1), `You left out day ${days}.`], [first + more, 'That is only day 2. Write down every day.']]);
   } },
   { id: 'ageLater', name: '年龄：先倒推再往后', make(rng) {
     const [a, b] = twoNames(rng), now = int(rng, 6, 9), older = int(rng, 2, 6), later = int(rng, 3, 10);
@@ -371,7 +371,7 @@ const THINK = [
       [[now + older, `That is how old ${b} is now. Go ${later} years on.`], [now + later, `That is how old ${a} will be. The question asks about ${b}.`], [now + older + later + pets, 'You counted the mice too. They are cute, but they do not make anyone older.'], [now - older + later, `${b} is older than ${a}, so add.`]]);
   } },
   { id: 'fencePieces', name: '围一圈要几块', make(rng) {
-    const [side, piece] = oneOf(rng, [[6, 2], [6, 3], [6, 4], [8, 2], [8, 4], [9, 3], [5, 2], [5, 4], [10, 5], [10, 4], [12, 3], [12, 6], [7, 2], [7, 4], [9, 2], [9, 4], [10, 2], [12, 4]]), [pen, animals] = oneOf(rng, [['chook pen', 'chooks'], ['goat yard', 'goats'], ['duck pen', 'ducks'], ['sheep yard', 'sheep']]);
+    const [side, piece] = oneOf(rng, [[6, 2], [6, 3], [8, 2], [8, 4], [9, 3], [10, 5], [12, 3], [12, 6], [10, 2], [12, 4], [14, 2], [15, 3], [15, 5], [16, 4], [20, 5]]), [pen, animals] = oneOf(rng, [['chook pen', 'chooks'], ['goat yard', 'goats'], ['duck pen', 'ducks'], ['sheep yard', 'sheep']]);
     return thinkStory(`A ${pen} is a square. Each side is ${side} metres long. A fence goes all the way around it. The fence comes in pieces that are ${piece} metres long. How many pieces go around it?`, 'pieces', 4 * side / piece,
       [`A square has 4 sides. All the way around is 4 × ${side} = ${4 * side} metres.`, `Each piece is ${piece} metres: ${4 * side} ÷ ${piece} = ${4 * side / piece}.`],
       [[4 * side, `That is how many metres it is all the way around. Each piece is ${piece} metres long.`], [side / piece, `That is only one side. The ${animals} would walk out! Go all the way around.`], [2 * side / piece, 'That is only two sides. A square has 4.'], [side * side, 'That is how much ground is inside. A fence goes around the outside.']]);
