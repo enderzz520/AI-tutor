@@ -78,8 +78,8 @@ const VOICES = (() => {
     if (take.whole) { playing = take.whole; take.whole.currentTime = 0; take.whole.play().catch(() => {}); return; }
     if (!take.sound) return;
     mode('playback');
-    const s = playing = wake().createBufferSource(), long = take.sound.duration, moved = take.moved?.[line] ?? 0;
-    const from = line === undefined ? 0 : Math.min(Math.max(take.cuts[line] - .1 + moved, 0), long - .2), to = line === undefined ? long : Math.min(take.cuts[line + 1] + .1 + moved, long);
+    const s = playing = wake().createBufferSource(), long = take.sound.duration;
+    const from = line === undefined ? 0 : Math.min(Math.max(take.cuts[line] - .1, 0), long - .2), to = line === undefined ? long : Math.min(take.cuts[line + 1] + .1, long);
     s.buffer = take.sound; s.connect(ear.destination);
     s.start(0, from, Math.max(to - from, .2));
   }
@@ -207,8 +207,7 @@ function aloudView(q) {
       return spellWork('aloud', head + text, `<button data-do="aloudAll">Hear yourself</button>${take.whole ? '<p class="tip">That is you! Listen to all of it.</p>' : `<p class="tip">Which lines were hard? Tap up to ${READ_OUT.HARD_LINES} lines.</p>`}${onward('aloudLines', linesGo(q))}`);
     }
     const mine = q.lines ?? lines.map((_, i) => i), n = q.line ?? 0;
-    return spellWork('aloud by-line', `<p class="count">${q.lines ? 'Hard line' : 'Line'} ${n + 1} of ${mine.length}</p><p class="oneline">${lines[mine[n]]}</p><div class="two"><button data-do="aloudModel">The example</button><button data-do="aloudMine">Me</button></div>
-      <div class="nudge"><p>Not the right words? Move it.</p><button data-do="aloudMove" data-by="-1">Start sooner</button><button data-do="aloudMove" data-by="1">Start later</button></div>`, `${noVoiceHere()}<p class="tip">Hear the example. Then hear yourself. Is it the same?</p>${n ? '<button data-do="aloudBack">Line before</button>' : ''}${onward('aloudNext', n === mine.length - 1 ? 'Go on' : 'Next line')}`);
+    return spellWork('aloud by-line', `<p class="count">${q.lines ? 'Hard line' : 'Line'} ${n + 1} of ${mine.length}</p><p class="oneline">${lines[mine[n]]}</p><div class="two"><button data-do="aloudModel">The example</button><button data-do="aloudMine">Me</button></div>`, `${noVoiceHere()}<p class="tip">Hear the example. Then hear yourself. Is it the same?</p>${n ? '<button data-do="aloudBack">Line before</button>' : ''}${onward('aloudNext', n === mine.length - 1 ? 'Go on' : 'Next line')}`);
   }
   if (q.step === 'tap') {
     const hard = q.hard ?? [];
@@ -339,7 +338,6 @@ Object.assign(spellActions, {
     wasRead(q, seconds > 2 && seconds < 600 ? seconds : null); // longer: the page was closed in between
   },
   aloudMine() { const q = current(); VOICES.play(VOICES.here(q.key), lineOn(q)); },
-  aloudMove({ by }) { const q = current(), t = VOICES.here(q.key), n = lineOn(q); (t.moved ??= {})[n] = (t.moved[n] ?? 0) + by * .6; VOICES.play(t, n); },
   aloudBack() { const q = current(); hush(); q.line = Math.max(0, q.line - 1); },
   aloudNext() { const q = current(); hush(); if (q.line >= (q.lines ?? READ_OUT.PIECES[q.id].lines).length - 1) q.step = 'tap'; else q.line++; },
   aloudTap() { current().step = 'tap'; },
@@ -393,7 +391,7 @@ function voiceParent() {
   const sounds = Object.keys(SILLY), triedSounds = sounds.filter(g => decode[g]).length;
   return `<h3>朗读：共 ${ALOUD_TEXTS.length} 段，念过 ${Object.keys(read).length} 段</h3>
     <p>孩子念一段短文，录下来，听一遍，自己点出最多 3 行难的，只拿这几行和示范对着听，再点出卡住的词，练完再念一次。网页不会判断念得对不对，也不打分。</p>
-    ${rows.length ? `<table><thead><tr><th>日期</th><th>短文</th><th>自己点的难词</th><th>第一次</th><th>最近一次</th></tr></thead><tbody>${rows.map(([id, r]) => `<tr><td>${r.date}</td><td lang="en">${READ_OUT.PIECES[id].title}</td><td>${r.stuck} 个${r.words.length ? `：<span lang="en">${r.words.join(', ')}</span>` : ''}</td><td>${speed(id, r.seconds[0])}</td><td>${speed(id, r.seconds[1])}</td></tr>`).join('')}</tbody></table>
+    ${rows.length ? `<table><thead><tr><th>日期</th><th>短文</th><th>自己点的难词</th><th>第一次</th><th>最近一次</th></tr></thead><tbody>${rows.map(([id, r]) => `<tr><td>${r.date}</td><td lang="en">${READ_OUT.PIECES[id].title}</td><td>${r.stuck} 个${r.words.length ? `：<span lang="en">${r.words.join(', ')}</span>` : ''}</td>${takesOf(id).map((take, i) => `<td>${speed(id, r.seconds[i])}${takeButton(take, '放录音', 'takes-told')}</td>`).join('')}</tr>`).join('')}</tbody></table><p role="status" id="takes-told"></p>
     <p><small>每分钟几个词只是大约，停下来想、重念都算在里面。只用来和孩子自己以前比，不和别人比。念得快不等于念得好。</small></p>` : ''}
     ${doneList(ALOUD_TEXTS.map(([id, , title]) => [`<span lang="en">${title}</span>`, read[id] && `${dayOf(read[id].date)}，念过 ${read[id].times} 次`]))}
     <h3>录音和麦克风</h3>

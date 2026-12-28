@@ -133,11 +133,14 @@ if (typeof module === 'undefined') Object.assign(spellActions, {
     state.spell.check[today()] = { id, wrong: [...wrong], marks: [...marks] };
     checkDraft.told = `记下了。${wrong.length ? `下次朗读先练：${wrong.join('、')}。` : ''}`;
   },
-  async checkPlay({ take }) {
+  async takePlay({ take, told }) {
     stayHere();
-    if (!await playKept(take) && screen === 'parent') document.getElementById('check-told').textContent = '这段录音放不出来。请孩子当面读一遍。';
+    if (!await playKept(take) && screen === 'parent') document.getElementById(told).textContent = '这段录音放不出来。请孩子当面读一遍。';
   },
 });
+// The recordings of a piece that are on this iPad: the first one and the newest one, a button each. told: where to say that one cannot be played
+const takesOf = id => ['first', 'last'].map(which => VOICES.kept().find(k => k.key === `${id}/${which}`));
+const takeButton = (take, name, told) => take ? `<button data-do="takePlay" data-take="${take.key}" data-told="${told}">${name}</button>` : '';
 let checkDraft = null; // what is ticked and not stored yet
 function checkNow() {
   const day = today(), id = checkPiece(state, day), old = state.spell.check[day];
@@ -146,11 +149,11 @@ function checkNow() {
 }
 function listenCheck() {
   const { id, wrong, marks, told } = checkNow(), { check } = state.spell, piece = READ_OUT.PIECES[id], dates = Object.keys(check).sort().reverse(), fresh = dates[0] > addDays(today(), -7);
-  const take = VOICES.kept().filter(k => k.key.startsWith(id + '/')).sort((a, b) => a.key < b.key ? 1 : -1)[0]; // last comes before first
+  const [first, last] = takesOf(id), take = last ?? first;
   return block('listen-check', '每周请大人听一段', fresh ? `这周听过了（${dayOf(dates[0])}）` : '这周还没听，大约 3 分钟', `
-    <p>网页听不出孩子念得对不对，所以每周请大人听一次。${take ? `先放孩子 ${dayOf(take.date)} 的录音，也可以请孩子当面再读一遍。` : '这一段没有录音，请孩子当面读给您听。'}</p>
+    <p>网页听不出孩子念得对不对，请您每周听一次。${first && last ? `先听第一次的录音（${dayOf(first.date)}），再听最近一次的（${dayOf(last.date)}），比一比有没有进步。也可以请孩子当面再读一遍。` : take ? `先放孩子 ${dayOf(take.date)} 的录音，也可以请孩子当面再读一遍。` : '这一段没有录音，请孩子当面读给您听。'}</p>
     <h3 lang="en">${piece.title}</h3><div class="check-piece" lang="en">${piece.lines.map(l => `<p>${l}</p>`).join('')}</div>
-    ${take ? `<button data-do="checkPlay" data-take="${take.key}">放孩子的录音</button>` : ''}
+    ${take ? `<div class="takes">${takeButton(first, '放第一次的录音', 'check-told')}${takeButton(last, '放最近一次的录音', 'check-told')}</div>` : ''}
     <h3>留心这三个词</h3><p>念错了就点一下，打上叉。先不要打断，读完再一起练。</p>
     <ul class="check-words">${HARD_THREE[id].map(w => `<li><button data-do="checkWord" data-word="${w}" aria-pressed="${wrong.includes(w)}" aria-label="${w} 念错了"><b lang="en">${w}</b><i aria-hidden="true">${wrong.includes(w) ? '✗' : ''}</i></button><span>${HARD_HINTS[w]}</span></li>`).join('')}</ul>
     <h3>听完打勾</h3>

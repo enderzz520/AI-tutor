@@ -107,6 +107,33 @@ test('dictation: for all 120 sentences the hard words are in them, the capitals 
   }
 });
 
+test('dictation: two words are typed, one of them hard, and nobody knows before which ones', () => {
+  const rng = seeded(4);
+  let vary = 0;
+  for (const { id } of SENTENCES) {
+    const seen = new Set();
+    for (let n = 0; n < 30; n++) {
+      const two = S.twoWords(id, rng), words = S.wordsOf(id), at = two.map(w => words.findIndex(x => S.same(x, w)));
+      assert.equal(two.length, 2, `${id} ${two}`); assert.ok(at[0] >= 0 && at[0] < at[1], `${id} ${two}`);
+      assert.ok(two.some(w => S.hardWords(id).includes(w)), id);
+      for (const w of two) { assert.equal(words.filter(x => S.same(x, w)).length, 1, `${id} ${w}`); assert.match(w, /^[a-zI][a-z']+$/, id); }
+      seen.add(two.join(' '));
+    }
+    vary += seen.size > 1;
+  }
+  assert.ok(vary > 60, `${vary} sentences ask for different words`);
+});
+
+test('dictation: a child who knows the easy sentences gets the next level, and a wrong one still comes back', () => {
+  const level = s => { const { id } = s.session.items.find(i => i.kind === 'dict'); return SENTENCES.find(x => x.id === id).level; };
+  const day = (change, day = '2027-02-02') => { const s = C.newState(); change(s); C.openDoor(s, day, 'listen', seeded(2)); S.extend(s, day, seeded(2), 300); return s; };
+  assert.equal(level(day(() => {})), 1);
+  assert.equal(level(day(s => { s.placement.group = 8; })), 2);
+  assert.equal(level(day(s => { s.dict.records.a1 = { ok: true, date: DAY }; })), 2);
+  assert.equal(level(day(s => { s.dict.level = 3; s.dict.records.a1 = { ok: true, date: DAY }; })), 3);
+  assert.equal(day(s => { s.placement.group = 8; s.dict.records.a1 = { ok: false, date: DAY }; }).session.items.find(i => i.kind === 'dict').id, 'a1');
+});
+
 // ---------- Records ----------
 // Goes through one practice the way the page does. right(item) answers.
 function practise(s, day, right, rng, door = 'today') {
