@@ -130,6 +130,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
           if (parent || b.closest('.read .ask')) b.scrollIntoView({ block: 'center' });
           const r = b.getBoundingClientRect();
           if (b.closest('details:not([open]), [hidden]')) continue; // folded away
+          if (getComputedStyle(b).visibility === 'hidden') continue; // a card that lies in a box now
           for (const [x, y] of [[r.left + 8, r.top + r.height / 2], [r.right - 8, r.top + r.height / 2], [r.left + r.width / 2, r.top + 4], [r.left + r.width / 2, r.bottom - 4]])
             if (!b.contains(document.elementFromPoint(x, y))) out.push('covered: ' + b.textContent);
         }

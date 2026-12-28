@@ -296,6 +296,10 @@
 .lesson-teach .kit-pic + .kit-pic svg, .lesson-teach .kit-pic:has(+ .kit-pic) svg { max-height: 130px; }
 .lesson-teach.lesson-graphs .kit-pic svg { max-height: 252px; }
 .lesson-teach.listen:is(.lesson-clock, .lesson-corners, .lesson-parts, .lesson-around, .lesson-graphs) .kit-pic:not(:has(+ .kit-pic)):not(.kit-pic + .kit-pic) svg { height: 280px; max-height: 280px; }
+@media (orientation: portrait) {
+  .lesson-teach.lesson-graphs:not(.listen) .kit-pic svg { max-height: 222px; }
+  .lesson-teach.lesson-parts.phase-together .kit-pic:not(:has(+ .kit-pic)):not(.kit-pic + .kit-pic) svg { max-height: 160px; }
+}
 .lesson-teach .kit-boxes, .lesson-teach .kit-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .lesson-teach .kit-boxes span { min-width: 78px; padding: 12px 10px; border: 3px solid var(--line); border-radius: 16px; background: #fff; font: 700 34px/1.2 "Edu SA Beginner"; text-align: center; }
 .lesson-teach .kit-boxes .gap { border: 3px dashed #b4501a; background: #fdeeb5; }
