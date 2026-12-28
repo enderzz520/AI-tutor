@@ -278,9 +278,9 @@ const MATHS_FORMS = (() => {
   function wrap(makers) {
     return makers.map(k => {
       const more = Object.values(FORMS).map(f => f[k.id]).filter(Boolean);
-      return { ...k, make(rng, level) {
+      return { ...k, make(rng, level, topic) {
         if (more.length && rng() < SHARE) return again(oneOf(rng, more))(rng, level);
-        const q = written(k.make(rng, level));
+        const q = written(k.make(rng, level, topic));
         return FIRST[k.id] && sums(q) ? { ...q, steps: [FIRST[k.id], ...q.steps] } : q;
       } };
     });

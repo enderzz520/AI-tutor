@@ -68,7 +68,10 @@ const SENTENCES = { 'All of them are even.': l => l.every(n => n % 2 === 0), 'Al
 
 // [the words of the question, the answer worked out from what is on the screen]
 const RULES = [
-  [/^(What is the answer|What number is missing|What whole number is this|Which sign is missing|Both sides of|Work it out in your head|Do one step after)/, byTrying],
+  [/^(What is [\d/]+ [+−]|[\d/?]+ [+−×÷=] .*What number is missing|What whole number is this|Which sign is missing|Work it out in your head|Do one step after)/, q => {
+    if (/^(What is|\d)/.test(q.text)) assert.deepEqual((q.text.match(/\d+/g) ?? []).sort(), (q.picture.replace(/<[^>]*>/g, ' ').match(/\d+/g) ?? []).sort(), 'the words and the picture have the same sum');
+    return byTrying(q);
+  }],
   // the same bottom number
   [/^(\d+)\/(\d+) of this bar is blue\. How many more/, (q, [a, d]) => { assert.deepEqual([count(q.picture, 'cell blue'), count(q.picture, 'cell blue') + count(q.picture, 'cell white')], [a, d]); return count(q.picture, 'cell white'); }],
   [/^(\d+)\/(\d+) of the bar is blue and (\d+)\/\d+ is yellow/, (q, [a, d, b]) => { const [x, y, z] = ['blue', 'yellow', 'white'].map(c => count(q.picture, `cell ${c}`)); assert.deepEqual([x, y, x + y + z], [a, b, d]); return only(q, t => near(value(t), (x + y) / d)); }],

@@ -1,14 +1,14 @@
 // Which knowledge point (mt_…, see data/map.js) every kind of question belongs to. This is the only place that says so.
 // One main knowledge point each. null: nothing on the map fits, so it is practised in list order and does not show on the map.
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), LANGUAGE_4: require('./language-4.js'), ESTIMATE: require('./estimate.js'), MATHS_2: require('./maths-2.js'), MATHS_3: require('./maths-3.js'), MATHS_4: require('./maths-4.js'), MATHS_MORE: require('./maths-more.js'), MATHS_FORMS: require('./maths-forms.js') });
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), LANGUAGE_4: require('./language-4.js'), ESTIMATE: require('./estimate.js'), MATHS_2: require('./maths-2.js'), MATHS_3: require('./maths-3.js'), MATHS_4: require('./maths-4.js'), MATHS_MORE: require('./maths-more.js'), MATHS_WAYS: require('./maths-ways.js'), MATHS_FORMS: require('./maths-forms.js') });
 if (typeof module !== 'undefined') for (const n of ['', '-2', '-3']) require(`./language-more${n}.js`); // they add to the lists of language.js, language-2.js and language-3.js
 if (typeof module !== 'undefined') { for (const n of ['words', 'texts', 'why']) require(`./language-${n}.js`); globalThis.LANGUAGE_TYPE = require('./language-type.js'); } // more words and texts, what to say about each wrong choice, and typed answers (core.js uses these)
 
 // ---------- Question makers that carry their own knowledge points ----------
 // Each entry is { id, name, topics, make(rng, level) } and each question says its own topic, as in pictures.js.
 // To add more: load the file in index.html and map.html, require it above, and add its KINDS here.
-// MATHS_FORMS.wrap: some kinds can also be answered in another way (maths-forms.js).
-const MAKERS = MATHS_FORMS.wrap([...PICTURES.KINDS, ...ESTIMATE.KINDS, ...MATHS_3.KINDS, ...MATHS_2.KINDS, ...MATHS_4.KINDS, ...MATHS_MORE.KINDS]);
+// MATHS_WAYS.wrap: more directions to ask (maths-ways.js). MATHS_FORMS.wrap: some kinds can also be answered in another way (maths-forms.js).
+const MAKERS = MATHS_FORMS.wrap(MATHS_WAYS.wrap([...PICTURES.KINDS, ...ESTIMATE.KINDS, ...MATHS_3.KINDS, ...MATHS_2.KINDS, ...MATHS_4.KINDS, ...MATHS_MORE.KINDS]));
 // The English questions of language.js, language-2.js, language-3.js and language-4.js, the challenge questions and the short texts of reading.js load after the start page, so what the rules need to know about them
 // is written here too (test/practice.test.js compares the two).
 const [SPEECH, COMPARING, SAME, ABC, NEAREST, FIXING] = ['mt_own_speech', 'mt_own_comparing', 'mt_own_same', 'mt_own_abc', 'mt_own_nearest', 'mt_own_fixing']; // not on the map, so they have an id of our own. In language-2.js, language-3.js and language-4.js their topic is null
@@ -248,6 +248,9 @@ const THINK_TOPIC = {
   enoughSeats: 'mt_anAe11HAEH', backwards: 'mt_anAe11HAEH', timesAsMany: 'mt_anAe11HAEH', // two steps, all four operations
   sumAndGap: 'mt_XuHmIn2xje', // missing numbers
   legs: null, // a puzzle
+  // More kinds with two steps. They have no point on the map on purpose: a point counts as known when 4 out of 5 of its kinds are, so new ones would take away what a child has.
+  // So they start one after the other, when all the kinds before them have been asked.
+  ...Object.fromEntries(['busStop', 'eggsUsed', 'readBook', 'chain', 'threeDays', 'lineBetween', 'emptyChairs', 'halfThen', 'comparePay', 'lineBoth', 'beforeGift', 'moneyBefore', 'giveSame', 'saveUp', 'repack', 'packsSpare', 'recipe', 'halfBack', 'restOfThree', 'snail', 'cuts', 'busesCome', 'growTotal', 'ageLater', 'fencePieces', 'basket'].map(id => [id, null])),
 };
 const [PAIRS, OTHER_WAYS, TRICKY, ENDINGS, WITH_R] = ['mt_BtMbZibZUj', 'mt_p_jxNLdus4', 'mt_Jq0MjURrRC', 'mt_FYK8m6eHQm', 'mt_a6m7PqTuJN'];
 const GROUP_TOPIC = {
@@ -281,7 +284,7 @@ function makeQuestion(topic, level, rng, noteMiss = true) {
   const makers = makersOf(topic);
   for (const l of [level, level - 1, level + 1, level - 2, level + 2].filter(l => l >= 1 && l <= 3 && !noSuch.has(topic + l))) {
     for (let i = 0; i < 100 * makers.length; i++) {
-      const { then, ...q } = makers[i % makers.length].make(rng, l);
+      const { then, ...q } = makers[i % makers.length].make(rng, l, topic);
       if (q.topic === topic) return { ...q, level: l };
     }
     if (noteMiss) noSuch.add(topic + l); // a search for one more question must not hide a level from later days

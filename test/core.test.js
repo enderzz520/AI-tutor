@@ -93,6 +93,32 @@ const SOLVE = {
   backwards: [/multiply it by (\d+), then I add (\d+)\. I get (\d+)/, (by, add, end) => search(x => x * by + add === end)],
   timesAsMany: [/has (\d+) times .* have (\d+) /, (by, total) => by * search(x => x + x * by === total)],
   sumAndGap: [/have (\d+) .* has (\d+) more/, (total, gap) => search(x => x + x + gap === total)],
+  busStop: [/has (\d+) wheels\. There are (\d+) people .* (\d+) people get off and (\d+) people get on/, (wheels, a, off, on) => { const seats = Array(a).fill(1); seats.splice(0, off); while (on--) seats.push(1); return seats.length; }],
+  eggsUsed: [/^(\d+) hens lay (\d+) eggs each\. Dad uses (\d+)/, (n, each, used) => search(x => x + used === Array(n).fill(each).reduce((a, b) => a + b))],
+  readBook: [/has (\d+) pages\. \w+ reads (\d+) pages every day for (\d+) days/, (all, each, days) => { while (days--) all -= each; return all; }],
+  chain: [/has (\d+) .* has (\d+) more than .* has (\d+) fewer/, (n, more, less) => search(x => x + less - more === n)],
+  threeDays: [/swims (\d+) laps in three days\. \w+ swims (\d+) laps on Monday and (\d+) on Tuesday/, (all, a, b) => search(x => a + b + x === all)],
+  lineBetween: [/is number (\d+) in the line\. \w+ is number (\d+)/, (i, j) => { let n = 0; for (let k = i + 1; k < j; k++) n++; return n; }],
+  emptyChairs: [/are (\d+) rows of (\d+) chairs .*\. (\d+) people sit/, (rows, each, sat) => { let free = 0; for (let r = 0; r < rows; r++) for (let c = 0; c < each; c++) if (sat-- <= 0) free++; return free; }],
+  halfThen: [/has (\d+) grapes\. .* gives (\d+) grapes/, (all, give) => search(x => x + give + x + give === all)],
+  comparePay: [/buys (\d+) pies for \$(\d+) each\. \w+ buys (\d+) pizzas for \$(\d+) each/, (n, p, m, q) => search(x => n * p + x === m * q)],
+  lineBoth: [/are (\d+) children in front of \w+ and (\d+) children behind/, (front, back) => [...Array(front).fill('f'), 'me', ...Array(back).fill('b')].length],
+  beforeGift: [/gives (\d+) \w+ to .* gives \w+ (\d+) more\. Now \w+ has (\d+)/, (gave, got, now) => search(x => x >= gave && x - gave + got === now)],
+  moneyBefore: [/buys (\d+) .* for \$(\d+) each\. .* has \$(\d+) left/, (n, cost, left) => search(x => x - n * cost === left)],
+  giveSame: [/has (\d+) \w+ and \w+ has (\d+)\./, (high, low) => search(x => high - x === low + x)],
+  saveUp: [/costs \$(\d+)\. \w+ has \$(\d+) and saves \$(\d+)/, (cost, has, each) => { let w = 0; for (; has < cost; w++) has += each; return w; }],
+  repack: [/are (\d+) big boxes with (\d+) .* bags, (\d+) in each bag/, (n, each, other) => { assert.equal(n * each % other, 0); return search(x => x * other === n * each); }],
+  packsSpare: [/needs (\d+) balloons .* packs of (\d+)/, (need, size) => { let have = 0; while (have < need) have += size; assert.ok(have > need); return have - need; }],
+  recipe: [/^(\d+) eggs make (\d+) pancakes\. .* takes (\d+) minutes\. .* make (\d+) pancakes/, (eggs, made, minutes, want) => search(x => x * made === eggs * want)],
+  halfBack: [/gives (\d+) to .* are (\d+) crackers left/, (give, left) => search(x => x % 2 === 0 && x / 2 - give === left)],
+  restOfThree: [/pick (\d+) lemons altogether\. \w+ picks (\d+)\. \w+ picks double/, (all, n) => search(x => n + n + n + x === all)],
+  snail: [/goes up (\d+) cm\. .* slides down (\d+) cm\. .* after (\d+) days/, (up, down, days) => { let h = 0; while (days--) { h += up; h -= down; } return h; }],
+  cuts: [/into (\d+) pieces\. Every cut takes (\d+) minutes/, (pieces, each) => { let have = 1, t = 0; while (have < pieces) { have++; t += each; } return t; }],
+  busesCome: [/every (\d+) minutes\. The first \w+ comes at (\d+):00 and the last one at (\d+):00/, (every, from, to) => { let n = 0; for (let t = from * 60; t <= to * 60; t += every) n++; return n; }],
+  growTotal: [/^On day (\d), \w+ does (\d+) .* does (\d+) more .* first (\d+) days/, (one, first, more, days) => { let all = 0; for (let d = 0; d < days; d++) all += first + d * more; return all; }],
+  ageLater: [/is (\d+) years old and has (\d+) pet mice\. \w+ is (\d+) years older .* in (\d+) years/, (now, mice, older, later) => search(x => x - later - older === now)],
+  fencePieces: [/side is (\d+) metres long\. .* pieces that are (\d+) metres/, (side, piece) => { assert.equal(4 * side % piece, 0); return search(x => x * piece === side + side + side + side); }],
+  basket: [/^A box with (\d+) .* weighs (\d+) kg\. The empty box weighs (\d+) kg/, (n, all, empty) => search(x => x * n + empty === all)],
   legs: [/are (\d+) animals and (\d+) legs/, (n, legs) => search(s => s < n && s > 0 && s * 4 + (n - s) * 2 === legs)],
 };
 for (const type of THINK) {
@@ -108,7 +134,12 @@ for (const type of THINK) {
       assert.ok(Number.isInteger(q.answer) && q.answer > 0 && q.answer <= 999, q.text);
       assert.doesNotMatch(q.text + q.steps.join(' '), /\d\.\d|[-−]\d|undefined|NaN|\b[01] (stickers|marbles|cards|shells|books|stamps|friends|notebooks)/);
       const people = [...new Set(q.text.match(/\b(Mum|Dad|Grandma|Grandpa|Ben|Tom|Sam|Max|Emma|Jack|Grace|Ruby)\b/g) || [])];
+      if (['chain', 'restOfThree'].includes(type.id)) assert.equal(people.length, 3, q.text);
       if (['moreThan', 'timesAsMany', 'sumAndGap'].includes(type.id)) assert.equal(people.length, 2, q.text);
+      if (THINK.indexOf(type) > 11) { // a mistake that is known gets its own words, and they never give the answer away
+        assert.ok(q.traps.length >= 1 && q.traps.every(([n, why]) => n !== q.answer && why), q.text);
+        for (const [, why] of q.traps) assert.ok(new RegExp(`\\b${q.answer}\\b`).test(q.text) || !new RegExp(`\\b${q.answer}\\b`).test(why), `${q.answer} is in: ${why}`);
+      }
       assert.ok(q.steps.length >= 2);
       q.steps.forEach(checkSums);
       assert.match(q.steps.at(-1), new RegExp(`\\b${q.answer}\\.$|= ${q.answer}\\.$`));
@@ -255,16 +286,16 @@ test('thinking: a new kind each time, wrong repeats, 3 wrong in a row waits a we
   assert.ok(!later.slice(0, 5).includes('moreThan') && later.includes('moreThan')); // back after a week
   assert.deepEqual(s.think.help, []);
   const all = new Set(later);
-  for (let i = 0; i < 50; i++) all.add(go(true));
-  assert.equal(all.size, 12);
+  for (let i = 0; i < 160; i++) all.add(go(true));
+  assert.equal(all.size, THINK.length);
 });
 
 test('thinking: starts at type 8 when everything was right at the start, and still gets to the first ones', () => {
   const s = C.newState(), seen = [];
   for (const d of [0, 1]) live(s, C.addDays(START, d), () => true, seeded(1));
-  for (let i = 2; i < 100; i++) seen.push(...run(s, C.addDays(START, i), () => true, seeded(i)).items.filter(i => i.kind === 'think' && !i.example).map(i => i.id)); // every other day
+  for (let i = 2; i < 300; i++) seen.push(...run(s, C.addDays(START, i), () => true, seeded(i)).items.filter(i => i.kind === 'think' && !i.example).map(i => i.id)); // every other day
   assert.equal(seen[0], 'enoughSeats');
-  assert.equal(new Set(seen).size, 12);
+  assert.equal(new Set(seen).size, THINK.length);
 });
 
 test('sentences: 3 in a row right moves up, wrong ones return, skipped ones come later', () => {
@@ -291,7 +322,7 @@ test('bad backups are refused', () => {
     edit(o => { o.math.toString = { stage: 1, due: START }; }), edit(o => { o.words['<b>'] = { stage: 1, due: START }; }),
     edit(o => { o.log[0].seconds = '5'; }), edit(o => { o.log[0].date = '<img>'; }), edit(o => { delete o.log[0].done; }), edit(o => { o.log[0].kind = 'x'; }),
     edit(o => { delete o.placement; }), edit(o => { o.placement.notYet = ['x']; }), edit(o => { o.placement.groupsNotYet = [20]; }),
-    edit(o => { o.think.at = 12; }), edit(o => { o.think.help = ['x']; }), edit(o => { o.dict.level = 4; }), edit(o => { o.dict.records.z9 = { ok: true, date: START }; }),
+    edit(o => { o.think.at = THINK.length; }), edit(o => { o.think.help = ['x']; }), edit(o => { o.dict.level = 4; }), edit(o => { o.dict.records.z9 = { ok: true, date: START }; }),
     edit(o => { o.log.find(e => e.think).think.id = 'x'; }), edit(o => { o.log.find(e => e.dict).dict.marks = [true]; }),
   ]) assert.throws(() => C.importBackup(bad), undefined, bad.slice(0, 80));
 });

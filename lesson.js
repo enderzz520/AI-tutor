@@ -58,10 +58,11 @@ function lessonNewSum(l, say, rng) {
 function lessonCheck(l, given) {
   l.given = given;
   if (l.part === 'alone') {
+    const first = !l.misses; // only the first try goes into the result
     l.ok = given === l.sum.answer;
-    l.of++;
-    if (l.ok) l.right++; else l.wrong++;
-    l.say = l.ok ? 'lesson-right' : 'lesson-alone-wrong';
+    if (first) { l.of++; if (l.ok) l.right++; else l.wrong++; }
+    if (!l.ok) l.misses++;
+    l.say = l.ok ? 'lesson-right' : first ? lessonMistake({ from: l.sum.a, to: l.sum.answer }, given) : 'lesson-alone-wrong';
     return;
   }
   const step = l.sum.steps[l.step];
@@ -70,6 +71,9 @@ function lessonCheck(l, given) {
     l.say = l.step < 3 ? 'lesson-step-' + l.step : 'lesson-right';
   } else l.say = [lessonMistake(step, given), l.step ? 'lesson-line-ones' : 'lesson-line-tens', 'lesson-told'][l.misses++];
 }
+
+// Alone: right, or wrong for the second time. (A lesson kept from before has an answer and no misses: it is done too.)
+const aloneOver = l => l.given !== null && (l.ok || l.misses !== 1);
 
 function lessonNext(l, rng = Math.random) {
   l.moves++;
@@ -89,7 +93,7 @@ function lessonNext(l, rng = Math.random) {
   } else Object.assign(l, { part: 'end', say: l.wrong ? 'lesson-end-soon' : 'lesson-end' });
 }
 
-if (typeof module !== 'undefined') module.exports = { LESSON_LINES, LESSON_EXAMPLE, LESSON_SUMS, lessonSteps, lessonMistake, newLesson, lessonCheck, lessonNext };
+if (typeof module !== 'undefined') module.exports = { LESSON_LINES, LESSON_EXAMPLE, LESSON_SUMS, lessonSteps, lessonMistake, newLesson, lessonCheck, lessonNext, aloneOver };
 
 // ---------- Screens ----------
 let lesson = null, jumpsShown = 0; // jumps already on the line at the last screen: only a new one moves
@@ -131,11 +135,15 @@ function togetherView({ sum, step, misses, given }, text) {
     <p class="hint ${misses ? 'again' : ''}" role="status">${misses ? `You wrote ${given}. ` : ''}${text}</p>
     ${numberLine(sum, step + told, misses === 2)}`, over ? lessonGo : keypad(), 'together');
 }
-function aloneView({ sum, given, ok }, text) {
-  const answered = given !== null;
-  return lessonPage(lesson.moves, `${answered ? '' : tools('Use the box if you like.')}
-    <p class="sum">${sum.a} − ${sum.b} = <span class="slot">${answered ? sum.answer : typed}</span></p>${pad(0, answered)}`,
-  answered ? `<p class="verdict ${ok ? '' : 'again'}" role="status">${ok ? text : `You wrote ${given}. The answer is ${sum.answer}.`}</p>${lessonGo}` : keypad());
+// The first mistake gets a hint and the line, the second one every jump on the line.
+function aloneView(l, text) {
+  const { sum, given, ok } = l, over = aloneOver(l), hint = !over && given !== null, told = over && !ok;
+  const head = `<p class="sum ${hint || told ? 'small' : ''}">${sum.a} − ${sum.b} = <span class="slot">${over ? sum.answer : typed}</span></p>`;
+  const says = hint || told ? `<p class="hint again" role="status">You wrote ${given}. ${text}</p>` : '';
+  if (hint) return lessonPage(lesson.moves, `${head}${says}${numberLine(sum, 0, true)}`, keypad(), 'together');
+  if (told) return lessonPage(lesson.moves, `${head}<div class="rows">${sum.steps.map(({ from, take, to }) => `<p class="row">${from} − ${take} = <span class="slot">${to}</span></p>`).join('')}</div>${says}${numberLine(sum, 3)}`, lessonGo, 'together');
+  return lessonPage(lesson.moves, `${over ? '' : tools('Use the box if you like.')}
+    ${head}${pad(0, over)}`, over ? `<p class="verdict" role="status">${text}</p>${lessonGo}` : keypad());
 }
 
 registerLesson({
