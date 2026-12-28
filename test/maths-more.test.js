@@ -1,7 +1,7 @@
 // Works every answer out again from the drawing and the words the child sees, never from the numbers the question was made with.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { KINDS, why } = require('../maths-more.js');
+const { KINDS, why, bigWrongs } = require('../maths-more.js');
 const { KINDS: PICTURE_KINDS, TOOLS } = require('../pictures.js');
 const { KINDS: NEXT } = require('../maths-4.js');
 const { KINDS: GAPS } = require('../maths-2.js');
@@ -334,6 +334,44 @@ for (const kind of KINDS) for (const level of [1, 2, 3]) test(`${kind.id} ${leve
     for (const name of q.text.match(/\b[A-Z][a-z]+\b/g) ?? []) assert.ok(TOOLS.NAMES.includes(name) || ALLOW.has(name), name + ' in ' + q.text);
   }
   assert.equal(asked[kind.topics[0]], 200);
+});
+
+test('every number from 1 001 to 1 000 000 has three wrong choices, and each reason is true', () => {
+  const tens = ['', 'ten', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  // [the reason, the wrong numbers it is true for]
+  const REASONS = [
+    [/^A zero is missing, so the other digits slide across\.$/, n => [...String(n)].flatMap((d, i, all) => d === '0' ? [Number(all.toSpliced(i, 1).join(''))] : [])],
+    [/^An extra zero on the end makes the number 10 times bigger\.$/, n => [n * 10]],
+    [/^(\d) is in the ones place\. You moved it to the tens\.$/, (n, d) => n % 1000 === +d ? [n - d + d * 10] : []],
+    [/^(\d) is in the ones place\. You moved it to the hundreds\.$/, (n, d) => n % 1000 === +d ? [n - d + d * 100] : []],
+    [/^(\w+) is (\d) tens\. You wrote it as (\d) hundreds\.$/, (n, word, d, h) => word === tens[d] && d === h && n % 1000 === d * 10 ? [n - d * 10 + d * 100] : []],
+    [/^(\w+) needs a zero on the end\. You wrote (\d) ones\.$/, (n, word, d) => word === tens[d] && n % 1000 === d * 10 ? [n - d * 10 + +d] : []],
+    [/^You dropped two zeros\.$/, n => [n / 100]],
+    [/^You dropped a zero, so this is 10 times too small\.$/, n => [n / 10]],
+    [/^That is one more than the number\.$/, n => [n + 1]],
+    [/^That is one less than the number\.$/, n => [n - 1]],
+    [/^You added 1 ten\. Read the digits as they are\.$/, n => [n + 10]],
+    [/^You took away 1 ten\. Read the digits as they are\.$/, n => [n - 10]],
+  ];
+  const used = new Set(), bad = [];
+  for (let n = 1001; n < 1000000; n++) {
+    const wrongs = bigWrongs(n), seen = new Set([n]);
+    for (const [v, reason] of wrongs) {
+      const at = REASONS.findIndex(([re]) => re.test(reason));
+      if (at < 0 || !Number.isInteger(v) || v < 0 || v > 1000000 || !REASONS[at][1](n, ...reason.match(REASONS[at][0]).slice(1)).includes(v)) bad.push(`${n}: ${v} ${reason}`);
+      used.add(at);
+      seen.add(v);
+    }
+    if (wrongs.length < 3 || seen.size !== wrongs.length + 1) bad.push(`${n}: ${wrongs.map(([v]) => v)}`);
+  }
+  assert.deepEqual([bad.length, bad.slice(0, 12)], [0, []]);
+  assert.deepEqual(REASONS.filter((_, i) => !used.has(i)).map(([re]) => re.source), []);
+  // One million has its own wrong choices. These rolls lead to it.
+  const rolls = [0, 0], rest = seeded(1), q = KINDS.find(k => k.id === 'big').make(() => rolls.shift() ?? rest(), 2);
+  assert.equal(q.text, 'Which number is one million?');
+  const reasons = { '100 000': 'A hundred thousand has five zeros. A million has six.', '10 000': 'Ten thousand is much smaller than a million.', '999 999': 'That is one less than a million.', '1 000 000': undefined };
+  assert.deepEqual(Object.fromEntries(q.choices.map(c => [c.text, c.why])), reasons);
+  assert.equal(q.choices[q.answer].text, '1 000 000');
 });
 
 test('level 2 number names stay short in the first step', () => {

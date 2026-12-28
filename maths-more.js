@@ -559,6 +559,7 @@ const MATHS_MORE = (() => {
     if (list.length < 3) add(n + 1, 'That is one more than the number.');
     if (list.length < 3) add(n - 1, 'That is one less than the number.');
     if (list.length < 3) add(n + 10, 'You added 1 ten. Read the digits as they are.');
+    if (list.length < 3) add(n - 10, 'You took away 1 ten. Read the digits as they are.');
     return list;
   }
   function orderWhy(n, best) {
@@ -625,6 +626,6 @@ const MATHS_MORE = (() => {
     { id: 'big', name: '很大的数', codes: ['AC9M3N01'], topics: [T.big], make: big },
   ];
   const why = (q, given) => given === null || given === undefined || given === q.answer ? '' : q.choices ? q.choices[given]?.why ?? '' : q.traps?.find(([n]) => n === given)?.[1] ?? '';
-  return { KINDS, why };
+  return { KINDS, why, bigWrongs };
 })();
 if (typeof module !== 'undefined') module.exports = MATHS_MORE;
