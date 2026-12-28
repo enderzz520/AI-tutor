@@ -63,6 +63,39 @@ test('a wrong answer is followed by one new question of the same kind and level'
   }
 });
 
+test('vocabulary and estimate also get one more, and it does not reuse the sentence', () => {
+  const bare = s => (s || '').replace(/\*/g, '');
+  const words = T.LANGUAGE_KINDS.filter(k => ['same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc'].includes(k.id));
+  const sums = T.MAKERS.filter(k => ['nearest', 'about'].includes(k.id));
+  assert.deepEqual([words.length, sums.length], [8, 2]);
+  const one = (make, kind) => {
+    for (let i = 0; i < 40; i++) {
+      const q = make(C.repeatable(i + 3), 1);
+      if (q && (q.topic || q.sentence || q.text)) return { kind, id: q.topic, ...q, level: 1 };
+    }
+    throw new Error('no question');
+  };
+  for (const kind of words) {
+    const item = one(kind.make, 'language');
+    const items = [item];
+    answer(sit('language', items), false);
+    const extra = items[1];
+    assert.equal(extra && extra.again, true, kind.id);
+    assert.deepEqual([extra.kind, extra.id, extra.level], ['language', item.id, 1]);
+    assert.notEqual(bare(extra.sentence), bare(item.sentence), kind.id);
+    assert.ok((item.keys || []).every(k => !(extra.keys || []).includes(k)), kind.id);
+  }
+  for (const kind of sums) {
+    const item = one(kind.make, 'made');
+    const items = [item];
+    answer(sit('maths', items), false);
+    const extra = items[1];
+    assert.equal(extra && extra.again, true, kind.id);
+    assert.deepEqual([extra.kind, extra.id, extra.level], ['made', item.id, 1]);
+    assert.notEqual(extra.text, item.text, kind.id);
+  }
+});
+
 test('a wrong extra does not bring another, and a sitting stops at 3', () => {
   const chain = [skill('add20', 2)];
   const s = sit('today', chain);

@@ -1,16 +1,16 @@
 // Opens the one-file sample page in WebKit and Chromium, answers every kind at every level, and saves screenshots outside the repo.
 // It has no sound. Playwright is not part of this repo. Run one part, or several at the same time:
-//   NODE_PATH=<folder>/node_modules node tools/pictures-check.js <webkit|chromium> <landscape|portrait|phone> [folder for screenshots]
+//   NODE_PATH=<folder>/node_modules node tools/pictures-check.js <webkit|chromium> <landscape|portrait|phone> [folder for screenshots] [kinds]
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const playwright = require('playwright');
-const { KINDS } = require('../pictures.js');
+const KINDS = [...require('../pictures.js').KINDS, ...require('../estimate.js').KINDS];
 
 const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 }, phone: { width: 390, height: 700 } };
-const [name = 'webkit', size = 'landscape', folder = path.join(os.tmpdir(), 'picture-questions')] = process.argv.slice(2);
+const [name = 'webkit', size = 'landscape', folder = path.join(os.tmpdir(), 'picture-questions'), only = ''] = process.argv.slice(2); // only: some kinds, as nearest,about
 const ROUNDS = 12; // questions looked at for each kind and level
 
 // Runs in the page: everything drawn stays inside its picture, words do not cover each other, nothing hangs off the page.
@@ -72,10 +72,11 @@ function faults() {
     }
     await page.close();
   };
+  const chosen = KINDS.map((kind, k) => [kind, k]).filter(([kind]) => !only || only.split(',').includes(kind.id));
   let next = 0;
-  await Promise.all(Array.from({ length: 4 }, async () => { while (next < KINDS.length) { const k = next++; await work(KINDS[k], k); } })); // four pages at a time
+  await Promise.all(Array.from({ length: 4 }, async () => { while (next < chosen.length) await work(...chosen[next++]); })); // four pages at a time
   await browser.close();
   assert.deepEqual(asked, [], 'the one-file page asks for nothing else');
   if (problems.length) throw new Error([...new Set(problems)].join('\n'));
-  console.log(`${name} ${size}: ${KINDS.length * 3 * ROUNDS} questions, no faults. Screenshots: ${folder}`);
+  console.log(`${name} ${size}: ${chosen.length * 3 * ROUNDS} questions, no faults. Screenshots: ${folder}`);
 })().catch(e => { console.error(e); process.exit(1); });

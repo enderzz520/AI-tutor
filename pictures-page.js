@@ -1,5 +1,6 @@
-// The sample page for pictures.js. Nothing is saved, and no other page links here.
+// The sample page for pictures.js and estimate.js. Nothing is saved, and no other page links here.
 const app = document.getElementById('app');
+const KINDS = [...PICTURES.KINDS, ...ESTIMATE.KINDS];
 const LEVELS = ['Year 2 开头', 'Year 2 末', 'Year 3'];
 const HERO = '<img class="hero" src="art/hero-smarthog.webp" alt="" draggable="false">';
 let kind = null, level = 1, q = null, typed = '', picked = null, done = false, queue = [];
@@ -12,11 +13,11 @@ function sample(k) {
   const rng = () => (n = (n * 9301 + 0.2113) % 1);
   for (;;) { const x = k.make(rng, 1); if (x.picture) return x.picture; }
 }
-const samples = PICTURES.KINDS.map(sample);
+const samples = KINDS.map(sample);
 const menu = () => `<div class="menu">
   <header>${HERO}<div><h1>带图的数学题</h1><p>先选难度，再点一类。</p></div></header>
   ${levels(true)}
-  <div class="kinds">${PICTURES.KINDS.map((k, i) => `<button data-kind="${i}"><span class="mini" aria-hidden="true">${samples[i]}</span>${k.name}</button>`).join('')}</div></div>`;
+  <div class="kinds">${KINDS.map((k, i) => `<button data-kind="${i}"><span class="mini" aria-hidden="true">${samples[i]}</span>${k.name}</button>`).join('')}</div></div>`;
 
 // Keeps each sum on one line.
 const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+(?: = \d+)?/g, '<span class="eq">$&</span>');
@@ -47,7 +48,7 @@ app.addEventListener('click', e => {
   if (!b) return;
   const { level: l, kind: k, pick, key, do: action } = b.dataset;
   if (l) { level = Number(l); if (q) another(); }
-  else if (k) { kind = PICTURES.KINDS[k]; another(); }
+  else if (k) { kind = KINDS[k]; another(); }
   else if (pick) picked = Number(pick);
   else if (key) typed = key === 'clear' ? '' : key === 'back' ? typed.slice(0, -1) : (typed + key).slice(0, 3);
   else if (action === 'check') done = true;

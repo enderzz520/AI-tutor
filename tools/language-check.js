@@ -1,16 +1,16 @@
 // Opens the one-file sample page for the English questions in WebKit or Chromium, answers every kind at every level, and saves screenshots outside the repo.
 // It has no sound. Playwright is not part of this repo. Run one part, or several at the same time:
-//   NODE_PATH=<folder>/node_modules node tools/language-check.js <webkit|chromium> <landscape|portrait|phone> [folder for screenshots]
+//   NODE_PATH=<folder>/node_modules node tools/language-check.js <webkit|chromium> <landscape|portrait|phone> [folder for screenshots] [kinds]
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const playwright = require('playwright');
-const KINDS = [...require('../language.js').KINDS, ...require('../language-2.js').KINDS];
+const KINDS = [...require('../language.js').KINDS, ...require('../language-2.js').KINDS, ...require('../language-3.js').KINDS];
 
 const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 }, phone: { width: 390, height: 700 } };
-const [name = 'webkit', size = 'landscape', folder = path.join(os.tmpdir(), 'language-questions')] = process.argv.slice(2);
+const [name = 'webkit', size = 'landscape', folder = path.join(os.tmpdir(), 'language-questions'), only = ''] = process.argv.slice(2); // only: some kinds, as same,abc
 const ROUNDS = 16; // questions answered for each kind and level
 
 // Runs in the page: nothing hangs off the page, words fit in their buttons, and nothing covers anything else.
@@ -81,9 +81,10 @@ function faults(tablet) {
     }
     await page.close();
   };
-  for (let i = 0; i < KINDS.length; i += 4) await Promise.all(KINDS.slice(i, i + 4).map((kind, j) => work(kind, i + j)));
+  const chosen = KINDS.map((kind, k) => [kind, k]).filter(([kind]) => !only || only.split(',').includes(kind.id));
+  for (let i = 0; i < chosen.length; i += 4) await Promise.all(chosen.slice(i, i + 4).map(([kind, k]) => work(kind, k)));
   await browser.close();
   assert.deepEqual(asked, [], 'the one-file page asks for nothing else');
   if (problems.length) throw new Error([...new Set(problems)].join('\n'));
-  console.log(`${name} ${size}: ${KINDS.flatMap(k => k.levels ?? [1, 2, 3]).length * ROUNDS} questions, no faults. Screenshots: ${folder}`);
+  console.log(`${name} ${size}: ${chosen.flatMap(([k]) => k.levels ?? [1, 2, 3]).length * ROUNDS} questions, no faults. Screenshots: ${folder}`);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -1,14 +1,14 @@
 // Which knowledge point (mt_…, see data/map.js) every kind of question belongs to. This is the only place that says so.
 // One main knowledge point each. null: nothing on the map fits, so it is practised in list order and does not show on the map.
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js') });
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), ESTIMATE: require('./estimate.js') });
 
 // ---------- Question makers that carry their own knowledge points ----------
 // Each entry is { id, name, topics, make(rng, level) } and each question says its own topic, as in pictures.js.
 // To add more: load the file in index.html and map.html, require it above, and add its KINDS here.
-const MAKERS = [...PICTURES.KINDS];
-// The English questions of language.js and language-2.js, the challenge questions and the short texts of reading.js load after the start page, so what the rules need to know about them
+const MAKERS = [...PICTURES.KINDS, ...ESTIMATE.KINDS];
+// The English questions of language.js, language-2.js and language-3.js, the challenge questions and the short texts of reading.js load after the start page, so what the rules need to know about them
 // is written here too (test/practice.test.js compares the two).
-const [SPEECH, COMPARING] = ['mt_own_speech', 'mt_own_comparing']; // not on the map, so they have an id of our own. In language-2.js their topic is null
+const [SPEECH, COMPARING, SAME, ABC, NEAREST] = ['mt_own_speech', 'mt_own_comparing', 'mt_own_same', 'mt_own_abc', 'mt_own_nearest']; // not on the map, so they have an id of our own. In language-2.js and language-3.js their topic is null
 const LANGUAGE_KINDS = [
   ['spfind', '找错词，再写对', ['mt_p_jxNLdus4', 'mt_FYK8m6eHQm', 'mt_Jq0MjURrRC', 'mt_37QCuGOxFe']],
   ['spfix', '写对错词', ['mt_p_jxNLdus4', 'mt_FYK8m6eHQm', 'mt_Jq0MjURrRC']],
@@ -27,7 +27,15 @@ const LANGUAGE_KINDS = [
   ['homo', '读音相同的词', ['mt_37QCuGOxFe']],
   ['comp', '比较的词', [COMPARING]],
   ['plural', '不规则复数', ['mt_nFBLNoChD0']],
-].map(([id, name, topics]) => ({ id, name, topics, make: (rng, level) => { const q = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS].find(k => k.id === id).make(rng, level); return { ...q, topic: q.topic ?? topics[0] }; } }));
+  ['same', '意思相近的词', [SAME]],
+  ['opposite', '意思相反的词', ['mt_oL9s_bufDp']],
+  ['parts', '词头和词尾', ['mt_aw0PldeT_L', 'mt_HrgDjxcWvf']],
+  ['compound', '两个词合成一个', ['mt_70Ys4i1AB1']],
+  ['meanings', '一个词两个意思', ['mt__3hJj0H4HF']],
+  ['context', '看上下文猜词', ['mt_6-MYToNZ39']],
+  ['shades', '程度不同的词', ['mt_VLu59hpQ4T']],
+  ['abc', '按字母排先后', [ABC]],
+].map(([id, name, topics]) => ({ id, name, topics, make: (rng, level) => { const q = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS].find(k => k.id === id).make(rng, level); return { ...q, topic: q.topic ?? topics[0] }; } }));
 const LANGUAGE_TOPICS = [...new Set(LANGUAGE_KINDS.flatMap(k => k.topics))];
 // The challenge questions of challenge.js: how hard, then the kinds. Their record goes by kind, not by knowledge point: each kind needs an idea of its own.
 const CHALLENGES = Object.entries({
@@ -81,12 +89,18 @@ const OFF_MAP = {
   mt_61Pa4Eksva: [], mt_w4cUnN_SsQ: ['mt_61Pa4Eksva'], mt_HX8VtJRt0Y: ['mt_61Pa4Eksva'], // squares with letters and numbers: name them, paths, compass and scale
   mt_hR2Y7NhMSY: ['mt_sBcRdUfAzV'], mt_hRZyKvz1KN: ['mt_hR2Y7NhMSY'], // the other half, fold lines
   [SPEECH]: ['mt_QEr24lqzvH', 'mt_uM6q_KBWKy'], // speech marks: full stops and capitals first
+  [SAME]: ['mt_oL9s_bufDp'], // words that mean the same: opposites first
+  [ABC]: [],
+  [NEAREST]: ['mt_9L3NQqgqRd'], // the nearest ten: first where a number sits on a line
   [COMPARING]: ['mt_qzwQAOfurw'], // big, bigger, biggest: words that describe first
 };
 // Apostrophes are on the map, but the map does not ask for full stops and capitals before them. We do, for the English questions.
 const ALSO_FIRST = Object.fromEntries(['mt_IntmJBg4VQ', 'mt_mKAZTqItRG', 'mt_HdI1y5KsBl'].map(id => [id, ['mt_QEr24lqzvH', 'mt_uM6q_KBWKy']]));
 // Year 4 in the Australian Curriculum, though Year 3 papers ask it. Only when most of the other picture questions are past level 1.
 const LATE = ['mt_61Pa4Eksva', 'mt_hR2Y7NhMSY'];
+// What helps reading most is started first, in this order, as soon as it is open. Then the nearest ten. New points of English take turns: one about words, one about grammar.
+const EARLY = [SAME, 'mt_oL9s_bufDp', 'mt_6-MYToNZ39', 'mt_aw0PldeT_L', 'mt_HrgDjxcWvf', NEAREST];
+const ABOUT_WORDS = LANGUAGE_KINDS.slice(LANGUAGE_KINDS.findIndex(k => k.id === 'same')).flatMap(k => k.topics); // the kinds of language-3.js
 
 // ---------- Everything else ----------
 const SKILL_TOPIC = {
@@ -140,14 +154,14 @@ const topicOf = ({ kind, id, topic }) => kind === 'challenge' ? null : kind === 
 
 // A question about this point, at this level or the nearest one that has any. Says which level it really is.
 const noSuch = new Set(); // levels where 100 tries found nothing. The rarest kind there is comes up once in 10
-function makeQuestion(topic, level, rng) {
+function makeQuestion(topic, level, rng, noteMiss = true) {
   const makers = makersOf(topic);
   for (const l of [level, level - 1, level + 1, level - 2, level + 2].filter(l => l >= 1 && l <= 3 && !noSuch.has(topic + l))) {
     for (let i = 0; i < 100 * makers.length; i++) {
       const { then, ...q } = makers[i % makers.length].make(rng, l);
       if (q.topic === topic) return { ...q, level: l };
     }
-    noSuch.add(topic + l);
+    if (noteMiss) noSuch.add(topic + l); // a search for one more question must not hide a level from later days
   }
 }
 
@@ -160,4 +174,4 @@ function makeLanguage(topic, level, rng, banned, spoken = []) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { LANGUAGE_KINDS, LANGUAGE_TOPICS, CHALLENGES, ALSO_FIRST, TEXTS, READING_TOPICS, makeLanguage, MAKERS, OFF_MAP, LATE, SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, PLANNING, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };
+if (typeof module !== 'undefined') module.exports = { LANGUAGE_KINDS, LANGUAGE_TOPICS, CHALLENGES, ALSO_FIRST, TEXTS, READING_TOPICS, makeLanguage, MAKERS, OFF_MAP, LATE, EARLY, ABOUT_WORDS, SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, PLANNING, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };
