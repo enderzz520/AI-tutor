@@ -135,6 +135,8 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .show:has(.start-note) { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
 .show:has(.start-note) .story { font-size: 22px; line-height: 1.25; }
 .show:has(.start-note) .pad, .made .show:has(.start-note) .pad { min-height: 64px; }
+.show:has(.start-note) .lines { gap: 8px; }
+.show:has(.start-note) .lines button { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
 .hint { font-size: 28px; }
 .eq { white-space: nowrap; }
 .steps { margin: 12px 0 0; padding-left: 1.3em; font-size: 26px; }
