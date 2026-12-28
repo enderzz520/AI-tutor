@@ -1406,6 +1406,7 @@ async function lessonsDoor(browser, engine, size, base) {
   await press('[data-door=lessons]'); assert.deepEqual([await said(), await page.locator('.lesson-cards i').count()], [[], 1]); await shot('lessons-5-done');
   await press('[data-lesson=sub2d]'); assert.equal(await page.evaluate(() => lesson.part), 'watch'); await press('[data-do=home]');
   await t.openParent(); assert.match(await page.innerText('.block.lessons'), /上过 1 节，共 3 节[^]*两位数减法（退位）\s*2 \/ 2 题[^]*问孩子/); assert.ok(!/小课/.test(await page.innerText('.block.maths')));
+  assert.equal(await page.evaluate(() => new Set([...document.querySelectorAll('.block > summary')].map(x => x.getBoundingClientRect().left)).size), 1, 'all folds line up');
   await layout('parent page with a lesson');
   await page.locator('.block.lessons').scrollIntoViewIfNeeded(); await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = d.dataset.block === 'lessons'; })); await shot('lessons-6-parent');
 
