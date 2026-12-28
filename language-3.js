@@ -31,7 +31,7 @@ const LANGUAGE_3 = (() => {
   const about = part => `The ${part.endsWith('-') ? 'beginning' : 'ending'} ${quote(part)} means “${PART[part]}”.`;
   function wordParts(rng, level) {
     const [sentence, choices, part, meaning] = parts(oneOf(rng, D.parts[level - 1])), [right, ...wrong] = list(choices), gap = sentence.includes('___'), word = gap ? right : asked(sentence);
-    const slip = (code, w) => PART[code] ? gap ? `${quote(cap(w))} does not fit. ${about(code)}` : `For that we need ${quote(code)}. ${about(code)}`
+    const slip = (code, w) => PART[code] ? gap ? `${quote(cap(w))} does not fit. ${about(code)}` : `That goes with ${quote(code)}, not with ${quote(part)}.`
       : code === 'b' ? gap ? `${quote(cap(w))} does not have the part ${quote(part)}.` : `That leaves out the part ${quote(part)}.` : `Look at the part ${quote(part)} again.`;
     return question(rng, ['un-', '-er'].includes(part) ? 'mt_aw0PldeT_L' : 'mt_HrgDjxcWvf', gap ? 'Which word fits in the gap?' : 'What does the word with a line under it mean?', sentence, right, coded(wrong, slip),
       [about(part), `So ${quote(word)} means “${meaning ?? right}”.`], gap ? undefined : bare(sentence));
