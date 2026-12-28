@@ -16,7 +16,10 @@
 //   then      the other questions about the same text, to be asked one after the other
 //   topic     the knowledge point (mt_…) in github.com/withmarbleapp/os-taxonomy, commit d0e6832, data/topics.json
 const READING = (() => {
-  const data = typeof module !== 'undefined' ? [...require('./reading-data.js'), ...require('./reading-data-2.js'), ...require('./reading-data-3.js'), ...require('./reading-data-4.js')] : [...READING_TEXTS, ...(typeof READING_TEXTS_2 === 'undefined' ? [] : READING_TEXTS_2), ...(typeof READING_TEXTS_3 === 'undefined' ? [] : READING_TEXTS_3), ...(typeof READING_TEXTS_4 === 'undefined' ? [] : READING_TEXTS_4)];
+  const data = typeof module !== 'undefined' ? [...require('./reading-data.js'), ...require('./reading-data-2.js'), ...require('./reading-data-3.js'), ...require('./reading-data-4.js'), ...require('./reading-data-5.js')] : [...READING_TEXTS, ...(typeof READING_TEXTS_2 === 'undefined' ? [] : READING_TEXTS_2), ...(typeof READING_TEXTS_3 === 'undefined' ? [] : READING_TEXTS_3), ...(typeof READING_TEXTS_4 === 'undefined' ? [] : READING_TEXTS_4), ...(typeof READING_TEXTS_5 === 'undefined' ? [] : READING_TEXTS_5)];
+  const WORDS = typeof module !== 'undefined' ? require('./reading-words.js') : typeof READING_WORDS === 'undefined' ? {} : READING_WORDS;
+  const METHODS = typeof module !== 'undefined' ? require('./reading-methods.js') : typeof READING_METHODS === 'undefined' ? {} : READING_METHODS;
+  const { READING_NUDGES: NUDGES, READING_NUDGES_ANY: ANY } = typeof module !== 'undefined' ? require('./reading-nudges.js') : typeof READING_NUDGES === 'undefined' ? { READING_NUDGES: {}, READING_NUDGES_ANY: { tap: {} } } : { READING_NUDGES, READING_NUDGES_ANY };
   const exam = typeof module !== 'undefined' ? require('./reading-data-exam.js') : typeof READING_TEXTS_EXAM === 'undefined' ? [] : READING_TEXTS_EXAM;
   const art = typeof module !== 'undefined' ? { ...require('./reading-art.js'), ...require('./reading-art-2.js') } : { ...READING_ART, ...(typeof READING_ART_2 === 'undefined' ? {} : READING_ART_2) };
   const range = n => Array.from({ length: n }, (_, i) => i);
@@ -59,31 +62,74 @@ const READING = (() => {
 
   // given: a choice, a sentence number, or the places in the order the child tapped them
   const right = (q, given) => q.order ? q.answer.every((n, i) => n === given[i]) : given === q.answer;
-  // The sentences to light up after a first wrong answer. When the answer is a sentence to tap, its whole paragraph is lit, or there would be nothing left to find.
+  // One question to think about after a first wrong answer. The reason beside the choice, when it asks something; else the one for this question; else one for this kind. It starts with the yellow part, or with where it says to look.
+  function nudge(q, missed) {
+    const own = q.choices?.[missed]?.why ?? '', n = source(q.passage.id).ask.findIndex(a => a.ask === q.text);
+    const says = /\?(?!”)/.test(own) ? own : NUDGES[q.passage.id]?.[n] ?? (q.tap ? ANY.tap[q.kind] : q.order ? ANY.order : ANY.choose);
+    return /\b(Look|Read|Find)\b|yellow part/.test(says) ? says : `Look at the yellow part. ${says}`;
+  }
+  // The sentences to light up after a first wrong answer. When the answer is a sentence to tap, its whole paragraph is lit, or there would be nothing left to find. A line that stands alone is lit with the others of its list.
   function hint(q) {
     if (!q.tap) return q.evidence;
-    let n = 0;
-    for (const [, ...s] of q.passage.body) { if (q.answer < n + s.length) return range(s.length).map(i => n + i); n += s.length; }
+    const { body } = q.passage, first = i => body.slice(0, i).reduce((n, b) => n + b.length - 1, 0);
+    let a = body.findIndex((_, i) => q.answer < first(i + 1)), b = a;
+    if (body[a].length === 2) { while (body[a - 1]?.[0] === body[b][0]) a--; while (body[b + 1]?.[0] === body[a][0]) b++; }
+    return range(first(b + 1) - first(a)).map(i => first(a) + i);
   }
 
   // The text as a page. Each sentence is a <span class="s" data-s="number">.
   const LISTS = { li: 'ul', step: 'ol' }, TAGS = { title: 'h1', h: 'h2', board: 'h2', li: 'li', step: 'li' };
-  function page(passage) {
+  // words: true makes the hard words of reading-words.js something to tap, each one the first time it comes. The texts for the monthly check have none.
+  function page(passage, words) {
+    const hard = words ? Object.keys(WORDS[passage.id] ?? {}).map(w => [w, new RegExp(`(?<![\\w’-])${w.replaceAll('·', '')}(?![\\w’-])`, 'i')]) : [];
+    const mark = t => { for (const [i, x] of hard.entries()) { const m = x && x[1].exec(t); if (m) { hard[i] = null; return `${mark(t.slice(0, m.index))}<dfn data-w="${x[0]}" role="button" tabindex="0">${m[0]}</dfn>${mark(t.slice(m.index + m[0].length))}`; } } return t; };
     let n = 0, open = '', html = '', boards = 0;
     for (const [as, ...s] of passage.body) {
       const list = LISTS[as] ?? '';
       if (list !== open) { html += (open ? `</${open}>` : '') + (list ? `<${list}>` : ''); open = list; }
       if (as === 'board') html += `${boards++ ? '</section>' : ''}<section>`;
-      const tag = TAGS[as] ?? 'p', words = s.map(t => `<span class="s" data-s="${n++}">${as === 'when' || as === 'timed' ? t.replace(/^(\w+:\d*)/, '<b>$1</b>') : t}</span>`).join(' ');
+      const tag = TAGS[as] ?? 'p', words = s.map(t => `<span class="s" data-s="${n++}">${as === 'when' || as === 'timed' ? t.replace(/^(\w+:\d*)/, '<b>$1</b>') : TAGS[as] === 'h1' || TAGS[as] === 'h2' ? t : mark(t)}</span>`).join(' ');
       html += `<${tag}${TAGS[as] || as === 'p' ? '' : ` class="${as}"`}>${words}</${tag}>`;
       if (as === 'title') html += `<div class="art">${passage.picture}</div>`;
     }
     return `<article class="text ${passage.type} t-${passage.id}" lang="en-AU">${html}${open ? `</${open}>` : ''}${boards ? '</section>' : ''}</article>`;
   }
 
+  // The text in parts to read aloud: lists of sentence numbers. A heading goes with what follows it, and a list is one part. The steps of a recipe come one by one.
+  function parts(passage) {
+    const out = [], HEADS = ['mast', 'title', 'h', 'board'], LIST = ['li', 'when', 'timed'];
+    let n = 0, last = '';
+    for (const [as, ...s] of passage.body) {
+      const own = s.map(() => n++);
+      if (HEADS.includes(last) || LIST.includes(as) && as === last) out.at(-1).push(...own); else out.push(own);
+      last = as;
+    }
+    return out;
+  }
+
+  // The kind of question that went wrong in at least 2 of the last 5 texts, and not only before it was shown how. One of these pages a day at most.
+  // reading: the records, with texts { id: { date, missed } } and taught { kind: { date, times } }
+  function toTeach({ texts, taught = {} }, today) {
+    if (Object.values(taught).some(t => t.date === today)) return null;
+    const last = Object.values(texts).sort((a, b) => (a.date > b.date) - (a.date < b.date)).slice(-5), count = k => last.filter(t => t.missed.includes(k) && !(t.date <= taught[k]?.date)).length;
+    return Object.keys(METHODS).map(k => [k, count(k)]).filter(x => x[1] > 1).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  }
+
+  // The question beside the text: smaller letters when it does not fit, and a bar that says there is more when that is not enough.
+  const atEnd = box => box.scrollTop + box.clientHeight > box.scrollHeight - 12;
+  function fit(side) {
+    const box = side.querySelector('.ask'), bar = side.querySelector('.more'), over = () => box.scrollHeight > box.clientHeight + 1, say = () => { bar.textContent = atEnd(box) ? 'Back to the top ↑' : 'More ↓'; };
+    side.classList.remove('tight'); bar.hidden = true;
+    if (over()) side.classList.add('tight');
+    if (over()) bar.hidden = false;
+    say();
+    box.onscroll = say;
+  }
+  const turnPage = box => box.scrollTo({ top: atEnd(box) ? 0 : box.scrollTop + box.clientHeight * .8, behavior: 'smooth' });
+
   // One kind, in the same shape as the kinds in the maths files. codes: the Australian Curriculum (version 9).
   const KINDS = [{ id: 'reading', name: '阅读', codes: ['AC9E2LY05', 'AC9E3LY05', 'AC9E2LY03', 'AC9E3LY03', 'AC9E2LE03', 'AC9E3LA10', 'AC9E2LA03', 'AC9E3LA04', 'AC9E3LE04', 'AC9E2LY01'], topics: [...new Set([...Object.values(TOPICS), ...data.flatMap(t => t.ask.map(q => q.topic).filter(Boolean))])], make }];
-  return { TEXTS, EXAM, KINDS, make, ask, one, right, hint, page, sentences };
+  return { TEXTS, EXAM, KINDS, make, ask, one, right, hint, nudge, page, parts, sentences, toTeach, fit, turnPage, WORDS, METHODS };
 })();
 
 if (typeof module !== 'undefined') module.exports = READING;

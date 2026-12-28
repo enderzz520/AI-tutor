@@ -122,16 +122,17 @@ function reading(q) {
     : `<div class="options turns">${q.order.map((s, i) => `<button data-turn="${i}" aria-pressed="${order.includes(i)}"><span class="turn">${order.includes(i) ? order.indexOf(i) + 1 : ''}</span>${s}</button>`).join('')}</div>`;
   else if (!over) give = `<p class="tapped ${g === null ? 'empty' : ''}">${g === null ? 'Tap a sentence in the text.' : quote(READING.sentences(q.passage)[g])}</p>`;
   const verdict = !over ? '' : `<div role="status" class="note"><p class="verdict again">${!did(n) ? LEFT_OUT : q.choices ? `The answer is: ${stop(cap(q.choices[q.answer].text))}` : q.tap ? 'The answer is the yellow sentence.' : 'Here is the right order.'}</p>
-    ${did(n) && q.choices ? `<p>You chose “${stop(cap(q.choices[g].text))}” ${q.choices[g].why}</p>` : ''}<p>${q.steps.join(' ')}</p></div>`;
+    ${did(n) && q.choices ? `<p><span class="yours">You chose “${stop(cap(q.choices[g].text))}”</span> ${q.choices[g].why}</p>` : ''}<p>${q.steps.join(' ')}</p></div>`;
   return `<div class="read exam">${nav()}
     <div class="paper"><div class="pane ${q.tap && !over ? 'tapping' : ''}" tabindex="0" role="region" aria-label="The text" data-text="${q.passage.id}">${READING.page(q.passage)}</div><button class="more" data-do="more" lang="en-AU">More ↓</button></div>
-    <section class="ask" lang="en-AU"><p class="question">${q.text}</p>${q.order && !over ? '<p class="how">Tap them in order. Tap again to undo.</p>' : ''}${give}${verdict}${move()}</section></div>`;
+    <div class="side" lang="en-AU"><section class="ask"><p class="question">${q.text}</p>${q.order && !over ? '<p class="how">Tap them in order. Tap again to undo.</p>' : ''}${give}${verdict}</section><button class="more" data-do="moreAsk" hidden></button><div class="foot">${move()}</div></div></div>`;
 }
 // The bar under the text goes down one page at a time, and back to the top from the end.
 const atEnd = pane => pane.scrollTop + pane.clientHeight > pane.scrollHeight - 24;
 function more() {
-  const pane = app.querySelector('.pane'), bar = app.querySelector('.more');
+  const pane = app.querySelector('.pane'), bar = app.querySelector('.paper .more');
   if (!pane) return;
+  READING.fit(app.querySelector('.side'));
   bar.hidden = pane.scrollHeight <= pane.clientHeight + bar.offsetHeight;
   bar.textContent = atEnd(pane) ? 'Back to the top ↑' : 'More ↓';
 }
@@ -260,6 +261,7 @@ app.addEventListener('click', e => {
   else if (s) write(Number(s));
   else if (turn) { const t = Number(turn), g = given() ?? [], now = g.includes(t) ? g.slice(0, g.indexOf(t)) : [...g, t]; write(now.length ? now : null); }
   else if (go) { n = Number(go); view = 'test'; }
+  else if (action === 'moreAsk') return READING.turnPage(app.querySelector('.ask'));
   else if (action === 'more') { const pane = app.querySelector('.pane'); return atEnd(pane) ? pane.scrollTo({ top: 0, behavior: 'smooth' }) : pane.scrollBy({ top: pane.clientHeight * .8, behavior: 'smooth' }); }
   else if (action === 'back') n--;
   else if (action === 'next') { if (n + 1 < paper().length) n++; else view = 'list'; }

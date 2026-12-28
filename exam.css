@@ -8,8 +8,6 @@
 .exam .move { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
 .exam .move button { min-height: 68px; padding: 6px; font-size: 24px; }
 .exam .move .go { position: static; box-shadow: none; }
-/* A long question scrolls, but the buttons are always there. */
-.read.exam .ask .move { position: sticky; bottom: 0; background: var(--panel); box-shadow: 0 0 0 6px var(--panel), 0 20px 0 6px var(--panel); }
 .exam .strip b { left: 9px; top: 0; font-size: 20px; }
 .exam .do { gap: 16px; padding-top: 14px; padding-bottom: 14px; }
 .exam .do .keys { gap: 10px; }

@@ -115,16 +115,16 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
           }
         }
         const read = document.querySelector('.work.read');
-        if (read) for (const el of read.querySelectorAll('.paper, .ask')) { const b = el.getBoundingClientRect(); if (b.left < 0 || b.right > innerWidth || b.bottom > innerHeight + 1 || b.height < 150) out.push('text or question sticks out'); }
+        if (read) for (const el of read.querySelectorAll('.paper, .side')) { const b = el.getBoundingClientRect(); if (b.left < 0 || b.right > innerWidth || b.bottom > innerHeight + 1 || b.height < 150) out.push('text or question sticks out'); }
         for (const b of document.querySelectorAll('button')) {
           if (parent || b.closest('.read .ask')) b.scrollIntoView({ block: 'center' });
           const r = b.getBoundingClientRect();
-          if (b.closest('details:not([open])')) continue; // folded away
+          if (b.closest('details:not([open]), [hidden]')) continue; // folded away
           for (const [x, y] of [[r.left + 8, r.top + r.height / 2], [r.right - 8, r.top + r.height / 2], [r.left + r.width / 2, r.top + 4], [r.left + r.width / 2, r.bottom - 4]])
             if (!b.contains(document.elementFromPoint(x, y))) out.push('covered: ' + b.textContent);
         }
         if (parent) scrollTo(0, 0);
-        if (read) read.querySelector('.ask').scrollTop = 0;
+        if (read) { const ask = read.querySelector('.ask'), foot = read.querySelector('.foot').getBoundingClientRect(); ask.scrollTop = 0; if (foot.bottom > innerHeight + 1) out.push('the Check button sticks out'); if (ask.scrollHeight > ask.clientHeight + 1 && !read.querySelector('[data-more=ask]').offsetHeight) out.push('the question is cut off, and nothing says so'); }
         return out;
       });
       assert.deepEqual(bad, [], `${engine} ${size} ${where}`);
@@ -292,6 +292,77 @@ async function findStart(browser, engine, size, base) {
   await t.close();
 }
 
+// Hear it, Read with me, the hard words, and the page that shows how to answer a kind of question.
+async function readingHelp(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, press, saved, layout, shot } = t;
+  const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  const listen = () => page.evaluate(() => { window.spoken = []; window.said = []; speechSynthesis.speak = u => { spoken.push(u.text); said.push(u); }; }); // starts and ends when the check says so
+  const begin = () => page.evaluate(() => said[0].onstart()), end = () => page.evaluate(() => { const u = said.shift(); u.onend(); said[0]?.onstart(); });
+  const bar = () => page.innerText('.listen'), now = () => page.evaluate(() => [...document.querySelectorAll('.pane .now')].map(s => +s.dataset.s));
+  await t.edit("s.placement.done = true; s.reading.level = 3; s.reading.now = { id: 'emu', seed: 5, got: [] };");
+  await press('[data-door=reading]'); await listen();
+  const all = await page.evaluate(() => READING.sentences(readQuestion(current()).passage)), parts = await page.evaluate(() => READING.parts(readQuestion(current()).passage));
+  assert.match(await bar(), /Hear it[^]*Read with me/);
+  await press('[data-hear=hear]'); await begin();
+  assert.equal(await page.evaluate(() => spoken.length), parts[0].length); assert.deepEqual(await now(), [0]);
+  await layout('hearing the text'); await shot('reading-5-hear');
+  for (const _ of parts[0]) await end();
+  assert.match(await bar(), /Hear the next part/); assert.deepEqual(await now(), []);
+  await press('[data-hear=hear]'); await begin(); assert.deepEqual(await now(), [parts[1][0]]);
+  await press('[data-hear=stop]'); assert.match(await bar(), /Hear the next part/); assert.deepEqual(await now(), []);
+  await listen(); await press('[data-hear=with]'); await begin(); assert.match(await bar(), /Listen first/); await end();
+  assert.match(await bar(), /Your turn/); assert.deepEqual(await now(), [0]); await layout('the child reads'); await shot('reading-6-with-me');
+  await press('[data-hear=on]'); await begin(); assert.deepEqual(await now(), [1]); await press('[data-hear=stop]');
+  assert.equal(await page.evaluate(() => picked), null);
+  // Every hard word of every text, with the voice: the meaning shows, and the question stays where it is
+  const bad = await page.evaluate(async () => {
+    const out = [], item = current(), had = { ...item };
+    for (const [id, words] of Object.entries(READING.WORDS)) {
+      Object.assign(item, { id, n: 0 }); state.reading.now = null; heard = null; freshPick(item); render();
+      if (document.querySelectorAll('dfn').length !== Object.keys(words).length) out.push(id + ': words to tap');
+      for (const w of Object.keys(words)) {
+        showMeaning(w);
+        const box = document.querySelector('.meaning').getBoundingClientRect(), pane = document.querySelector('.pane').getBoundingClientRect(), word = document.querySelector('dfn[aria-pressed=true]').getBoundingClientRect();
+        if (box.bottom > innerHeight + 1 || box.height < 40 || pane.height < 140 || word.top < pane.top - 1 || word.bottom > pane.bottom + 1 || document.documentElement.scrollHeight > innerHeight + 1) out.push([id, w, box.bottom, pane.height, word.top - pane.top].join(' '));
+      }
+    }
+    Object.assign(item, had); state.reading.now = { id: 'emu', seed: 5, got: [] }; render();
+    return out;
+  });
+  assert.deepEqual(bad, [], `${engine} ${size}`);
+  await page.locator('dfn').first().scrollIntoViewIfNeeded(); await page.locator('dfn').first().tap(); await layout('a hard word'); await shot('reading-7-word');
+  await listen(); await press('.meaning [data-hear=word]'); assert.equal(await page.evaluate(() => spoken.length > 0), true);
+  await press('.meaning button[data-w]'); assert.ok(await page.locator('.meaning').isHidden());
+
+  // Two texts with the same kind wrong: before the next text one page shows how. All of them fit, at every step.
+  await t.edit(`s.reading.now = { id: 'emu', seed: 5, got: [] }; s.reading.texts = { snail: { date: '${day(3)}', times: 1, right: 4, of: 6, missed: ['infer'] }, wombat: { date: '${day(2)}', times: 1, right: 4, of: 6, missed: ['infer'] } }; delete s.reading.taught;`);
+  await press('[data-door=reading]');
+  const fits = await page.evaluate(() => {
+    const out = [];
+    for (const [kind, demos] of Object.entries(READING.METHODS)) for (const demo of demos) for (const [name, more] of [...demo.steps.map((_, step) => ['step ' + step, { step }]), ['try', { trying: true }], ...[1, 2].flatMap(w => [['not yet ' + w, { trying: true, missed: w }], ['explained ' + w, { trying: true, missed: 3 - w, picked: w, done: true }]]), ['right', { trying: true, picked: 0, done: true }]]) {
+      method = { kind: 'infer', demo, step: 0, trying: false, picked: null, done: false, ...more }; render();
+      const ask = document.querySelector('.ask'), pane = document.querySelector('.pane'), foot = document.querySelector('.foot').getBoundingClientRect();
+      if (ask.scrollHeight > ask.clientHeight + 1 || pane.scrollHeight > pane.clientHeight + 1 || foot.bottom > innerHeight + 1 || document.documentElement.scrollHeight > innerHeight + 1) out.push([kind, demo.title, name, ask.scrollHeight - ask.clientHeight, pane.scrollHeight - pane.clientHeight].join(' '));
+    }
+    method = null; render(); return out;
+  });
+  assert.deepEqual(fits, [], `${engine} ${size}`);
+  await shot('reading-8-method'); await layout('how to answer');
+  while (await page.locator('[data-method=step]').count()) await press('[data-method=step]');
+  await shot('reading-9-steps'); await press('[data-method=try]');
+  await page.tap('[data-try="1"]'); await press('[data-method=check]'); assert.equal(await page.innerText('.verdict'), 'Not yet.'); await layout('try again');
+  await page.tap('[data-try="0"]'); await press('[data-method=check]'); assert.equal(await page.innerText('.verdict'), 'Yes, that is right.'); await shot('reading-10-tried');
+  await press('[data-method=read]'); assert.match(await page.innerText('.part'), /Question 1 of/);
+  const { taught, now: text } = (await saved()).reading; assert.equal(taught.infer.times, 1); assert.deepEqual(text.got, []);
+  await page.reload(); assert.deepEqual((await saved()).reading.taught, taught);
+  await t.close();
+
+  const quiet = await open(browser, engine, size, base, []); // no voice, no buttons
+  await quiet.edit("s.placement.done = true;"); await quiet.press('[data-door=reading]');
+  assert.equal((await quiet.page.innerText('.listen')).trim(), ''); assert.ok(await quiet.page.locator('dfn').count());
+  await quiet.close();
+}
+
 // The text stays in its place, the first mistake lights up the proof, the second one explains, and nothing gets lost on the way.
 async function readingDay(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press, saved, layout, shot } = t;
@@ -299,13 +370,13 @@ async function readingDay(browser, engine, size, base) {
   await press('[data-do=start]');
   const items = (await saved()).session.items.filter(i => !i.example), reads = items.filter(i => i.kind === 'read'), pane = () => page.evaluate(() => document.querySelector('.pane').scrollTop);
   assert.deepEqual([reads.length, items.filter(i => i.kind === 'made').length, items.filter(i => i.kind === 'challenge').length, items.filter(i => i.kind === 'word').length], [7, 2, 1, 2]);
-  const [text, ask] = [await page.locator('.paper').boundingBox(), await page.locator('.ask').boundingBox()];
+  const [text, ask] = [await page.locator('.paper').boundingBox(), await page.locator('.side').boundingBox()];
   if (size.startsWith('landscape')) assert.ok(text.x + text.width <= ask.x + 1, 'text left, question right'); else assert.ok(text.y + text.height <= ask.y + 1, 'text above, question below');
   assert.match(await page.innerText('.part'), /Question 1 of 7/);
   assert.equal(await page.locator('.tools').count(), 0);
   await shot('reading-1-question');
   // "More" goes down, and the place in the text stays for the next question
-  await press('[data-more]'); await page.waitForTimeout(700); assert.ok(await pane() > 100);
+  await press('.paper [data-more]'); await page.waitForTimeout(700); assert.ok(await pane() > 100);
   const kinds = new Set(); let looked = false;
   for (const [n] of reads.entries()) {
     const q = await page.evaluate(() => { const q = readQuestion(current()); return { choices: !!q.choices, tap: !!q.tap, order: !!q.order }; });
@@ -2136,7 +2207,7 @@ async function againNow(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // some parts: node tools/browser-check.js webkit portrait smallLesson,writingOld
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, languageDay, progress, fits, english, drawings, movingHands, mistakes, moreGaps, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, tallSteps, silent, writingDoor, writingUnits, writingAlone, writingOld, writingTrouble, writingFull].filter(f => !onlyPart || onlyPart.split(',').includes(f.name)).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, readingHelp, languageDay, progress, fits, english, drawings, movingHands, mistakes, moreGaps, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, tallSteps, silent, writingDoor, writingUnits, writingAlone, writingOld, writingTrouble, writingFull].filter(f => !onlyPart || onlyPart.split(',').includes(f.name)).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

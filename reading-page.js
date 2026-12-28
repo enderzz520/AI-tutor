@@ -23,7 +23,7 @@ function open(id) {
   queue = [first, ...first.then];
   app.innerHTML = `<div class="read"><nav><button data-do="menu">返回</button><span class="part" lang="en-AU"></span></nav>
     <div class="paper"><div class="pane" tabindex="0" role="region" aria-label="The text">${READING.page(first.passage)}</div><button class="more" data-do="more" lang="en-AU">More ↓</button></div>
-    <section class="ask" lang="en-AU"></section></div>`;
+    <div class="side" lang="en-AU"></div></div>`;
   app.querySelector('.pane').addEventListener('scroll', more, { passive: true });
   ask(first);
   more();
@@ -31,8 +31,9 @@ function open(id) {
 // The bar under the text goes down one page at a time, and back to the top from the end.
 const atEnd = pane => pane.scrollTop + pane.clientHeight > pane.scrollHeight - 24;
 function more() {
-  const pane = app.querySelector('.pane'), bar = app.querySelector('.more');
+  const pane = app.querySelector('.pane'), bar = app.querySelector('.paper .more');
   if (!pane) return;
+  READING.fit(app.querySelector('.side'));
   bar.hidden = pane.scrollHeight <= pane.clientHeight + bar.offsetHeight;
   bar.textContent = atEnd(pane) ? 'Back to the top ↑' : 'More ↓';
 }
@@ -41,12 +42,12 @@ function ask(next) { q = next; picked = q.order ? [] : null; tries = 0; done = f
 const quote = s => /[“”]/.test(s) ? s : `“${s}”`;
 function verdict() {
   if (right()) return `<p class="verdict">Yes, that is right.</p>`;
-  if (!done) return `<p class="verdict again">Not yet.</p><p class="look">${q.tap ? 'The answer is in the yellow part. Read it, then tap one sentence.' : 'Read the yellow part again. Then have another go.'}</p>`;
-  if (q.choices) return `<p class="verdict again">The answer is: ${stop(cap(q.choices[q.answer].text))}</p><p>You chose “${stop(cap(q.choices[picked].text))}” ${q.choices[picked].why}</p>`;
+  if (!done) return `<p class="verdict again">Not yet.</p><p class="look">${READING.nudge(q, q.missed)}</p>`;
+  if (q.choices) return `<p class="verdict again">The answer is: ${stop(cap(q.choices[q.answer].text))}</p><p><span class="yours">You chose “${stop(cap(q.choices[picked].text))}”</span> ${q.choices[picked].why}</p>`;
   return `<p class="verdict again">${q.tap ? 'The answer is the yellow sentence.' : 'Here is the right order.'}</p>`;
 }
 function draw() {
-  const again = tries && !done && !picked?.length && (q.order || picked === null), box = app.querySelector('.ask');
+  const again = tries && !done && !picked?.length && (q.order || picked === null), box = app.querySelector('.side');
   const show = done || again;
   let give = '';
   if (q.choices) give = `<div class="options">${q.choices.map((c, i) => done && ![q.answer, picked, q.missed].includes(i) ? '' : `<button data-pick="${i}" aria-pressed="${picked === i}" ${done || q.missed === i ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : (done && i === picked) || q.missed === i ? 'wrong' : ''}">${cap(c.text)}</button>`).join('')}</div>`;
@@ -54,9 +55,11 @@ function draw() {
     : `<div class="options turns">${q.order.map((s, i) => `<button data-turn="${i}" aria-pressed="${picked.includes(i)}"><span class="turn">${picked.includes(i) ? picked.indexOf(i) + 1 : ''}</span>${s}</button>`).join('')}</div>`;
   else if (!done) give = `<p class="tapped ${picked === null ? 'empty' : ''}">${picked === null ? 'Tap a sentence in the text.' : quote(READING.sentences(q.passage)[picked])}</p>`;
   const last = queue.indexOf(q) + 1 === queue.length;
-  box.innerHTML = `<p class="question">${q.text}</p>${q.order && !done ? '<p class="how">Tap them in order. Tap again to undo.</p>' : ''}
+  box.innerHTML = `<section class="ask"><p class="question">${q.text}</p>${q.order && !done ? '<p class="how">Tap them in order. Tap again to undo.</p>' : ''}
     ${done ? '' : `<div role="status" class="${again ? 'note' : ''}">${again ? verdict() : ''}</div>`}${give}
-    ${done ? `<div role="status" class="note">${verdict()}<p>${q.steps.join(' ')}</p></div><button class="go" data-do="next">${last ? 'Finish' : 'Next'}</button>` : `<button class="go" data-do="check" ${ready() ? '' : 'disabled'}>Check</button>`}`;
+    ${done ? `<div role="status" class="note">${verdict()}<p>${q.steps.join(' ')}</p></div>` : ''}</section><button class="more" data-do="moreAsk" hidden></button>
+    <div class="foot">${done ? `<button class="go" data-do="next">${last ? 'Finish' : 'Next'}</button>` : `<button class="go" data-do="check" ${ready() ? '' : 'disabled'}>Check</button>`}</div>`;
+  READING.fit(box);
   app.querySelector('.part').textContent = `Question ${queue.indexOf(q) + 1} of ${queue.length}`;
   const lit = done ? q.evidence : tries ? READING.hint(q) : [], pane = app.querySelector('.pane');
   pane.classList.toggle('tapping', Boolean(q.tap && !done));
@@ -67,7 +70,7 @@ function draw() {
     s.tabIndex = on ? 0 : -1;
     if (on) { s.setAttribute('role', 'button'); s.setAttribute('aria-pressed', picked === n); } else { s.removeAttribute('role'); s.removeAttribute('aria-pressed'); s.removeAttribute('tabindex'); }
   }
-  if (show) { box.scrollTop = 0; reveal(lit); }
+  if (show) reveal(lit);
 }
 // Scrolls the text, and only the text, so that the lit sentences can be seen.
 function reveal(lit) {
@@ -94,6 +97,7 @@ app.addEventListener('click', e => {
   else if (s) picked = Number(s);
   else if (turn) { const n = Number(turn); picked = picked.includes(n) ? picked.slice(0, picked.indexOf(n)) : [...picked, n]; }
   else if (action === 'menu') return menu();
+  else if (action === 'moreAsk') return READING.turnPage(app.querySelector('.ask'));
   else if (action === 'more') { const pane = app.querySelector('.pane'); return atEnd(pane) ? pane.scrollTo({ top: 0, behavior: 'smooth' }) : pane.scrollBy({ top: pane.clientHeight * .8, behavior: 'smooth' }); }
   else if (action === 'check') return check();
   else if (action === 'next') return queue.indexOf(q) + 1 < queue.length ? ask(queue[queue.indexOf(q) + 1]) : menu();

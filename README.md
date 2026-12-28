@@ -37,6 +37,7 @@
 - `start.js`：头两天的「找起点」问什么
 - `home.js`：首页，Today、八个门和 Clock
 - `english.js`：语言题和阅读短文在练习里的界面
+- `reading-help.js`：练习里读短文时的帮手：Hear it、Read with me、点难词、同一类题老错时先看一页示范。小考的页面不载入它
 - `parent.js`：家长页
 - `writing-data.js`：写作的 24 个单元：范文、题目、理由、提示、图。加单元只改这个文件，格式写在开头
 - `writing-drills.js`：写前的 13 种小练习，每种 8 题
@@ -66,9 +67,10 @@
 - `lesson.js`、`lesson-bar.js`、`lesson-share.js`：三节小课「两位数减法（退位）」「两步应用题画图」「一堆东西的几分之一」，各自包括老师说的每一句话、规则和界面。`lesson-common.js` 是编故事用的名字，`lessons.css` 是除第一节外的样式
 - `lesson-steps.js`、`lesson-place.js`、`lesson-times.js`、`lesson-pay.js`：后加的三节小课「位值：百、十、一」「乘法是什么」「付钱和找零」。怎么一步一步走、错了怎么办、怎么拖和点都在 `lesson-steps.js`，后三个文件只写自己的话、步骤和图。大纲见 [docs/lessons.md](docs/lessons.md)
 - `app.js`、`style.css`、`index.html`：界面
-- `reading-data.js`、`reading-data-2.js`、`reading-data-3.js`、`reading-data-4.js`：阅读短文 61 篇和 395 道题（四个文件各 12 篇 70 题、12 篇 73 题、9 篇 56 题、28 篇 196 题），分 4 档，每题写着正确答案、证据句和每个错项错在哪。它们都在每天的练习里，`topics.js` 的 `TEXTS` 列着每篇的档、题数和标题
+- `reading-data.js`、`reading-data-2.js`、`reading-data-3.js`、`reading-data-4.js`、`reading-data-5.js`：阅读短文 97 篇和 607 道题（五个文件各 12 篇 70 题、12 篇 73 题、9 篇 56 题、28 篇 196 题、36 篇 212 题），分 4 档，每题写着正确答案、证据句和每个错项错在哪。它们都在每天的练习里，`topics.js` 的 `TEXTS` 列着每篇的档、题数和标题
+- `reading-words.js`：每篇 3 到 5 个难词和按文中意思写的解释。`reading-nudges.js`：第一次答错后问孩子的一句话，不说答案。`reading-methods.js`：9 类题的方法示范，每类 2 个，各带一道试做题
 - `reading-data-exam.js`：只给小考用的 18 篇短文，分六套（`exam: 1` 到 `6`），每套第 1、2、3 档各一篇，六套一样难。它们不在练习里，也不在 `reading.html` 的普通列表里，要看就打开 `reading.html?exam`
-- `reading.js`、`reading-art.js`、`reading-art-2.js`：出题、判对错，和前两批的配图。第三批、第四批和小考的配图是 `art/read-*.svg`，显示到那一篇才下载，由 `tools/make-reading-art.js` 和 `tools/make-reading-art-4.js` 画出来。返回的样子和带图数学题接近，多了短文和证据句
+- `reading.js`、`reading-art.js`、`reading-art-2.js`：出题、判对错，和前两批的配图。第三批到第五批和小考的配图是 `art/read-*.svg`，显示到那一篇才下载，由 `tools/make-reading-art.js`、`tools/make-reading-art-4.js` 和 `tools/make-reading-art-5.js` 画出来。返回的样子和带图数学题接近，多了短文和证据句
 - `reading.html`、`reading-page.js`、`reading.css`：看这些短文样子的页面，没有从别处链接，也不保存记录
 - `audio/`：拼写词、听写句子和小课的录音，`list.json` 记着每个文件读的是什么
 - `art/`：英雄、伙伴、怪物和 9 座岛的图片，来自 [SmartHog](https://github.com/enderzz520/smarthog-adventure) 的 `smarthog-v1` 分支，已压缩

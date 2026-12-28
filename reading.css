@@ -26,7 +26,8 @@
 .read .pane:focus-visible { outline: 4px solid #6aa7c4; outline-offset: -4px; }
 .read .more { flex: none; min-height: 48px; padding: 4px; border-width: 2px 0 0; border-radius: 0; background: #fdeeb5; font-size: 20px; }
 .read .more[hidden] { display: none; }
-.read .ask { min-height: 0; overflow-y: auto; padding: 18px 22px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; border-left: 2px solid var(--line); }
+.read .side { min-height: 0; display: flex; flex-direction: column; background: var(--panel); border-left: 2px solid var(--line); }
+.read .ask { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 22px; display: flex; flex-direction: column; gap: 12px; }
 .read .ask > :first-child { margin-top: auto; }
 .read .ask > :last-child { margin-bottom: auto; }
 .read .ask > * { flex: none; }
@@ -46,11 +47,42 @@
 .read .told { padding-left: 1.4em; font-size: 22px; line-height: 1.3; font-weight: 600; }
 .read .tapped { padding: 12px 16px; border: 2px solid var(--go); border-radius: 14px; background: #fdeeb5; font-size: 22px; line-height: 1.35; }
 .read .tapped.empty { border: 2px dashed #b39f78; background: none; color: var(--soft); }
-.read .ask .go { position: sticky; bottom: 0; min-height: 64px; font-size: 26px; box-shadow: 0 0 0 6px var(--panel), 0 20px 0 6px var(--panel); }
-.read .ask .go:not(:last-child) { position: static; box-shadow: none; }
+/* The buttons stay below, so they never cover a choice or an explanation. */
+.read .foot { flex: none; display: grid; gap: 8px; padding: 10px 22px 14px; }
+.read .foot .go { min-height: 60px; font-size: 26px; }
+.read .tight .ask { padding: 8px 18px; gap: 7px; }
+.read .tight .question { font-size: 22px; line-height: 1.25; }
+.read .tight .options { gap: 6px; }
+.read .tight .ask .options button { min-height: 48px; padding: 5px 14px; font-size: 20px; line-height: 1.2; }
+.read .tight .told, .read .tight .tapped { font-size: 20px; }
+.read .tight .note { padding: 8px 12px; font-size: 19px; line-height: 1.3; }
+.read .tight .note p + p { margin-top: 4px; }
+.read .tight .ask .verdict { font-size: 21px; }
+.read .tight .ask > .part { padding: 1px 12px; font-size: 18px; }
+.read .tight .yours, .read .tight .note ~ .how { display: none; } /* the button of the choice is still there, in red */
+.read .tight .foot { padding-top: 6px; padding-bottom: 8px; }
 .read .note { padding: 12px 16px; border-radius: 14px; background: #fffdf8; font-size: 21px; line-height: 1.4; }
 .read .note p + p { margin-top: 6px; }
 .read .ask .verdict { font-size: 24px; line-height: 1.3; }
+
+/* Reading aloud: the bar over the text, and the sentence that is being read */
+.read .listen { flex: none; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 5px 16px; background: #d9ecf7; border-bottom: 2px solid var(--line); }
+.read .listen:empty { display: none; }
+.read .listen button { min-height: 48px; padding: 4px 16px; font-size: 20px; }
+.read .listen p { flex: 1; font-size: 20px; font-weight: 600; line-height: 1.2; }
+.text .s.now { background: #bfe3f5; box-shadow: 0 0 0 3px #bfe3f5; color: var(--ink); }
+/* Hard words to tap, and what they mean */
+.text dfn { font-style: normal; text-decoration: underline dotted 3px #2a78a0; text-underline-offset: 6px; cursor: pointer; touch-action: manipulation; }
+.text dfn[aria-pressed=true] { background: #d9ecf7; border-radius: 5px; }
+.poster .tag dfn { text-decoration-color: currentColor; }
+.read .meaning { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: #fffdf8; border-top: 3px solid #2a78a0; font-size: 21px; line-height: 1.3; }
+.read .meaning[hidden] { display: none; }
+.read .meaning p { flex: 1; }
+.read .meaning button { flex: none; min-height: 48px; padding: 4px 14px; font-size: 19px; }
+/* One page that shows how to answer a kind of question */
+.read.method .how-to { padding-left: 1.3em; font-size: 22px; line-height: 1.35; display: grid; gap: 8px; }
+.read.method .how-to li:last-child { font-weight: 600; }
+.read.method .text p { margin-bottom: 18px; }
 
 /* Every text */
 .text { max-width: 720px; margin: 0 auto; padding: 22px 28px 28px; background: #fffdf8; font-size: 25px; line-height: 1.65; font-family: system-ui, -apple-system, sans-serif; box-shadow: 0 2px 10px #5a45202e; }
@@ -189,7 +221,9 @@
 
 @media (orientation: portrait) {
   .read { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
-  .read .ask { max-height: 48dvh; padding: 16px 32px 20px; border-left: 0; border-top: 3px solid var(--line); }
+  .read .side { max-height: 48dvh; border-left: 0; border-top: 3px solid var(--line); }
+  .read .ask { padding: 14px 32px; }
+  .read .foot { padding-left: 32px; padding-right: 32px; }
   .read .options:not(.turns, .told) { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 600px) {
@@ -228,7 +262,9 @@
   .letter { padding: 14px 14px 20px 40px; line-height: 36px; background: linear-gradient(90deg, transparent 28px, #ef9a9a 28px 30px, transparent 30px), repeating-linear-gradient(#fffdf8 0 34px, #c5dbe8 34px 36px); }
   .letter h1 { line-height: 36px; }
   .letter p { margin-bottom: 36px; }
-  .read .ask { max-height: 54dvh; padding: 10px 14px 12px; gap: 8px; }
+  .read .side { max-height: 54dvh; }
+  .read .ask { padding: 10px 14px; gap: 8px; }
+  .read .foot { padding: 8px 14px 12px; }
   .read .question { font-size: 20px; line-height: 1.3; }
   .read .how { font-size: 16px; }
   .read .options { gap: 6px; }
@@ -238,5 +274,5 @@
   .read .told, .read .tapped { font-size: 18px; }
   .read .note { padding: 8px 12px; font-size: 17px; }
   .read .ask .verdict { font-size: 19px; }
-  .read .ask .go { min-height: 48px; padding: 6px; font-size: 21px; }
+  .read .foot .go { min-height: 48px; padding: 6px; font-size: 21px; }
 }
