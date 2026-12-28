@@ -70,11 +70,13 @@ function faults(tablet) {
           await page.locator('[data-do=next]').tap();
           continue;
         }
-        const at = await page.evaluate(() => ({ answer: q.answer, choices: q.choices.length, tap: !!q.tap, write: q.write })), correct = round % 2 === 1;
+        const at = await page.evaluate(() => ({ answer: q.answer, choices: q.choices.length, tap: !!q.tap, write: q.write, typed: q.type && q.choices.map(c => c.text) })), correct = round % 2 === 1;
         await look('1');
         if (at.tap || !at.write) {
           assert.ok(await page.locator('[data-do=check]').isDisabled());
-          await page.locator(`[data-pick="${correct ? at.answer : (at.answer + 1) % at.choices}"]`).tap();
+          const n = correct ? at.answer : (at.answer + 1) % at.choices;
+          if (at.typed) for (const key of at.typed[n]) await page.locator(`[data-press="${key === ' ' ? 'space' : key}"]`).tap();
+          else await page.locator(`[data-pick="${n}"]`).tap();
           await page.locator('[data-do=check]').tap();
           assert.equal(/^Yes, /.test(await page.locator('.verdict').textContent()), correct);
           await look('2');

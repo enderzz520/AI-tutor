@@ -1,4 +1,4 @@
-// The six lessons about English: they end, every slip has its own line, and every sentence is sound.
+// The ten lessons about English: they end, every slip has its own line, and every sentence is sound.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -8,8 +8,8 @@ const { ENGLISH_LESSONS: ALL } = require('../lesson-english.js');
 const { seeded } = require('../tools/pretend-child.js');
 const SEEDS = [...Array(200).keys()];
 
-test('six lessons, each with its own id, 6 to 8 minutes, watch, together and alone', () => {
-  assert.deepEqual(ALL.map(l => l.id), ['en-stop', 'en-apos', 'en-past', 'en-speech', 'en-sound', 'en-words']);
+test('ten lessons, each with its own id, 6 to 8 minutes, watch, together and alone', () => {
+  assert.deepEqual(ALL.map(l => l.id), ['en-stop', 'en-apos', 'en-past', 'en-speech', 'en-sound', 'en-words', 'en-join', 'en-they', 'en-many', 'en-bigger']);
   for (const l of ALL) { assert.equal(l.subject, 'english'); assert.ok(l.minutes >= 6 && l.minutes <= 8); assert.equal(l.captions.length, l.frames); for (let i = 0; i < l.frames; i++) assert.ok(l.watch(i)); assert.deepEqual([l.make(seeded(1)).together.length, l.make(seeded(1)).alone.length], [3, 3]); }
 });
 

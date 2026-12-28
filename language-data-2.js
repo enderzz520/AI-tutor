@@ -518,7 +518,7 @@ const LANGUAGE_DATA_2 = (() => {
     // Words that sound the same or look alike. :: x they are = say the long form instead. Anything else is the explanation itself.
     homo: [lines(`
       Can you [hear|here|hair] the rain on the roof? :: You hear with your ear. The word “ear” is in it.
-      Please put the box [here|hear|hair]. :: “Here” is a place. “Where” and “there” end in the same way.
+      Please put the box [here|hear|hair]. :: “Here” is a place. It has the same last letters as “there”.
       The [sun|son|soon] went behind a cloud. :: The sun shines in the sky.
       The king has a daughter and a [son|sun|soon]. :: A son is somebody’s boy.
       Fish live in the [sea|see|say]. :: The sea is the big, salty water.
@@ -654,14 +654,14 @@ const LANGUAGE_DATA_2 = (() => {
       This is the [deepest|deeper|deep|most deepest] hole we have ever dug. :: ever
       This is the [ripest|riper|ripe|most ripest] mango I have ever eaten. :: ever
       The last hill was the [steepest|steeper|steep|most steepest] of them all. :: 3 of them all`), lines(`
-      This puzzle is [more difficult|difficulter|most difficult|difficultest] than the last one. :: “Difficult” is a long word, so we put “more” in front of it. “Than” compares two puzzles.
-      The peacock is the [most beautiful|more beautiful|beautifulest|beautifuller] bird in the park. :: “Beautiful” is a long word, so we put “most” in front of it. There are many birds in the park.
-      A tiger is [more dangerous|dangerouser|most dangerous|dangerousest] than a goat. :: “Dangerous” is a long word, so we put “more” in front of it. “Than” compares two animals.
-      That was the [most exciting|more exciting|excitingest|excitinger] ride of the whole day. :: “Exciting” is a long word, so we put “most” in front of it. There were many rides that day.
-      This chair is [more comfortable|comfortabler|most comfortable|comfortablest] than the floor. :: “Comfortable” is a long word, so we put “more” in front of it. “Than” compares two things.
-      Of all the hats, this one is the [most expensive|more expensive|expensivest|expensiver]. :: “Expensive” is a long word, so we put “most” in front of it. There are more than two hats.
-      This book is [more interesting|interestinger|most interesting|interestingest] than that one. :: “Interesting” is a long word, so we put “more” in front of it. “Than” compares two things.
-      He is the [most famous|more famous|famousest|famouser] clown in the world. :: “Famous” takes “most”. There are many clowns in the world.
+      This puzzle is [more difficult|most difficult|difficult|as difficult] than the last one. :: “Difficult” is a long word, so we put “more” in front of it. “Than” compares two puzzles.
+      The peacock is the [most beautiful|more beautiful|beautiful|mostly beautiful] bird of all. :: “Beautiful” is a long word, so we put “most” in front of it. “Of all” means that there are many birds.
+      A tiger is [more dangerous|most dangerous|dangerous|as dangerous] than a goat. :: “Dangerous” is a long word, so we put “more” in front of it. “Than” compares two animals.
+      That was the [most exciting|more exciting|exciting|mostly exciting] ride of all. :: “Exciting” is a long word, so we put “most” in front of it. “Of all” means that there were many rides.
+      This chair is [more comfortable|most comfortable|comfortable|as comfortable] than the floor. :: “Comfortable” is a long word, so we put “more” in front of it. “Than” compares two things.
+      Of all the hats, this one is the [most expensive|more expensive|expensive|mostly expensive]. :: “Expensive” is a long word, so we put “most” in front of it. There are more than two hats.
+      This book is [more interesting|most interesting|interesting|as interesting] than that one. :: “Interesting” is a long word, so we put “more” in front of it. “Than” compares two things.
+      He is the [most famous|more famous|famous|mostly famous] clown of them all. :: “Famous” takes “most”. “Of them all” means that there are many clowns.
       The snail moved [slowly|slow|slowness] across the path. :: how moved
       Please close the door [quietly|quiet|quietness]. :: how close
       The baby slept [peacefully|peaceful|peace] in the pram. :: how slept
@@ -709,58 +709,58 @@ const LANGUAGE_DATA_2 = (() => {
       Many [women|woman|womans|womens] ran in the race. :: woman, women
       These [mice|mouse|mouses|mices] live in a teapot. :: mouse, mice
       The [geese|goose|gooses|geeses] are very noisy today. :: goose, geese`), lines(`
-      Ten [sheep|sheeps|sheepes|ship] are in the paddock. :: sheep, sheep
-      Two [deer|deers|deeres|dear] crossed the road. :: deer, deer
-      A few [sheep|sheeps|sheepes|ship] have black faces. :: sheep, sheep
-      Many [people|person|peoples|persones] were at the market. :: person, people
-      Three [people|person|peoples|persones] got off the tram. :: person, people
-      Some red [leaves|leaf|leafs|leavs] fell off the tree. :: leaf, leaves
-      Two [wolves|wolf|wolfs|wolvs] howled at the moon. :: wolf, wolves
-      Put four [knives|knife|knifes|knivs] on the table. :: knife, knives
-      The baker made six [loaves|loaf|loafs|loavs] of bread. :: loaf, loaves
-      All the [shelves|shelf|shelfs|shelvs] are full of books. :: shelf, shelves
-      Cut the apple into two [halves|half|halfs|halvs]. :: half, halves
-      The farmer has four new [calves|calf|calfs|calvs]. :: calf, calves
-      Cats do not really have nine [lives|life|lifes|livs]. :: life, lives
-      The two [thieves|thief|thiefs|thievs] dropped the gold. :: thief, thieves
-      Some [people|person|peoples|persones] do not like cheese. :: person, people
-      A cow and two [calves|calf|calfs|calvs] stood by the gate. :: calf, calves
-      The [wolves|wolf|wolfs|wolvs] live in a big pack. :: wolf, wolves
-      We raked up all the [leaves|leaf|leafs|leavs]. :: leaf, leaves
-      Those [shelves|shelf|shelfs|shelvs] are too high for me. :: shelf, shelves
-      The [knives|knife|knifes|knivs] are very sharp. :: knife, knives
-      Two [halves|half|halfs|halvs] make one whole. :: half, halves
-      Several [sheep|sheeps|sheepes|ship] got out of the gate. :: sheep, sheep
-      These [loaves|loaf|loafs|loavs] are still warm. :: loaf, loaves
-      A hundred [people|person|peoples|persones] can fit in this hall. :: person, people
-      We saw three [deer|deers|deeres|dear] on the hill. :: deer, deer
-      The police caught both [thieves|thief|thiefs|thievs]. :: thief, thieves`), lines(`
+      Ten [sheep|sheeps|sheep’s|ship] are in the paddock. :: sheep, sheep
+      Two [deer|deers|deer’s|dear] crossed the road. :: deer, deer
+      A few [sheep|sheeps|sheep’s|ship] have black faces. :: sheep, sheep
+      Many [people|person|peoples|peeple] were at the market. :: person, people
+      Three [people|person|peoples|peeple] got off the tram. :: person, people
+      Some red [leaves|leaf|leafs|leaf’s] fell off the tree. :: leaf, leaves
+      Two [wolves|wolf|wolfs|wolf’s] howled at the moon. :: wolf, wolves
+      Put four [knives|knife|knifes|knife’s] on the table. :: knife, knives
+      The baker made six [loaves|loaf|loafs|loaf’s] of bread. :: loaf, loaves
+      All the [shelves|shelf|shelfs|shelf’s] are full of books. :: shelf, shelves
+      Cut the apple into two [halves|half|halfs|half’s]. :: half, halves
+      The farmer has four new [calves|calf|calfs|calf’s]. :: calf, calves
+      Cats do not really have nine [lives|life|lifes|life’s]. :: life, lives
+      The two [thieves|thief|thiefs|thief’s] dropped the gold. :: thief, thieves
+      Some [people|person|peoples|peeple] do not like cheese. :: person, people
+      A cow and two [calves|calf|calfs|calf’s] stood by the gate. :: calf, calves
+      The [wolves|wolf|wolfs|wolf’s] live in a big pack. :: wolf, wolves
+      We raked up all the [leaves|leaf|leafs|leaf’s]. :: leaf, leaves
+      Those [shelves|shelf|shelfs|shelf’s] are too high for me. :: shelf, shelves
+      The [knives|knife|knifes|knife’s] are very sharp. :: knife, knives
+      Two [halves|half|halfs|half’s] make one whole. :: half, halves
+      Several [sheep|sheeps|sheep’s|ship] got out of the gate. :: sheep, sheep
+      These [loaves|loaf|loafs|loaf’s] are still warm. :: loaf, loaves
+      A hundred [people|person|peoples|peeple] can fit in this hall. :: person, people
+      We saw three [deer|deers|deer’s|dear] on the hill. :: deer, deer
+      The police caught both [thieves|thief|thiefs|thief’s]. :: thief, thieves`), lines(`
       Every [child|children|childs|childrens] has a torch. :: “Every” goes with just one: one child, two children.
       One of the [geese|goose|gooses|geeses] is missing. :: There is a whole group, and one of them is missing: one goose, two geese.
-      Each [person|people|persones|peoples] gets one ticket. :: “Each” goes with just one: one person, two people.
+      Each [person|people|peeple|peoples] gets one ticket. :: “Each” goes with just one: one person, two people.
       One of my [teeth|tooth|tooths|teeths] is loose. :: I have many, and one of them is loose: one tooth, two teeth.
       A [mouse|mice|mouses|mices] has made a nest in my boot. :: “A” goes with just one: one mouse, two mice.
       Each of the [children|child|childs|childrens] has a job. :: There is a whole group, and each one has a job: one child, two children.
       Every [woman|women|womans|womens] in the team is fast. :: “Every” goes with just one: one woman, two women.
-      One of the [wolves|wolf|wolfs|wolvs] was white. :: There is a whole pack, and one of them was white: one wolf, two wolves.
+      One of the [wolves|wolf|wolfs|wolf’s] was white. :: There is a whole pack, and one of them was white: one wolf, two wolves.
       My left [foot|feet|foots|feets] is asleep. :: “Is” and “left” tell us about just one: one foot, two feet.
-      This [loaf|loaves|loafs|loavs] is still warm. :: “This” goes with just one: one loaf, two loaves.
+      This [loaf|loaves|loafs|loaf’s] is still warm. :: “This” goes with just one: one loaf, two loaves.
       Another [goose|geese|gooses|geeses] has joined the line. :: “Another” means one more: one goose, two geese.
-      Neither of the [men|man|mans|mens] had a map. :: There are two of them, and none had a map: one man, two men.
-      That [shelf|shelves|shelfs|shelvs] is broken. :: “That” goes with just one: one shelf, two shelves.
+      Neither of the [men|man|mans|mens] had a map. :: There are two of them, and not one had a map: one man, two men.
+      That [shelf|shelves|shelfs|shelf’s] is broken. :: “That” goes with just one: one shelf, two shelves.
       A pair of [mice|mouse|mouses|mices] live in the wall. :: A pair is two: one mouse, two mice.
-      One [half|halves|halfs|halvs] of the pie is gone. :: “One” goes with just one: one half, two halves.
-      Each [leaf|leaves|leafs|leavs] on this tree is shaped like a heart. :: “Each” goes with just one: one leaf, two leaves.
+      One [half|halves|halfs|half’s] of the pie is gone. :: “One” goes with just one: one half, two halves.
+      Each [leaf|leaves|leafs|leaf’s] on this tree is shaped like a heart. :: “Each” goes with just one: one leaf, two leaves.
       The [oxen|ox|oxes|oxens] are pulling a cart. :: “Are” means more than one: one ox, two oxen.
-      None of the [people|person|persones|peoples] could swim. :: There is a whole group: one person, many people.
+      None of the [people|person|peeple|peoples] could swim. :: There is a whole group: one person, many people.
       A flock of [geese|goose|gooses|geeses] flew over us. :: A flock is many birds: one goose, two geese.
-      The [thief|thieves|thiefs|thievs] was hiding in a barrel. :: “Was” tells us about just one: one thief, two thieves.
-      There is a [calf|calves|calfs|calvs] in the kitchen! :: “A” goes with just one: one calf, two calves.
-      The [thieves|thief|thiefs|thievs] were hiding in the attic. :: “Were” means more than one: one thief, two thieves.
-      This [knife|knives|knifes|knivs] is not sharp. :: “This” goes with just one: one knife, two knives.
+      The [thief|thieves|thiefs|thief’s] was hiding in a barrel. :: “Was” tells us about just one: one thief, two thieves.
+      There is a [calf|calves|calfs|calf’s] in the kitchen! :: “A” goes with just one: one calf, two calves.
+      The [thieves|thief|thiefs|thief’s] were hiding in the attic. :: “Were” means more than one: one thief, two thieves.
+      This [knife|knives|knifes|knife’s] is not sharp. :: “This” goes with just one: one knife, two knives.
       Some of the [women|woman|womans|womens] have drums. :: “Some of” means more than one: one woman, two women.
-      A herd of [deer|deers|deeres|dear] ran past the tent. :: A herd is many animals. We say one deer and two deer. The word does not change.
-      Every [sheep|sheeps|sheepes] in the show has a ribbon. :: We say one sheep and two sheep. The word does not change.`)],
+      A herd of [deer|deers|deer’s|dear] ran past the tent. :: A herd is many animals. We say one deer and two deer. The word does not change.
+      Every [sheep|sheeps|sheep’s|ship] in the show has a ribbon. :: We say one sheep and two sheep. The word does not change.`)],
   };
 })();
 

@@ -135,8 +135,17 @@ for (const [name, share] of [['always right', 1], ['mostly right', .85], ['often
   }
   const left = S.newWords(s).length;
   assert.ok(left > 0, 'no new words are left');
-  console.log(name, met.size, 'words met,', left, 'new ones left'); if (share > .8) assert.ok(met.size > 150, `${met.size} words`);
+  console.log(name, met.size, 'words met,', left, 'new ones left'); if (share > .8) assert.ok(met.size > 120, `${met.size} words`); // one child; the usual number is in the next test
   assert.ok(heard.size > 40, `${heard.size} pieces`);
+});
+
+test('60 days, mostly right: more than 150 words are met, as the mean of 6 children, because one child has good and bad luck', () => {
+  const sizes = [1, 2, 3, 4, 5, 6].map(seed => {
+    const s = C.newState(), rng = seeded(seed), met = new Set();
+    for (let d = 0; d < 60; d++) for (const door of ['today', 'listen']) for (const i of practise(s, C.addDays(DAY, d), () => rng() < .85, rng, door)) if (i.kind === 'word') met.add(i.id);
+    return met.size;
+  });
+  assert.ok(sizes.reduce((a, b) => a + b) / 6 > 150, sizes.join(' '));
 });
 
 test('nothing is lost or changed for a child who has practised before', () => {

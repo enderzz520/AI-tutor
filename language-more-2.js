@@ -449,7 +449,7 @@ const LANGUAGE_MORE_2 = {
       It was already half [past|passed|pest] nine when the last clown got off the bus. :: We say “half past” for the time.
       The girl [whose|who’s|who] parrot won the prize taught it to sing in three languages. :: The parrot belongs to the girl, so we use “whose”.
       Can you guess [who’s|whose|who] coming to the chess final dressed as a king? :: x who is
-      The biscuits smelt [too|to|two] good to leave on the plate, so we ate all of them. :: “Too good” means more than you can say no to.
+      The biscuits smelt [too|to|two] good to leave on the plate, so we ate all of them. :: They smelt so good that we could not leave them. For “more than enough” we write “too”.
       Grandpa gave one coin [to|too|two] each of us and kept two for himself. :: “To” tells us who got the coin.
       If you had asked me, I would [have|of|off] told you that the paint was still wet. :: “Would have” can sound like “would of”, but it is always “have”.
       The second pirate dug deeper [than|then|that] the first, but he only found a spoon. :: We use “than” to compare two things.

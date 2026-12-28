@@ -73,7 +73,8 @@ test('a sum is never read out, and every other kind is, including the explanatio
       assert.equal(said, tidy(q.text), q.name);
       const answer = q.choices?.[q.answer]?.text;
       if (answer && !tidy(q.text).includes(tidy(answer))) assert.ok(!said.includes(tidy(answer)), q.name + ' leaks ' + answer);
-    } else {
+    } else if (q.type) assert.equal(said, tidy(`${q.text} ${q.sentence}`), q.name + ': the typed answer is not said');
+    else {
       assert.ok(said.includes(tidy(q.text)), kind);
       if (q.kind === 'language' && q.sentence) assert.ok(said.includes(tidy(q.sentence)), q.name);
       const pics = q.choices && q.choices.length && q.choices.every(c => c.pic && !c.text);

@@ -25,7 +25,7 @@ const LANGUAGE_4 = (() => {
   // ---------- The same time ----------
   function tense(rng, level) {
     const [line, why] = parts(oneOf(rng, D.tense[level - 1]));
-    return gapped(rng, level === 1 ? 'mt_enj1sMcfOT' : 'mt_Of-WsrRQ8B', `Which one goes with the rest of the ${level === 2 ? 'story' : 'sentence'}?`, line, w => `${quote(cap(w))} does not go with the rest.`, [why]);
+    return gapped(rng, level === 1 ? 'mt_enj1sMcfOT' : 'mt_Of-WsrRQ8B', `Which one goes with the rest of the ${level === 2 || /[.?!] /.test(line) ? 'story' : 'sentence'}?`, line, w => `${quote(cap(w))} does not go with the rest.`, [why]);
   }
 
   // ---------- Longer sentences ----------
@@ -37,15 +37,23 @@ const LANGUAGE_4 = (() => {
     const [first, second] = list(line), start = first.match(START)[0], open = first.slice(0, -1), right = `${first} ${second}`;
     return question(rng, 'mt_wq-1OJ_8s5', 'Which one has its comma in the right place?', '', [{ text: right },
       { text: `${open} ${second}`, slip: 'There is no comma, so we cannot see where the first part ends.' },
-      { text: `${start},${open.slice(start.length)} ${second}`, slip: `The comma cuts ${quote(start)} off from its own part.` },
+      { text: `${start},${open.slice(start.length)} ${second}`, slip: `The comma comes too soon. Put it after the whole first part, not after ${quote(start)}.` },
       { text: `${open}. ${cap(second)}`, slip: `${quote(open)} is not a whole sentence. It cannot stand alone.` }],
     [`The first part is ${quote(open)}. The comma goes after it.`, 'Then comes the main part. It could stand alone.'], right);
   }
 
   // ---------- What a pronoun means ----------
+  // Why a wrong one cannot be it. w: the wrong one, p: the pronoun. Codes: see language-data-4.js
+  const NOT_IT = {
+    1: (w, p) => `${w} is just one. ${p} means more than one here.`, m: (w, p) => `${w} means more than one. ${p} is for just one.`,
+    p: (w, p) => `${w} is a person. For a person we say “he” or “she”, not ${p.toLowerCase()}.`, t: (w, p, own) => `${w} is a thing. For a thing we say ${own ? '“its”' : '“it”'}, not ${p.toLowerCase()}.`,
+    f: (w, p) => `${w} is a woman or a girl. ${p} is for a man or a boy.`, b: (w, p) => `${w} is a man or a boy. ${p} is for a woman or a girl.`, s: (w, p) => `${p} must have me in it. ${w} leaves me out.`,
+  };
+  const OWNED = { 1: w => `${w} means that it belongs to just one.`, f: w => `${w} means that it belongs to a woman or a girl.`, b: w => `${w} means that it belongs to a man or a boy.` };
   function refer(rng, level) {
-    const [sentence, choices, why] = parts(oneOf(rng, D.refer[level - 1])), [right, ...wrong] = list(choices), word = sentence.match(/\*(\w+)/)[1];
-    return question(rng, 'mt_9yFAtUkoYr', `Who or what does ${quote(word)} mean here?`, sentence, [{ text: right }, ...wrong.map(w => ({ text: w, slip: `Put ${quote(w)} there and read it again. It does not fit.` }))], [why], sentence.replace('*', ''));
+    const [sentence, choices, why] = parts(oneOf(rng, D.refer[level - 1])), [right, ...wrong] = list(choices), word = sentence.match(/\*(\w+)/)[1], P = quote(cap(word)), own = /^(his|hers|their|its)$/i.test(word);
+    const named = wrong.map(w => { const [, text, code, said] = w.match(/^(.+?)(?:\/(\w)|=(.+))$/), W = quote(cap(text)); return { text, slip: said ?? (own && OWNED[code] ? `${OWNED[code](W)} ${NOT_IT[code](W, P).split('. ')[1]}` : NOT_IT[code](W, P, own)) }; });
+    return question(rng, 'mt_9yFAtUkoYr', `Who or what does ${quote(word)} mean here?`, sentence, [{ text: right }, ...named], [why], sentence.replace('*', ''));
   }
 
   // ---------- Mistakes to put right ----------

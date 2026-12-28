@@ -69,7 +69,7 @@ function hearLine(q) {
   if (q.text) bits.push(q.text);
   if (q.kind === 'language' && q.sentence) bits.push(q.sentence);
   const choices = Array.isArray(q.choices) ? q.choices : [];
-  const sayChoice = q.kind !== 'language' || !q.tap;
+  const sayChoice = q.kind !== 'language' || !q.tap && !q.type; // a typed answer is not said: its choices are not on the page
   if (sayChoice) for (const c of choices) if (c && c.text && !c.pic) bits.push(c.text);
   return tidy(bits.join(' '));
 }
