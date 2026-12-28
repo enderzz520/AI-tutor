@@ -1463,8 +1463,14 @@ async function smallLesson(browser, engine, size, base) {
   const alone = async right => {
     assert.equal(await count('.hint, .line, .row'), 0, 'no help when alone');
     const n = await t.solve();
-    await put(right ? n : n + 1, right ? 'lesson-right' : 'lesson-alone-wrong');
-    assert.equal(await page.innerText('.verdict'), right ? 'Yes, that is right.' : `You wrote ${n + 1}. The answer is ${n}.`);
+    if (right) { await put(n, 'lesson-right'); assert.equal(await page.innerText('.verdict'), 'Yes, that is right.'); }
+    else { // a hint and the line with only the first jump, then all three jumps and their sums
+      await put(n + 1, 'lesson-close'); assert.match(await hint(), new RegExp(`^You wrote ${n + 1}\\. You are very close`));
+      assert.deepEqual([await count('.line .jump'), await count('.row'), await count('.keys')], [1, 0, 1]); assert.ok(!(await page.innerText('.sum')).includes(`= ${n}`));
+      await layout('alone, hint'); await shot('lesson-alone-hint');
+      await put(n + 1, 'lesson-alone-wrong'); assert.deepEqual([await count('.line .jump'), await count('.row'), await count('.keys')], [3, 3, 0]);
+      assert.ok((await page.innerText('.sum')).replace(/\s+/g, ' ').endsWith(`= ${n}`)); await shot('lesson-alone-told');
+    }
     await layout('alone, answered'); await tap('[data-do=next]');
   };
 

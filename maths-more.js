@@ -144,7 +144,7 @@ const MATHS_MORE = (() => {
   const partWhy = [['a half', 'Halves means 2 equal parts.'], ['a third', 'Thirds means 3 equal parts.'], ['a quarter', 'Quarters means 4 equal parts.'], ['a fifth', 'Count the parts again. There are not 5.'], ['an eighth', 'Eighths means 8 equal parts.']];
   const fairWhy = [['Yes, they are halves', 'Halves means 2 parts the same size.'], ['Yes, they are thirds', 'Thirds means 3 parts the same size.'], ['Yes, they are quarters', 'Quarters means 4 parts the same size.'], ['Yes, they are eighths', 'Eighths means 8 parts the same size.'], ];
   // "No" is always there to choose. n parts that are not the same size: the first wrong choice is the name for n parts.
-  const fairOrNot = (rng, answer, n) => choose4(rng, answer, answer === NOT_FAIR ? [[FAIR[n], `There are ${n} parts, but they are not the same size. Look for the biggest one.`], ...shuffle(rng, fairWhy)] : [[NOT_FAIR, 'Put one part on top of another in your mind. They match.'], ...shuffle(rng, fairWhy)]);
+  const fairOrNot = (rng, answer, n) => choose4(rng, answer, answer === NOT_FAIR ? [[FAIR[n], `Yes, there are ${n} parts. Now compare the biggest part with the smallest part. Do they match?`], ...shuffle(rng, fairWhy)] : [[NOT_FAIR, 'Put one part on top of another in your mind. They match.'], ...shuffle(rng, fairWhy)]);
   function named(rng, kind, round, askName) {
     const n = { halves: 2, thirds: 3, grid: 4, eighths: 8 }[kind];
     const picture = draw(shape(kind, 'part', round), round ? 'A circle cut into parts' : 'A rectangle cut into parts');
