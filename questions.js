@@ -372,7 +372,7 @@ const THINK = [
   } },
   { id: 'fencePieces', name: '围一圈要几块', make(rng) {
     const [side, piece] = oneOf(rng, [[6, 2], [6, 3], [8, 2], [8, 4], [9, 3], [10, 5], [12, 3], [12, 6], [10, 2], [12, 4], [14, 2], [15, 3], [15, 5], [16, 4], [20, 5]]), [pen, animals] = oneOf(rng, [['chook pen', 'chooks'], ['goat yard', 'goats'], ['duck pen', 'ducks'], ['sheep yard', 'sheep']]);
-    return thinkStory(`A ${pen} is a square. Each side is ${side} metres long. A fence goes all the way around it. The fence comes in pieces that are ${piece} metres long. How many pieces go around it?`, 'pieces', 4 * side / piece,
+    return thinkStory(`A ${pen} is a square. Each side is ${side} metres long. The fence has pieces that are ${piece} metres long. How many pieces go all the way around?`, 'pieces', 4 * side / piece,
       [`A square has 4 sides. All the way around is 4 × ${side} = ${4 * side} metres.`, `Each piece is ${piece} metres: ${4 * side} ÷ ${piece} = ${4 * side / piece}.`],
       [[4 * side, `That is how many metres it is all the way around. Each piece is ${piece} metres long.`], [side / piece, `That is only one side. The ${animals} would walk out! Go all the way around.`], [2 * side / piece, 'That is only two sides. A square has 4.'], [side * side, 'That is how much ground is inside. A fence goes around the outside.']]);
   } },

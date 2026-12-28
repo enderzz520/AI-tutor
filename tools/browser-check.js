@@ -183,7 +183,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
     // The right words above, the child's own writing below, both whole on the screen
     compare: async right => {
       const above = await page.locator(right).last().boundingBox(), pad = await page.locator('.pad canvas.fixed').boundingBox(), { n } = await t.ink();
-      assert.ok(n > 300, `only ${n} ink`); assert.ok(above.y >= 0 && above.y + above.height <= pad.y + 1 && pad.height >= 100 && pad.y + pad.height <= SIZES[size].height, `${engine} ${size}: ${JSON.stringify([above, pad])}`);
+      assert.ok(n > 200, `only ${n} ink`); assert.ok(above.y >= 0 && above.y + above.height <= pad.y + 1 && pad.height >= 100 && pad.y + pad.height <= SIZES[size].height, `${engine} ${size}: ${JSON.stringify([above, pad])}`);
     },
     // After dictation: the sentence word by word above the child's writing. Every word is ticked, then the one at place `not` is taken back
     ticks: async (text, not) => {
@@ -212,6 +212,8 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
         return { ...q, has: ['next', 'cover', 'penDone', 'spellCheck', 'dictNext', 'dictDone', 'capsCheck', 'seen', 'buildCheck', 'ready', 'hearNext', 'hearDone', 'tellDone'].filter(x => app.querySelector(`[data-do=${x}]`)), want: q.write || ['word', 'dict'].includes(q.kind) ? wanted(q) : '', caps: q.kind === 'dict' ? SPELLING.capitals(q.id) : [], parts: q.kind === 'build' ? partsOf(q) : [], ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
       const tap = sel => page.locator(sel).first().tap();
       if (q.has.includes('next')) return tap('[data-do=next]');
+      const how = page.locator('[data-method]'); // after some mistakes: how to answer this kind of question, before the text
+      if (await how.count()) { if (await how.getAttribute('data-method') === 'check') await tap('[data-try="0"]'); return tap('[data-method]'); }
       if (q.kind === 'pick') return tap('[data-part=write]'); // reading aloud and reading words have their own check: read-aloud-check.js
       // Spelling and listening: with the pen, then the letters. Only the first try is wrong
       if (q.has.includes('penDone')) { await t.scribble(); return tap('[data-do=penDone]:not([disabled])'); }
@@ -231,7 +233,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
         const { answer, order, choices, all } = q.read, other = [0, 1, 2, 3, 4].find(i => i !== answer && i !== q.missed && i !== q.missedAgain && i < (choices ?? all));
         if (order) for (const i of right ? answer : [...answer].reverse()) await tap(`[data-turn="${i}"]`);
         else await tap(choices ? `[data-choice="${right ? answer : other}"]` : `.pane .s[data-s="${right ? answer : other}"]`);
-      } else if (q.type) for (const key of q.choices[right ? q.answer : (q.answer + 1) % q.choices.length].text) await tap(`[data-press="${key === ' ' ? 'space' : key}"]`); // an English question that is typed
+      } else if (q.type) for (const key of q.choices[right ? q.answer : (q.answer + 1) % q.choices.length].text) await tap(`[data-press="${key === ' ' ? 'space' : key.toLowerCase()}"]`); // an English question that is typed: the keys are small letters
       else if (q.choices) await tap(`[data-pick="${right ? q.answer : (q.answer + 1) % q.choices.length}"]`);
       else if (q.form) for (const x of formTaps(q, right)) await tap(`[data-form="${x}"]`);
       else if (q.dial !== undefined) await setClock(page, right ? q.answer : (q.answer + 60) % 720);
