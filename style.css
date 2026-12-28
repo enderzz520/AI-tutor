@@ -51,14 +51,13 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .today img { height: min(100%, 150px); min-height: 0; }
 .today b { display: block; font: 700 54px/1.1 "Edu SA Beginner"; }
 .today small { font-size: 22px; font-weight: 500; }
-.doors { flex: 2 1 200px; min-height: 0; max-height: 300px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; gap: 12px; }
-.home .door { grid-column: span 3; }
-.home .door:nth-child(n+5) { grid-column: span 4; } /* four doors, then three */
+.doors { flex: 2 1 200px; min-height: 0; max-height: 300px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; gap: 12px; }
 .home .door { position: relative; min-height: 0; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 6px; border-width: 3px; line-height: 1.2; }
-.door svg { flex: 0 1 auto; width: 100%; min-height: 0; max-height: 170px; }
+.door svg { overflow: visible; flex: 0 1 auto; width: 100%; min-height: 0; max-height: 170px; }
 .door b { font-size: 20px; }
 .door small, .door i { position: absolute; top: 6px; right: 6px; background: var(--go); color: #fff; font-style: normal; }
 .door small { padding: 2px 12px; border-radius: 14px; font-size: 18px; }
+.door .help { background: #b34d14; }
 .door i { width: 34px; border-radius: 50%; line-height: 34px; }
 .home .grownups { position: static; width: auto; align-self: flex-end; min-height: 48px; padding: 4px 16px; }
 @media (orientation: portrait) {
@@ -163,6 +162,18 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .show:has(+ .do [data-do=unsure]) .pad { min-height: 118px; }
 .made .show:has(+ .do [data-do=unsure]) .pad { min-height: 86px; }
 
+/* The Lessons door: one large card for each */
+.plain.lessons { justify-content: flex-start; padding: 20px 24px; }
+.lessons .card { width: 100%; max-width: 1040px; flex-direction: row; gap: 28px; padding: 12px 24px; text-align: left; }
+.lessons h1 { font-size: 40px; }
+.lesson-cards { width: 100%; max-width: 1040px; margin: auto 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 20px; }
+.lesson-cards button { position: relative; flex: 1 1 226px; max-width: 420px; padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; border-width: 3px; line-height: 1.25; }
+.lesson-cards svg { width: 100%; max-height: 32vh; margin-bottom: 6px; }
+.lesson-cards b { font-size: 28px; }
+.lesson-cards span { font-size: 21px; font-weight: 500; color: var(--soft); }
+.lesson-cards em { margin-top: auto; padding: 6px 16px; border-radius: 16px; background: #b34d14; color: #fff; font-style: normal; font-size: 21px; }
+.lesson-cards i { position: absolute; top: 10px; right: 10px; width: 48px; border-radius: 50%; background: var(--go); color: #fff; font-style: normal; font-size: 28px; line-height: 48px; }
+
 /* The small lesson */
 .lesson .show { gap: 14px; }
 .lesson .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -226,7 +237,7 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .block summary { min-height: 64px; padding: 10px 24px; display: flex; align-items: center; gap: 16px; cursor: pointer; list-style: none; }
 .block summary::-webkit-details-marker { display: none; }
 .block summary::after { content: ""; flex: none; width: 11px; height: 11px; margin-top: -6px; border: solid var(--soft); border-width: 0 3px 3px 0; transform: rotate(45deg); }
-.block[open] summary::after { margin-top: 6px; transform: rotate(-135deg); }
+.block[open] > summary::after, .block details[open] > summary::after { margin-top: 6px; transform: rotate(-135deg); }
 .block summary:focus-visible { outline: 4px solid #6aa7c4; outline-offset: 2px; border-radius: 14px; }
 .block summary span { margin-left: auto; color: var(--soft); }
 .block > div { padding: 2px 24px 22px; }
