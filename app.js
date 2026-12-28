@@ -10,19 +10,21 @@ function load() {
   try {
     raw = localStorage.getItem(KEY);
     if (!raw) { state = newState(); return; }
-    const { v, session, parked = {} } = JSON.parse(raw);
+    const { v, session, parked } = JSON.parse(raw);
     // Records from the first sample had no check-up. Keep them aside and start with one.
     if (v === 1) { localStorage.setItem(KEY + '-v1', raw); state = newState(); save(); return; }
-    state = importBackup(raw);
+    const lost = [];
+    state = importBackup(raw, lost); // one bad record costs only itself
     // Only what was begun today goes on. The practice of a version without doors does not: its answers are kept, and a new one is made.
-    const good = s => s?.date === today() && s.door && state.log[s.at];
+    const good = s => s?.date === today() && s.door && BACKUP.moved(s, lost) && state.log[s.at] && Array.isArray(s.items) && s.items[s.pos];
     if (good(session)) state.session = session;
-    state.parked = Object.fromEntries(Object.entries(parked).filter(([, s]) => good(s)));
-    if (EXAM_BOOK.note(state)) save();
+    state.parked = Object.fromEntries(Object.entries(parked ?? {}).filter(([, s]) => good(s)));
+    if (lost.length && !BACKUP.setBroken(raw, lost)) saveFailed = true;
+    if (EXAM_BOOK.note(state) || lost.length && !saveFailed) save();
   } catch {
     state = newState();
     // Unreadable records are set aside, never thrown away.
-    if (raw) { broken = true; try { localStorage.setItem(KEY + '-broken', raw); } catch { saveFailed = true; } }
+    if (raw) { broken = true; if (!BACKUP.setBroken(raw)) saveFailed = true; }
     else saveFailed = true;
   }
 }
