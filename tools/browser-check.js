@@ -343,8 +343,9 @@ async function readingHelp(browser, engine, size, base) {
     const out = [], item = current(), had = { ...item };
     for (const [id, words] of Object.entries(READING.WORDS)) {
       Object.assign(item, { id, n: 0 }); state.reading.now = null; heard = null; freshPick(item); render();
-      if (document.querySelectorAll('dfn').length !== Object.keys(words).length) out.push(id + ': words to tap');
-      for (const w of Object.keys(words)) {
+      const all = [...document.querySelectorAll('dfn')].map(d => d.dataset.w); // at levels 3 and 4 the word of a question is there, too, when that question is not in this practice
+      if (!Object.keys(words).every(w => all.includes(w)) || all.length > Object.keys(words).length + 1) out.push(id + ': words to tap');
+      for (const w of all) {
         showMeaning(w);
         const box = document.querySelector('.meaning').getBoundingClientRect(), pane = document.querySelector('.pane').getBoundingClientRect(), word = document.querySelector('dfn[aria-pressed=true]').getBoundingClientRect();
         if (box.bottom > innerHeight + 1 || box.height < 40 || pane.height < 140 || word.top < pane.top - 1 || word.bottom > pane.bottom + 1 || document.documentElement.scrollHeight > innerHeight + 1) out.push([id, w, box.bottom, pane.height, word.top - pane.top].join(' '));
@@ -358,8 +359,14 @@ async function readingHelp(browser, engine, size, base) {
   await listen(); await press('.meaning [data-hear=word]'); assert.equal(await page.evaluate(() => spoken.length > 0), true);
   await press('.meaning button[data-w]'); assert.ok(await page.locator('.meaning').isHidden());
 
+  // The word of a question has no meaning to tap until that question is over
+  await t.edit("s.session = null; s.reading.now = { id: 'king', seed: 5, got: [], asks: [7] };"); await press('[data-door=reading]');
+  assert.match(await page.innerText('.question'), /What does “looked hard” mean here/); assert.equal(await page.locator('dfn[data-w=hard]').count(), 0);
+  await t.step(false); assert.equal(await page.locator('dfn[data-w=hard]').count(), 0, 'not after a hint'); await t.step(true); assert.match(await page.innerText('.verdict'), /^Yes/);
+  await page.locator('dfn[data-w=hard]').scrollIntoViewIfNeeded(); await page.locator('dfn[data-w=hard]').tap(); assert.match(await page.innerText('.meaning'), /kept her eyes on them/); await layout('the word of a question');
+
   // Two texts with the same kind wrong: before the next text one page shows how. All of them fit, at every step.
-  await t.edit(`s.reading.now = { id: 'emu', seed: 5, got: [] }; s.reading.texts = { snail: { date: '${day(3)}', times: 1, right: 4, of: 6, missed: ['infer'] }, wombat: { date: '${day(2)}', times: 1, right: 4, of: 6, missed: ['infer'] } }; delete s.reading.taught;`);
+  await t.edit(`s.session = null; s.reading.now = { id: 'emu', seed: 5, got: [] }; s.reading.texts = { snail: { date: '${day(3)}', times: 1, right: 4, of: 6, missed: ['infer'] }, wombat: { date: '${day(2)}', times: 1, right: 4, of: 6, missed: ['infer'] } }; delete s.reading.taught;`);
   await press('[data-door=reading]');
   const fits = await page.evaluate(() => {
     const out = [];
