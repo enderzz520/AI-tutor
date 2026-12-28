@@ -649,6 +649,28 @@ async function movingHands(browser, engine, size, base) {
   await t.close();
 }
 
+// The kinds of maths-2.js, at every level: a mistake with an explanation of its own, one more like it, and the answer to that one.
+async function mistakes(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page } = t;
+  for (const [k, level] of await page.evaluate(() => MATHS_2.KINDS.flatMap((_, k) => [1, 2, 3].map(level => [k, level])))) {
+    const { id, given, slip, choices } = await page.evaluate(([k, level]) => {
+      const q = MATHS_2.KINDS[k].make(Math.random, level), given = q.choices ? (q.answer + 1) % 4 : q.traps[0][0];
+      state.session = { date: today(), door: 'maths', at: 0, kind: 'practice', pos: 0, items: [{ kind: 'made', id: q.topic, level, ...q }] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice', door: 'maths' }]; screen = 'work'; typed = ''; strokes = []; stepShown = null; save(); render(); renderedAt = 0;
+      return { id: q.topic, given, slip: MATHS_3.why(q, given), choices: !!q.choices };
+    }, [k, level]);
+    const what = `${id} ${level}`, plain = x => x.replace(/\s+/g, ' ').trim();
+    if (choices) await page.locator(`[data-pick="${given}"]`).first().tap(); else await t.type(given);
+    await page.tap('[data-do=check]');
+    assert.ok(slip && plain(await page.innerText('.slip')) === plain(slip), what); await t.layout(what + ' wrong');
+    await page.evaluate(() => { renderedAt = 0; }); await page.tap('[data-do=next]');
+    assert.equal(await page.innerText('.try'), 'Now try one like it.');
+    assert.deepEqual(await page.evaluate(() => { const q = current(); return [q.id, q.level, q.again]; }), [id, level, true], what);
+    await t.layout(what + ' one like it'); await t.step(true);
+    assert.equal(await page.innerText('.verdict'), 'Yes, that is right.', what);
+  }
+  await t.close();
+}
+
 // Every kind of question with a drawing, at every level: the longest words, the longest steps and a few by chance, asked and answered wrong.
 async function drawings(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page } = t, bad = [];
@@ -1860,7 +1882,7 @@ async function againNow(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait smallLesson
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, languageDay, progress, fits, english, drawings, movingHands, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, languageDay, progress, fits, english, drawings, movingHands, mistakes, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

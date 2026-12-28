@@ -122,8 +122,8 @@ const RULES = [
   [/makes a picture graph.* stands for (\d+) .* does (\w+) need/, (q, [each, c]) => columns(q.picture)[c] / each],
   [/needs the exact number for (\w+)/, (q, [c]) => { const a = written(q.picture), b = columns(q.picture); for (const x in b) assert.ok(near(b[x], Number(a[x]))); assert.ok(b[c] % 10, 'it stops between two lines'); return says(q, 'The table'); }],
   [/wants to see the biggest one/, q => { const [x, y] = Object.values(columns(q.picture)).sort((a, b) => b - a); assert.ok(x > y); return says(q, 'The columns'); }],
-  [/^Both displays show the same.* (more|fewer) /, (q, [way]) => { const a = written(q.picture), b = columns(q.picture); assert.deepEqual(Object.keys(b).filter(c => Number(a[c]) !== b[c]).map(c => a[c]), ['?']);
-    const [x, y] = Object.keys(b).map(c => [q.text.replace(/^.*table\. /, '').toLowerCase().indexOf(c.toLowerCase()), b[c]]).filter(([at]) => at >= 0).sort((p, r) => p[0] - r[0]).map(p => p[1]); assert.ok(way === 'more' ? x > y : x < y, q.text); return Math.abs(x - y); }],
+  [/^One number is missing in the table.* (more|fewer) /, (q, [way]) => { const a = written(q.picture), b = columns(q.picture); assert.deepEqual(Object.keys(b).filter(c => Number(a[c]) !== b[c]).map(c => a[c]), ['?']);
+    const [x, y] = Object.keys(b).map(c => [q.text.replace(/^.*?\. /, '').toLowerCase().indexOf(c.toLowerCase()), b[c]]).filter(([at]) => at >= 0).sort((p, r) => p[0] - r[0]).map(p => p[1]); assert.ok(way === 'more' ? x > y : x < y, q.text); return Math.abs(x - y); }],
 ];
 const used = new Set();
 function solve(q) { const i = RULES.findIndex(([re]) => re.test(q.text)); assert.ok(i >= 0, `no rule: ${q.text}`); used.add(i); return RULES[i][1](q, q.text.match(RULES[i][0]).slice(1).map(x => Number.isNaN(Number(x)) ? x : Number(x))); }
