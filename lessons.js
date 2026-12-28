@@ -8,9 +8,10 @@ if (typeof module !== 'undefined') globalThis.addDays = require('./core.js').add
 // minutes   about how long
 // helps     the questions it is for: the id of a sum or a thinking question (questions.js), or an mt_ id for picture and English questions
 // lines     everything the teacher says, by name of the recording
-// parent    what to talk about afterwards, as list items
+// parent()  what to talk about afterwards, as list items
 // start(), view(), sayId(), check(), next()   one lesson, from the beginning. sayId: the line to read out now
 // result()  null until the end, then { right, of }: only what was done alone
+// onEvent(e)   if it has things to drag or tap: every click and pointer event while it is on the screen
 const LESSONS = [];
 const registerLesson = lesson => { LESSONS.push(lesson); };
 
@@ -47,6 +48,9 @@ const lessonRoad = moves => `<div class="road" aria-hidden="true" ${scene()}>${a
 const lessonPage = (moves, show, act, kind = '') => `<div class="work lesson ${kind}">${lessonRoad(moves)}<section class="show">${show}</section><section class="do">${act}
   <div class="pair"><button data-do="again">Hear it again</button><button data-do="home">Stop</button></div></section></div>`;
 const lessonGo = '<button class="go" data-do="next">Next</button>';
+const lessonNoVoice = text => `<p class="warn">This iPad cannot read aloud. Ask a grown-up to read it to you.</p><p class="read-line">${text}</p>`;
+// Draws again after something was moved. The buttons stay awake.
+const renderLessonStage = () => { const at = renderedAt; render(); renderedAt = at; };
 // enough: it was hard today
 const lessonEnd = (enough, text) => `<div class="plain island end ${island()}" ${scene()}><div class="card">
   <h1>${enough ? 'That is enough for today.' : 'All done for today.'}</h1>
@@ -57,6 +61,7 @@ const lessonEnd = (enough, text) => `<div class="plain island end ${island()}" $
 // Called straight from the tap, so Safari lets the recording start.
 const lessonSay = () => readAloud({ kind: 'lesson', id: taught.sayId() });
 const lessonActions = {
+  lessons() { cheer = null; screen = 'lessons'; },
   lesson(data) {
     taught = LESSONS.find(l => l.id === data.lesson);
     typed = ''; strokes = [];
@@ -75,6 +80,12 @@ const lessonActions = {
   again: lessonSay,
   home() { hush(); if (taught.result()) cheer = 'door'; screen = 'start'; },
 };
+
+if (typeof document !== 'undefined') {
+  const pass = e => { if (!stroke && (screen === 'lesson' || e.type.startsWith('pointer') && e.type !== 'pointerdown')) taught?.onEvent?.(e); }; // a drag always gets its end, even after Stop
+  for (const type of ['click', 'pointerdown']) document.getElementById('app').addEventListener(type, pass);
+  for (const type of ['pointermove', 'pointerup', 'pointercancel']) document.addEventListener(type, pass);
+}
 
 // ---------- For the grown-ups ----------
 const lessonsParent = table => `${state.lessons.length ? table(['日期', '小课', '自己做对'], state.lessons.slice(-12).reverse().map(({ id, date, right, of }) => [date, LESSONS.find(l => l.id === id)?.zh ?? '以前的小课', `${right} / ${of} 题`])) : ''}

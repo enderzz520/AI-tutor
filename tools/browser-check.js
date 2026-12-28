@@ -1294,48 +1294,89 @@ async function smallLesson(browser, engine, size, base) {
   await q.close();
 }
 
-// The Lessons door: one card or many, the card that can help first, ticks, and the parent page. Two more pretend lessons stand in for the ones to come.
+// The Lessons door: one card or many, the card that can help first, ticks, and the parent page.
 async function lessonsDoor(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press, layout, shot } = t, day = n => C.addDays(C.dateStr(new Date()), n);
   const cards = () => page.locator('.lesson-cards b').allInnerTexts(), badge = () => page.locator('[data-door=lessons] .help').count(), said = () => page.locator('.lesson-cards em').allInnerTexts();
   const whole = () => page.evaluate(() => { const bad = [...document.querySelectorAll('.lessons button, .lessons h1')].filter(b => { const r = b.getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth; }); return bad.map(b => b.textContent); });
-  const more = () => page.evaluate(() => { const [first] = LESSONS; for (const [id, name, help] of [['two', 'Two steps with a picture', 'moreThan'], ['three', 'One part of a pile', 'fractions']]) registerLesson({ ...first, id, name, helps: [help] }); });
   const slips = [-3, -1].map(n => ({ date: day(n), seconds: 300, done: true, kind: 'practice', day: 'language', sums: ['sub2d2dBorrow'] }));
   await t.home('Hello!', []); assert.equal(await badge(), 0);
-  await press('[data-door=lessons]'); assert.deepEqual([(await cards()).length, await said(), await whole()], [1, [], []]); await shot('lessons-1-one');
-  await more(); await page.evaluate(() => render()); assert.deepEqual(await whole(), []); await layout('three cards');
+  await press('[data-door=lessons]'); assert.deepEqual([(await cards()).length, await said(), await whole()], [3, [], []]); await shot('lessons-1-cards');
+  await page.evaluate(() => { window.two = LESSONS.splice(1); render(); }); assert.deepEqual([(await cards()).length, await whole()], [1, []]); await shot('lessons-2-only-one');
+  await page.evaluate(() => { LESSONS.push(...two); });
   await press('[data-do=home]'); await t.home('Hello!', []);
 
   // Wrong on two days: a small mark on the door, and that card first
   await t.edit('s.placement.done = true; s.log = arg;', slips); const log = JSON.stringify((await t.saved()).log);
-  await page.evaluate(() => { LESSONS.unshift(LESSONS.pop()); }); await more(); await page.evaluate(() => { LESSONS.push(LESSONS.shift()); render(); });
-  assert.equal(await badge(), 1); await t.home('Hello!', []); await shot('lessons-2-door');
+  await page.evaluate(() => { LESSONS.push(LESSONS.shift()); }); // so that it has a place to come from
+  assert.equal(await badge(), 1); await t.home('Hello!', []); await shot('lessons-3-door');
   await press('[data-door=lessons]'); assert.deepEqual([(await cards())[0], await said(), await whole()], ['Take away big numbers', ['This one can help you.'], []]);
-  await shot('lessons-3-help');
+  await shot('lessons-4-help');
 
   // Half way: Stop, then a closed page. Nothing is kept, nothing breaks, and the mark is still there
   for (const leave of [() => press('[data-do=home]'), () => page.reload()]) {
-    await press('[data-do=lesson]'); for (let i = 0; i < 6; i++) await press('[data-do=next]').catch(() => {}); assert.equal(await page.evaluate(() => lesson.part), 'together');
+    await press('[data-lesson=sub2d]'); for (let i = 0; i < 5; i++) await press('[data-do=next]'); assert.equal(await page.evaluate(() => lesson.part), 'together');
     await leave(); await t.home('Hello!', []); assert.equal(await badge(), 1); assert.deepEqual((await t.saved()).lessons ?? [], []); await press('[data-door=lessons]');
   }
   // To the end: the mark is gone, the card has a tick and can be taken again
-  await press('[data-do=lesson]');
+  await press('[data-lesson=sub2d]');
   while (!await page.evaluate(() => taught.result())) {
     const n = await page.evaluate(() => { renderedAt = 0; return !app.querySelector('.keys') ? null : lesson.part === 'alone' ? lesson.sum.answer : lesson.sum.steps[lesson.step].to; });
     if (n === null) await page.tap('[data-do=next]'); else { await t.type(n); await page.tap('[data-do=check]'); }
   }
   await press('[data-do=home]'); await t.home('Well done!', ['lessons']); assert.equal(await badge(), 0);
   const after = await t.saved(); assert.deepEqual(after.lessons, [{ id: 'sub2d', date: day(0), right: 2, of: 2 }]); assert.equal(JSON.stringify(after.log), log);
-  await press('[data-door=lessons]'); assert.deepEqual([await said(), await page.locator('.lesson-cards i').count()], [[], 1]); await shot('lessons-4-done');
-  await press('[data-do=lesson]'); assert.equal(await page.evaluate(() => lesson.part), 'watch'); await press('[data-do=home]');
-  await t.openParent(); assert.match(await page.innerText('.block.lessons'), /上过 1 节，共 1 节[^]*两位数减法（退位）\s*2 \/ 2 题[^]*问孩子/); assert.ok(!/小课/.test(await page.innerText('.block.maths')));
+  await press('[data-door=lessons]'); assert.deepEqual([await said(), await page.locator('.lesson-cards i').count()], [[], 1]); await shot('lessons-5-done');
+  await press('[data-lesson=sub2d]'); assert.equal(await page.evaluate(() => lesson.part), 'watch'); await press('[data-do=home]');
+  await t.openParent(); assert.match(await page.innerText('.block.lessons'), /上过 1 节，共 3 节[^]*两位数减法（退位）\s*2 \/ 2 题[^]*问孩子/); assert.ok(!/小课/.test(await page.innerText('.block.maths')));
   await layout('parent page with a lesson');
-  await page.locator('.block.lessons').scrollIntoViewIfNeeded(); await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = d.dataset.block === 'lessons'; })); await shot('lessons-5-parent');
+  await page.locator('.block.lessons').scrollIntoViewIfNeeded(); await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = d.dataset.block === 'lessons'; })); await shot('lessons-6-parent');
 
   // The backup has it, a backup from before works, and after 7 days the mark is gone
   const backup = await page.evaluate(() => exportBackup(state)); assert.deepEqual(JSON.parse(backup).lessons, after.lessons);
   await t.edit('for (const k in s) delete s[k]; Object.assign(s, arg);', (({ lessons, ...old }) => old)(JSON.parse(backup))); assert.deepEqual(await page.evaluate(() => state.lessons), []); assert.equal(await badge(), 1);
   await t.edit('s.log.forEach((e, i) => { e.date = arg[i]; });', [day(-9), day(-7)]); assert.equal(await badge(), 0);
+  await t.close();
+}
+
+// The lessons with things to move: every step right, then every step wrong three times. What is on the screen is all this check goes by.
+async function movingLessons(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, press } = t, bad = [];
+  const tap = async sel => { await page.evaluate(() => { renderedAt = 0; }); await page.locator(sel).first().tap(); }, count = sel => page.locator(sel).count();
+  const look = async where => t.layout(where).catch(e => bad.push(`${where} ${JSON.stringify(e.actual ?? e.message)}`));
+  for (const id of ['bar', 'share']) for (const right of [true, false]) {
+    await press('[data-door=lessons]'); await press(`[data-lesson=${id}]`);
+    for (let n = 0; !await count('.end'); n++) {
+      assert.ok(n < 150, `${id} never ends`);
+      const where = `${id} ${right ? 'right' : 'wrong'} ${await page.evaluate(() => taught.sayId())}`; await look(where);
+      if (await count('[data-do=next]')) { await tap('[data-do=next]'); continue; }
+      const text = (await page.innerText('.bar-story, .share-title')).replace(/\s+/g, ' ');
+      if (await count('[data-bar-size]')) await tap(`[data-bar-size=${/fewer/.test(text) === right ? 'shorter' : 'longer'}]`);
+      else if (await count('[data-bar-chip]')) for (const [chip, slot] of right ? [['a', 'top'], ['d', 'gap'], ['q', 'bottom']] : [['a', 'top'], ['q', 'gap'], ['d', 'bottom']]) { await tap(`[data-bar-chip=${chip}]`); await tap(`[data-bar-slot=${slot}]`); }
+      else if (await count('[data-pick]')) { const all = await page.locator('[data-pick]').allInnerTexts(), sign = /fewer/.test(text) ? '−' : '+'; await tap(`[data-pick="${all.findIndex(x => x.startsWith('Find') && x.includes(sign) === right)}"]`); }
+      else if (await count('[data-share-plate]')) {
+        const [, each] = text.match(/ is (\d+)/) ?? [], plates = await count('.share-plate'), all = text.match(/of (\d+)/)?.[1];
+        await tap('[data-share-reset]');
+        if (right) for (let i = each ? 1 : 0; i < plates; i++) for (let k = 0; k < (each ?? all / plates); k++) await tap(`[data-share-plate="${i}"]`);
+      } else { // a number, worked out from the words
+        const [x, y] = text.match(/\d+/g).map(Number), parts = { half: 2, third: 3, quarter: 4 }[text.match(/half|third|quarter/)?.[0]], b = /fewer/.test(text) ? x - y : x + y;
+        const want = id === 'share' ? / is /.test(text) ? x * parts : x / parts : /Altogether/.test(await page.innerText('.row.now')) ? x + b : b;
+        await t.type(right ? want : 1);
+      }
+      await tap('[data-do=check]');
+    }
+    await look(`${id} end`);
+    assert.deepEqual((await t.saved()).lessons.at(-1), { id, date: C.dateStr(new Date()), right: right ? 3 : 0, of: 3 }, id);
+    await press('[data-do=home]'); await t.home('Well done!', ['lessons']);
+  }
+  // A piece can be dragged too, and leaving in the middle of it breaks nothing
+  await press('[data-door=lessons]'); await press('[data-lesson=share]'); while (await count('[data-do=next]')) await tap('[data-do=next]');
+  const middle = async sel => { const b = await page.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const pieces = await count('[data-share-token]'), from = await middle('[data-share-token]'), to = await middle('[data-share-plate="1"]');
+  await t.draw('touch', [[from, [from[0] + 20, from[1] + 20], to]]);
+  await page.waitForFunction(n => document.querySelectorAll('[data-share-token]').length === n - 1, pieces, { timeout: 5000 }); assert.equal(await count('[data-share-plate="1"] .share-icon'), 1);
+  await press('[data-do=home]'); await t.home('Hello!'); assert.equal(await count('.drag-ghost'), 0);
+  assert.deepEqual(bad.slice(0, 12), [], `${bad.length}`);
   await t.close();
 }
 
@@ -1526,7 +1567,7 @@ async function writingFull(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait smallLesson
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, readingDay, languageDay, progress, fits, english, drawings, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, readingDay, languageDay, progress, fits, english, drawings, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);
