@@ -112,7 +112,7 @@ const RULES = [
     return pick(q, t => t === sentence);
   }],
   [/What is (10|100) (more|less) than (\d+)/, (q, [step, dir, n]) => { assert.deepEqual(charts(q.picture), [n]); return numeric(q, n + (dir === 'more' ? step : -step)); }],
-  [/(Add|Take) 100 (?:to|from) (\d+), then (?:add|take) 10/, (q, [way, n]) => { assert.deepEqual(charts(q.picture), [n]); return numeric(q, n + (way === 'Add' ? 110 : -110)); }],
+  [/(Add|Take) 100 (?:to|from) (\d+), then (?:add|take) 10/, (q, [way, n]) => { assert.equal(q.picture, ''); return numeric(q, n + (way === 'Add' ? 110 : -110)); }],
   [/Which one is the same as (\d+) × (\d+)/, (q, [a, b]) => pick(q, t => value(t) === a * b)],
   [/Which one equals (.+)\?/, (q, [expr]) => { const goal = value(expr); return pick(q, t => value(t) === goal); }],
   [/What fraction is coloured/, q => {
@@ -121,29 +121,23 @@ const RULES = [
     return pick(q, t => t === `${on.length}/${on.length + off.length}`);
   }],
   [/What is (\d+) × (\d+) × (\d+)/, (q, [a, b, c]) => {
-    const found = charts(q.picture), answer = a * b * c;
-    if (found.length) assert.ok([a, b, c].includes(found[0]), q.text);
-    assert.ok(!pictTexts(q.picture).includes(String(answer)), q.text);
-    return numeric(q, answer);
+    assert.equal(q.picture, '');
+    return numeric(q, a * b * c);
   }],
   [/What is (\d+) × (\d+) ÷ (\d+)/, (q, [a, b, c]) => {
     assert.equal(a * b % c, 0, q.text);
-    const answer = a * b / c, found = charts(q.picture);
-    if (found.length) assert.ok([a, b, c].includes(found[0]), q.text);
-    assert.ok(!pictTexts(q.picture).includes(String(answer)), q.text);
-    return numeric(q, answer);
+    assert.equal(q.picture, '');
+    return numeric(q, a * b / c);
   }],
   [/What is 10 times (\d+)/, (q, [n]) => {
-    assert.deepEqual(charts(q.picture), [n]);
-    assert.ok(!pictTexts(q.picture).includes(String(n * 10)), q.text);
+    assert.equal(q.picture, '');
     return numeric(q, n * 10);
   }],
   [/What is (\d+) × (\d+)/, (q, [a, b]) => {
-    const found = charts(q.picture), answer = a * b, texts = pictTexts(q.picture);
+    const answer = a * b;
     if (b === 0) assert.equal(count(q.picture, 'plate'), a, q.text);
     else if (b === 1) assert.equal(circles(q.picture), a, q.text);
-    else if (found.length) assert.ok(found.length === 1 && (found[0] === a || found[0] === b), `${found} ${q.text}`);
-    assert.ok(!texts.includes(String(answer)), q.text);
+    else assert.equal(q.picture, '');
     return numeric(q, answer);
   }],
   [/(\d[\d ]*) is (\d[\d ]*) ÷ what/, (q, [small, big]) => {
@@ -151,20 +145,17 @@ const RULES = [
     assert.equal(B % S, 0, q.text);
     const answer = B / S;
     assert.ok(answer === 10 || answer === 100 || answer === 1000, q.text);
-    assert.deepEqual(charts(q.picture), [B]);
-    assert.ok(!pictTexts(q.picture).includes(String(answer)), q.text);
+    assert.equal(q.picture, '');
     return numeric(q, answer);
   }],
   [/What is (\d[\d ]*) ÷ (\d[\d ]*)/, (q, [as, bs]) => {
-    const a = plain(as), b = plain(bs), texts = pictTexts(q.picture);
+    const a = plain(as), b = plain(bs);
     let left = a, groups = 0;
     while (left >= b) { left -= b; groups++; }
     assert.equal(left, 0, q.text);
     const found = charts(q.picture);
     if (found.length === 2) { assert.deepEqual(found, [a, b]); assert.ok(groups === 10 || groups === 100 || groups === 1000, q.text); }
-    else if (found.length === 1) assert.deepEqual(found, [a]);
-    // A digit of the number being divided may match the answer. That is not the answer written out.
-    if (!(String(groups).length === 1 && String(a).includes(String(groups)))) assert.ok(!texts.includes(String(groups)), q.text);
+    else assert.equal(q.picture, '');
     return numeric(q, groups);
   }],
   [/The (\d) in (\d[\d ]*) is how many times the (\d) in (\d[\d ]*)/, (q, [d, big, again, small]) => {
@@ -269,20 +260,22 @@ const RULES = [
     return pick(q, t => t === sorted.map(showBig).join(', '));
   }],
   [/Which number is 10 times (\d+)/, (q, [d]) => {
-    assert.deepEqual(charts(q.picture), [d]);
-    assert.ok(!pictTexts(q.picture).includes(String(d * 10)), q.text);
+    assert.equal(q.picture, '');
     return numeric(q, d * 10);
+  }],
+  [/Which number is made of (.+)\?/, (q, [say]) => {
+    const n = [...say.matchAll(/(\d) (hundred thousand|ten thousand|thousand|hundred|ten|one)s?/g)].reduce((a, [, d, w]) => a + d * { 'hundred thousand': 1e5, 'ten thousand': 1e4, thousand: 1e3, hundred: 100, ten: 10, one: 1 }[w], 0);
+    assert.ok(String(n).includes('0') && q.picture === '');
+    return pick(q, t => plain(t) === n);
   }],
   [/Which number is (.+)\?/, (q, [say]) => {
     const n = readWords(say), rest = n % 1000;
-    assert.equal(charts(q.picture).length, 0, q.text);
-    assert.equal(count(q.picture, 'digit'), 0, q.text);
+    assert.equal(q.picture, '');
     if (n >= 1000 && n < 1000000 && rest >= 100) assert.match(say, /thousand, /);
     if (n >= 1000 && n < 1000000 && rest > 0 && rest < 100) assert.match(say, /thousand and /);
     assert.doesNotMatch(say, /thousand and (?:one|two|three|four|five|six|seven|eight|nine) hundred/);
     return pick(q, t => plain(t) === n);
   }],
-  [/What number do the boxes show/, q => { const [n] = charts(q.picture); assert.ok(String(n).includes('0')); return pick(q, t => plain(t) === n); }],
 ];
 function solve(q) {
   const hit = RULES.find(([re]) => re.test(q.text)) ?? assert.fail('no rule: ' + q.text);
@@ -311,8 +304,8 @@ for (const kind of KINDS) for (const level of [1, 2, 3]) test(`${kind.id} ${leve
       assert.ok(q.traps.length >= 3, q.text);
       for (const [k, v] of q.traps) assert.equal(why(q, k), v);
     }
-    assert.ok(q.picture.startsWith('<svg') && q.steps.length >= 2 && q.explain.startsWith('<svg') && !/NaN|undefined/.test(JSON.stringify(q)), q.text);
-    assert.ok([q.picture, q.explain].every(pic => /<(?:circle|ellipse|rect|path|polygon|polyline|line|text)\b/.test(pic)), `empty picture: ${q.text}`);
+    assert.ok(/^(<svg|$)/.test(q.picture) && q.steps.length >= 2 && q.explain.startsWith('<svg') && !/NaN|undefined/.test(JSON.stringify(q)), q.text);
+    assert.ok([q.picture, q.explain].every(pic => !pic && pic === q.picture || /<(?:circle|ellipse|rect|path|polygon|polyline|line|text)\b/.test(pic)), `empty picture: ${q.text}`);
     for (const pic of [q.picture, q.explain]) for (const m of pic.matchAll(/\b(?:fill|stroke)="([^"]*)"/g)) assert.match(m[1], COLOUR, `${m[1]} in ${q.text}`);
     if (/[×÷]/.test(q.text)) assert.ok(!q.picture.includes('class="hop"'), q.text);
     for (const line of q.text.split(/(?<=[.?]) /)) assert.ok(line.split(' ').length <= 20, line);
@@ -321,7 +314,7 @@ for (const kind of KINDS) for (const level of [1, 2, 3]) test(`${kind.id} ${leve
     const drawn = pictTexts(q.picture);
     // The answer may be written on the picture only when the child is counting objects, comparing sizes, or reading the digits the question asks for.
     // A digit of the number being divided may match the answer by chance. The place boxes still show that number.
-    const showsAnswer = /How many squares does this shape cover|Which number is the (biggest|smallest)|What number do the boxes show/.test(q.text);
+    const showsAnswer = /How many squares does this shape cover|Which number is the (biggest|smallest)/.test(q.text);
     const answerText = q.choices ? q.choices[q.answer].text : String(q.answer);
     const digitOfIt = /÷/.test(q.text) && /^\d$/.test(answerText) && labels(q.picture, 'digit').includes(answerText);
     if (!showsAnswer && !digitOfIt) assert.ok(!drawn.includes(answerText), `${answerText} is written on the picture for: ${q.text}`);
@@ -379,7 +372,7 @@ test('level 2 number names stay short in the first step', () => {
   const kind = KINDS.find(k => k.id === 'big'), rng = seeded(77);
   let seen = 0;
   for (let i = 0; i < 4000 && seen < 80; i++) {
-    const q = kind.make(rng, 2), say = q.text.match(/^Which number is (?!10 times )(.+)\?$/);
+    const q = kind.make(rng, 2), say = q.text.match(/^Which number is (?!10 times |made of )(.+)\?$/);
     if (!say || say[1] === 'one million') continue;
     seen++;
     // "seven hundred and seventy-seven thousand." is the longest thousands line. The old line repeated the whole name and wrapped onto a fifth line.

@@ -97,10 +97,10 @@ const MATHS_4 = (() => {
     const n = a * b, [one, many, things] = oneOf(rng, BOX), split = a > 5 ? 5 : 2;
     const way = [`Break the ${a} into ${split} and ${a - split}: ${split} × ${b} = ${split * b} and ${a - split} × ${b} = ${(a - split) * b}.`, `${split * b} + ${(a - split) * b} = ${n}, so ${a} × ${b} = ${n}.`];
     if (level === 2) return { topic: T.tables, text: `There are ${a} ${many}. Every ${one} has ${b} ${things}. How many ${things} are there altogether?`, picture: svg(holders(a, b), `${a} ${many} with a number on each`), unit: things, answer: n, steps: [`${a} ${many} with ${b} in each is ${a} × ${b}.`, ...way], explain: svg(titled(dots(a, b, split, SKY, SUN), `${a} × ${b} = ${n}`), ROWS) };
-    if (rng() < .5) return { topic: T.tables, text: `${n} ${things} go into ${many}. Every ${one} has ${b} ${things}. How many ${many} are there?`, picture: svg(beside([pic(120, 70, rect(3, 3, 114, 64, SKY, 'stroke-width="3" rx="10"') + label(60, 35, n, 36, 'class="total"')), holders(1, b)], 40), 'The number altogether, and the number in one group'), unit: many, answer: a, steps: [`Ask: what times ${b} makes ${n}?`, `${a} × ${b} = ${n}, so ${n} ÷ ${b} = ${a}.`], explain: svg(titled(holders(a, b), `${a} × ${b} = ${n}`), `${a} ${many} with ${b} in each`) };
+    if (rng() < .5) return { topic: T.tables, text: `${n} ${things} go into ${many}. Every ${one} has ${b} ${things}. How many ${many} are there?`, picture: '', unit: many, answer: a, steps: [`Ask: what times ${b} makes ${n}?`, `${a} × ${b} = ${n}, so ${n} ÷ ${b} = ${a}.`], explain: svg(titled(holders(a, b), `${a} × ${b} = ${n}`), `${a} ${many} with ${b} in each`) };
     const card = x => pic(74, 78, rect(3, 3, 68, 72, x === '?' ? [PAPER, INK] : SUN, `stroke-width="3" rx="10" ${x === '?' ? 'stroke-dasharray="7 6"' : ''}`) + label(37, 39, x, 34, 'class="card"')), sign = x => pic(26, 78, label(13, 39, x, 34, 'class="card"'));
     const show = x => beside([card(b), sign('×'), card(x), sign('='), card(n)], 6);
-    return { topic: T.tables, text: 'What number is missing?', picture: svg(show('?'), 'A times sum with one number missing'), unit: '', answer: a, steps: [`Ask: how many ${b}s make ${n}?`, `Start from ${split} × ${b} = ${split * b}. Then ${a - split} more: ${n}.`, `So ${b} × ${a} = ${n}.`], explain: svg(show(a), 'The whole sum') };
+    return { topic: T.tables, text: `${b} × ? = ${n}. What number is missing?`, picture: svg(show('?'), 'A times sum with one number missing'), unit: '', answer: a, steps: [`Ask: how many ${b}s make ${n}?`, `Start from ${split} × ${b} = ${split * b}. Then ${a - split} more: ${n}.`, `So ${b} × ${a} = ${n}.`], explain: svg(show(a), 'The whole sum') };
   }
 
   // ---------- Times one digit ----------
@@ -145,20 +145,19 @@ const MATHS_4 = (() => {
       return { topic: T.left, text: `${who} shares these ${n} ${things} into ${d} ${many}. Every ${one} gets the same number. ${ask ? `How many ${things} are left over?` : `How many ${things} are in each ${one}?`}`, picture: svg(loose(n, c), `${n} ${things}`), unit: things, answer: ask ? r : q,
         steps: [`${d} × ${q} = ${d * q}. That is as close to ${n} as you can get.`, `So there are ${q} in each ${one}.`, `${n} − ${d * q} = ${r}, so ${r} ${r > 1 ? 'are' : 'is'} left over.`], explain: svg(groups(d, q, r, c), LEFT) };
     }
-    const tags = (n, d, a, b) => svg(beside([pic(150, 100, rect(3, 3, 144, 64, SKY, 'stroke-width="3" rx="10"') + label(75, 35, n, 36, 'class="total"') + label(75, 84, a, 19)), pic(150, 100, rect(3, 3, 144, 64, SUN, 'stroke-width="3" rx="10"') + label(75, 35, d, 36, 'class="size"') + label(75, 84, b, 19))], 30), 'The number altogether, and the number in one group');
     if (level === 2) {
       do { d = int(rng, 3, 9); q = int(rng, 4, 9); r = int(rng, 1, d - 1); } while (d === 5 && rng() < .7 || r === q);
       const n = d * q + r, ask = rng() < .5, [things, many, one] = oneOf(rng, [['pencils', 'packs', 'pack'], ['bread rolls', 'bags', 'bag'], ['tennis balls', 'tubs', 'tub']]);
-      return { topic: T.left, text: `${who} has ${n} ${things} and puts ${d} in every ${one}. ${ask ? `How many full ${many} can ${who} make?` : `When no more ${many} can be filled, how many ${things} are left over?`}`, picture: tags(n, d, 'altogether', `in one ${one}`), unit: ask ? many : things, answer: ask ? q : r,
+      return { topic: T.left, text: `${who} has ${n} ${things} and puts ${d} in every ${one}. ${ask ? `How many full ${many} can ${who} make?` : `When no more ${many} can be filled, how many ${things} are left over?`}`, picture: '', unit: ask ? many : things, answer: ask ? q : r,
         steps: [`Count in ${d}s and stop before ${n}: ${q} × ${d} = ${q * d}.`, `So there are ${q} full ${many}.`, `${n} − ${q * d} = ${r} left over.`], explain: svg(groups(q, d, r, c), LEFT) };
     }
     do { d = int(rng, 4, 9); q = int(rng, 3, 8); r = int(rng, 1, d - 1); } while (r === d - r || q === d - r);
     const n = d * q + r;
     if (rng() < .6) {
       const [say, unit, ask, one] = oneOf(rng, [[`A boat holds ${d} people. ${n} people want to cross at the same time.`, 'boats', 'How many boats do they need?', 'boat'], [`${n} children go to camp. A tent holds ${d} children.`, 'tents', 'How many tents do they need?', 'tent'], [`${who} has ${n} photos to put in a book. A page holds ${d} photos.`, 'pages', `How many pages does ${who} need for all of them?`, 'page']]);
-      return { topic: T.left, text: `${say} ${ask}`, picture: tags(n, d, 'altogether', `${unit === 'pages' ? 'on' : 'in'} one ${one}`), unit, answer: q + 1, steps: [`${q} × ${d} = ${q * d}, so ${q} ${unit} are full.`, `${n} − ${q * d} = ${r}. ${r > 1 ? 'They need' : 'That one needs'} a place too.`, `${q} + 1 = ${q + 1} ${unit}.`], explain: svg(groups(q, d, r, c), LEFT) };
+      return { topic: T.left, text: `${say} ${ask}`, picture: '', unit, answer: q + 1, steps: [`${q} × ${d} = ${q * d}, so ${q} ${unit} are full.`, `${n} − ${q * d} = ${r}. ${r > 1 ? 'They need' : 'That one needs'} a place too.`, `${q} + 1 = ${q + 1} ${unit}.`], explain: svg(groups(q, d, r, c), LEFT) };
     }
-    return { topic: T.left, text: `${who} has ${n} eggs. A carton holds ${d}. ${who} fills as many as possible. How many more eggs would fill the last carton?`, picture: tags(n, d, 'altogether', 'in one carton'), unit: 'eggs', answer: d - r,
+    return { topic: T.left, text: `${who} has ${n} eggs. A carton holds ${d}. ${who} fills as many as possible. How many more eggs would fill the last carton?`, picture: '', unit: 'eggs', answer: d - r,
       steps: [`${q} × ${d} = ${q * d}, so ${q} cartons are full.`, `${n} − ${q * d} = ${r} in the last carton.`, `It holds ${d}: ${d} − ${r} = ${d - r} more.`], explain: svg(groups(q, d, r, c), LEFT) };
   }
 
@@ -194,7 +193,7 @@ const MATHS_4 = (() => {
     if (level === 2) return { topic: T.equal, text: `The two bars are the same length. How many ${PIECE[more]} are the same as ${on}/${by}?`, picture: svg(both(false), 'Two bars. The top one is partly coloured'), unit: PIECE[more], answer: n, steps, explain };
     const box = (a, b) => pic(96, 128, label(48, 30, a, 40, 'class="frac"') + line(16, 62, 80, 62, INK, 5) + label(48, 96, b, 40, 'class="frac"')), down = rng() < .5; // down: the missing number is in the smaller fraction
     const card = beside(down ? [box(n, more), pic(36, 128, label(18, 62, '=', 38)), box('?', by)] : [box(on, by), pic(36, 128, label(18, 62, '=', 38)), box('?', more)], 10);
-    return { topic: T.equal, text: 'These two fractions are the same size. What number is missing?', picture: svg(card, 'Two fractions with one number missing'), unit: '', answer: down ? on : n,
+    return { topic: T.equal, text: `${down ? `${n}/${more} = ?/${by}` : `${on}/${by} = ?/${more}`}. The two fractions are the same size. What number is missing?`, picture: svg(card, 'Two fractions with one number missing'), unit: '', answer: down ? on : n,
       steps: down ? [`${more} ÷ ${k} = ${by}, so put every ${k} parts together.`, `${n} ÷ ${k} = ${on}.`, `So ${n}/${more} = ${on}/${by}.`] : steps, explain };
   }
 

@@ -1,7 +1,7 @@
 // Maths questions that fill gaps in what pictures.js covers. Made for the daily practice (see topics.js) and clock.html.
 // A question looks the same as in pictures.js, and it also knows the thinking behind a mistake, as in challenge.js: every wrong choice has its own `why`.
 // dial is a clock with hands to move: where it stands at the start. That and the answer are in minutes after 12. times: the times it is about.
-if (typeof module !== 'undefined') Object.assign(globalThis, { PICTURES: require('./pictures.js') });
+if (typeof module !== 'undefined') Object.assign(globalThis, { PICTURES: require('./pictures.js'), MATHS_WHY: require('./maths-why.js') });
 const MATHS_3 = (() => {
   const { clock, digital, hops, int, oneOf, shuffle, many, svg } = PICTURES.TOOLS;
   // One right answer and up to three wrong ones: [wrong, why]. Wrong ones that are the same as another choice are left out. draw: the choices are pictures

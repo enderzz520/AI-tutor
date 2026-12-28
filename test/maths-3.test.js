@@ -85,7 +85,7 @@ test('hands: only the exact minute is right, and the words fit the mistake', () 
 });
 
 test('a question that says nothing about its mistakes is fine too', () => {
-  for (const k of [...OLDER, ...LATER]) for (const level of [1, 2, 3]) { const q = k.make(seeded(level), level); assert.equal(why(q, q.choices ? (q.answer + 1) % q.choices.length : 888), ''); }
+  for (const q of [{ text: 'A question from before', answer: 5 }, { text: 'A question from before', answer: 0, choices: [{ text: 'a' }, { text: 'b' }] }, { answer: 5 }]) assert.equal(why(q, 1), '');
 });
 
 test('every kind and point is new, on the map, and has its codes', () => {

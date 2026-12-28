@@ -10,7 +10,7 @@ const holds = (text, a) => new RegExp(`(?:^|[^\\d:.])${a.replace(/[.$]/g, '\\$&'
 function check(q) {
   const right = q.choices ? q.choices[q.answer].text ?? '' : String(q.answer), said = [];
   assert.equal(why(q, q.answer), '');
-  const given = q.choices ? q.choices.map((c, i) => i).filter(i => i !== q.answer) : Array.from({ length: Math.max(120, q.answer + 105) }, (_, i) => i).filter(i => i !== q.answer);
+  const given = q.choices ? q.choices.map((c, i) => i).filter(i => i !== q.answer) : Array.from({ length: Math.max(120, q.answer + 105, ...(q.text.match(/\d+/g) ?? []).map(n => Number(n) + 1)) }, (_, i) => i).filter(i => i !== q.answer);
   for (const g of given) {
     const words = why(q, g);
     if (q.choices) assert.ok(words, `no words: ${q.text} [${q.choices[g].text}]`);

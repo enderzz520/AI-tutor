@@ -366,7 +366,7 @@ const THINK = [
     const [a, b] = twoNames(rng), now = int(rng, 6, 9), older = int(rng, 2, 6), later = int(rng, 3, 10);
     let pets;
     do pets = int(rng, 2, 5); while (pets === older || pets === later);
-    return thinkStory(`${a} is ${now} years old and has ${pets} pet mice. ${b} is ${older} years older than ${a}. How old will ${b} be in ${later} years?`, 'years old', now + older + later,
+    return thinkStory(`${a} is ${now} years old and has ${pets} pet mice. ${b} is ${older} years older than ${a}. How old will ${b} be in ${later} years?`, 'years', now + older + later,
       [`Mice do not change how old you are. Find how old ${b} is now: ${now} + ${older} = ${now + older}.`, `Go ${later} years on: ${now + older} + ${later} = ${now + older + later}.`],
       [[now + older, `That is how old ${b} is now. Go ${later} years on.`], [now + later, `That is how old ${a} will be. The question asks about ${b}.`], [now + older + later + pets, 'You counted the mice too. They are cute, but they do not make anyone older.'], [now - older + later, `${b} is older than ${a}, so add.`]]);
   } },
