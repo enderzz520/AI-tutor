@@ -1,12 +1,12 @@
 // Spelling and listening: which new words come, when a sound is taught first, what is wrong in a word, and the check of a whole sentence. No DOM here, so Node can test it.
 // core.js chooses the words as before. When a practice has just been made, extend() adds to it. What it needs to remember is in state.spell.
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./words-2.js'), require('./listening.js'));
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./dictation-2.js'), require('./words-2.js'), require('./word-tips.js'), require('./listening.js'), { READ_OUT: require('./read-aloud.js') });
 const SPELLING = (() => {
-  const LIMIT = 15 * 60, KINDS = ['sound', 'which', 'build', 'hear']; // the page that teaches a sound, which spelling, sounds in boxes, listen and answer
+  const LIMIT = 15 * 60, KINDS = ['sound', 'which', 'build', 'hear', 'pick', 'aloud', 'decode']; // the page that teaches a sound, which spelling, sounds in boxes, listen and answer; the choice at the Listen door; read-aloud.js
   const SECONDS = { sound: 25, which: 20, build: 35, hear: 110, word: 55 };
   const WORDS_A_DAY = { today: 4, listen: 6 };
   const OLD = new Set(WORD_GROUPS.flatMap(([, list]) => list.map(([w]) => w)));
-  const fresh = () => ({ taught: {}, missed: {}, built: {}, heard: {} }); // taught: group: date. missed: word: how many times in a row. built, heard: { date, right, of }
+  const fresh = () => ({ taught: {}, missed: {}, built: {}, heard: {}, left: {}, ...READ_OUT.fresh() }); // taught: group: date. missed: word: how many times in a row. built, heard: { date, right, of }. left: words the child did not tick in its own sentence: how many times
   const plusDays = (s, n) => { const [y, m, d] = s.split('-').map(Number), t = new Date(y, m - 1, d + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
   const shuffled = (rng, list) => list.map(x => [rng(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 
@@ -52,10 +52,12 @@ const SPELLING = (() => {
         items.splice(at, 0, { kind: 'build', id, tiles: shuffled(rng, [...w.parts, ...w.more]), put: [] });
       }
     }
+    // A story, if there is time left. In Today there nearly never is: when Today asks READ_OUT.forToday (read-aloud.js) for its listening, these four lines can go. The Listen door has a choice of its own for it.
     if (pay(SECONDS.hear)) {
-      const id = oldest(LISTENING.map(t => t.id), state.spell.heard), t = LISTENING.find(t => t.id === id), dict = items.findIndex(i => i.kind === 'dict');
-      items.splice(dict < 0 ? items.length : dict, 0, { kind: 'hear', id, plays: 0, got: [], orders: t.ask.map(() => shuffled(rng, [0, 1, 2, 3])) });
+      const dict = items.findIndex(i => i.kind === 'dict');
+      items.splice(dict < 0 ? items.length : dict, 0, READ_OUT.item('hear', state, rng));
     }
+    if (s.door === 'listen') items.unshift({ kind: 'pick' }); // write words, listen, read aloud or read words
   }
 
   // ---------- Records ----------
@@ -65,6 +67,7 @@ const SPELLING = (() => {
     const { spell } = state;
     if (item.kind === 'sound') spell.taught[item.id] = today;
     if (item.kind === 'build') spell.built[item.id] = { date: today, right: Number(ok), of: 1 };
+    if (['aloud', 'decode'].includes(item.kind)) READ_OUT.record(state, item, today);
     if (item.kind === 'hear') spell.heard[item.id] = { date: today, right: item.got.filter(Boolean).length, of: item.got.length };
   }
   // After core.js has written down a word. first: there was no record of it before.
@@ -78,13 +81,19 @@ const SPELLING = (() => {
     missed[id] = Math.min((missed[id] ?? 0) + 1, 9);
     if (missed[id] > 1) words[id] = { stage: 0, due: plusDays(today, 1) }; // comes back on another day: look, cover, write
   }
+  // The child looked at its own sentence and ticked the words that are the same. ticked: their places
+  function noteTicks({ spell: { left } }, id, ticked) {
+    const words = wordsOf(id).map(plain), missed = new Set(words.filter((_, i) => !ticked.includes(i)));
+    for (const w of new Set(words)) if (missed.has(w)) left[w] = Math.min((left[w] ?? 0) + 1, 9); else delete left[w];
+  }
   // From a backup: only what is known and well formed. The rest is left out, and the other records still come back.
   function clean(raw) {
     const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x) ? x : {}, day = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && plusDays(d, 0) === d, whole = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
     const keep = (table, known, good, copy = x => x) => Object.fromEntries(Object.entries(obj(table)).filter(([k, v]) => known(k) && good(v)).map(([k, v]) => [k, copy(v)]));
     const own = (o, k) => Object.hasOwn(o, k), result = r => day(obj(r).date) && whole(r.of, 1, 9) && whole(r.right, 0, r.of), copy = ({ date, right, of }) => ({ date, right, of }), r = obj(raw);
     return { taught: keep(r.taught, k => own(SOUNDS, k), day), missed: keep(r.missed, k => own(WORDS, k), n => whole(n, 1, 9)),
-      built: keep(r.built, k => SOUND_WORDS.some(w => w.word === k), result, copy), heard: keep(r.heard, k => LISTENING.some(t => t.id === k), result, copy) };
+      built: keep(r.built, k => SOUND_WORDS.some(w => w.word === k), result, copy), heard: keep(r.heard, k => LISTENING.some(t => t.id === k), result, copy),
+      left: keep(r.left, k => SENTENCES.some(s => wordsOf(s.id).some(w => plain(w) === k)), n => whole(n, 1, 9)), ...READ_OUT.clean(r, { day, whole, keep, result, copy }) };
   }
 
   // ---------- What is wrong in a word ----------
@@ -98,6 +107,7 @@ const SPELLING = (() => {
     for (let i = 0, j = 0; i < a.length && j < b.length;) { if (a[i] === b[j] && len[i][j] === len[i + 1][j + 1] + 1) { wrote[i++][1] = word[j++][1] = true; } else if (len[i + 1][j] >= len[i][j + 1]) i++; else j++; }
     return { wrote, word };
   }
+  const tipFor = word => WORD_TIPS[word] ?? SOUNDS[GROUP_OF[word]].tip; // the word's own tip, or the one of its group
   // What to say about it: which letters, and the tip of the sound when the mistake is in its letters
   function advice(typed, want) {
     const { wrote, word } = compare(typed, want), marked = MARKED[want], out = [];
@@ -109,7 +119,7 @@ const SPELLING = (() => {
     let i = 0, inside = false, hit = false;
     const parts = [];
     for (const c of marked ?? '') if (c === '[') { inside = true; parts.push(''); } else if (c === ']') inside = false; else { if (inside) { parts[parts.length - 1] += c; hit ||= spots.has(i); } i++; }
-    if (hit) out.push(SOUNDS[GROUP_OF[want]].tip);
+    if (hit) out.push(tipFor(want));
     else {
       const missing = word.filter(([, fits]) => !fits).map(([l]) => l);
       out.push(missing.length ? `Look at ${missing.length > 1 ? 'these letters' : 'this letter'}: ${missing.join(', ')}.` : 'There is a letter too many. Say the word slowly.');
@@ -120,7 +130,7 @@ const SPELLING = (() => {
   // ---------- A whole sentence, checked one thing after the other: its hard words, its capital letters, its other marks ----------
   const HARD = { a1: 'hill', a2: 'soup lunch', a3: 'shoes', a4: 'small gate', a5: 'boat lake', a6: 'star sky', a7: 'milk fridge', a8: 'played game', a9: 'clock loud', a10: 'found crab', a11: 'book', a12: 'train late', a13: 'three buttons', a14: 'rained farm',
     b1: 'went beach', b2: 'where glue', b3: 'flew', b4: 'flour butter', b5: 'does soup', b6: 'lives near', b7: 'visit', b8: 'white black', b9: 'friend born', b10: 'bears monkeys', b11: 'saw shop', b12: 'long here', b13: 'packed towel',
-    c1: "don't late", c2: "it's outside", c3: 'look said', c4: "can't key", c5: 'where asked', c6: "they're", c7: 'love song', c8: "that's bike", c9: "didn't puddle", c10: 'shouted driver', c11: "you're first", c12: 'asked help', c13: "we're nearly" };
+    c1: "don't late", c2: "it's outside", c3: 'look said', c4: "can't key", c5: 'where asked', c6: "they're", c7: 'love song', c8: "that's bike", c9: "didn't puddle", c10: 'shouted driver', c11: "you're first", c12: 'asked help', c13: "we're nearly", ...MORE_HARD };
   const hardWords = id => HARD[id].split(' ');
   const textOf = id => SENTENCES.find(s => s.id === id).text;
   const wordsOf = id => textOf(id).replace(/[“”.,?!]/g, '').split(' '); // as they are written, with their capital letters
@@ -138,8 +148,8 @@ const SPELLING = (() => {
   };
 
   // ---------- The words without a recording: the voice of the iPad reads them ----------
-  const recorded = id => !WORDS[id] || OLD.has(id);
+  const recorded = id => WORDS[id] ? OLD.has(id) : !MORE_HARD[id];
   const spoken = text => (text.replace(/[“”]/g, '').replaceAll('’', "'").match(/[^.?!]+[.?!]*/g) ?? []).map(s => s.trim());
-  return { KINDS, LIMIT, SECONDS, OLD, fresh, clean, extend, record, note, newWords, same, compare, advice, hardWords, textOf, wordsOf, capitals, markings, markWhy, recorded, spoken };
+  return { KINDS, LIMIT, SECONDS, OLD, fresh, clean, extend, record, note, newWords, same, compare, tipFor, advice, noteTicks, hardWords, textOf, wordsOf, capitals, markings, markWhy, recorded, spoken };
 })();
 if (typeof module !== 'undefined') module.exports = SPELLING;
