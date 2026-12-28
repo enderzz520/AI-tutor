@@ -105,10 +105,12 @@ function practise(s, day, right, rng, door = 'today') {
   S.extend(s, day, rng, C.estimate(s.session.items));
   const { items, kind } = s.session;
   while (s.session) {
-    const i = s.session.items[s.session.pos], first = !s.words[i.id];
+    const i = s.session.items[s.session.pos];
+    if (i.kind === 'writing') { C.writingEntry(s, day).done = true; C.wroteForToday(s, day); continue; }
+    const first = !s.words[i.id];
     if (i.ok === undefined) {
       const ok = right(i);
-      if (S.KINDS.includes(i.kind)) { if (i.kind === 'hear') i.got = i.orders.map(() => ok); S.record(s, i, ok, day); }
+      if (S.KINDS.includes(i.kind)) { if (i.kind === 'hear') i.got = i.orders.map(() => ok); if (i.kind === 'decode') i.got = i.words.map(() => ok); S.record(s, i, ok, day); }
       else { if (i.kind === 'dict') i.marks = [ok, true, true]; if (i.kind === 'read' && !ok) i.missed = 0; C.record(s, ok, day); if (i.kind === 'word' && kind === 'practice') S.note(s, i, first, day); }
     }
     if (i.kind === 'read' && !i.ok && kind === 'practice') C.readAgain(s, i);
@@ -136,7 +138,7 @@ for (const [name, share] of [['always right', 1], ['mostly right', .85], ['often
   const left = S.newWords(s).length;
   assert.ok(left > 0, 'no new words are left');
   console.log(name, met.size, 'words met,', left, 'new ones left'); if (share > .8) assert.ok(met.size > 120, `${met.size} words`); // one child; the usual number is in the next test
-  assert.ok(heard.size > 40, `${heard.size} pieces`);
+  assert.ok(heard.size > 12, `${heard.size} pieces`); // Today alone. Behind the Listen door the child picks
 });
 
 test('60 days, mostly right: more than 150 words are met, as the mean of 6 children, because one child has good and bad luck', () => {

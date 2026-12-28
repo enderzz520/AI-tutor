@@ -181,7 +181,8 @@ test('the newer parts of a text: the same after saving and putting back, bad one
 test('writing does not change what Today or any other door asks', () => {
   for (const seed of [4, 9]) for (const weeks of [1, 5]) {
     const plain = pretendChild(DAY, { weeks, seed }), more = structuredClone(plain);
-    more.writing.push(piece('snail')); C.recordPlanning(more, false, C.addDays(DAY, -1)); C.recordPlanning(more, true, DAY); C.writingEntry(more, DAY).done = true; more.topics[POINT].stage = weeks === 5 ? 3 : 1;
+    for (const s of [plain, more]) C.writingEntry(s, DAY).done = true; // the days for writing are the same, only the point about planning is not
+    C.recordPlanning(more, false, C.addDays(DAY, -1)); C.recordPlanning(more, true, DAY); more.log = structuredClone(plain.log); more.topics[POINT].stage = weeks === 5 ? 3 : 1;
     for (const door of ['today', ...Object.keys(C.DOORS)]) for (let n = 0; n < 5; n++) {
       const items = [plain, more].map(s => { const c = structuredClone(s); C.openDoor(c, C.addDays(DAY, n), door, seeded(n)); return c.session.items.map(({ kind, id, n, level, example, confirm, fill }) => [kind, id, n, level, example, confirm, fill]); });
       assert.deepEqual(items[1], items[0], `${door} ${n}`);

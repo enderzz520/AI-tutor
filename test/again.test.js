@@ -233,7 +233,7 @@ test('the extra is still shown when time is up, and the question after it is not
   answer(s, true);
   assert.equal(s.session, null);
   assert.equal(s.log[0].done, true);
-  assert.equal(items[2].ok, undefined);
+  assert.equal(items.length, 2);
 });
 
 test('old records and a half-done session from before this question still open', () => {
