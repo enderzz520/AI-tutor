@@ -4,7 +4,7 @@ if (typeof module !== 'undefined') Object.assign(globalThis, require('./lesson-c
 // Everything the teacher says. The numbers of a question are only on the screen, never in here.
 const PLACE_LINES = {
   'place-watch-0': 'Here are ten ones. Ten ones make one ten.',
-  'place-watch-1': 'We swap them for one stick. The stick is one ten.',
+  'place-watch-1': 'We swap them for one stick. We call the stick a ten.',
   'place-watch-2': 'Ten tens make one hundred. We swap ten sticks for one big square.',
   'place-watch-3': 'Now let us make a number. Three hundreds, no tens, and four ones.',
   'place-watch-4': 'We write three, zero, four. The zero says there are no tens.',

@@ -11,7 +11,7 @@ const TIMES_LINES = {
   'times-watch-5': 'Five rows of seven make thirty-five. One more row is seven. Altogether, that is forty-two. Next, we will do some together.',
 
   'times-step-build': 'Make these rows. Slide from the first dot to the last dot of the last row.',
-  'times-err-swapped': 'You mixed them up. Count the rows first. Then count how many are in each row.',
+  'times-err-swapped': 'That is the wrong way around. Count the rows first. Then count how many are in each row.',
   'times-err-rows': 'Check how many rows you have. A row goes across.',
   'times-err-each': 'The rows are right. Now check how many are in each row.',
   'times-help-build': 'Look at the numbers. Find the last row. Then find the last dot in that row.',
