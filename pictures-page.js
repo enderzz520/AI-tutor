@@ -1,8 +1,8 @@
-// The sample page for pictures.js and estimate.js, and for maths-4.js when that one is loaded. Nothing is saved, and no other page links here.
-// With maths-3.js it is Clock (clock.html, from the home page): one clock after the other, as many as you like. Only the level is kept, nothing goes into the practice.
+// The sample page for pictures.js and estimate.js, and for maths-2.js or maths-4.js when one of them is loaded. Nothing is saved, and no other page links here.
+// With maths-3.js alone it is Clock (clock.html, from the home page): one clock after the other, as many as you like. Only the level is kept, nothing goes into the practice.
 const app = document.getElementById('app');
-const CLOCK = typeof MATHS_3 !== 'undefined', NEXT = typeof MATHS_4 !== 'undefined', KINDS = CLOCK ? MATHS_3.KINDS : NEXT ? MATHS_4.KINDS : [...PICTURES.KINDS, ...ESTIMATE.KINDS];
-const LEVELS = NEXT ? ['开始', '再难一点', '最难'] : ['Year 2 开头', 'Year 2 末', 'Year 3'];
+const GAPS = typeof MATHS_2 !== 'undefined', CLOCK = !GAPS && typeof MATHS_3 !== 'undefined', NEXT = typeof MATHS_4 !== 'undefined', KINDS = GAPS ? MATHS_2.KINDS : CLOCK ? MATHS_3.KINDS : NEXT ? MATHS_4.KINDS : [...PICTURES.KINDS, ...ESTIMATE.KINDS];
+const LEVELS = GAPS || NEXT ? ['开始', '再难一点', '最难'] : ['Year 2 开头', 'Year 2 末', 'Year 3'];
 const HERO = '<img class="hero" src="art/hero-smarthog.webp" alt="" draggable="false">';
 let kind = null, level = 1, q = null, typed = '', picked = null, done = false, queue = [];
 
@@ -12,11 +12,11 @@ const levels = long => `<div class="levels" role="group" aria-label="${CLOCK ? '
 function sample(k) {
   let n = 0.37;
   const rng = () => (n = (n * 9301 + 0.2113) % 1);
-  for (;;) { const x = k.make(rng, 1); if (x.picture) return x.picture; }
+  for (let i = 0; ; i++) { const x = k.make(rng, 1); if (x.picture) return x.picture; if (i > 99) return x.explain; } // some kinds only have pictures to choose from
 }
 const samples = CLOCK ? [] : KINDS.map(sample);
 const menu = () => `<div class="menu">
-  <header>${HERO}<div><h1>${NEXT ? '接着往上的数学题' : '带图的数学题'}</h1><p>先选难度，再点一类。</p></div></header>
+  <header>${HERO}<div><h1>${GAPS ? '补缺口的数学题' : NEXT ? '接着往上的数学题' : '带图的数学题'}</h1><p>先选难度，再点一类。</p></div></header>
   ${levels(true)}
   <div class="kinds">${KINDS.map((k, i) => `<button data-kind="${i}"><span class="mini" aria-hidden="true">${samples[i]}</span>${k.name}</button>`).join('')}</div></div>`;
 
@@ -25,7 +25,7 @@ const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+(?: = \d+)?/g, '<s
 const { letter } = PICTURES, given = () => q.choices ? picked : Number(typed);
 const right = () => PICTURES.isRight(q, given());
 function question() {
-  const pics = q.choices && q.choices[0].pic, dial = q.dial !== undefined, slip = CLOCK && done && MATHS_3.why(q, given());
+  const pics = q.choices && q.choices[0].pic, dial = q.dial !== undefined, slip = (CLOCK || GAPS) && done && MATHS_3.why(q, given());
   const button = (c, i) => `<button data-pick="${i}" aria-pressed="${picked === i}" ${done ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === picked ? 'wrong' : ''}">${c.pic ? `<b>${letter(i)}</b>${c.pic}` : c.text}</button>`;
   const slot = `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${done ? q.answer : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${q.unit}</span>` : ''}</p>`;
   const show = `<p class="story">${queue.length ? `<span class="part">${queue.indexOf(q) + 1} of ${queue.length}</span> ` : ''}${q.text}</p>

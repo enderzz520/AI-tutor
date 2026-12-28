@@ -61,7 +61,7 @@ const MATHS_3 = (() => {
   ];
 
   // The thinking behind a mistake, or nothing when no known one leads there. given: the number, or the place of the choice
-  const why = (q, given) => given === null || given === undefined || given === q.answer ? '' : q.dial !== undefined ? whyHands(q.answer, given) : q.choices?.[given]?.why ?? '';
+  const why = (q, given) => given === null || given === undefined || given === q.answer ? '' : q.dial !== undefined ? whyHands(q.answer, given) : (q.choices ? q.choices[given]?.why : q.traps?.find(([n]) => n === given)?.[1]) ?? '';
 
   // ---------- Moving the hands ----------
   // As on a real clock: the short hand always goes along with the long one, so past 12 a new hour begins.
@@ -91,7 +91,7 @@ const MATHS_3 = (() => {
     document.addEventListener('touchmove', e => { if (held) e.preventDefault(); }, { passive: false }); // the page stays where it is
     root.addEventListener('click', e => { const b = e.target.closest('[data-hand]'); if (b) move(norm(now() + Number(b.dataset.hand))); });
   }
-  return { KINDS, why, timeOn, dial, keys, hands, turnTo };
+  return { KINDS, pick, why, timeOn, dial, keys, hands, turnTo };
 })();
 
 if (typeof module !== 'undefined') module.exports = MATHS_3;
