@@ -229,6 +229,9 @@ const THINK_TOPIC = {
   enoughSeats: 'mt_anAe11HAEH', backwards: 'mt_anAe11HAEH', timesAsMany: 'mt_anAe11HAEH', // two steps, all four operations
   sumAndGap: 'mt_XuHmIn2xje', // missing numbers
   legs: null, // a puzzle
+  // More kinds with two steps. They have no point on the map on purpose: a point counts as known when 4 out of 5 of its kinds are, so new ones would take away what a child has.
+  // So they start one after the other, when all the kinds before them have been asked.
+  ...Object.fromEntries(['busStop', 'eggsUsed', 'readBook', 'chain', 'threeDays', 'lineBetween', 'emptyChairs', 'halfThen', 'comparePay', 'lineBoth', 'beforeGift', 'moneyBefore', 'giveSame', 'saveUp', 'repack', 'packsSpare', 'recipe', 'halfBack', 'restOfThree', 'snail', 'cuts', 'busesCome', 'growTotal', 'ageLater', 'fencePieces', 'basket'].map(id => [id, null])),
 };
 const [PAIRS, OTHER_WAYS, TRICKY, ENDINGS, WITH_R] = ['mt_BtMbZibZUj', 'mt_p_jxNLdus4', 'mt_Jq0MjURrRC', 'mt_FYK8m6eHQm', 'mt_a6m7PqTuJN'];
 const GROUP_TOPIC = {
