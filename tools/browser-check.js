@@ -649,7 +649,7 @@ async function languageDay(browser, engine, size, base) {
   // Next practice: everything that was wrong is back
   await press('[data-do=home]'); await press('[data-do=start]');
   const again = (await saved()).session.items;
-  assert.ok(again.every(i => i.kind !== 'math'), 'a reading day has no sums');
+  assert.ok(again.every(i => i.kind !== 'math' || i.extra), 'a reading day has no sums, only one that stands in');
   assert.equal(again.find(i => i.kind === 'word').id, asked.find(i => i.kind === 'word').id);
   assert.ok(again.some(i => i.kind === 'challenge') && again.every(i => i.kind !== 'think'), 'the thinking question comes every other day');
   assert.ok(again.some(i => i.id === asked[0].id));
@@ -987,7 +987,7 @@ async function challengeDoor(browser, engine, size, base) {
       if (!i) { await page.reload(); await press('[data-door=challenge]'); assert.equal(await page.locator('.hints li').count(), 1, 'an open hint is still there'); if (n === 1) await shot('challenge-2-hint'); }
     }
     if (n < 3) await t.step(true); else { assert.match(await page.innerText('.verdict'), /^The answer is /); await shot('challenge-3-explained'); }
-    assert.equal(await page.locator(hint).count(), 0); assert.ok(await page.locator('.steps li').count() > 1);
+    assert.equal(await page.locator(hint).count(), 0); assert.ok(await page.locator('.steps li').count() > (n < 3 && await page.evaluate(() => !!current().choices) ? 0 : 1)); // after a right choice only the step that says why
     await t.step(true);
   }
   assert.equal(new Set(ids).size, 3); await t.home('Well done!', ['challenge']);
@@ -1179,7 +1179,7 @@ async function writing(browser, engine, size, base) {
   assert.ok((await ink()).n > 300);
   await press('[data-do=next]');
   assert.equal((await ink()).n, 0);
-  await t.type(13); await press('[data-do=check]');
+  await t.type(await page.evaluate(() => current().answer)); await press('[data-do=check]'); // a new sum like the one that was wrong
   assert.equal(await ink(), null, 'no empty box after the answer');
   assert.deepEqual(await page.evaluate(() => [scrollX, scrollY, visualViewport.scale]), before);
   await t.close();
