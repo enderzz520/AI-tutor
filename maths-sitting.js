@@ -8,7 +8,7 @@ const MATHS_SITTING = (() => {
   const real = i => KINDS.has(i.kind) && !i.example, typed = q => !q.choices && !q.form && q.dial === undefined;
 
   // A choice between numbers that needs no choices: the same question, but the child writes the number. null when the choices are part of the question.
-  const ASKS = /^(How many|What is \d|What number|What do you have|Which (ten|hundred) is) ?/, OPEN = /could|arrow points? to|does the arrow|never|NOT/;
+  const ASKS = /^(How many|What is \d|What number|What do you have) ?/, OPEN = /could|arrow points? to|does the arrow|never|NOT|all the counters/;
   function asNumber(q) {
     if (typed(q)) return q;
     if (q.kind === 'challenge' || !q.choices?.every(c => /^\d+$/.test(c.text ?? '')) || !ASKS.test(q.text.replace(/<[^>]*>/g, '').split(/(?<=[.?!]) /).at(-1)) || OPEN.test(q.text)) return null;

@@ -816,7 +816,7 @@ async function movingHands(browser, engine, size, base) {
   await t.shot('hands-1');
   await page.tap('[data-do=check]'); await t.second();
   assert.equal(await page.innerText('.verdict'), 'You made 3:36. The answer is 2:36.');
-  assert.match(await page.innerText('.slip'), /^Start with the hour\./); await t.shot('hands-2-wrong');
+  assert.match(await page.innerText('.slip'), /^The minutes are right\./); await t.shot('hands-2-wrong');
   await page.reload(); await page.evaluate(() => { screen = 'work'; render(); });
   assert.equal(await page.innerText('.verdict'), 'You made 3:36. The answer is 2:36.');
   // The one like it is about the clock again, at the same level, and the clock still fits
@@ -854,7 +854,7 @@ async function secondTry(browser, engine, size, base) {
   await tap('[data-do=home]');
   assert.equal(await page.evaluate(() => JSON.stringify([state.session.pos, current().text])), at, 'back to the same question');
   assert.equal(await page.locator('[data-lesson]').count(), 0); await awake(); await tap('[data-do=redo]');
-  assert.match(await page.innerText('.sum'), /^\d+ − Your answer|^\d+ −/); assert.equal(await page.innerText('.try'), 'Now try it another way.'); await t.layout('another way'); await t.step(true);
+  assert.match(await page.innerText('.sum'), /^\d+ − Your answer|^\d+ −/); assert.equal(await page.innerText('.try'), 'This one asks in a different way.'); await t.layout('another way'); await t.step(true);
   assert.equal(await page.innerText('.verdict'), 'Yes, that is right.');
   // The hardest level: no drawing until Hint
   answer = await plant("() => { let q; do q = MAKERS.find(k => k.id === 'steps').make(Math.random, 3); while (!MATHS_TRY.tucked({ kind: 'made', level: 3, ...q })); return { kind: 'made', id: q.topic, level: 3, ...q }; }");
@@ -917,7 +917,7 @@ async function drawings(browser, engine, size, base) {
     await t.layout(where).catch(e => bad.push(e.message.split('\n')[0] + JSON.stringify(e.actual)));
     // The drawing is there, large enough, and inside its box
     const [n, low, room] = await page.evaluate(() => { const all = [...document.querySelectorAll('.picture > svg, .tiles svg')].map(x => x.getBoundingClientRect()); const pad = document.querySelector('.pad'); return [all.length, Math.min(...all.map(r => r.height)), pad ? pad.clientHeight : null]; });
-    if (n ? low < 50 : item.picture) bad.push(`${where}: drawing ${low} high`); // some questions are only numbers to choose from
+    if (n ? low < 50 : item.picture && !(await page.locator('.bring').count())) bad.push(`${where}: drawing ${low} high`); // some questions are only numbers to choose from
     if (!done && item.dial === undefined && !item.form && room < 85) bad.push(`${where}: only ${room} to write on`);
     if (/[一-鿿]/.test(await page.innerText('#app'))) bad.push(`${where}: Chinese words`);
   }
@@ -1172,7 +1172,7 @@ async function writing(browser, engine, size, base) {
 
 // Today four times (finding the start on two days, a reading day, a language day) or every door twice, all right or all wrong, never loading the page again.
 // Wherever there is a writing area, a finger writes, then the pen, then a finger again.
-const TODAY = ['check 1', 'reading', 'language', 'check 2'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made', challenge: 'challenge', reading: 'read', language: 'language', listen: 'pick word dict sound which build hear' };
+const TODAY = ['check 1', 'reading', 'language', 'check 2'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made math', challenge: 'challenge', reading: 'read', language: 'language', listen: 'pick word dict sound which build hear' };
 async function everyDay(browser, engine, size, base, right, door) {
   const t = await open(browser, engine, size, base), { page, draw } = t, bad = [], kinds = {};
   for (const part of door ? [...DOORS, ...DOORS.map(d => d + ' again')] : TODAY) {

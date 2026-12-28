@@ -11,12 +11,31 @@ const MATHS_TRY = (() => {
   // A hint must not say the answer, unless the question says it too
   const rightOf = q => q.dial !== undefined ? PICTURES.TOOLS.digital(q.answer) : q.choices ? q.choices[q.answer].text ?? `picture ${PICTURES.letter(q.answer)}` : q.answer;
   const tells = (text, q) => !q.form && MATHS_WAYS.says(text, rightOf(q)) && !MATHS_WAYS.says(q.text, rightOf(q));
-  const SUMS = { '+': 'Add the tens first. Then add the ones.', '−': 'Take away the tens first. Then take away the ones.', '×': 'Think of equal groups. Count them up one by one.', '÷': 'Think of a times sum that you know.' };
+  const PLACES = (n, add) => [...(n > 99 ? ['hundreds'] : []), 'tens', 'ones'].map((p, i) => `${i ? 'Then ' : ''}${i ? add.toLowerCase() : add} the ${p}${i ? '' : ' first'}.`).join(' ');
+  const SUMS = {
+    '+': (a, b) => Math.min(a, b) < 10 ? `Start at ${Math.max(a, b)}. Count on ${Math.min(a, b)}.` : PLACES(Math.max(a, b), 'Add'),
+    '−': (a, b) => b < 10 ? `Start at ${a}. Count back ${b}.` : PLACES(a, 'Take away'),
+    '×': (a, b) => {
+      if (a > 12) return a % 10 ? `Break ${a} into ${a - a % 10} and ${a % 10}. Find ${b} times each part. Then add.` : `${a} is ${a / 10} tens. How many tens are ${b} times that?`;
+      const [n, s] = [2, 5, 10].includes(a) && ![2, 5, 10].includes(b) ? [b, a] : [a, b];
+      return `Think of ${n} groups of ${s}. Count in ${s}s.`;
+    },
+    '÷': (a, b) => `${b} times what makes ${a}?`,
+  };
   const OTHERS = [[/^half of/, 'Share it into 2 equal groups. How many are in one group?'], [/^double/, 'Double means two of the same number. Add it to itself.'], [/^one third of/, 'Share it into 3 equal groups. How many are in one group?'],
     [/^one quarter of/, 'Share it into 4 equal groups. How many are in one group?'], [/^\d+ = .*\?/, 'One part is missing. Is it the hundreds, the tens or the ones?']];
+  // Questions whose first step would say too much
+  const ASKED = [[/^I have \d (tens|hundreds)\. My/, () => 'Find the missing digit first. Then put every digit in its place.'],
+    [/^(\d+), .*The numbers should go (up|down) by (\d+) each time/, ([, from, way, by]) => `Start at ${from}. Go ${way} ${by} each time. Stop when a number does not match.`],
+    [/^(\d+) × \? = (\d+)0\. What number is missing/, ([, a, tens]) => `${tens}0 is ${tens} tens. ${a} times how many tens makes ${tens} tens? Write those tens as a number.`],
+    [/^\d+ boxes have the same number of crayons/, () => 'Put 10 in each box first. Then share the crayons that are left.'],
+    [/^What number is \d+ tens and (\d+) ones/, ([, ones]) => `10 ones make 1 ten. How many tens can you make from ${ones} ones?`]];
+  function asked(q) {
+    for (const [re, say] of ASKED) { const m = q.text.replace(/<[^>]*>/g, '').match(re); if (m) return say(m); }
+  }
   function hint(q) {
-    const steps = q.steps ?? [], sign = q.kind === 'math' && q.text.match(/^\d+ ([+−×÷]) \d+ = \?$/)?.[1];
-    return [why(q, q.given), sign && SUMS[sign], q.kind === 'math' && OTHERS.find(([re]) => re.test(q.text))?.[1], steps.length > 1 && steps[0]].find(t => t && !tells(t, q))
+    const steps = q.steps ?? [], sum = q.kind === 'math' && q.text.match(/^(\d+) ([+−×÷]) (\d+) = \?$/);
+    return [why(q, q.given), sum && SUMS[sum[2]](Number(sum[1]), Number(sum[3])), asked(q), q.kind === 'math' && OTHERS.find(([re]) => re.test(q.text))?.[1], steps.length > 1 && steps[0]].find(t => t && !tells(t, q))
       ?? (q.kind === 'think' ? 'Read the story again, one sentence at a time.' : 'Read the question again. What does it ask for?');
   }
   // One sentence after a right choice: why it is right, not only which one it is

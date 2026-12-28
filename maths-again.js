@@ -37,7 +37,7 @@ const MATHS_AGAIN = (() => {
   const TURNED = {
     '+': (a, b, c) => [`${a} + ? = ${c}`, b, [`How many more is it from ${a} to ${c}?`, `${c} − ${a} = ${b}, so the missing number is ${b}.`]],
     '−': (a, b, c) => [`${a} − ? = ${c}`, b, [`How far is it from ${c} up to ${a}?`, `${a} − ${c} = ${b}, so the missing number is ${b}.`]],
-    '×': (a, b, c) => [`${a} × ? = ${c}`, b, [`Count in ${a}s until you get to ${c}.`, `${a} × ${b} = ${c}, so the missing number is ${b}.`]],
+    '×': (a, b, c) => [`${a} × ? = ${c}`, b, [a > 12 ? `How many ${a}s make ${c}? Try a number, then check.` : `Count in ${a}s until you get to ${c}.`, `${a} × ${b} = ${c}, so the missing number is ${b}.`]],
     '÷': (a, b, c) => [`? ÷ ${b} = ${c}`, a, [`Turn it around. What are ${c} groups of ${b}?`, `${c} × ${b} = ${a}, so the missing number is ${a}.`]],
   };
   // Stories with the same idea
