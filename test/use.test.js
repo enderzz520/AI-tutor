@@ -126,7 +126,7 @@ test('a second Next inside 350ms does not skip a question, and a tap on the same
   assert.equal(clickCounts('next', 351, false), true);
   assert.equal(clickCounts('next', 350, false), false);
   assert.equal(clickCounts('', 999, false), false);
-  for (const action of ['step', 'toOrder', 'choose', 'checked', 'right', 'wrong', 'marked', 'redo', 'lesson', 'forward', 'mend', 'found', 'added', 'leaveOut', 'toOld', 'chosen', 'wroteBetter', 'swap', 'againDone', 'pause']) assert.equal(clickCounts(action, 10, false), false, action);
+  for (const action of ['step', 'toOrder', 'choose', 'checked', 'right', 'wrong', 'marked', 'redo', 'lesson', 'forward', 'mend', 'found', 'added', 'leaveOut', 'toOld', 'chosen', 'wroteBetter', 'swap', 'againDone', 'pause', 'swapped']) assert.equal(clickCounts(action, 10, false), false, action);
 });
 
 test('the line after practice comes from a real right answer, and a sum is said before anything else', () => {
