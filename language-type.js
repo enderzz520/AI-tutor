@@ -72,7 +72,7 @@ const LANGUAGE_TYPE = (() => {
   function rule(word, wrong) {
     let m; // only when the mistake is about the rule: “buterflies” has its ies already
     if (m = word.match(/^(.+[^aeiou])ie(d|s)$/)) return /y(e?d|e?s)$/.test(wrong) && m[1].length > 1 && !/^(untie|die|tie|lie)/.test(word) ? `${q(cap(m[1]) + 'y')} ends in y after a consonant. Change the y to i, then add e${m[2]}: ${q(word)}.` : null;
-    if ((m = word.match(DOUBLED)) && !wrong.includes(m[1] + m[1]) && !/(add|egg|ebb)(ed|ing|er)$|^(summ|hamm)er$/.test(word)) return `${m[2] === 'ed' && wrong.endsWith('t') ? 'It already happened, so it ends with ed, even if you hear a t. ' : ''}${q(cap(word.slice(0, m.index + 1)))} has a short vowel and one ${m[1]} at the end. Double the ${m[1]}, then add ${m[2]}: ${q(word)}.`;
+    if ((m = word.match(DOUBLED)) && !wrong.includes(m[1] + m[1]) && !/(add|egg|ebb)(ed|ing|er)$|^(summ|hamm)er$/.test(word)) return wrong.endsWith('t') && m[2] === 'ed' ? `Double the ${m[1]}, then add ed, even if you hear a t: ${q(word)}.` : `${q(cap(word.slice(0, m.index + 1)))} has a short vowel and one ${m[1]} at the end. Double the ${m[1]}, then add ${m[2]}: ${q(word)}.`;
     return null;
   }
 
