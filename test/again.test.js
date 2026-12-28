@@ -233,7 +233,7 @@ test('the extra is still shown when time is up, and the question after it is not
   answer(s, true);
   assert.equal(s.session, null);
   assert.equal(s.log[0].done, true);
-  assert.equal(items[2].ok, undefined);
+  assert.equal(items.length, 2);
 });
 
 test('old records and a half-done session from before this question still open', () => {
@@ -282,17 +282,17 @@ test('old records and a half-done session from before this question still open',
 
 test('the child map hides topics with no questions, and the check-up says what it is', () => {
   const names = ['mastered', 'learning', 'assumed', 'next', 'locked', 'none'];
-  assert.deepEqual(M.legendStates(true, names), names.filter(s => s !== 'none'));
+  assert.deepEqual(M.legendStates(true, names), names.filter(s => !['none', 'locked'].includes(s)));
   assert.deepEqual(M.legendStates(false, names), names);
 
   Object.assign(globalThis, {
     today: () => DAY, addDays: C.addDays, KNOWN: C.KNOWN, freshNote: C.freshNote, mathsYear: C.mathsYear, SKILL_IDS: C.SKILL_IDS, WORD_IDS: C.WORD_IDS, SENTENCE_IDS: C.SENTENCE_IDS,
     CHALLENGE_GAP: C.CHALLENGE_GAP, progressOf: C.progressOf, summary: C.summary, savedCopies: () => [], scene: () => '', art: () => '', hero: 'marble',
-    broken: false, saveFailed: false, inkFailed: false, lessonsParent: () => '', examParent: () => '', examNote: () => '', LESSONS: [{ id: 'one', zh: '小课甲', helps: [] }, { id: 'two', zh: '小课乙', helps: [], subject: 'english' }], subjectOfLesson: l => l.subject ?? 'maths', writingParent: () => '', WRITE_BETTER: require('../writing-better.js'), WRITING_UNITS: require('../writing-data.js').WRITING_UNITS, exportBackup: C.exportBackup, voiceNews: () => '', voiceParent: () => '',
-    INDEX: C.INDEX, REPORT: require('../report.js'), BACKUP: { questions: () => ({}), reminder: () => '', lastSays: () => '', parent: () => '' }, TEXTS: T.TEXTS,
+    broken: false, saveFailed: false, inkFailed: false, lessonsParent: () => '', examParent: () => '', examNote: () => '', LESSONS: [{ id: 'one', zh: '小课甲', helps: [] }, { id: 'two', zh: '小课乙', helps: [], subject: 'english' }], subjectOfLesson: l => l.subject ?? 'maths', writingParent: () => '', WRITE_BETTER: require('../writing-better.js'), WRITING_UNITS: require('../writing-data.js').WRITING_UNITS, exportBackup: C.exportBackup, voiceNews: () => '', voiceParent: () => '', listenCheck: () => '',
+    INDEX: C.INDEX, REPORT: require('../report.js'), BACKUP: { questions: () => ({}), reminder: () => '', lostSays: () => '', lastSays: () => '', parent: () => '' }, TEXTS: T.TEXTS,
     MAKERS: T.MAKERS, LANGUAGE_KINDS: T.LANGUAGE_KINDS, CHALLENGES: T.CHALLENGES, ON_MAP: T.ON_MAP, makersOf: T.makersOf,
   });
-  vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../parent.js'), 'utf8'), { filename: 'parent.js' });
+  for (const f of ['parent.js', 'parent-more.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), { filename: f });
   const say = () => startText();
   global.state = C.newState();
   assert.match(say(), /这一步是在找起点。先不说对不对。/);
@@ -318,6 +318,12 @@ test('the child map hides topics with no questions, and the check-up says what i
   Object.assign(state.spell.heard, { [LISTENING[2].id]: { date: DAY, right: 2, of: 3 } }); state.spell.taught['sh, ch, th'] = DAY;
   const page = parentView();
   for (const line of ['讲完还不会', '讲完当场会了', '这一步是在找起点。先不说对不对。']) assert.ok(page.includes(line), line);
+  assert.match(page, /data-block="naplan" ><summary>/, 'closed until it is tapped'); assert.match(page, /先补前三块/); assert.match(page, /开始练还不满 4 周/); assert.match(page, /没有网也能用[^]*备份[^]*换到另一台 iPad/);
+  // How the week went, a text that waits for a grown-up, and only the sounds that went wrong
+  assert.match(page, /这周(练了 \d 天，|只练了 1 天)/); assert.match(page, /练满 4 天就算够/);
+  assert.match(page, /data-do="marks" data-id="snail-a">有一篇作文等您看 2 分钟/); state.writing.at(-1).more = { three: { stops: 1, parts: 2, aloud: 1 } }; assert.ok(!parentView().includes('等您看 2 分钟')); delete state.writing.at(-1).more;
+  assert.match(page, /现在没有要补的音/); const was = structuredClone(state.words); for (const w of ['ship', 'fish', 'cake', 'rain', 'boat', 'night']) if (WORDS[w]) state.words[w] = { stage: 0, due: DAY };
+  assert.match(parentView(), /这周先补这 [23] 组/); state.words = was;
   // Everything there is, done or not
   for (const k of T.LANGUAGE_KINDS) assert.ok(page.includes(k.name), k.name);
   for (const u of WRITING_UNITS) assert.ok(page.includes(u.title ?? u.prompt), u.id);

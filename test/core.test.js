@@ -181,12 +181,16 @@ test('dates: month end, leap day, year end, daylight saving', () => {
 // ---------- Practising ----------
 // The check-up and whole weeks of practice are in practice.test.js.
 const START = '2027-02-01'; // a Monday
-// One language day (it has every kind of question but reading), or any day.
-const run = (state, day, isRight, rng, stopAfter) => { if (C.nextDay(state) === 'reading') state.log.push({ date: START, seconds: 1, done: true, kind: 'practice', day: 'reading' }); return live(state, day, isRight, rng, stopAfter); };
+// One language day (it has every kind of question but reading). A text and a story were done today, so there is no quiet part at the end.
+const run = (state, day, isRight, rng, stopAfter) => {
+  if (state.log.findLast(e => e.done && e.day)?.day !== 'reading') state.log.push({ date: START, seconds: 1, done: true, kind: 'practice', day: 'reading' });
+  C.writingEntry(state, day).done = true; state.spell.heard.a = { date: day, right: 1, of: 1 };
+  return live(state, day, isRight, rng, stopAfter);
+};
 const some = seed => { const s = C.newState(), rng = seeded(seed); for (let d = 0; d < 21; d++) live(s, C.addDays(START, d), () => rng() < 0.8, rng); return s; };
 
-// All pictures and English questions known, so no example takes time from the sums
-const calm = () => { const s = C.newState(); s.placement.done = true; for (const id of [...MADE, ...LANGUAGE_TOPICS]) s.topics[id] = { stage: 3, due: C.addDays(START, 300), level: 1, run: 0 }; return s; };
+// All pictures and English questions known and no challenge question ready, so nothing takes time from the sums
+const calm = () => { const s = C.newState(); s.placement.done = true; for (const id of [...MADE, ...LANGUAGE_TOPICS]) s.topics[id] = { stage: 3, due: C.addDays(START, 300), level: 1, run: 0 }; s.challenge.kinds = Object.fromEntries(CHALLENGES.map(k => [k.id, { date: C.addDays(START, 300), how: 'alone' }])); return s; };
 
 // ---------- Review rules ----------
 const known = (n, stage, due) => Object.fromEntries(C.SKILL_IDS.slice(0, n).map(id => [id, { stage, due }]));
@@ -301,7 +305,7 @@ test('thinking: starts at type 8 when everything was right at the start, and sti
 test('sentences: 3 in a row right moves up, wrong ones return, skipped ones come later', () => {
   const s = C.newState();
   s.placement.done = true;
-  const go = ok => run(s, C.addDays(START, s.log.length), i => i.kind !== 'dict' || ok, seeded(1)).items.at(-1).id;
+  const go = ok => run(s, C.addDays(START, s.log.filter(e => e.day).length), i => i.kind !== 'dict' || ok, seeded(1)).items.find(i => i.kind === 'dict')?.id ?? go(ok); // now and then there is no time for one
   assert.deepEqual([go(true), go(true), go(false), go(true)], ['a1', 'a2', 'a3', 'a3']);
   assert.equal(s.dict.level, 1); // a second try does not count
   const seen = ['a1', 'a2', 'a3', go(true), go(true), go(true)];

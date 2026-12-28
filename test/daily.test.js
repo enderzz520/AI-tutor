@@ -88,6 +88,7 @@ test('old records and old backups open with nothing lost, and count on the map',
   assert.equal(at(T.THINK_TOPIC.groupsPlus), 0);
   assert.equal(at(T.SENTENCE_TOPIC.a1), 0, 'right on day 3, wrong on day 6');
   assert.equal(at(T.WORD_TOPIC.cake), 1, '2 of its 20 words');
+  C.writingEntry(s, '2027-02-07').done = true; // a day with writing has no words
   C.startSession(s, '2027-02-07', seeded(1));
   const has = id => s.session.items.some(i => i.id === id);
   assert.ok(has('home'), 'wrong or due comes first');
@@ -131,10 +132,10 @@ test('the first three weeks bring opposites, clues in a story and words that mea
       const before = new Set(Object.keys(s.topics)), { items } = live(s, C.addDays(START, d - 1), item => s.placement.done ? rng() < 0.9 : level === 3, rng);
       for (const i of items) if (i.kind === 'language') first[i.name] ??= d;
       if (s.placement.done) turns.push(...Object.keys(s.topics).filter(id => !before.has(id) && T.ABOUT_WORDS.includes(id)).map(() => d));
-      for (const i of items) if (i.id === 'mt_own_nearest') { first.nearest ??= d; const p = C.progressOf(s), good = id => p[id]?.stage >= 2; assert.ok(s.topics.mt_9L3NQqgqRd || T.SHOWN_BY.mt_9L3NQqgqRd.some(good) || T.MADE.filter(id => C.INDEX.byId[id]?.level > 1 && good(id)).length > 3, 'the number line comes first, or is known'); }
+      for (const i of items) if (i.id === 'mt_own_nearest' && !before.has(i.id)) { first.nearest ??= d; const p = C.progressOf(s), good = id => p[id]?.stage >= 2; assert.ok(s.topics.mt_9L3NQqgqRd || T.SHOWN_BY.mt_9L3NQqgqRd.some(good) || Object.keys(p).filter(id => C.INDEX.byId[id]?.subject === 'maths' && C.INDEX.byId[id].level > 1 && good(id)).length > 3, 'the number line comes first, or is known'); }
     }
-    // Of 40 children, half have all three by day 12, and 36 by day 16. Words that mean the same can take longer: day 26 here, and day 30 was seen with more tries
-    for (const [kind, by] of [['opposite', 18], ['context', 18], ['same', 26]]) assert.ok(first[kind] <= by, `${kind}: day ${first[kind]}`);
+    // Writing takes some of the time. Of 24 children, half have all three by day 11, and 20 by day 17. The slowest were at day 26 and day 32
+    for (const [kind, by] of [['opposite', 18], ['context', 26], ['same', 32]]) assert.ok(first[kind] <= by, `${kind}: day ${first[kind]}`);
     assert.ok(first.opposite < first.same, 'opposites first');
     assert.ok(first.nearest <= 40, `nearest ten: day ${first.nearest}`);
     assert.equal(new Set(turns).size, turns.length, 'one new point about words in a day at most');

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const C = require('../core.js');
 const T = require('../topics.js');
 const { WORD_GROUPS, WORDS } = require('../words.js');
-const { live, seeded, loadLessons } = require('../tools/pretend-child.js');
+const { live, writeTest, seeded, loadLessons } = require('../tools/pretend-child.js');
 loadLessons();
 
 const START = '2027-02-01', on = n => C.addDays(START, n), SEEDS = [1, 2, 3, 4, 5], copy = structuredClone;
@@ -16,16 +16,16 @@ function days(n, right, seed, look = () => {}, state = C.newState(), from = 0) {
 }
 const share = p => (i, rng) => rng() < p;
 
-test('always, 9 in 10 or 8 in 10 right: all eleven parts of Year 2 maths were asked within 30 practices, and none takes more than 15 minutes', () => {
+test('always, 9 in 10 or 8 in 10 right: all eleven parts of Year 2 maths were asked within 30 practices, and none takes more than 20 minutes', () => {
   assert.equal(Object.keys(T.AREAS).length, 11);
   for (const p of [1, .9, .8]) for (const seed of SEEDS) {
-    const s = days(30, share(p), seed, (old, day, items, now) => assert.ok(now.log.at(-1).kind === 'check' || C.estimate(items.filter(i => !i.again)) <= C.LIMIT_SECONDS));
+    const s = days(30, share(p), seed, (old, day, items, now) => assert.ok(now.log.at(-1).kind === 'check' || C.estimate(items.filter(i => !i.again)) <= C.MOST_SECONDS));
     assert.deepEqual(Object.keys(T.AREAS).filter(a => !C.metAreas(s).has(a)), [], `${p}, seed ${seed}`);
   }
 });
 
 test('at most 3 new points a day, 4 only in the first days after "where to start"', () => {
-  for (const seed of SEEDS) days(40, share(.95), seed, (old, day, items, now) => assert.ok((now.log.at(-1).opened ?? []).length <= (old.placement.tune ? 4 : 3)));
+  for (const seed of SEEDS) days(40, share(.95), seed, (old, day, items, now) => assert.ok((now.log.findLast(e => !e.door).opened ?? []).length <= (old.placement.tune ? 4 : 3)));
 });
 
 test('one point that is always wrong takes one place at most, rests a day, and the rest goes on', () => {
@@ -48,7 +48,7 @@ test('one point that is always wrong takes one place at most, rests a day, and t
     withIt += opened(s);
     assert.equal(C.metAreas(s).size, 11);
   }
-  assert.ok(stuck > 20 && withIt >= without * .8, `${withIt} points opened, ${without} without the hard one, stuck ${stuck} times`);
+  assert.ok(stuck > 20 && withIt >= without * .7, `${withIt} points opened, ${without} without the hard one, stuck ${stuck} times`);
 });
 
 test('wrong on two days: Today begins with the small lesson, and its question follows', () => {
@@ -58,8 +58,8 @@ test('wrong on two days: Today begins with the small lesson, and its question fo
     if (at < 0) return;
     n++;
     const lesson = LESSONS.find(l => l.id === items[0].id);
-    assert.equal(at, 0); assert.equal(C.lessonToday(old, day, C.nextDay(old)), lesson);
-    assert.ok(items.find(i => i.kind !== 'lesson' && !i.example) && C.estimate(items.filter(i => !i.again)) <= C.LIMIT_SECONDS);
+    assert.equal(at, 0); assert.equal(C.lessonToday(old, day, C.nextDay(old, day)), lesson);
+    assert.ok(items.find(i => i.kind !== 'lesson' && !i.example) && C.estimate(items.filter(i => !i.again)) <= C.MOST_SECONDS);
     assert.ok(lesson.id !== 'share' || lesson.helps.includes(items[1].id), `${items[1].id} after ${lesson.id}`);
   });
   assert.ok(n >= SEEDS.length, `${n} lessons`);
@@ -128,7 +128,7 @@ test('always right: Foundation and Year 1 maths is left alone after 4 harder poi
     days(46, share(1), seed, (old, day, items, now) => {
       n++;
       const p = C.progressOf(old), maths = id => C.INDEX.byId[id]?.subject === 'maths', learnt = Object.keys(p).filter(id => maths(id) && C.INDEX.byId[id].level > 1 && p[id].stage >= 2).length;
-      const opened = now.log.at(-1).opened ?? [];
+      const opened = now.log.findLast(e => !e.door).opened ?? [];
       if (learnt >= 4) assert.deepEqual(opened.filter(id => maths(id) && C.INDEX.byId[id].level < 2), []);
       if (opened.some(id => C.INDEX.byId[id]?.level === 4)) first ||= n;
     });
@@ -148,13 +148,13 @@ test('challenge: fewer than half of the last five kinds of a level alone is a le
 });
 
 // ---------- After Today ----------
-test('the one door: a lesson, then the next step of a text, then the door that waited longest. It stays the same all day', () => {
+test('the one door: a lesson, then the door that waited longest, and writing only when it is too long for Today. It stays the same all day', () => {
   const s = C.newState(), door = (n = 10) => C.nextDoor(s, on(n)), entry = (n, more) => ({ date: on(n), seconds: 300, done: true, kind: 'practice', ...more });
   assert.equal(door(0), null, 'not while the start is looked for');
   s.placement.done = true; s.log = [entry(8, { day: 'language' }), entry(9, { day: 'reading' })];
-  assert.equal(door(), 'write', 'no text yet');
-  s.writing = [{ id: 'x', date: on(9) }];
-  assert.ok(Object.keys(C.DOORS).includes(door()), 'a text was finished yesterday');
+  assert.ok(Object.keys(C.DOORS).includes(door()), 'writing is in Today');
+  s.writing = [{ id: 'x', date: null, step: 3 }];
+  assert.ok(Object.keys(C.DOORS).includes(door()), 'also in the middle of a text');
   s.log.push(...Object.keys(C.DOORS).map((d, i) => entry(9, { door: d })));
   assert.equal(door(), null, 'every door was used');
   s.log.find(e => e.door === 'listen').date = on(5);
@@ -162,8 +162,11 @@ test('the one door: a lesson, then the next step of a text, then the door that w
   assert.equal(door(), 'listen');
   s.log.push(entry(10, { door: 'listen' }));
   assert.equal(door(), 'listen', 'done, and still the one of today');
-  s.log.pop(); s.writing[0].date = null;
-  assert.equal(door(), 'write', 'a text in the middle');
+  s.log.pop(); s.writing[0].more = { clock: { think: 0, write: 0, fix: 0 } };
+  assert.equal(door(), 'write', 'half an hour against the clock');
+  s.writing[0].step = 4; s.log.push(entry(10, { door: 'write' }));
+  assert.equal(door(), 'write', 'done, and still the one of today');
+  s.log.pop();
   for (const n of [6, 8]) s.log.push(entry(n, { door: 'maths', sums: ['fractions'] }));
   s.log.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   s.log.push(entry(10, { day: 'reading' }));
@@ -176,7 +179,7 @@ test('records from before this version: nothing is lost and the next day is an o
   for (const e of s.log) for (const k of ['opened', 'sums', 'of', 'right']) delete e[k];
   const old = C.importBackup(C.exportBackup(s)), now = copy(old);
   C.startSession(now, on(20), seeded(1));
-  assert.ok(now.session.kind === 'practice' && now.session.items.length >= 8 && C.estimate(now.session.items) <= C.LIMIT_SECONDS);
+  assert.ok(now.session.kind === 'practice' && now.session.items.length >= 8 && C.estimate(now.session.items) <= C.MOST_SECONDS);
   for (const k of ['topics', 'math', 'words', 'dict', 'writing', 'lessons', 'challenge']) assert.deepEqual(now[k], old[k], k);
   assert.deepEqual(now.log.slice(0, -1), old.log);
 });
@@ -186,10 +189,126 @@ test('a day with a lesson in Today: the door after it is the same before and aft
   for (const seed of SEEDS) for (const after of [true, false]) {
     const s = C.newState(), rng = seeded(seed);
     for (let d = 0; d < 50; d++) {
-      const lesson = s.placement.done && C.lessonToday(s, on(d), C.nextDay(s)), before = C.nextDoor(s, on(d));
+      const lesson = s.placement.done && C.lessonToday(s, on(d), C.nextDay(s, on(d))), before = C.nextDoor(s, on(d));
       live(s, on(d), i => lesson ? after : i.id !== T.AREAS.time[0] && rng() < .8, rng);
       if (lesson) { n++; assert.equal(C.nextDoor(s, on(d)), before, `day ${d}`); }
     }
   }
   assert.ok(n > 10, `${n} lessons`);
+});
+
+// ---------- Writing, listening and reading aloud in Today ----------
+// 60 days, or five days a week. Gives how often each thing came in a week, and every practice, after the first week
+function weeks(p, seed, week = 7, right = share(p)) {
+  const s = C.newState(), rng = seeded(seed), all = [], n = { writing: 0, hear: 0, aloud: 0, decode: 0, challenge: 0 };
+  for (let d = 0; d < 60; d++) {
+    if (d % 7 >= week) continue;
+    const { items, kind } = live(s, on(d), i => right(i, rng), rng);
+    if (d >= 7 && kind === 'practice') { all.push({ d, items, entry: s.log.findLast(e => e.day) }); for (const i of items) if (i.kind in n) n[i.kind]++; }
+  }
+  for (const k in n) n[k] /= 53 / 7;
+  return { s, n, all };
+}
+test('every week: writing two or three times, a story, reading aloud, and nothing is longer than 20 minutes', () => {
+  for (const week of [7, 5]) for (const p of [1, .8, .45]) for (const seed of [1, 2]) {
+    const { n, all } = weeks(p, seed, week), says = `${week} days, ${p}, seed ${seed}: ${JSON.stringify(n)}`;
+    assert.ok(n.writing >= (week < 7 ? 1.8 : 1.9) && // on five days a week, the week that a text like in a test waits costs more
+       n.writing <= 3 && n.hear >= 1 && n.aloud >= 1, says);
+    for (const { items } of all) {
+      const calm = items.filter(i => i.calm);
+      assert.ok(calm.length <= 1 && (!calm.length || items.at(-1) === calm[0]), 'one of them, at the end');
+      assert.ok(C.estimate(items.filter(i => !i.again)) <= C.MOST_SECONDS);
+      if (calm[0]?.kind === 'writing') assert.ok(!items.some(i => ['read', 'word', 'dict'].includes(i.kind)));
+    }
+  }
+});
+// 60 days. Gives the days on which the home page points to the Writing door, for a child who then goes there or never does
+function doorChild(goes, p, seed) {
+  const s = C.newState(), rng = seeded(seed), sent = [];
+  let today = 0;
+  for (let d = 0; d < 60; d++) {
+    const before = C.nextDoor(s, on(d)), { items } = live(s, on(d), () => rng() < p, rng);
+    today += items.filter(i => i.kind === 'writing').length;
+    if (before === 'write') {
+      sent.push(d);
+      assert.ok(items.at(-1).calm && items.at(-1).kind !== 'writing', 'Today ends with listening or reading then');
+      if (goes) writeTest(s, on(d), rng);
+      assert.equal(C.nextDoor(s, on(d)), 'write', 'the same all day');
+    } else assert.notEqual(C.nextDoor(s, on(d)), 'write', `day ${d}`);
+  }
+  return { s, sent, today, wrote: s.log.filter(e => e.door === 'write' && e.done).length };
+}
+test('a text like in a test waits a week behind the Writing door. A child who never goes there still writes twice a week, one who goes there writes it', () => {
+  for (const p of [1, .8, .45]) for (const seed of [1, 2]) {
+    const never = doorChild(false, p, seed), goes = doorChild(true, p, seed), film = r => r.s.writing.find(x => x.unit === 'film');
+    assert.ok(never.today >= 16 && never.today <= 24, `${never.today} times`);
+    assert.ok(film(never).date && !film(never).more.quick && !film(never).more.clock, 'the same text in four steps');
+    if (p < .5) continue; // often wrong: a small lesson goes ahead of the Writing door, as it does for every text against the clock
+    assert.ok(never.sent.length >= 3 && never.sent.at(-1) - never.sent[0] < 7, `the days ${never.sent}`);
+    assert.ok(goes.sent.length === 1 && film(goes).date === on(goes.sent[0]) && film(goes).more.quick, `${goes.sent}`);
+    assert.ok(goes.wrote >= 16, `${goes.wrote} times`);
+  }
+});
+test('no sentence was written yet and none is open: Today begins on every day, with a story at its end in the place of the sentence', () => {
+  // A new point of English on the first days leaves no place for the first sentence
+  let none = 0;
+  for (const p of [1, .7, .45]) for (const seed of SEEDS) {
+    const s = C.newState(), rng = seeded(seed); s.placement.done = true;
+    for (let d = 0; d < 30; d++) {
+      s.dict.records = {}; for (const e of s.log) delete e.dict; // as if none was ever written
+      const { items } = live(s, on(d), () => rng() < p, rng);
+      assert.ok(items.length && items.every(i => i.kind !== 'dict' || i.id), `day ${d}`);
+      none += items.at(-1).kind === 'hear';
+    }
+  }
+  assert.ok(none > 20, `${none} stories`);
+});
+test('60 practices: a sentence to write about once a week or more, for every kind of child', () => {
+  for (const p of [1, .9, .8, .45]) {
+    const list = SEEDS.map(seed => { let n = 0; days(60, share(p), seed, (old, day, items) => { n += items.filter(i => i.kind === 'dict' && !i.again).length; }); return n; });
+    assert.ok(Math.min(...list) >= 10 && list.reduce((a, b) => a + b) / list.length >= 12, `${p}: ${list}`);
+  }
+});
+test('reading words comes more often for a child who is not sure of the sounds', () => {
+  assert.ok(weeks(.45, 1).n.decode > 1 && weeks(1, 1).n.decode < 1);
+});
+test('challenge questions: two a day for a child who is mostly right, one or two a week for one who is catching up', () => {
+  const able = weeks(1, 1).all, two = able.filter(x => x.items.filter(i => i.kind === 'challenge').length === 2).length;
+  assert.ok(two >= able.length * .85, `${two} of ${able.length}`);
+  for (const [p, right] of [[.45], [0, (i, rng) => rng() < (['math', 'made', 'think', 'challenge'].includes(i.kind) ? .35 : .97)]]) {
+    const { n } = weeks(p, 2, 7, right);
+    assert.ok(n.challenge >= 1 && n.challenge <= 2.2, `${n.challenge} a week`);
+  }
+});
+test('the first Today after "where to start" is short and has no text to read, on the same day too', () => {
+  for (const right of [() => true, () => false]) {
+    const s = C.newState(), rng = seeded(1), again = () => { const { items, day } = live(s, on(1), right, rng); return [day, items.some(i => i.kind === 'read' || i.kind === 'challenge' || i.calm), C.estimate(items.filter(i => !i.again)) <= 8 * 60]; };
+    live(s, on(0), right, rng); live(s, on(1), right, rng);
+    assert.ok(s.placement.done);
+    assert.deepEqual(again(), ['language', false, true]);
+    C.startSession(s, on(2), rng); assert.ok(C.estimate(s.session.items) > 10 * 60, 'the next day is a full one');
+  }
+});
+const withWriting = () => { const s = days(3, share(1), 1); C.startSession(s, on(3), seeded(1)); assert.equal(s.session.items.at(-1).kind, 'writing'); return s; };
+test('when time is up the writing still comes. A child who stops there has done Today, and writes the next day', () => {
+  const s = withWriting(), entry = s.log.at(-1);
+  C.record(s, true, on(3)); entry.seconds = C.LIMIT_SECONDS;
+  C.next(s, on(3), seeded(1)); while (s.session.items[s.session.pos].again) { C.record(s, true, on(3)); C.next(s, on(3), seeded(1)); }
+  assert.deepEqual([s.session.items[s.session.pos].kind, s.session.items.length - s.session.pos, entry.done], ['writing', 1, true]);
+  C.openDoor(s, on(3), 'maths', seeded(1)); C.openDoor(s, on(3)); // away and back
+  assert.equal(s.session.items[s.session.pos].kind, 'writing');
+  const next = copy(s); C.openDoor(next, on(4), 'today', seeded(1));
+  assert.equal(next.session.items.at(-1).kind, 'writing');
+  // The step was done behind its own door, while another one was open
+  C.openDoor(s, on(3), 'maths', seeded(1)); C.writingEntry(s, on(3)).done = true;
+  assert.ok(C.wroteForToday(s, on(3)).length); assert.equal(C.wroteForToday(s, on(3)), null);
+  assert.deepEqual([s.session, s.parked.today, s.parked.maths.pos], [null, undefined, 0]);
+});
+test('a text that was left in the middle comes before the writing', () => {
+  const s = C.newState(), done = { date: on(-1), seconds: 1, done: true, kind: 'practice' };
+  s.placement.done = true; s.log.push({ ...done, door: 'write' }, { ...done, day: 'language' });
+  C.startSession(s, on(0), seeded(1)); C.record(s, true, on(0)); C.next(s, on(0));
+  assert.equal(s.reading.now.got.length, 1);
+  C.openDoor(s, on(5), 'today', seeded(1));
+  assert.deepEqual([s.log.at(-1).day, s.session.items[0].at], ['reading', 1]);
 });

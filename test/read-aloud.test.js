@@ -5,6 +5,8 @@ const C = require('../core.js'), R = require('../read-aloud.js'), S = require('.
 const { ALOUD_TEXTS, ALOUD_BEATS, SILLY } = require('../read-aloud-data.js');
 const { WORDS } = require('../words.js'), { SOUNDS, GROUP_OF, MARKED } = require('../words-2.js'), { WORD_TIPS } = require('../word-tips.js'), { LISTENING } = require('../listening.js');
 const { seeded } = require('../tools/pretend-child.js');
+Object.assign(globalThis, { addDays: C.addDays, READ_OUT: R });
+const { HARD_THREE, HARD_HINTS, checkPiece } = require('../listen-check.js');
 const DAY = '2027-02-01', child = group => { const s = C.newState(); s.placement.done = true; s.placement.group = group; return s; };
 
 test('pieces: 12 of each level, 30 to 50 words, then 60 to 80, and every line can be read by the voice', () => {
@@ -24,8 +26,12 @@ test('pieces: 12 of each level, 30 to 50 words, then 60 to 80, and every line ca
 test('every word comes apart without losing a letter', () => {
   const words = new Set(ALOUD_TEXTS.flatMap(t => t[3].split('|').flatMap(R.wordsIn)).map(R.lower));
   for (const w of words) { const { parts, how } = R.apart(w); assert.equal(parts.join(''), w.replaceAll('-', parts.join('').includes('-') ? '-' : ''), w); assert.ok(['odd', 'beats', 'ed', 'sounds'].includes(how)); }
-  for (const w of Object.keys(ALOUD_BEATS)) assert.ok([...words].some(x => x.replaceAll('-', '').replace(/’s$/, '') === w), `${w} is in no piece`);
+  const decoded = Object.keys(SILLY).flatMap(R.realWords);
+  for (const w of Object.keys(ALOUD_BEATS)) assert.ok(decoded.includes(w) || [...words].some(x => x.replaceAll('-', '').replace(/’s$/, '') === w), `${w} is in no piece`);
   assert.deepEqual([R.apart('frog').parts, R.apart('night').parts, R.apart('cake').parts, R.apart('kangaroo').parts, R.apart('said').how], [['f', 'r', 'o', 'g'], ['n', 'igh', 't'], ['c', 'ake'], ['kan', 'ga', 'roo'], 'odd']);
+  // The usual places where a word is taken apart in the wrong spot
+  for (const x of 'c-our-se h-ou-se p-l-ea-se v-oi-ce ch-ee-se f-e-n-ce b-r-i-dge l-ar-ge n-ur-se c-l-ose s-n-ake-s qu-ade s-qu-are th-i-nk f-l-ow-er t-ow-el-s f-all sh-a-ll z-u-dd-le b-l-u-n-g-le lol-ly parr-ot bi-cy-cle'.split(' ')) assert.equal(R.apart(x.replaceAll('-', '')).parts.join('-'), x);
+  for (const w of 'ah has last bear cough climb orange breathing'.split(' ')) assert.deepEqual(R.apart(w), { parts: [w], how: 'odd' });
 });
 
 test('silly words: none is one of our words, and each ends like its rhyme', () => {
@@ -72,15 +78,58 @@ for (const [name, group, share, least] of [['not sure of the sounds', 2, .6, { d
 });
 test('before the start is found nothing is due', () => assert.equal(R.forToday(C.newState(), DAY), null));
 
-test('straight to one part: alone in a new practice, in front of one that was begun, and then that one goes on', () => {
+test('straight to one part: alone on the page, and what was begun waits', () => {
   const s = child(5), rng = seeded(2), make = () => { C.openDoor(s, DAY, 'listen', rng); S.extend(s, DAY, rng, C.estimate(s.session.items)); };
   make(); assert.equal(s.session.items[0].kind, 'pick');
   R.place(s.session, R.item('aloud', s)); assert.deepEqual(s.session.items.map(i => i.kind), ['aloud']);
   S.record(s, s.session.items[0], true, DAY); C.next(s, DAY); assert.equal(s.session, null); assert.ok(s.log.at(-1).done);
-  make(); s.session.items.shift(); s.session.items[0].put = [1];
+  make(); R.choose(s.session, 'write'); s.session.items[0].put = [1];
   const before = s.session.items.map(i => i.kind);
-  R.place(s.session, R.item('decode', s, rng)); assert.deepEqual(s.session.items.map(i => i.kind), ['decode', ...before]);
-  R.place(s.session, R.item('decode', s, rng)); assert.deepEqual(s.session.items.map(i => i.kind), ['decode', ...before]);
+  for (let i = 0; i < 2; i++) { R.place(s.session, R.item('decode', s, rng)); assert.deepEqual(s.session.items.map(i => i.kind), ['decode']); assert.deepEqual(R.waiting(s.session), ['write']); }
+  R.leave(s.session); assert.ok(R.choose(s.session, 'write')); assert.deepEqual(s.session.items.map(i => i.kind), before); assert.deepEqual(s.session.items[0].put, [1]);
+});
+
+test('pick another: a part that was begun waits and goes on, one that was only opened does not, and at the end the choice comes back', () => {
+  const s = child(5), rng = seeded(2); C.openDoor(s, DAY, 'listen', rng); S.extend(s, DAY, rng, C.estimate(s.session.items));
+  const one = part => R.choose(s.session, part, () => R.item(part, s, rng)), here = () => s.session.items[s.session.pos], words = s.session.items.length - 1;
+  assert.equal(R.says(s.session), 'Pick one');
+  one('hear'); assert.equal(s.session.items.length, 1); assert.equal(R.says(s.session), 'Part 1 of 3');
+  R.leave(s.session); assert.equal(here().kind, 'pick'); assert.deepEqual(R.waiting(s.session), []); // opened by mistake
+  one('aloud'); here().step = 'whole'; assert.equal(R.says(s.session), 'Part 2 of 5');
+  R.leave(s.session); R.leave(s.session); assert.deepEqual(R.waiting(s.session), ['aloud']); assert.equal(s.session.items.length, 1);
+  one('hear'); here().got = [true, true, true]; assert.ok(R.another(s.session)); S.record(s, here(), true, DAY); C.next(s, DAY);
+  assert.equal(here().kind, 'pick'); assert.deepEqual(R.waiting(s.session), ['aloud']);
+  assert.equal(R.another(s.session), false, 'only once');
+  one('aloud'); assert.equal(here().step, 'whole'); assert.equal(R.another(s.session), false, 'nothing waits: the words were never begun');
+  R.leave(s.session); one('write'); assert.equal(s.session.items.length - s.session.pos, words);
+  const kept = JSON.parse(JSON.stringify(s.session)); assert.deepEqual(kept, s.session, 'it can be stored');
+  while (s.session.pos < s.session.items.length - 1) { here().ok = true; C.next(s, DAY); } assert.ok(R.another(s.session)); C.next(s, DAY); assert.equal(one('write'), false, 'no words are left: the page makes a new practice');
+});
+
+test('reading aloud has honest parts: with a recording, without one, and with words from last time', () => {
+  const at = (step, more) => R.aloudPart({ step, ...more }).join('/');
+  assert.deepEqual(['look', 'whole', 'hear', 'tap', 'word'].map(x => at(x)).concat(at('look', { round: 1 }), at('both', { round: 1 })), ['1/5', '2/5', '3/5', '4/5', '4/5', '5/5', '5/5']);
+  assert.deepEqual([at('live', { live: 'own' }), at('tap', { live: 'own' }), at('both', { live: 'own', round: 1 }), at('tap', { whole: true }), at('warm', { warm: ['this'] }), at('look', { warm: ['this'] })], ['1/3', '2/3', '3/3', '3/4', '1/6', '2/6']);
+});
+
+test('once a week a grown-up listens: three words of each piece with a hint, and what was crossed out comes first next time, once', () => {
+  assert.deepEqual(Object.keys(HARD_THREE).sort(), Object.keys(R.PIECES).sort());
+  for (const [id, words] of Object.entries(HARD_THREE)) { assert.equal(new Set(words).size, 3, id); for (const w of words) { assert.ok(R.PIECES[id].lines.some(l => R.wordsIn(l).some(x => R.lower(x) === w)), `${id}: ${w}`); assert.match(HARD_HINTS[w] ?? '', /。$/, w); } }
+  for (const w of Object.keys(HARD_HINTS)) assert.ok(Object.values(HARD_THREE).flat().includes(w), w);
+  const s = child(9); assert.equal(checkPiece(s, DAY), 'frog');
+  s.spell.read.wetdog = { date: '2027-01-30', times: 1, stuck: 0, words: [], seconds: [] }; assert.equal(checkPiece(s, DAY), 'wetdog'); assert.notEqual(checkPiece(s, '2027-02-20'), 'wetdog');
+  assert.equal(R.item('aloud', s).step, 'look');
+  s.spell.check[DAY] = { id: 'wetdog', wrong: ['scrub'], marks: [true, true, false] };
+  s.spell.read.frog = { ...s.spell.read.wetdog, date: '2027-02-02' }; assert.equal(checkPiece(s, '2027-02-03'), 'wetdog', 'one piece a week');
+  const it = R.item('aloud', s); assert.deepEqual([it.step, it.warm, it.from], ['warm', ['scrub'], 'wetdog']);
+  S.record(s, it, true, '2027-02-04'); assert.equal(R.item('aloud', s).step, 'look'); assert.equal(s.spell.check[DAY].done, true); assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
+});
+
+test('long stories: only when asked for, at the third level, every second time', () => {
+  const s = child(9), long = id => !!LISTENING.find(t => t.id === id).long, got = [];
+  for (let d = 0; d < 18; d++) { const it = R.item('hear', s, seeded(d), true); got.push(long(it.id)); doIt(s, it, C.addDays(DAY, d), () => true); }
+  assert.deepEqual(got.slice(0, 6), Array(6).fill(false)); assert.deepEqual(got.slice(6, 12), [true, false, true, false, true, false]);
+  for (let d = 0; d < 9; d++) assert.equal(long(R.item('hear', s, seeded(d)).id), false);
 });
 
 test('reading words: 8, half of them silly, only sounds that were met or come first; a wrong sound is taught again, two at most', () => {

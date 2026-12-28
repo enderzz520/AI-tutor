@@ -281,7 +281,7 @@ const MATHS_FORMS = (() => {
       return { ...k, make(rng, level, topic) {
         if (more.length && rng() < SHARE) return again(oneOf(rng, more))(rng, level);
         const q = written(k.make(rng, level, topic));
-        return FIRST[k.id] && sums(q) ? { ...q, steps: [FIRST[k.id], ...q.steps] } : q;
+        return FIRST[k.id] && sums(q) ? { ...q, steps: [q.picture ? FIRST[k.id] : 'Work out each part. Then put them together.', ...q.steps] } : q;
       } };
     });
   }

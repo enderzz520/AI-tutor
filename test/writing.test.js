@@ -45,9 +45,9 @@ test('24 units, opinions and stories taking turns, less and less help. The first
     assert.deepEqual([jobs[0], jobs.at(-1)], [u.kind === 'story' ? 'start' : 'idea', 'end'], u.id);
     assert.ok(jobs.length >= 4 && n >= 60 && n <= 215, `${u.id} ${n}`); assert.match(u.notice, /[.]$/);
   }
-  const words = ['writing-data.js', 'writing-drills.js', 'writing-pairs.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n').replace(/^\/\/.*$/gm, '').replace(/(title|name): '[^']*'/g, '');
+  const words = ['writing-data.js', 'writing-drills.js', 'writing-pairs.js', 'writing-models.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n').replace(/^\/\/.*$/gm, '').replace(/(title|name): '[^']*'/g, '');
   assert.ok(!/[a-z]'[a-z]/.test(words.replace(/'[^'\n]*'/g, "''")) && !/\b(colors?|favorite|center|math|gray|mom)\b/i.test(words));
-  const names = words.match(/(?<=[a-z,] )(?!Mum|Dad|Nan|Grand|Monday|Tuesday|Wednesday|Friday|Sunday|Yes|No|Tell|Look|I\b)[A-Z][a-z]{2,}(?= [a-z]|[.!’])/g) ?? [];
+  const names = words.match(/(?<=[a-z,] )(?!Mum|Dad|Nan|Grand|Monday|Tuesday|Wednesday|Friday|Saturday|Sunday|Yes|No|Tell|Look|I\b)[A-Z][a-z]{2,}(?= [a-z]|[.!’])/g) ?? [];
   for (const name of new Set(names)) assert.ok(['Ben', 'Tom', 'Sam', 'Max', 'Emma', 'Jack', 'Grace', 'Ruby'].includes(name), name);
 });
 
@@ -144,16 +144,35 @@ test('the practice of the next text: the one of the unit, other questions the se
 });
 
 test('a few lines are not a text, but whoever wrote is never stopped', () => {
-  assert.ok(W.fewLines(1, 'text') && W.fewLines(5, 'text') && W.fewLines(4, 'plan'));
-  // The fewest lines a real text can have: three sentences of three words in joined letters, one line for each word and one for each full stop
-  assert.ok(!W.fewLines(3 * (3 + 1), 'text')); assert.ok(!W.fewLines(4 * 2, 'plan'));
+  assert.ok(W.fewLines(4, 'plan') && !W.fewLines(4 * 2, 'plan'));
+  // One word in joined letters: up and down along the line
+  const word = (row, x, wide = 90) => ({ pts: Array.from({ length: 13 }, (_, i) => [x + i * wide / 12, row * 90 + (i % 2 ? 30 : 60)]) }), lines = (...pages) => W.writtenLines(pages);
+  assert.equal(lines([]), 0); assert.equal(lines([0, 1, 2].flatMap(r => [word(r, 20), word(r, 130), word(r, 240)])), W.LEAST_LINES, 'three short sentences in joined letters');
+  assert.equal(lines([word(0, 20), word(0, 130)], [word(5, 20), word(5, 130)]), 2, 'two pages');
+  assert.equal(lines([0, 1, 2, 3, 4, 5].flatMap(r => [20, 40].map(y => ({ pts: [[10, r * 90 + y], [700, r * 90 + y + 4]] })))), 0, '12 strokes across the page are not writing');
+  assert.equal(lines(Array.from({ length: 12 }, () => word(2, 300, 60))), 0, 'a scribble in one place'); assert.equal(lines([{ pts: [[5, 5]] }]), 0);
 });
 
-test('the next unit: in order, then the one done longest ago', () => {
-  const pieces = [], order = [];
-  for (let i = 0; i < 26; i++) { const unit = W.nextUnit(pieces); order.push(unit); pieces.push(piece(unit)); assert.equal(W.openPiece(pieces), pieces.at(-1)); pieces.at(-1).date = DAY; assert.equal(W.openPiece(pieces), null); }
-  assert.deepEqual(order, [...WRITING_UNITS.map(u => u.id), 'snail', 'boot']);
+test('the next unit: in order, every fourth one like the test, then the one done longest ago', () => {
+  const run = (n, more = {}) => { const pieces = [], order = []; for (let i = 0; i < n; i++) { const unit = W.nextUnit(pieces); order.push(unit); pieces.push(piece(unit, { more: { ...more } })); assert.equal(W.openPiece(pieces), pieces.at(-1)); pieces.at(-1).date = DAY; assert.equal(W.openPiece(pieces), null); } return order; };
+  const tests = WRITING_UNITS.filter(u => u.stage === 3).map(u => u.id), others = WRITING_UNITS.filter(u => u.stage !== 3).map(u => u.id), order = run(28);
+  assert.deepEqual(order.slice(0, 24), others.flatMap((u, i) => i % 3 === 2 ? [u, tests[(i - 2) / 3]] : [u]), 'all 24, once each'); assert.deepEqual(order.slice(24), ['snail', 'boot', 'cushions', 'film']);
+  assert.deepEqual(run(6, { count: { stop: 8 } }), ['snail', 'boot', 'film', 'cushions', 'cake', 'door'], 'who writes a lot gets there sooner');
+  assert.deepEqual(run(3, { mode: 'type', text: 'I ran. '.repeat(8) }).at(-1), 'film'); assert.equal(run(4, { count: { stop: 7 } })[2], 'cushions');
+  const half = WRITING_UNITS.slice(0, 10).map(u => piece(u.id, { date: DAY })); assert.equal(W.nextUnit(half), 'film', 'a child who began before this');
+  assert.ok(W.isQuick([], 'film') && !W.isQuick([], 'snail') && !W.isQuick([piece('film', { date: DAY })], 'film'), 'the second time it is the whole test');
+  assert.deepEqual([W.limitOf(piece('film', { more: { quick: true } }), 'write'), W.limitOf(piece('film'), 'write')], [1200, 1800]);
   assert.equal(W.openPiece([piece('gone')]), null, 'a unit that is no longer there');
+});
+
+test('a text like in a test: the door gives the short test, Today the same text in four steps, and what is begun stays as it is', () => {
+  const old = () => ['snail', 'boot', 'cushions'].map(u => piece(u, { date: DAY })), begin = (pieces, steps) => W.beginPiece(pieces, 1.8e12, steps, seeded(3));
+  const door = old(), p = begin(door, false); assert.deepEqual([p.unit, p.more, door.length, W.testNext(door)], ['film', { quick: true }, 4, true]);
+  assert.equal(begin(door, true), p); assert.ok(!p.more.quick && p.more.drill && door.length === 4, 'only looked at behind the door: Today still has it in four steps');
+  assert.equal(begin(door, false).more.quick, true, 'and the other way round'); assert.equal(p.more.drill, undefined);
+  p.more.clock = { think: 0, write: 5, fix: 0 }; p.step = 3; begin(door, true); assert.ok(p.more.quick && p.step === 3 && !W.testNext(door), 'half written');
+  const today = old(), q = begin(today, true); q.more.drill.got.push(true); begin(today, false); assert.ok(!q.more.quick && q.more.drill.got.length === 1, 'the practice before it is begun');
+  const first = []; assert.deepEqual([begin(first, false).unit, first[0].more.quick, first[0].more.drill.id], ['snail', undefined, WRITING_UNITS[0].drill]);
 });
 
 test('backups: with the texts, without them, and broken ones', () => {
@@ -167,13 +186,13 @@ test('backups: with the texts, without them, and broken ones', () => {
 });
 
 test('the newer parts of a text: the same after saving and putting back, bad ones are left out, old backups stay as they were', () => {
-  const more = { drill: { id: 'join', from: 4, got: [true, false], slips: 1, own: false, done: false }, mode: 'type', text: 'I ran.\n\n“Stop!” said Mum.', looks: 2, skip: ['typo:sed'], marks: { ideas: 2, words: 0 }, clock: { think: 12.5, write: 1900, fix: 0 } };
+  const more = { drill: { id: 'join', from: 4, got: [true, false], slips: 1, own: false, done: false }, mode: 'type', text: 'I ran.\n\n“Stop!” said Mum.', looks: 2, fixed: 1, quick: true, skip: ['typo:sed'], marks: { ideas: 2, words: 0 }, clock: { think: 12.5, write: 1900, fix: 0 } };
   const s = C.newState(); s.writing.push(piece('snail', { more }), piece('boot'));
   const back = C.importBackup(C.exportBackup(s)); assert.deepEqual(back.writing, s.writing); assert.deepEqual(C.importBackup(C.exportBackup(back)).writing, s.writing);
   assert.ok(!('more' in back.writing[1]), 'an old text stays as it was');
   const put = more => C.importBackup(C.exportBackup({ ...s, writing: [piece('snail', { more })] })).writing[0].more;
   for (const bad of [null, 7, 'x', [], {}]) assert.deepEqual(put(bad), {});
-  assert.deepEqual(put({ drill: { id: '<b>', from: 0, got: [] }, mode: 'voice', text: 'a<b', looks: -1, skip: 'no', marks: [1], clock: { think: 'x' }, extra: 1 }), {});
+  assert.deepEqual(put({ drill: { id: '<b>', from: 0, got: [] }, mode: 'voice', text: 'a<b', looks: -1, fixed: 'x', quick: 1, skip: 'no', marks: [1], clock: { think: 'x' }, extra: 1 }), {});
   assert.deepEqual(put({ text: 'x'.repeat(20001), skip: [1, 'ok', 'y'.repeat(101)], marks: { ideas: 3, words: 1, 'a b': 1 }, drill: { id: 'join', from: 0, got: Array(10).fill(true) } }), { skip: ['ok'], marks: { words: 1 } });
   assert.equal(put({ skip: Array(80).fill('a') }).skip.length, 50);
 });
@@ -181,7 +200,8 @@ test('the newer parts of a text: the same after saving and putting back, bad one
 test('writing does not change what Today or any other door asks', () => {
   for (const seed of [4, 9]) for (const weeks of [1, 5]) {
     const plain = pretendChild(DAY, { weeks, seed }), more = structuredClone(plain);
-    more.writing.push(piece('snail')); C.recordPlanning(more, false, C.addDays(DAY, -1)); C.recordPlanning(more, true, DAY); C.writingEntry(more, DAY).done = true; more.topics[POINT].stage = weeks === 5 ? 3 : 1;
+    for (const s of [plain, more]) C.writingEntry(s, DAY).done = true; // the days for writing are the same, only the point about planning is not
+    C.recordPlanning(more, false, C.addDays(DAY, -1)); C.recordPlanning(more, true, DAY); more.log = structuredClone(plain.log); more.topics[POINT].stage = weeks === 5 ? 3 : 1;
     for (const door of ['today', ...Object.keys(C.DOORS)]) for (let n = 0; n < 5; n++) {
       const items = [plain, more].map(s => { const c = structuredClone(s); C.openDoor(c, C.addDays(DAY, n), door, seeded(n)); return c.session.items.map(({ kind, id, n, level, example, confirm, fill }) => [kind, id, n, level, example, confirm, fill]); });
       assert.deepEqual(items[1], items[0], `${door} ${n}`);
@@ -192,5 +212,5 @@ test('writing does not change what Today or any other door asks', () => {
 test('the page loads the writing files, and nothing is sent anywhere', () => {
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), page = read('index.html');
   assert.ok(['writing-data.js', 'writing-drills.js', 'writing-check.js', 'writing-pairs.js'].every(f => page.indexOf(f) > 0 && page.indexOf(f) < page.indexOf('"writing.js"')) && page.indexOf('"writing.js"') < page.indexOf('app.js') && page.indexOf('"writing-better.js"') > page.indexOf('"writing.js"') && page.indexOf('"writing-better.js"') < page.indexOf('app.js') && page.includes('writing.css'));
-  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|https?:|marble_island/.test(read('writing.js') + read('writing-better.js') + read('writing-pairs.js') + read('writing-check.js') + read('writing-drills.js')));
+  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|https?:|marble_island/.test(read('writing.js') + read('writing-better.js') + read('writing-pairs.js') + read('writing-models.js') + read('writing-check.js') + read('writing-drills.js')));
 });

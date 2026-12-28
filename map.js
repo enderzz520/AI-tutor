@@ -573,7 +573,7 @@ function start(saved) {
     picks = list.map(x => x.id);
     $('cards').replaceChildren(...list.map(x => {
       const t = topic(x.id), why = child ? '' : el('span', {}, ...x.why.map(w => w.id ? el('i', { lang: 'en', textContent: topic(w.id).name }) : w.text));
-      const card = el('button', { type: 'button', className: `card ${t.subject}` }, icon('next', SUBJECTS[t.subject].colour), english('b', child ? childName(t) : t.name), why, el('span', { textContent: x.leadsTo ? say(`后面有 ${x.leadsTo} 个要用到它`, `${x.leadsTo} more come after this`) : '' }));
+      const card = el('button', { type: 'button', className: `card ${t.subject}` }, icon('next', SUBJECTS[t.subject].colour), english('b', child ? childName(t) : t.name), why, el('span', { textContent: x.leadsTo ? say(`后面有 ${x.leadsTo} 个要用到它`, `This helps you learn ${x.leadsTo} new ${x.leadsTo === 1 ? 'thing' : 'things'}`) : '' }));
       card.dataset.id = x.id; card.onclick = () => open(x.id);
       return card;
     }));
@@ -595,6 +595,7 @@ function start(saved) {
   showHome(); measure(); cam = home();
   document.fonts?.ready.then(setArea);
   requestAnimationFrame(frame);
+  if (child && tested) showMine(saved, state, index); // map-mine.js
 }
 
 // The words that are in map.html
@@ -604,13 +605,13 @@ if (child) {
   document.querySelectorAll('.filter button').forEach((b, i) => { b.textContent = ['All', 'Maths', 'English'][i]; });
   $('next-title').textContent = 'Tap one to read it'; $('fold').textContent = 'Hide the list'; $('home').textContent = '← Back to the stars';
   document.querySelector('.lines .solid').textContent = 'must come first'; document.querySelector('.lines .dashed').textContent = 'helps';
-  document.querySelector('.source').firstChild.textContent = 'From: Marble Skill Taxonomy (v1), changed. '; document.querySelector('[data-credits]').textContent = 'About the map';
+  document.querySelector('.source').firstChild.textContent = ''; /* the names and licences are behind the button, under the whole map */ document.querySelector('[data-credits]').textContent = 'For grown-ups: about the map';
   $('sky').setAttribute('aria-label', 'My map: the first things at the bottom, the later ones at the top');
 }
 const shut = text => { document.body.className = 'shut'; $('now').textContent = text; };
 try {
   const raw = localStorage.getItem('ai-tutor');
   let saved;
-  try { saved = raw ? importBackup(raw) : newState(); } catch { shut(say('记录读不出来。请回家长页看看。', 'Please get a grown-up. The saved work cannot be read.')); }
+  try { saved = raw ? importBackup(raw, []) : newState(); } catch { shut(say('记录读不出来。请回家长页看看。', 'Please get a grown-up. The saved work cannot be read.')); }
   if (saved) start(saved);
 } catch (error) { console.error(error); shut(say('星图没有打开。请刷新再试一次。', 'The map did not open. Please get a grown-up.')); }

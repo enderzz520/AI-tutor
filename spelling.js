@@ -20,15 +20,26 @@ const SPELLING = (() => {
   const oldest = (ids, records) => ids.find(id => !records[id]) ?? [...ids].sort((a, b) => (records[a].right === records[a].of) - (records[b].right === records[b].of) || (records[a].date < records[b].date ? -1 : records[a].date > records[b].date ? 1 : 0))[0];
   const needsTeaching = (state, id) => { const g = GROUP_OF[id]; return !state.spell.taught[g] && (state.words[id]?.stage === 0 || !SOUNDS[g].words.some(w => state.words[w])); };
 
-  // seconds: what core.js thinks the practice takes
+  // A child who knows the easy sentences does not write “The dog ran up the hill.” One of them all right, or the first 8 groups of words known at the start, is enough for level 2.
+  // After that core.js moves the level up. A sentence that was wrong still comes back first. Lists with commas wait until they are taught.
+  function harder(state, item, items) {
+    const { level, records } = state.dict, levelOf = id => SENTENCES.find(s => s.id === id).level;
+    const want = Math.max(level, state.placement.group >= 8 || Object.values(records).some(r => r.ok) ? 2 : 1);
+    if (records[item.id] || levelOf(item.id) >= want) return;
+    item.id = SENTENCES.find(s => s.level === want && !records[s.id] && !(want === 2 && s.text.includes(', ')) && !items.some(i => i.keys?.includes(s.text)))?.id ?? item.id;
+  }
+
+  // seconds: what core.js thinks the practice takes, without the quiet part at the end of Today, which has its own time
   function extend(state, today, rng, seconds) {
     const { session: s } = state;
     if (!s || s.more || s.kind !== 'practice' || !WORDS_A_DAY[s.door] || s.pos || s.items[0].shown || s.items[0].ok !== undefined && !s.items[0].example) return;
     s.more = true;
     const { items } = s, words = items.filter(i => i.kind === 'word');
-    let left = LIMIT - seconds;
+    const sentence = items.findIndex(i => i.calm && i.kind === 'dict'); // a sentence at the end of a reading day: one word goes with it, and its sound when that is new
+    let left = (s.room ?? LIMIT) - seconds + (sentence < 0 ? 0 : SECONDS.word + SECONDS.sound + 2 * SECONDS.which);
+    for (const i of items) if (i.kind === 'dict') harder(state, i, items);
     const pay = n => left >= n && (left -= n, true);
-    if (words.length || s.door === 'listen') { // core.js gives none when enough new things have begun today, but this door is about words
+    if (words.length || s.door === 'listen' || sentence >= 0) { // core.js gives none when enough new things have begun today, but this door is about words
       const wrong = words.filter(i => state.words[i.id]?.stage === 0).length, next = newWords(state);
       // A word that is only there to fill the time makes room for a new one
       for (const i of words) if (!OLD.has(i.id) && !state.words[i.id] || i.fill && wrong < 2) { if (next.length) { i.id = next.shift(); delete i.fill; } }
@@ -36,7 +47,7 @@ const SPELLING = (() => {
       while (items.filter(i => i.kind === 'word').length < WORDS_A_DAY[s.door]) {
         const id = due.shift() ?? (wrong < 2 ? next.shift() : null);
         if (!id || !pay(SECONDS.word)) break;
-        items.splice(items.findLastIndex(i => i.kind === 'word') + 1, 0, { kind: 'word', id, last: true });
+        items.splice(items.findLastIndex(i => i.kind === 'word') + 1 || Math.max(sentence, 0), 0, { kind: 'word', id, last: true });
       }
       for (const i of items.filter(i => i.kind === 'word')) {
         const g = GROUP_OF[i.id];
@@ -51,11 +62,6 @@ const SPELLING = (() => {
         const id = oldest(SOUND_WORDS.map(w => w.word), state.spell.built), w = SOUND_WORDS.find(w => w.word === id), at = items.findIndex(i => ['sound', 'word'].includes(i.kind));
         items.splice(at, 0, { kind: 'build', id, tiles: shuffled(rng, [...w.parts, ...w.more]), put: [] });
       }
-    }
-    // A story, if there is time left. In Today there nearly never is: when Today asks READ_OUT.forToday (read-aloud.js) for its listening, these four lines can go. The Listen door has a choice of its own for it.
-    if (pay(SECONDS.hear)) {
-      const dict = items.findIndex(i => i.kind === 'dict');
-      items.splice(dict < 0 ? items.length : dict, 0, READ_OUT.item('hear', state, rng));
     }
     if (s.door === 'listen') items.unshift({ kind: 'pick' }); // write words, listen, read aloud or read words
   }
@@ -132,6 +138,13 @@ const SPELLING = (() => {
     b1: 'went beach', b2: 'where glue', b3: 'flew', b4: 'flour butter', b5: 'does soup', b6: 'lives near', b7: 'visit', b8: 'white black', b9: 'friend born', b10: 'bears monkeys', b11: 'saw shop', b12: 'long here', b13: 'packed towel',
     c1: "don't late", c2: "it's outside", c3: 'look said', c4: "can't key", c5: 'where asked', c6: "they're", c7: 'love song', c8: "that's bike", c9: "didn't puddle", c10: 'shouted driver', c11: "you're first", c12: 'asked help', c13: "we're nearly", ...MORE_HARD };
   const hardWords = id => HARD[id].split(' ');
+  // The two words that are typed, in the order of the sentence: one hard word and one other, by chance, so nobody knows before which ones it will be. No names, and no word that comes twice.
+  function twoWords(id, rng) {
+    const words = wordsOf(id), hard = hardWords(id), once = words.filter(w => words.filter(x => same(x, w)).length === 1), one = shuffled(rng, hard)[0];
+    const isHard = w => hard.some(h => same(h, w)), others = once.filter(w => !same(w, one) && (/^[a-z]/.test(w) || isHard(w)));
+    const two = shuffled(rng, [w => w.length > 3 || isHard(w), w => w.length > 2, () => true].map(f => others.filter(f)).find(list => list.length))[0]; // short ones only when there is nothing longer
+    return words.filter(w => same(w, one) || same(w, two)).map(w => hard.find(h => same(h, w)) ?? plain(w));
+  }
   const textOf = id => SENTENCES.find(s => s.id === id).text;
   const wordsOf = id => textOf(id).replace(/[“”.,?!]/g, '').split(' '); // as they are written, with their capital letters
   const capitals = id => wordsOf(id).flatMap((w, i) => /^[A-Z]/.test(w) ? [i] : []);
@@ -150,6 +163,6 @@ const SPELLING = (() => {
   // ---------- The words without a recording: the voice of the iPad reads them ----------
   const recorded = id => WORDS[id] ? OLD.has(id) : !MORE_HARD[id];
   const spoken = text => (text.replace(/[“”]/g, '').replaceAll('’', "'").match(/[^.?!]+[.?!]*/g) ?? []).map(s => s.trim());
-  return { KINDS, LIMIT, SECONDS, OLD, fresh, clean, extend, record, note, newWords, same, compare, tipFor, advice, noteTicks, hardWords, textOf, wordsOf, capitals, markings, markWhy, recorded, spoken };
+  return { KINDS, LIMIT, SECONDS, OLD, fresh, clean, extend, record, note, newWords, same, compare, tipFor, advice, noteTicks, hardWords, twoWords, textOf, wordsOf, capitals, markings, markWhy, recorded, spoken };
 })();
 if (typeof module !== 'undefined') module.exports = SPELLING;

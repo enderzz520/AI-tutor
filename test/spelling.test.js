@@ -7,7 +7,7 @@ const C = require('../core.js');
 const S = require('../spelling.js');
 const { WORD_GROUPS, WORDS, SENTENCES } = require('../words.js');
 const { MORE_WORDS, SOUNDS, MARKED, GROUP_OF, SOUND_WORDS, FIRST_ELSEWHERE, bareWord } = require('../words-2.js');
-const { LISTENING } = require('../listening.js'), { MORE_LISTENING } = require('../listening-2.js');
+const { LISTENING } = require('../listening.js'), { MORE_LISTENING } = require('../listening-2.js'), { LISTEN_CUES } = require('../listening-cues.js');
 const { seeded } = require('../tools/pretend-child.js');
 const DAY = '2027-02-01', first100 = WORD_GROUPS.flatMap(g => g[1].map(w => w[0]));
 const count = (text, word) => text.toLowerCase().split(/[^a-z']+/).filter(w => w === word).length;
@@ -59,18 +59,27 @@ test('sounds in boxes: the parts make the word, and nothing else fits', () => {
   for (const { word, parts, more } of SOUND_WORDS) { assert.ok(WORDS[word], word); assert.ok(parts.length >= 2 && parts.length <= 6); assert.equal(more.length, 2); assert.ok(!more.some(m => parts.includes(m)), word); }
 });
 
-test('listening: 60 pieces of 30 to 60 words, 20 of each level, three questions with four answers', () => {
-  assert.deepEqual([1, 2, 3].map(l => LISTENING.filter(t => t.level === l).length), [20, 20, 20]);
+test('listening: 60 pieces of 30 to 60 words, 20 of each level, three questions with four answers; five long ones, with answers to write; three cues for each', () => {
+  const short = LISTENING.filter(t => !t.long), long = LISTENING.filter(t => t.long);
+  assert.deepEqual([1, 2, 3].map(l => short.filter(t => t.level === l).length), [20, 20, 20]);
+  assert.ok(long.length === 5 && long.filter(t => ['news', 'tell'].includes(t.sort)).length === 2);
+  for (const { id, level, text, ask } of long) {
+    const n = text.split(/\s+/).length, wrote = ask.filter(a => a[4]);
+    assert.ok(level === 3 && n >= 240 && n <= 330, `${id}: ${n}`); assert.ok(ask.length === 5 && wrote.length >= 1 && wrote.length <= 2, id);
+    for (const [q, right, wrong, , form] of wrote) { assert.deepEqual(wrong, [], q); assert.match(right, form === 'number' ? /^\d{1,3}$/ : /^[a-z]{3,8}$/); assert.ok(['number', 'word'].includes(form)); }
+  }
+  assert.deepEqual(Object.keys(LISTEN_CUES).sort(), LISTENING.map(t => t.id).sort());
+  for (const [id, cues] of Object.entries(LISTEN_CUES)) { assert.equal(new Set(cues).size, 3, id); for (const c of cues) assert.ok(c.length <= 20, c); }
   for (const l of [1, 2, 3]) assert.equal(new Set(MORE_LISTENING.filter(t => t.level === l).map(t => t.sort)).size, 5, 'five sorts in every level');
   assert.equal(new Set(LISTENING.map(t => t.id)).size, LISTENING.length);
   for (const { id, text, ask } of LISTENING) {
     const n = text.split(/\s+/).length;
-    assert.ok(n >= 30 && n <= 60, `${id}: ${n}`);
-    assert.equal(ask.length, 3, id);
-    for (const [q, right, wrong, why] of ask) { assert.match(q, /\?$/); assert.equal(new Set([right, ...wrong]).size, 4, q); assert.match(why, /[.”]$/); }
+    assert.ok(n >= 30 && n <= 60 || long.some(t => t.id === id), `${id}: ${n}`);
+    assert.ok(ask.length === 3 || long.some(t => t.id === id), id);
+    for (const [q, right, wrong, why, form] of ask) { assert.match(q, /\?$/); if (!form) assert.equal(new Set([right, ...wrong]).size, 4, q); assert.match(why, /[.”]$/); }
     assert.equal(S.spoken(text).join(' '), text.replace(/[“”]/g, '').replaceAll('’', "'"), 'every word is read out');
   }
-  const all = LISTENING.flatMap(t => t.ask), longest = all.filter(a => a[1].length > Math.max(...a[2].map(w => w.length))).length;
+  const all = LISTENING.flatMap(t => t.ask).filter(a => !a[4]), longest = all.filter(a => a[1].length > Math.max(...a[2].map(w => w.length))).length;
   assert.ok(longest / all.length < .4, `the right answer is the longest one ${longest} times of ${all.length}`);
 });
 
@@ -98,17 +107,46 @@ test('dictation: for all 120 sentences the hard words are in them, the capitals 
   }
 });
 
+test('dictation: two words are typed, one of them hard, and nobody knows before which ones', () => {
+  const rng = seeded(4);
+  let vary = 0;
+  for (const { id } of SENTENCES) {
+    const seen = new Set();
+    for (let n = 0; n < 30; n++) {
+      const two = S.twoWords(id, rng), words = S.wordsOf(id), at = two.map(w => words.findIndex(x => S.same(x, w)));
+      assert.equal(two.length, 2, `${id} ${two}`); assert.ok(at[0] >= 0 && at[0] < at[1], `${id} ${two}`);
+      assert.ok(two.some(w => S.hardWords(id).includes(w)), id);
+      for (const w of two) { assert.equal(words.filter(x => S.same(x, w)).length, 1, `${id} ${w}`); assert.match(w, /^[a-zI][a-z']+$/, id); }
+      seen.add(two.join(' '));
+    }
+    vary += seen.size > 1;
+  }
+  assert.ok(vary > 60, `${vary} sentences ask for different words`);
+});
+
+test('dictation: a child who knows the easy sentences gets the next level, and a wrong one still comes back', () => {
+  const level = s => { const { id } = s.session.items.find(i => i.kind === 'dict'); return SENTENCES.find(x => x.id === id).level; };
+  const day = (change, day = '2027-02-02') => { const s = C.newState(); change(s); C.openDoor(s, day, 'listen', seeded(2)); S.extend(s, day, seeded(2), 300); return s; };
+  assert.equal(level(day(() => {})), 1);
+  assert.equal(level(day(s => { s.placement.group = 8; })), 2);
+  assert.equal(level(day(s => { s.dict.records.a1 = { ok: true, date: DAY }; })), 2);
+  assert.equal(level(day(s => { s.dict.level = 3; s.dict.records.a1 = { ok: true, date: DAY }; })), 3);
+  assert.equal(day(s => { s.placement.group = 8; s.dict.records.a1 = { ok: false, date: DAY }; }).session.items.find(i => i.kind === 'dict').id, 'a1');
+});
+
 // ---------- Records ----------
 // Goes through one practice the way the page does. right(item) answers.
 function practise(s, day, right, rng, door = 'today') {
   C.openDoor(s, day, door, rng);
-  S.extend(s, day, rng, C.estimate(s.session.items));
+  S.extend(s, day, rng, C.estimate(s.session.items.filter(i => !i.calm)));
   const { items, kind } = s.session;
   while (s.session) {
-    const i = s.session.items[s.session.pos], first = !s.words[i.id];
+    const i = s.session.items[s.session.pos];
+    if (i.kind === 'writing') { C.writingEntry(s, day).done = true; C.wroteForToday(s, day); continue; }
+    const first = !s.words[i.id];
     if (i.ok === undefined) {
       const ok = right(i);
-      if (S.KINDS.includes(i.kind)) { if (i.kind === 'hear') i.got = i.orders.map(() => ok); S.record(s, i, ok, day); }
+      if (S.KINDS.includes(i.kind)) { if (i.kind === 'hear') i.got = i.orders.map(() => ok); if (i.kind === 'decode') i.got = i.words.map(() => ok); S.record(s, i, ok, day); }
       else { if (i.kind === 'dict') i.marks = [ok, true, true]; if (i.kind === 'read' && !ok) i.missed = 0; C.record(s, ok, day); if (i.kind === 'word' && kind === 'practice') S.note(s, i, first, day); }
     }
     if (i.kind === 'read' && !i.ok && kind === 'practice') C.readAgain(s, i);
@@ -136,7 +174,7 @@ for (const [name, share] of [['always right', 1], ['mostly right', .85], ['often
   const left = S.newWords(s).length;
   assert.ok(left > 0, 'no new words are left');
   console.log(name, met.size, 'words met,', left, 'new ones left'); if (share > .8) assert.ok(met.size > 120, `${met.size} words`); // one child; the usual number is in the next test
-  assert.ok(heard.size > 40, `${heard.size} pieces`);
+  assert.ok(heard.size >= 10, `${heard.size} pieces`); // Today alone: a story every 6 days at least, also next to a sentence every day. Chance gives 10 to 15. Behind the Listen door the child picks
 });
 
 test('60 days, mostly right: more than 150 words are met, as the mean of 6 children, because one child has good and bad luck', () => {

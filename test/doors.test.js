@@ -5,11 +5,11 @@ const C = require('../core.js');
 const T = require('../topics.js');
 const { live, pretendChild, seeded } = require('../tools/pretend-child.js');
 
-const START = '2027-02-01', copy = structuredClone, DOORS = Object.keys(C.DOORS), KINDS = { maths: ['made'], challenge: ['challenge'], reading: ['read'], language: ['language'], listen: ['word', 'dict'] };
+const START = '2027-02-01', copy = structuredClone, DOORS = Object.keys(C.DOORS), KINDS = { maths: ['made', 'math'], challenge: ['challenge'], reading: ['read'], language: ['language'], listen: ['word', 'dict'] };
 const CHILDREN = { new: () => C.newState(), older: () => pretendChild(START), 'older, one check-up': () => { const s = C.newState(); live(s, C.addDays(START, -1), () => true, seeded(1)); return s; } };
 const real = items => items.filter(i => !i.example);
 // Answers what is on the screen
-const step = (s, ok, rng) => { const i = s.session.items[s.session.pos]; if (i.ok === undefined) { if (i.kind === 'dict') i.marks = [ok, true, true]; if (i.kind === 'read' && !ok) i.missed = 0; C.record(s, ok, START); } if (i.kind === 'read' && i.ok === false && s.session.kind === 'practice') C.readAgain(s, i); C.next(s, START, rng); };
+const step = (s, ok, rng) => { const i = s.session.items[s.session.pos]; if (i.calm) { C.next(s, START, rng); return; } if (i.ok === undefined) { if (i.kind === 'dict') i.marks = [ok, true, true]; if (i.kind === 'read' && !ok) i.missed = 0; C.record(s, ok, START); } if (i.kind === 'read' && i.ok === false && s.session.kind === 'practice') C.readAgain(s, i); C.next(s, START, rng); };
 
 for (const [name, make] of Object.entries(CHILDREN)) test(`doors, ${name} child: 5 or 6 questions of one kind, ten times in a row, right or wrong`, () => {
   for (const door of DOORS) for (const right of [true, false]) {
@@ -24,7 +24,7 @@ for (const [name, make] of Object.entries(CHILDREN)) test(`doors, ${name} child:
         assert.ok(again <= 3, `${door}: ${again} more`);
         assert.ok(asked.length === 5 + again || asked.length === 6 + again, `${door}: ${asked.length}, ${again} more`);
       }
-      for (const i of asked) if (i.kind !== 'read' && !['word', 'challenge'].includes(KINDS[door][0]) && !topics[i.id]) assert.ok(items.find(x => x.id === i.id).example, 'shown first');
+      for (const i of asked) if (i.kind !== 'read' && !i.extra && !['word', 'challenge'].includes(KINDS[door][0]) && !topics[i.id]) assert.ok(items.find(x => x.id === i.id).example, 'shown first');
       assert.ok(C.estimate(items.filter(i => !i.again)) <= C.LIMIT_SECONDS);
       assert.deepEqual([s.log.at(-1).door, s.log.at(-1).day, s.log.at(-1).done], [door, undefined, true]);
     }
@@ -71,7 +71,7 @@ test('today after the first half of the start is a mixed practice, and the secon
   assert.equal(live(s, START, () => true, rng).kind, 'check');
   assert.ok(!s.log.at(-1).day, 'today is not done yet');
   const { kind, day } = live(s, START, () => true, rng);
-  assert.deepEqual([kind, day], ['practice', 'reading']);
+  assert.deepEqual([kind, day], ['practice', 'language'], 'and a short one, without a text');
   assert.equal(live(s, C.addDays(START, 1), () => true, rng).kind, 'check');
   assert.ok(s.placement.done);
 });

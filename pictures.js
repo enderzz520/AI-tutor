@@ -161,7 +161,7 @@ const PICTURES = (() => {
     if (kind === 2) {
       const h = int(rng, 3, 7), t = int(rng, 1, 5), o = int(rng, 1, 9), k = int(rng, t + 1, 9), n = h * 100 + t * 10 + o, left = n - k * 10;
       return { topic: 'mt_ewmuMMPAzP', text: `Take away ${k} tens from these blocks. What number is left?`, picture: svg(blocks(h, t, o), BLOCKS), unit: '', answer: left,
-        steps: [`The blocks show ${n}. There are only ${many(t, 'ten')}.`, `Swap 1 hundred for 10 tens. Now there are ${t + 10} tens.`, `Take away ${k} tens: ${t + 10} − ${k} = ${t + 10 - k} tens.`, `${(h - 1) * 100} + ${(t + 10 - k) * 10} + ${o} = ${left}.`],
+        steps: [`The blocks show ${n}. There ${t === 1 ? 'is' : 'are'} only ${many(t, 'ten')}.`, `Swap 1 hundred for 10 tens. Now there are ${t + 10} tens.`, `Take away ${k} tens: ${t + 10} − ${k} = ${t + 10 - k} tens.`, `${(h - 1) * 100} + ${(t + 10 - k) * 10} + ${o} = ${left}.`],
         explain: beforeAfter([h, t, o], [h - 1, t + 10 - k, o], `${n} − ${k * 10} = ${left}`) };
     }
     const h = int(rng, 3, 5), t = int(rng, 1, 8), o = int(rng, 1, 9), n = h * 100 + t * 10 + o;
@@ -1212,7 +1212,7 @@ const PICTURES = (() => {
     const pick = n => { const name = oneOf(rng, Object.keys(FOLDS[n])), deg = int(rng, 0, 23) * 15; return { name, deg, pts: turned(FOLDS[n][name], deg, 150) }; }, tell = (n, s) => svg(foldLines(s.pts, colour, foldAngles(n).map(a => a + s.deg), range(n, i => i + 1)), 'The shape with every fold line');
     if (kind === 2) {
       const n = oneOf(rng, [1, 1, 2, 2, 2, 3, 4, 4, 5, 6]), s = pick(n);
-      return { topic: 'mt_hRZyKvz1KN', text: 'A fold line makes two halves that match. How many fold lines does this shape have?', picture: svg(pic(150, 150, flat(s.pts, colour)), 'A flat shape'), ...asked(rng, n, [...(n === 2 ? [4, 1] : n === 4 ? [2, 1] : [n * 2]), n + 1, n - 1, n + 2]), steps: [n === 2 ? 'Try up and down, across, and corner to corner. Not all of them work.' : 'Try up and down, across, and corner to corner.', `${n === 1 ? '1 line works' : `${n} lines work`}.`], explain: tell(n, s) };
+      return { topic: 'mt_hRZyKvz1KN', text: 'A fold line makes two halves that match. How many fold lines does this shape have?', picture: svg(pic(150, 150, flat(s.pts, colour)), 'A flat shape'), ...asked(rng, n, [...(n === 2 ? [4, 1] : n === 4 ? [2, 1] : [n * 2]), n + 1, n - 1, n + 2]), steps: [n === 2 ? 'Try up and down, across, and corner to corner. Not all of them work.' : 'Think of a fold through the middle. It counts only when both sides match exactly.', `${n === 1 ? '1 line works' : `${n} lines work`}.`], explain: tell(n, s) };
     }
     const n = int(rng, 1, 2), s = pick(n), others = some(rng, [0, 1, 2, 3, 4].filter(k => k !== n), 3).map((k, i) => pic(150, 150, flat(pick(k).pts, colours[i + 1])));
     return { topic: 'mt_hRZyKvz1KN', text: `A fold line makes two halves that match. Which shape has exactly ${n === 1 ? '1 fold line' : '2 fold lines'}?`, picture: '', ...pics(rng, pic(150, 150, flat(s.pts, colour)), others, 'A flat shape'), steps: ['Try to fold each shape up and down, across, and corner to corner.', `On this shape ${n === 1 ? 'only 1 line works' : 'exactly 2 lines work'}.`], explain: tell(n, s) };

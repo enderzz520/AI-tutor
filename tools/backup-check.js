@@ -63,6 +63,30 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
     assert.deepEqual(await t.saved(), JSON.parse(JSON.stringify(C.importBackup(old)))); assert.equal((await t.saved()).log.length, child.log.length); note(`an old backup: all ${child.log.length} practices are there`);
     await t.close();
   }
+  { // One bad record: only that one goes, today's practice goes on, and the parent page says so. Two weeks without a backup: a dot
+    const t = await ipad({ ...records, 'ai-tutor-backup': C.addDays(today, -15) }, noShare), { page } = t;
+    await page.locator('[data-door=today]').tap(); await page.waitForSelector('.work'); const was = await t.saved(), word = Object.keys(was.words)[0], bad = structuredClone(was); bad.words[word] = 5; bad.log[0].seconds = null;
+    await page.evaluate(s => { screen = 'start'; localStorage.setItem('ai-tutor', s); }, JSON.stringify(bad)); await page.reload(); await page.waitForTimeout(400);
+    const now = await t.saved(), want = structuredClone(was); delete want.words[word]; want.log.shift(); want.session.at--; assert.deepEqual(now, want);
+    assert.equal(await page.locator('.home .warn').count(), 0); assert.equal(await page.locator('.for-adults .backup-dot').count(), 1); await t.shot('late-home');
+    await t.parent(); assert.match(await page.innerText('.parent > .warn'), /有 2 条记录坏了，没有用（[^）]*拼写[^）]*）。其余的都还在/); assert.match(await page.innerText('.remind'), /已经 15 天没备份了/); await t.shot('one-bad');
+    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ai-tutor-broken')).map(k => localStorage.getItem(k))), [JSON.stringify(bad)]);
+    note('one bad record: only that one goes, the practice goes on, and the text is set aside'); await t.close();
+  }
+  for (const size of [{ width: 1024, height: 690 }, { width: 810, height: 1000 }]) { // The iPad gets full in the middle of a practice: the question itself says so, over the road, and stops saying it when it can store again
+    const t = await ipad(records, noShare, size), { page } = t, sign = page.locator('#save-sign');
+    await page.locator('[data-door=today]').tap(); await page.waitForSelector('.work'); assert.equal(await sign.count(), 0);
+    await page.evaluate(() => { window.realSet = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; save(); });
+    assert.match(await sign.innerText(), /grown-up/); await t.shot(`full-${size.width}`);
+    const [s, road] = await page.evaluate(() => ['#save-sign', '.road'].map(x => document.querySelector(x).getBoundingClientRect().toJSON())); assert.ok(s.top >= road.top && s.bottom <= road.bottom && s.right <= size.width, 'only over the road, on nothing that can be tapped');
+    await page.evaluate(() => { Storage.prototype.setItem = realSet; save(); }); assert.equal(await sign.count(), 0); await t.close();
+  }
+  { // Pasted text has no handwriting in it: said before anything is replaced
+    const s = structuredClone(child); s.writing = [{ id: 'snail-a1', unit: 'snail', seed: 1, step: 4, at: 0, seen: [], placed: 0, slips: 0, missed: false, topic: null, side: null, who: null, where: null, picks: [], crossed: [], pages: 1, ink: ['page-0'], date: today }];
+    const t = await ipad(null, noShare); await t.parent(); await t.page.fill('#paste', C.exportBackup(s)); await t.page.locator('[data-do=restore]').tap(); await t.page.waitForFunction(() => /已恢复/.test(document.getElementById('restored')?.textContent));
+    assert.match(t.page.asked, /手写的字不在这份里[^]*备份（存成文件）/); await t.page.reload(); await t.page.waitForTimeout(400); await t.parent();
+    await t.shot('text-waits'); assert.ok(await t.page.evaluate(() => document.querySelector('.first').getBoundingClientRect().bottom <= innerHeight)); await t.page.locator('.text-waits').tap(); await t.page.waitForSelector('.marking.three'); await t.shot('three'); note('full in the middle, text without handwriting, and a text that waits for a grown-up'); await t.close();
+  }
   { // Nothing can be stored
     const t = await ipad(null, () => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
     assert.match(await t.page.innerText('.home'), /grown-up/); await t.shot('cannot-save'); note('an iPad that cannot store: the home page says so before the first question');
