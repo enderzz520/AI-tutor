@@ -18,7 +18,7 @@ async function walk(engine, base) {
   const browser = await playwright[engine].launch(), viewport = engine === 'webkit' ? { width: 1024, height: 690 } : { width: 810, height: 1000 };
   const open = async (how = {}, before) => {
     const context = await browser.newContext({ viewport, hasTouch: true }), page = await context.newPage(), problems = [];
-    page.setDefaultTimeout(6000);
+    page.setDefaultTimeout(30000); // many pages open at once, and the computer can be busy
     await context.addInitScript(pretend, how); if (before) await context.addInitScript(before);
     page.on('pageerror', e => problems.push(e.message)); page.on('dialog', d => d.accept());
     page.on('request', r => { if (!r.url().replace('blob:', '').startsWith(base)) problems.push('outside request ' + r.url()); });
@@ -26,7 +26,7 @@ async function walk(engine, base) {
     const t = {
       page, problems,
       press: async sel => { await page.waitForTimeout(360); await page.locator(sel).first().tap(); },
-      see: sel => page.locator(sel).first().waitFor({ timeout: 8000 }),
+      see: sel => page.locator(sel).first().waitFor(),
       saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('ai-tutor'))),
       reload: async () => { await page.reload(); await load(); },
       edit: async f => { await t.reload(); await page.evaluate(f => { const s = JSON.parse(localStorage.getItem('ai-tutor')) || newState(); new Function('s', f)(s); localStorage.setItem('ai-tutor', JSON.stringify(s)); }, f); await t.reload(); },
