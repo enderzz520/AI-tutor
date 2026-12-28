@@ -23,9 +23,6 @@
 .spell .two { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .spell .two button { min-height: 84px; font-size: 27px; line-height: 1.2; }
 .spell .do .two { grid-template-columns: 1fr; }
-.spell .nudge { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.spell .nudge p { font-size: 21px; }
-.spell .nudge button { min-height: 56px; padding: 4px 18px; font-size: 21px; }
 .spell .bits { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .spell .bits b { padding: 4px 16px; font: 500 48px/1.3 "Edu SA Beginner"; background: #fdf3cf; border: 3px solid var(--line); border-radius: 14px; }
 .spell.decode .show, .spell.oneword .show { justify-content: center; gap: 24px; }
@@ -36,3 +33,18 @@
   .spell .piece { font-size: 29px; }
   .spell .piece.big { font-size: 36px; }
 }
+
+/* Lines to tap */
+.spell .piece button[data-hard-line] { padding: 0 8px; text-align: left; font-weight: inherit; line-height: inherit; }
+
+/* A long story, and the answers that are written */
+.spell .heard.long { max-height: calc(100vh - 200px); max-height: calc(100dvh - 200px); overflow-y: auto; font-size: 26px; padding: 0 10px 12px 0; border-bottom: 2px solid var(--line); }
+.spell.number .show { justify-content: space-evenly; }
+.spell.hear.typing .show { justify-content: space-evenly; }
+
+/* Tell it in your own words */
+.spell.tell .show { justify-content: space-evenly; }
+.spell .cues { align-self: stretch; display: grid; gap: 14px; }
+.spell .cues p { display: grid; grid-template-columns: 90px 1fr; align-items: center; min-height: 84px; padding: 8px 20px; background: #fdf3cf; border: 2px solid var(--line); border-radius: 18px; font: 500 38px/1.2 "Edu SA Beginner"; text-align: left; }
+.spell .cues small { font: 700 23px/1.2 system-ui, sans-serif; color: var(--soft); }
+@media (orientation: portrait) { .spell .heard.long { max-height: calc(100vh - 480px); max-height: calc(100dvh - 480px); } }

@@ -34,6 +34,7 @@ const LETTERS = {
   i: '.2,1 .2,0|.2,1.4 .22,1.45', k: '.1,2 .1,1 .1,0|.7,1 .15,.5 .75,0', l: '.2,2 .2,.5 .4,0', m: '.05,1 .05,0|.05,.6 .35,1 .5,.7 .5,0|.5,.6 .8,1 .98,.7 .98,0', n: '.1,1 .1,0|.1,.6 .5,1 .8,.7 .8,0',
   o: '.5,1 .1,.8 .1,.2 .5,0 .85,.3 .8,.8 .45,1', p: '.1,1 .1,0 .1,-.9|.1,.6 .5,1 .85,.6 .6,.05 .1,.1', r: '.1,1 .1,0|.1,.6 .4,1 .7,.9', s: '.75,.85 .4,1 .15,.75 .7,.35 .5,0 .1,.1', t: '.3,1.6 .3,.3 .6,0|.05,1 .6,1',
   u: '.1,1 .1,.3 .4,0 .8,.4|.8,1 .8,.4 .85,0', v: '.05,1 .4,0 .4,0 .8,1', w: '.02,1 .25,0 .25,0 .5,.8 .5,.8 .75,0 .75,0 .98,1', y: '.1,1 .15,.4 .5,.2 .8,.5|.8,1 .75,-.6 .3,-.9', H: '.1,2 .1,1 .1,0|.85,2 .85,1 .85,0|.1,1 .85,1',
+  E: '.1,2 .1,1 .1,0|.1,2 .8,2|.1,1 .7,1|.1,0 .8,0', T: '.45,2 .45,1 .45,0|0,2 .9,2',
   W: '0,2 .25,0 .25,0 .5,1.5 .5,1.5 .75,0 .75,0 1,2', '.': '.1,.02 .14,.04', ',': '.2,.1 .1,-.3', '?': '.1,1.6 .4,2 .75,1.6 .4,1 .4,.6|.4,.02 .43,.05',
   0: '.5,2 .1,1.4 .1,.5 .5,0 .85,.6 .85,1.4 .5,2', 1: '.4,2 .4,1 .4,0', 2: '.1,1.6 .5,2 .8,1.5 .1,0 .1,0 .85,0', 3: '.1,1.8 .6,2 .7,1.3 .3,1 .85,.7 .6,0 .1,.2', 4: '.6,2 .1,.7 .1,.7 .9,.7|.65,1.2 .65,0', 5: '.8,2 .2,2 .2,2 .15,1.1 .7,1.2 .8,.4 .4,0 .1,.2',
   6: '.7,2 .2,1.2 .1,.4 .5,0 .8,.5 .5,1 .15,.6', 7: '.1,2 .85,2 .85,2 .35,0', 8: '.5,1 .15,1.5 .5,2 .8,1.5 .2,.6 .5,0 .85,.5 .5,1', 9: '.8,1.6 .4,2 .1,1.4 .5,1 .8,1.6 .7,0', '+': '.1,1 .9,1|.5,1.5 .5,.5', '×': '.1,1.4 .8,.6|.8,1.4 .1,.6', '−': '.1,1 .9,1', '=': '.1,1.2 .9,1.2|.1,.7 .9,.7',
@@ -209,7 +210,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
     // Answers the question on the screen, one step at a time, right or wrong. Goes on after an answer.
     step: async right => {
       const q = await page.evaluate(() => { renderedAt = 0; const { picture, explain, ...q } = current(), r = q.kind === 'read' && readQuestion(q);
-        return { ...q, has: ['next', 'cover', 'penDone', 'spellCheck', 'dictNext', 'dictDone', 'capsCheck', 'seen', 'buildCheck', 'ready', 'hearNext', 'hearDone'].filter(x => app.querySelector(`[data-do=${x}]`)), want: q.write || ['word', 'dict'].includes(q.kind) ? wanted(q) : '', caps: q.kind === 'dict' ? SPELLING.capitals(q.id) : [], parts: q.kind === 'build' ? partsOf(q) : [], ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
+        return { ...q, has: ['next', 'cover', 'penDone', 'spellCheck', 'dictNext', 'dictDone', 'capsCheck', 'seen', 'buildCheck', 'ready', 'hearNext', 'hearDone', 'tellDone'].filter(x => app.querySelector(`[data-do=${x}]`)), want: q.write || ['word', 'dict'].includes(q.kind) ? wanted(q) : '', caps: q.kind === 'dict' ? SPELLING.capitals(q.id) : [], parts: q.kind === 'build' ? partsOf(q) : [], ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
       const tap = sel => page.locator(sel).first().tap();
       if (q.has.includes('next')) return tap('[data-do=next]');
       const how = page.locator('[data-method]'); // after some mistakes: how to answer this kind of question, before the text
@@ -217,6 +218,8 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       if (q.kind === 'pick') return tap('[data-part=write]'); // reading aloud and reading words have their own check: read-aloud-check.js
       // Spelling and listening: with the pen, then the letters. Only the first try is wrong
       if (q.has.includes('penDone')) { await t.scribble(); return tap('[data-do=penDone]:not([disabled])'); }
+      const written = q.kind === 'hear' && q.ready && !q.told && q.given === undefined && await page.evaluate(() => { const q = current(), [, right, , , form] = LISTENING.find(t => t.id === q.id).ask[q.got.length]; return form && [form, right]; });
+      if (written) { if (written[0] === 'word') await t.letters(right ? written[1] : 'x'); else await t.type(right ? written[1] : 7); return tap(written[0] === 'word' ? '[data-do=spellCheck]' : '[data-do=check]'); }
       if (q.has.includes('spellCheck')) { await t.letters(right || q.tries?.length ? q.want : q.want + 'e'); return tap('[data-do=spellCheck]'); }
       if (q.has.includes('capsCheck')) { for (const i of right ? q.caps : [1]) await tap(`[data-cap="${i}"]`); return tap('[data-do=capsCheck]'); }
       if (q.has.includes('buildCheck')) {
@@ -224,7 +227,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
         for (const i of right ? put : [...put.slice(0, -1), free[0]]) await tap(`[data-tile="${i}"]`);
         return tap('[data-do=buildCheck]');
       }
-      for (const x of ['cover', 'dictNext', 'dictDone', 'seen', 'ready', 'hearNext', 'hearDone']) if (q.has.includes(x)) return tap(`[data-do=${x}]`);
+      for (const x of ['cover', 'dictNext', 'dictDone', 'seen', 'ready', 'hearNext', 'hearDone', 'tellDone']) if (q.has.includes(x)) return tap(`[data-do=${x}]`);
       const order = q.kind === 'hear' ? q.orders[q.got.length] : ['dict', 'which'].includes(q.kind) ? q.order : null;
       if (order) { await tap(`[data-pick="${order.findIndex(w => (w === 0) === right)}"]`); return tap('[data-do=check]'); }
       if (q.read) {
@@ -551,8 +554,9 @@ async function languageDay(browser, engine, size, base) {
       await layout('letters');
       await t.letters(n ? q.id : q.id + 'e'); if (!n) await t.shot('9-spelling-letters');
       await press('[data-do=spellCheck]');
-      assert.equal(await verdict(), n ? 'Yes, that is right.' : 'Not yet.');
-      if (!n) {
+      if (n) { assert.ok(await page.evaluate(id => !state.session || current().id !== id, q.id), 'right the first time: straight to the next one'); assert.equal((await saved()).words[q.id]?.stage > 0, true); return; }
+      assert.equal(await verdict(), 'Not yet.');
+      {
         assert.deepEqual([await page.locator('.off').innerText(), await page.locator('.pair .word').nth(1).innerText()], ['e', q.id]);
         await t.shot('9-spelling-answer'); await reload(); assert.equal(await verdict(), 'Not yet.');
         assert.deepEqual([(await saved()).words[q.id].stage, (await saved()).session.items.find(i => i.id === q.id).ok], [0, false]);
@@ -567,26 +571,27 @@ async function languageDay(browser, engine, size, base) {
       const text = await page.evaluate(id => LISTENING.find(l => l.id === id).text, q.id), hidden = async () => assert.ok(!(await page.innerText('.work')).includes(text.slice(0, 25)), 'the story stays hidden');
       await hidden(); await t.shot('listen-story'); await t.step(true); await hidden(); await layout('story question');
       while (await page.evaluate(() => !current().told)) { await t.step(true); await layout('story'); }
-      assert.ok((await page.innerText('.heard')).includes(text.slice(0, 25))); await t.step(true);
+      assert.ok((await page.innerText('.heard')).includes(text.slice(0, 25))); await t.step(true); await layout('tell it'); await t.step(true);
     },
     // Whole sentence
-    async dict() {
+    async dict(q) { // the easy one was right before: one of the next level
+      const { text, caps } = await page.evaluate(id => ({ text: SPELLING.textOf(id), caps: SPELLING.capitals(id) }), q.id); assert.match(q.id, /^b/);
       await press('[data-do=again]');
-      assert.deepEqual((await t.heard()).slice(-2), ['ahead a2', 'ahead a2']);
+      assert.deepEqual((await t.heard()).slice(-2), ['ahead ' + q.id, 'ahead ' + q.id]);
       assert.equal(await page.evaluate(() => window.spoken.length), 0);
-      await t.write('We had soup', 'for lunch.');
+      await t.write(text.slice(0, 16), text.slice(16));
       await t.shot('10-sentence');
       await press('[data-do=penDone]:not([disabled])');
-      for (const word of ['soup', 'lunch']) {
+      for (const word of await page.evaluate(() => current().hard)) {
         assert.ok(!(await page.innerText('.gap')).includes(word)); await layout('sentence letters');
         await t.letters(word); await press('[data-do=spellCheck]'); await press('[data-do=dictNext]');
       }
-      await page.tap('[data-cap="0"]'); await press('[data-do=capsCheck]'); assert.equal(await verdict(), 'Yes, that is right.');
+      for (const n of caps) await page.tap(`[data-cap="${n}"]`); await press('[data-do=capsCheck]'); assert.equal(await verdict(), 'Yes, that is right.');
       await press('[data-do=home]'); await press('[data-do=start]'); assert.equal(await verdict(), 'Yes, that is right.'); await press('[data-do=dictNext]'); // the writing is still there
       await t.step(false); assert.equal(await verdict(), 'Not that one.'); await press('[data-do=dictNext]');
-      await t.ticks('We had soup for lunch.', 2); await t.shot('11-sentence-answer');
+      await t.ticks(text, 2); await t.shot('11-sentence-answer');
       assert.deepEqual((await saved()).session.items.find(i => i.kind === 'dict').marks, [true, true, false]);
-      await reload(); assert.equal(await page.locator('.pad').count(), 0); assert.equal(await page.innerText('.whole'), 'We had soup for lunch.'); assert.ok(!/your writing/i.test(await page.innerText('.work')), 'after a refresh the writing is gone: the page must not say to look at it');
+      await reload(); assert.equal(await page.locator('.pad').count(), 0); assert.equal(await page.innerText('.whole'), text); assert.ok(!/your writing/i.test(await page.innerText('.work')), 'after a refresh the writing is gone: the page must not say to look at it');
       await press('[data-do=dictDone]');
     },
   };
@@ -634,7 +639,7 @@ async function languageDay(browser, engine, size, base) {
   // and on the language day after it: a challenge question, because the thinking question takes turns with it, the sum, the English question and the sentence
   await t.edit("s.session = null; s.log.at(-1).done = true;"); await press('[data-do=start]');
   const third = (await saved()).session.items;
-  assert.ok(third.some(i => i.kind === 'challenge') && third.every(i => i.kind !== 'think')); assert.ok(third.some(i => i.id === 'times5and10')); assert.ok(third.some(i => i.id === wrong[0])); assert.equal(third.at(-1).id, 'a2');
+  assert.ok(third.some(i => i.kind === 'challenge') && third.every(i => i.kind !== 'think')); assert.ok(third.some(i => i.id === 'times5and10')); assert.ok(third.some(i => i.id === wrong[0])); assert.equal(third.at(-1).id, asked.at(-1).id, 'the sentence that was wrong');
 
   // 15 minutes are up: this question can be finished, then it ends
   await press('[data-do=home]'); await press('[data-do=start]'); while (await page.evaluate(() => current().example)) await t.step(true);
@@ -724,8 +729,8 @@ async function fits(browser, engine, size, base) {
   for (const { word, parts, more } of await page.evaluate(() => SOUND_WORDS)) for (const ok of [undefined, false]) await show({ kind: 'build', id: word, tiles: [...parts, ...more], put: parts.map((_, i) => i), ok }, 'boxes ' + word);
   for (const { id, ask } of await page.evaluate(() => LISTENING)) {
     const base = { kind: 'hear', id, plays: 1, orders: ask.map(() => [0, 1, 2, 3]) };
-    await show({ ...base, got: [] }, id); for (const n of ask.keys()) { await show({ ...base, ready: true, got: Array(n).fill(true) }, `${id} ask ${n}`); await show({ ...base, ready: true, got: Array(n + 1).fill(false), given: 1 }, `${id} why ${n}`); }
-    await show({ ...base, ready: true, told: true, got: ask.map(() => false) }, id + ' told');
+    await show({ ...base, got: [] }, id); for (const n of ask.keys()) { await show({ ...base, ready: true, got: Array(n).fill(true) }, `${id} ask ${n}`); await show({ ...base, ready: true, got: Array(n + 1).fill(false), given: ask[n][4] ? '1' : 1 }, `${id} why ${n}`); }
+    await show({ ...base, ready: true, told: true, got: ask.map(() => false) }, id + ' told'); await show({ ...base, ready: true, told: true, tell: 'tell', got: ask.map(() => false), ok: false }, id + ' tell');
   }
   // What the system voice reads aloud has no speech marks
   const spoken = await page.evaluate(() => { window.spoken.length = 0; SENTENCE_IDS.forEach(id => readBySystem({ kind: 'dict', id })); return window.spoken; });
@@ -960,7 +965,8 @@ async function sound(browser, engine, size, base) {
   assert.ok(await tap('[data-do=next]')); assert.equal(await last(), 'ahead neighbour'); assert.equal(await quiet(), false);
   assert.ok(await tap('[data-do=again]')); assert.equal(await count(), 2); assert.equal(await last(), 'ahead neighbour');
   await t.scribble(); await press('[data-do=penDone]:not([disabled])'); assert.equal(await quiet(), true);
-  await t.letters('neighbour'); await press('[data-do=spellCheck]'); assert.ok(await tap('[data-do=next]')); assert.equal(await last(), 'ahead right');
+  await t.letters('neighbour'); assert.ok(await tap('[data-do=spellCheck]')); // right: the next word, from the same tap
+  assert.equal(await last(), 'ahead right');
 
   // Going to the background stops it. Coming back stays quiet.
   const hide = hidden => page.evaluate(hidden => { Object.defineProperty(document, 'hidden', { value: hidden, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
@@ -1085,7 +1091,7 @@ async function writing(browser, engine, size, base) {
   // Only the usual records are stored
   const stored = await page.evaluate(async () => [Object.keys(localStorage), sessionStorage.length, (await indexedDB.databases()).length, localStorage.getItem('ai-tutor')]);
   assert.deepEqual(stored.slice(0, 3), [['ai-tutor'], 0, 0]);
-  assert.deepEqual(Object.keys(JSON.parse(stored[3]).session.items[0]).sort(), ['caps', 'given', 'id', 'kind', 'marks', 'order', 'step', 'ticks', 'wrote']);
+  assert.deepEqual(Object.keys(JSON.parse(stored[3]).session.items[0]).sort(), ['caps', 'given', 'hard', 'id', 'kind', 'marks', 'order', 'step', 'ticks', 'wrote']);
   assert.ok(stored[3].length < 1500);
 
   // Next question: empty, and a finger right after the pen still leaves nothing
