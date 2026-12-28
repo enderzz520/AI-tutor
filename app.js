@@ -287,7 +287,7 @@ function render() {
 }
 function workView() {
   const q = current();
-  let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, ...spellViews, language: languageView, read: readView, lesson: lessonFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button><div class="road"');
+  let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, ...spellViews, language: languageView, read: readView, lesson: lessonFirst, writing: writingFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button><div class="road"');
   if (checking() && state.session.pos === 0) html = html.replace(/<section class="(?:show|ask)">/, '$&<p class="start-note">We are finding your starting place. We do not say right or wrong yet.</p>');
   if (q.kind !== 'read') {
     const said = hearLine(q);
@@ -360,7 +360,7 @@ function formView(q) {
 function enterQuestion() {
   typed = '';
   strokes = [];
-  if (state.session && lessonOver(current())) next(state, today());
+  if (state.session && (lessonOver(current()) || writingOver(current()))) next(state, today());
   if (!state.session) { screen = 'start'; return; }
   screen = 'work';
   const q = current();
