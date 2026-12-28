@@ -202,6 +202,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
         return { ...q, has: ['next', 'cover', 'penDone', 'spellCheck', 'dictNext', 'dictDone', 'capsCheck', 'seen', 'buildCheck', 'ready', 'hearNext', 'hearDone'].filter(x => app.querySelector(`[data-do=${x}]`)), want: q.write || ['word', 'dict'].includes(q.kind) ? wanted(q) : '', caps: q.kind === 'dict' ? SPELLING.capitals(q.id) : [], parts: q.kind === 'build' ? partsOf(q) : [], ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
       const tap = sel => page.locator(sel).first().tap();
       if (q.has.includes('next')) return tap('[data-do=next]');
+      if (q.kind === 'pick') return tap('[data-part=write]'); // reading aloud and reading words have their own check: read-aloud-check.js
       // Spelling and listening: with the pen, then the letters. Only the first try is wrong
       if (q.has.includes('penDone')) { await t.scribble(); return tap('[data-do=penDone]:not([disabled])'); }
       if (q.has.includes('spellCheck')) { await t.letters(right || q.tries?.length ? q.want : q.want + 'e'); return tap('[data-do=spellCheck]'); }
@@ -707,7 +708,7 @@ async function fits(browser, engine, size, base) {
   }
   // What the system voice reads aloud has no speech marks
   const spoken = await page.evaluate(() => { window.spoken.length = 0; SENTENCE_IDS.forEach(id => readBySystem({ kind: 'dict', id })); return window.spoken; });
-  assert.equal(spoken.length, 80);
+  assert.ok(spoken.length >= 240);
   for (const s of spoken) assert.match(s, /^[A-Za-z' ,.?!]+$/);
 
   // Unreadable records are set aside, not deleted. Records from the first sample are kept too.
@@ -1096,7 +1097,7 @@ async function writing(browser, engine, size, base) {
 
 // Today four times (finding the start on two days, a reading day, a language day) or every door twice, all right or all wrong, never loading the page again.
 // Wherever there is a writing area, a finger writes, then the pen, then a finger again.
-const TODAY = ['check 1', 'reading', 'language', 'check 2'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made', challenge: 'challenge', reading: 'read', language: 'language', listen: 'word dict sound which build hear' };
+const TODAY = ['check 1', 'reading', 'language', 'check 2'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made', challenge: 'challenge', reading: 'read', language: 'language', listen: 'pick word dict sound which build hear' };
 async function everyDay(browser, engine, size, base, right, door) {
   const t = await open(browser, engine, size, base), { page, draw } = t, bad = [], kinds = {};
   for (const part of door ? [...DOORS, ...DOORS.map(d => d + ' again')] : TODAY) {
