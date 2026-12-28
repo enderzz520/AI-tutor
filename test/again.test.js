@@ -288,7 +288,7 @@ test('the child map hides topics with no questions, and the check-up says what i
   Object.assign(globalThis, {
     today: () => DAY, addDays: C.addDays, KNOWN: C.KNOWN, freshNote: C.freshNote, mathsYear: C.mathsYear, SKILL_IDS: C.SKILL_IDS, WORD_IDS: C.WORD_IDS, SENTENCE_IDS: C.SENTENCE_IDS,
     CHALLENGE_GAP: C.CHALLENGE_GAP, progressOf: C.progressOf, summary: C.summary, savedCopies: () => [], scene: () => '', art: () => '', hero: 'marble',
-    broken: false, saveFailed: false, inkFailed: false, lessonsParent: () => '', examParent: () => '', examNote: () => '', LESSONS: [], writingParent: () => '', exportBackup: C.exportBackup,
+    broken: false, saveFailed: false, inkFailed: false, lessonsParent: () => '', examParent: () => '', examNote: () => '', LESSONS: [{ id: 'one', zh: '小课甲', helps: [] }, { id: 'two', zh: '小课乙', helps: [], subject: 'english' }], subjectOfLesson: l => l.subject ?? 'maths', writingParent: () => '', WRITING_UNITS: require('../writing-data.js').WRITING_UNITS, exportBackup: C.exportBackup,
     INDEX: C.INDEX, REPORT: require('../report.js'), BACKUP: { questions: () => ({}), reminder: () => '', lastSays: () => '', parent: () => '' }, TEXTS: T.TEXTS,
     MAKERS: T.MAKERS, LANGUAGE_KINDS: T.LANGUAGE_KINDS, CHALLENGES: T.CHALLENGES, ON_MAP: T.ON_MAP, makersOf: T.makersOf,
   });
@@ -304,7 +304,7 @@ test('the child map hides topics with no questions, and the check-up says what i
   state.placement.lines = {};
   assert.match(say(), /以前的摸底/);
   state.placement.lines.place = { got: [true, false], level: 2, run: 0, example: true };
-  assert.match(say(), /完成/);
+  assert.match(say(), /完成[^]*拼写只问 8 个词[^]*从第 2 档开始，先看一道做好的/);
 
   state.math.within10 = { stage: 0, due: DAY };
   state.topics[PLACE] = { stage: 0, due: DAY, level: 1, run: -1 };
@@ -313,6 +313,18 @@ test('the child map hides topics with no questions, and the check-up says what i
     { date: DAY, seconds: 40, done: true, kind: 'practice', think: { id: 'moreThan', ok: false }, fresh: [{ kind: 'math', id: 'within10', ok: false }, { kind: 'think', id: 'moreThan', ok: true }] },
     { date: DAY, seconds: 40, done: true, kind: 'practice', fresh: [{ kind: 'made', id: PLACE, ok: false }, { kind: 'language', id: END, ok: true }] },
   );
+  state.lessons.push({ id: 'two', date: DAY, right: 3, of: 4 });
+  state.writing.push({ id: 'snail-a', unit: 'snail', date: DAY });
+  Object.assign(state.spell.heard, { [LISTENING[2].id]: { date: DAY, right: 2, of: 3 } }); state.spell.taught['sh, ch, th'] = DAY;
   const page = parentView();
   for (const line of ['讲完还不会', '讲完当场会了', '这一步是在找起点。先不说对不对。']) assert.ok(page.includes(line), line);
+  // Everything there is, done or not
+  for (const k of T.LANGUAGE_KINDS) assert.ok(page.includes(k.name), k.name);
+  for (const u of WRITING_UNITS) assert.ok(page.includes(u.title ?? u.prompt), u.id);
+  for (const t of LISTENING) assert.ok(page.includes(t.title), t.id);
+  for (const g of Object.values(SOUNDS)) assert.ok(page.includes(g.name), g.name);
+  const row = name => page.match(new RegExp(`<li class="([^"]*)"><span>(?:<span lang="en">)?${name.replace(/[?.()]/g, '.')}(?:</span>)?</span><span>([^<]*)</span>`)).slice(1);
+  assert.deepEqual([row('小课甲'), row('小课乙')], [['', '还没做'], ['done', `${dayOf(DAY)}，3 / 4 题`]]);
+  assert.equal(row('A Snail for Our Class')[0], 'done'); assert.equal(row('The Missing Boot')[0], ''); assert.equal(row(LISTENING[2].title)[1], `${dayOf(DAY)}，2 / 3 题`);
+  assert.match(page, /Year 1<\/b>：共 8 组，教过 1 组/); assert.match(page, /30 类/); assert.match(page, /最近 4 篇里有 3 篇读得好才会开/);
 });

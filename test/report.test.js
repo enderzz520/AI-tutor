@@ -7,9 +7,9 @@ const DAY = '2027-02-10', ORDER = 'mt_U0waNfD8PB', day = n => C.addDays(DAY, n);
 const done = (n, more = {}) => ({ date: day(n), seconds: 300, done: true, kind: 'practice', of: 10, right: 8, ...more });
 const ready = () => Object.assign(C.newState(), { placement: { ...C.newState().placement, done: true, date: day(-40) } });
 
-test('every point that has questions has a short Chinese name, something to ask, English words and a sign that it is understood', () => {
+test('every point has its lines for the weekend: a short Chinese name, something to ask, English words and a sign that it is understood', () => {
   const reading = Object.keys(T.TEXTS).flatMap(id => Array.from({ length: T.TEXTS[id][1] }, (_, n) => C.readQuestion({ id, n, seed: 1 }).topic));
-  const all = new Set([...T.COVERED, ...T.MADE, ...T.LANGUAGE_TOPICS, ...reading]), used = new Set();
+  const all = new Set([...Object.keys(POINT_WORDS), ...T.COVERED, ...T.MADE, ...T.LANGUAGE_TOPICS, ...reading]), used = new Set();
   for (const id of all) {
     const p = POINT_WORDS[id];
     assert.ok(p, `points.js has no words for ${id} ${C.INDEX.byId[id]?.name ?? ''}`);
@@ -31,7 +31,7 @@ test('every kind of question can be kept and shown: the words, what the child ga
   }
   for (const id of T.LANGUAGE_TOPICS) for (const level of [1, 2, 3]) for (let i = 0; i < 4; i++) {
     const q = T.makeLanguage(id, level, rng, new Set()); if (!q) continue;
-    const m = look({ kind: 'language', ...q, id, given: (q.answer + 1) % q.choices.length }, id); assert.notEqual(m.said, m.right);
+    const m = look({ kind: 'language', ...q, id, ...(q.fix ? { slips: 2 } : { given: (q.answer + 1) % q.choices.length }) }, id); assert.notEqual(m.said, m.right);
   }
   for (const s of SKILLS) for (let i = 0; i < 20; i++) { const q = s.make(rng); assert.equal(look({ kind: 'math', id: s.id, ...q, given: 3 }, s.id).right, String(q.answer)); }
   for (const s of THINK) for (let i = 0; i < 20; i++) look({ kind: 'think', id: s.id, ...s.make(rng), given: 3 }, s.id);
@@ -41,6 +41,20 @@ test('every kind of question can be kept and shown: the words, what the child ga
     const item = { kind: 'read', id, n, seed: 5 }, q = C.readQuestion(item);
     look({ ...item, missed: q.choices ? (q.answer + 1) % q.choices.length : q.order ? [...q.answer].reverse() : q.answer ? 0 : 1 }, `${id} ${n}`);
   }
+});
+
+test('answers that are cards, places or steps are kept in words, and so is what the child typed first', () => {
+  const rng = seeded(8), seen = new Set();
+  for (const id of T.MADE) for (let i = 0; i < 60; i++) {
+    const q = T.makeQuestion(id, 1 + i % 3, rng); if (!q.form) continue;
+    seen.add(q.form); const m = R.miss({ kind: 'made', id, ...q }, DAY);
+    assert.equal(m.said, '说还不会'); assert.doesNotMatch(m.ask + m.right, /undefined|空/); assert.notEqual(m.right, String(q.answer));
+    if (q.form === 'table') assert.match(m.ask, /___/);
+    if (q.form === 'slip') assert.ok(m.right.includes(q.right.replace(/<[^>]*>/g, '')));
+  }
+  assert.deepEqual([...seen].sort(), ['order', 'pick', 'slip', 'table']);
+  assert.equal(R.miss({ kind: 'word', id: 'ship', tries: ['shep', 'ship'] }, DAY).said, 'shep');
+  assert.equal(R.miss({ kind: 'word', id: 'ship', wrote: true }, DAY).said, '', 'written by hand');
 });
 
 test('three questions for each point, the newest first, and never too much room', () => {
@@ -98,6 +112,10 @@ test('the next Today is worked out with a copy', () => {
   assert.deepEqual(R.ahead(s, DAY), a, 'the same all day');
   assert.equal(a.tomorrow, false); s.log.push(done(0, { day: 'reading' })); assert.equal(R.ahead(s, DAY).tomorrow, true);
 });
+test('a small lesson at the beginning of Today is named, and is not taken for a question', () => {
+  const s = pretendChild(DAY); C.openDoor(s, DAY, 'today', seeded(2)); s.session.items.splice(s.session.pos, 0, { kind: 'lesson', id: 'one', minutes: 5 });
+  const a = R.ahead(s, DAY); assert.equal(a.lesson, 'one'); assert.ok(a.chief); assert.equal(R.ahead(pretendChild(DAY), DAY).lesson, null);
+});
 
 test('questions about one point: for every point, through the same records, and nothing that waits is lost', () => {
   const child = pretendChild(DAY, { weeks: 1 });
@@ -116,7 +134,7 @@ test('questions about one point: for every point, through the same records, and 
   }
 });
 test('a point that was wrong goes up one step when it is right, not more', () => {
-  const s = pretendChild(DAY); assert.equal(s.topics[ORDER].stage, 0); R.practise(s, ORDER, DAY, seeded(4));
+  const s = pretendChild(DAY); s.topics[ORDER] = { stage: 0, due: DAY, level: 1, run: -1 }; R.practise(s, ORDER, DAY, seeded(4));
   while (s.session) { C.record(s, true, DAY); C.next(s, DAY, seeded(1)); }
   assert.deepEqual([s.topics[ORDER].stage, s.topics[ORDER].due], [1, day(3)]);
 });

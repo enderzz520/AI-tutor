@@ -3,7 +3,7 @@
 .parent header h1 { padding: 2px 20px; font-size: 24px; }
 .parent header button { min-height: 48px; padding: 4px 22px; }
 .parent .first { position: relative; margin-top: -22px; display: grid; grid-template-columns: 5fr 6fr; gap: 12px; }
-.parent .remind + .first { margin-top: 10px; }
+.parent :is(.remind, .warn) + .first, .parent .warn + .remind { margin-top: 10px; }
 .parent .remind { position: relative; margin-top: -22px; padding: 6px 8px 6px 20px; min-height: 48px; display: flex; align-items: center; gap: 16px; background: #fdf3cf; border: 2px solid #d9b64a; border-radius: 16px; font-weight: 600; }
 .parent .remind button { min-height: 44px; margin-left: auto; padding: 2px 18px; white-space: nowrap; }
 .parent .first > section { padding: 12px 20px 14px; background: #fffdf8; border: 2px solid var(--line); border-radius: 22px 17px 24px 16px / 17px 23px 16px 21px; }
@@ -57,4 +57,7 @@
 .parent .pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .parent .pick:focus-within { outline: 4px solid #6aa7c4; outline-offset: 2px; }
 .parent .backup details summary { min-height: 44px; margin-top: 16px; display: list-item; padding: 8px 0; }
+.parent .skills.all li:not(.done) span { font-weight: 500; color: var(--soft); }
+.parent .skills.all span span { white-space: normal; font-weight: inherit; }
+.parent .sounds small { display: block; }
 @media (max-width: 700px) { .parent .first { grid-template-columns: 1fr; } .parent .areas li { grid-template-columns: 1fr; gap: 2px; } }

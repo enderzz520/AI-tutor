@@ -30,7 +30,7 @@ const BACKUP = (() => {
     const good = [];
     for (const r of Array.isArray(ink) ? ink : []) try {
       const { piece, name, unit, topic = null } = r;
-      if (!/^[a-z0-9-]{1,40}$/.test(piece) || !/^(plan-[0-3]|page-[0-7])$/.test(name) || !/^[a-z0-9]{1,20}$/.test(unit) || !(topic === null || Number.isInteger(topic))) continue;
+      if (!/^[a-z0-9-]{1,40}$/.test(piece) || !/^(plan-[0-3]|page-[0-7]|warm-0)$/.test(name) || !/^[a-z0-9]{1,20}$/.test(unit) || !(topic === null || Number.isInteger(topic))) continue;
       const lines = r.lines.map(([text, fix]) => ({ p: toLine(text), fix: !!fix }));
       if (lines.every(l => l.p.length && l.p.length % 2 === 0)) good.push({ key: `${piece}/${name}`, row: { piece, name, unit, topic, lines } });
     } catch {}

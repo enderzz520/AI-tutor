@@ -54,6 +54,12 @@ function firstScreen(r) {
   const [w] = r.weak, card = (kind, title, body) => `<section class="${kind}"><h2>${title}</h2>${body}</section>`;
   if (!state.placement.done) return weekText(r) + card('wide', '先把 Today 做两天，之后这里才准', `<p class="lead">${state.log.some(e => e.kind === 'check' && e.done) ? '第 1 天做完了，还差 1 天。' : '首页的 Today 是每天的练习，头两天用来找起点。'}</p>
     <p>现在不用教，也不用准备。坐在旁边看着就好。孩子说不会，就点 <b lang="en">I don’t know yet</b>，不要告诉答案，不然起点会定得太高。</p><button class="go" data-do="home">回首页，做 Today</button>`);
+  const slipped = WORD_IDS.filter(id => state.words[id]?.stage === 0);
+  if (!w && slipped.length) { // most words belong to no knowledge point, so they are not in r.weak
+    const some = slipped.slice(0, 5), tips = [...new Set(some.map(id => SOUNDS[GROUP_OF[id]].tip))].slice(0, 2);
+    return weekText(r) + card('weakest', '现在最弱的一件事', `<p class="lead">拼写：${slipped.length} 个词上次写错</p><p class="say" lang="en">${some.join(', ')}</p>${slipped.length > some.length ? `<p>还有 ${slipped.length - some.length} 个，在下面「拼写和听写」里。</p>` : ''}`)
+      + card('weekend', '周末花 10 分钟这样帮', `<ol><li>你读一个词，再用它说一句话，孩子写在纸上。</li><li>写错的，一起看是哪几个字母，盖住再写一遍。这几个词的窍门：<ul lang="en">${tips.map(t => `<li>${t}</li>`).join('')}</ul></li><li><b>怎样算懂了：</b>过两天再问，不看也写得对。<button class="go" data-do="start" data-door="listen">去听写</button></li></ol>`);
+  }
   if (!w) {
     const { chief } = r.ahead ?? {};
     return weekText(r) + card('weakest', '现在最弱的一件事', r.count < 3 ? '<p class="lead">还看不出来</p><p>再做两三次 Today，这里就会写出来。</p>' : '<p class="lead">没有反复做错的</p><p>最近两周错过的，后来都做对了。</p>')
@@ -82,7 +88,7 @@ function weekNews({ week, before, grown, fixed, weak, count, ahead }) {
 function aheadText({ ahead: a }) {
   if (!a) return '';
   const line = (title, ids) => ids.length ? `<li><b>${title}</b>${names(ids.slice(0, 5))}</li>` : '';
-  return `<section class="topic-part"><h2>${a.tomorrow ? '明天' : '今天'} Today 会练什么</h2><ul>${line('新学：', a.fresh)}${line('上次错了，再来：', a.wrong)}${a.text ? `<li><b>读一篇短文：</b><span lang="en">${TEXTS[a.text][2]}</span></li>` : ''}${line('复习：', a.rest)}</ul>
+  return `<section class="topic-part"><h2>${a.tomorrow ? '明天' : '今天'} Today 会练什么</h2><ul>${a.lesson ? `<li><b>先上一节小课：</b>「${byId(LESSONS, a.lesson).zh}」</li>` : ''}${line('新学：', a.fresh)}${line('上次错了，再来：', a.wrong)}${a.text ? `<li><b>读一篇短文：</b><span lang="en">${TEXTS[a.text][2]}</span></li>` : ''}${line('复习：', a.rest)}</ul>
     ${a.example ? `<p>例题（${topicName(a.chief)}）。到时候数字和句子会换：</p>${missed({ ...a.example, sample: true })}` : ''}</section>`;
 }
 // Every small square is one knowledge point
@@ -109,8 +115,8 @@ function startText() {
     return note + `<p>${p.date} ${state.log.some(e => e.kind === 'check' && e.done) ? '完成' : '停在一半，已经答过的都算'}（以前的摸底）。</p><ul><li>算术：会 ${p.skill - p.notYet.length} 项。${skill ? `从「${skill}」开始练。还不会的是${names(p.notYet.map(id => byId(SKILLS, id).name))}。` : '问到的题全都会。'}</li>${words}</ul>`;
   }
   const says = (id, [second, other]) => ['find', 'infer'].includes(id) ? second ? other ? '两题都对' : '第 2 档对，第 3 档还不会' : other ? '第 1 档对，第 2 档还不会' : '两题都还不会，大人可以陪着读几篇'
-    : second ? other ? '从第 3 档开始，过几天再查一次' : '从第 3 档开始，先看一道做好的' : other ? '从第 2 档开始，先看一道做好的' : '从第 1 档开始，大人可以陪着做几题';
-  return note + `<p>${p.date} 完成。每样只问 2 题，拼写只问 4 个词，是大概的起点，头 5 次练习会再调。</p><ul>${got.map(([id, l]) => `<li>${START_LINES[id].name}：${says(id, l.got)}。</li>`).join('')}${words}</ul>`;
+    : second && other ? '从第 3 档开始，过几天再查一次' : second || other ? '从第 2 档开始，先看一道做好的' : '从第 1 档开始，大人可以陪着做几题';
+  return note + `<p>${p.date} 完成。每样只问 2 题，拼写只问 8 个词，是大概的起点，头 5 次练习会再调。</p><ul>${got.map(([id, l]) => `<li>${START_LINES[id].name}：${says(id, l.got)}。</li>`).join('')}${words}</ul>`;
 }
 
 // The challenge questions, by how each kind went last time
@@ -119,6 +125,25 @@ function challengeText() {
   const row = (title, how) => { const names = CHALLENGES.filter(k => kinds[k.id]?.how === how).map(k => k.name); return `<li><b>${title}</b>（${names.length} 种）${names.length ? `：${names.join('、')}` : ''}</li>`; };
   return done ? `<p>一共 24 种，做过 ${done} 种。现在出到 ${'★'.repeat(level)}，最难是 ★★★。</p><ul>${row('自己会', 'alone')}${row('有帮助才会', 'help')}${row('还不会', 'not')}</ul>` : '<p>还没有做过。</p>';
 }
+
+// ---------- Everything there is, and what was done of it ----------
+const doneList = rows => `<ul class="skills all">${rows.map(([name, done]) => `<li class="${done ? 'done' : ''}"><span>${name}</span><span>${done || '还没做'}</span></li>`).join('')}</ul>`;
+const score = r => `${dayOf(r.date)}，${r.right} / ${r.of} 题`;
+const lessonTable = () => Object.entries({ maths: '数学', english: '英文' }).map(([subject, name]) => {
+  const all = LESSONS.filter(l => subjectOfLesson(l) === subject), last = l => state.lessons.findLast(x => x.id === l.id);
+  return `<h3>${name}小课：共 ${all.length} 节，上过 ${all.filter(last).length} 节</h3>${doneList(all.map(l => [l.zh, last(l) && score(last(l))]))}`;
+}).join('');
+const writingList = () => [['opinion', '劝说文'], ['story', '故事']].map(([kind, name]) => {
+  const all = WRITING_UNITS.filter(u => u.kind === kind), last = u => state.writing.findLast(p => p.unit === u.id && p.date);
+  return `<h3>${name}：共 ${all.length} 篇，写完 ${all.filter(last).length} 篇</h3>${doneList(all.map(u => [`<span lang="en">${u.title ?? u.prompt}</span>`, last(u) ? `${dayOf(last(u).date)}写完` : state.writing.some(p => p.unit === u.id) ? '写到一半' : '']))}`;
+}).join('');
+function soundText() {
+  const { taught, built } = state.spell, all = Object.entries(SOUNDS), say = list => `<span lang="en">${list.map(([, g]) => safe(g.name)).join('; ')}</span>`, wrong = SOUND_WORDS.filter(w => built[w.word] && !built[w.word].right), tried = SOUND_WORDS.filter(w => built[w.word]).length;
+  const row = (title, list) => { const known = list.filter(([id]) => taught[id]), left = list.filter(([id]) => !taught[id]); return `<li><b>${title}</b>：共 ${list.length} 组，教过 ${known.length} 组。${known.length ? `教过：${say(known)}。` : ''}${left.length ? `<small>还没教：${say(left)}。</small>` : ''}</li>`; };
+  return `<h3>教音</h3><p>写新单词之前，先教这组词里的音怎么写。</p><ul class="sounds">${[1, 2, 3, 4].map(y => row(`Year ${y}`, all.filter(([, g]) => g.year === y))).join('')}${row('最早的 100 个词，写错了才教', all.filter(([, g]) => !g.year))}</ul>
+      <h3>把音放进格子</h3><p>共 ${SOUND_WORDS.length} 个词，做过 ${tried} 个。${wrong.length ? `上次没拼对：<span lang="en">${wrong.map(w => w.word).join(', ')}</span>。` : ''}</p>`;
+}
+const listenText = () => { const { heard } = state.spell; return `<h3>听力：共 ${LISTENING.length} 段，听过 ${LISTENING.filter(t => heard[t.id]).length} 段</h3>${doneList(LISTENING.map(t => [`<span lang="en">${t.title}</span>`, heard[t.id] && score(heard[t.id])]))}`; };
 
 const openBlocks = new Set(); // stays open when the page is drawn again
 const block = (id, title, note, text) => `<details class="block ${id}" data-block="${id}" ${openBlocks.has(id) ? 'open' : ''}><summary><h2>${title}</h2><span>${note}</span></summary><div>${text}</div></details>`;
@@ -163,18 +188,20 @@ function parentView() {
       ${last('think', (t, e) => `${byId(THINK, t.id).name}，${t.ok ? '做对' : '做错'}${freshNote(state, 'think', t.id) && e === log.findLast(x => x.think?.id === t.id) ? `，${freshNote(state, 'think', t.id)}` : ''}`)}
       <h3>挑战题</h3>${challengeText()}
       <h3>带图题</h3>${kinds(MAKERS, 'made')}`)}
-    ${block('lessons', '小课', state.lessons.length ? `上过 ${new Set(state.lessons.map(l => l.id)).size} 节，共 ${LESSONS.length} 节` : '还没有上过', lessonsParent(table))}
-    ${block('language', '语言', '找错词、动词、标点、连词、引号等 30 类', kinds(LANGUAGE_KINDS, 'language'))}
+    ${block('lessons', '小课', state.lessons.length ? `上过 ${new Set(state.lessons.map(l => l.id)).size} 节，共 ${LESSONS.length} 节` : '还没有上过', lessonTable() + lessonsParent(table))}
+    ${block('language', '语言', `找错词、动词、标点、连词、引号等 ${LANGUAGE_KINDS.length} 类`, kinds(LANGUAGE_KINDS, 'language'))}
     ${block('reading', '阅读', texts.length ? `读过 ${texts.length} 篇，共 ${Object.keys(TEXTS).length} 篇` : '还没有读过', `
-      <p>现在读第 ${reading.level} 档，共 4 档。第 4 档大约是 Year 4 的程度：第 3 档连着两篇读得好才会开，读不好会退回第 3 档。只数第一次就答对的。</p>
+      <p>现在读第 ${reading.level} 档，共 4 档。第 4 档大约是 Year 4 的程度：第 3 档最近 4 篇里有 3 篇读得好才会开；连着两篇很难，或一篇只对四分之一以下，才退回第 3 档。只数第一次就答对的。</p>
       ${reading.now ? `<p>还没读完：<b lang="en">${TEXTS[reading.now.id][2]}</b>，下次接着做第 ${reading.now.got.length + (reading.now.missed === undefined ? 1 : 0)} 题。</p>` : ''}
       ${texts.length ? table(['日期', '短文', '第一次就对', '答错的问题'], texts.map(([id, t]) => [t.date, `<span lang="en">${TEXTS[id][2]}</span>`, `${t.right} / ${t.of} 题`, t.missed.map(k => ASKS[k] ?? '其他').join('、') || '没有'])) : ''}`)}
     ${block('spelling', '拼写和听写', !placement.done ? '还在找起点' : words(Boolean) ? wordsNow : '还没有练过', `
       <h3>拼写</h3>${allKnown(WORD_IDS, state.words) ? top : ''}
       <p>${wordsNow}，还没学 ${words(r => !r)} 个。${wrongWords.length ? `上次写错：${wrongWords.join('、')}。` : ''}</p>
+      ${soundText()}
       <h3>听写整句</h3>${SENTENCE_IDS.every(id => state.dict.records[id]?.ok) ? top : `<p>现在在第 ${state.dict.level} 级，共 3 级。</p>`}
-      ${last('dict', d => d.marks.every(Boolean) ? '全对' : ['单词', '大写', '标点'].filter((_, i) => !d.marks[i]).join('、') + '有错')}`)}
-    ${block('writing', '写作', state.writing.some(p => p.date) ? `写完 ${state.writing.filter(p => p.date).length} 篇` : state.writing.length ? '正在写第一篇' : '还没有写过', writingParent())}
+      ${last('dict', d => d.marks.every(Boolean) ? '全对' : ['单词', '大写', '标点'].filter((_, i) => !d.marks[i]).join('、') + '有错')}
+      ${listenText()}`)}
+    ${block('writing', '写作', state.writing.some(p => p.date) ? `写完 ${state.writing.filter(p => p.date).length} 篇` : state.writing.length ? '正在写第一篇' : '还没有写过', writingList() + writingParent())}
     ${block('exam', '小考', examNote(), examParent())}
     ${block('log', '最近的练习', log.length ? `最近一次 ${log.at(-1).date}` : '还没有练习记录', log.length ? table(['日期', '内容', '用时', '结果'],
       log.slice(-12).reverse().map(e => [e.date, e.door ? BEHIND[e.door] : SESSIONS[e.day ?? e.kind], minutesOf(e.seconds), e.done ? '做完' : '没做完'])) : '')}

@@ -491,7 +491,7 @@ const writingParent = () => `
   ${state.writing.length ? '' : '<p>还没有写过。</p>'}
   ${[...state.writing].reverse().map(p => pieceRow(p, p.date ? `${p.date} 写完` : p === openPiece(state.writing) ? `做到第 ${p.step} 步，共 4 步` : '没写完')).join('')}
   <div id="other-writing"></div>
-  <p>手写的字只存在这台设备的浏览器里，不上传，「备份」里也没有；打的字和对照表在「备份」里。清除 Safari 的网站数据，或很久没有打开这个网页，字可能会没了。想留下来的，请存成图片。</p>`;
+  <p>手写的字只存在这台设备的浏览器里，不上传。「备份」存成的文件里带着它，也带着打的字和对照表；「老办法」复制的那段文字里没有手写的字。清除 Safari 的网站数据，或很久没有打开这个网页，字可能会没了。想留下来的，请存成图片。</p>`;
 // Handwriting that no record points to, after an old backup was put back
 async function otherWriting() {
   const box = document.getElementById('other-writing'), rows = {};

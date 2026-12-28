@@ -1,6 +1,6 @@
 // What the parent page says, worked out from the records. No page needed here, so Node can test it. The words for each knowledge point are in points.js, the page is parent.js.
 // Also here: the last few questions that went wrong, kept word for word under a key of their own, so the records themselves stay as they are.
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'), require('./topics.js'), require('./questions.js'), require('./words.js'), require('./map-rules.js'), require('./points.js'), { READING: require('./reading.js'), EXAM: require('./exam.js'), PICTURES: require('./pictures.js') });
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'), require('./topics.js'), require('./questions.js'), require('./words.js'), require('./map-rules.js'), require('./points.js'), { READING: require('./reading.js'), EXAM: require('./exam.js'), PICTURES: require('./pictures.js'), MATHS_FORMS: require('./maths-forms.js') });
 
 const REPORT = (() => {
   const ENOUGH = 10; // practices, before a year is named
@@ -8,24 +8,34 @@ const REPORT = (() => {
   const TEST = [2028, 3]; // NAPLAN of Year 3
 
   // ---------- Questions that went wrong ----------
-  // { [topic]: [{ date, ask, among, said, right, pic, saidPic, rightPic }] }, the newest first. among: the choices, when they are short. said is '' when the child wrote it by hand. Pictures only when they are small.
+  // { [topic]: [{ date, ask, among, said, right, pic, saidPic, rightPic }] }, the newest first. among: the choices, when they are short. said is '' when the child wrote it by hand, and UNSURE after "I don't know yet". Pictures only when they are small.
   const MOST = 3, PIC = 8000, TEXT = 700, ROOM = 300000; // questions for each point, characters for a picture, for a text, and for everything together
   const plain = html => String(html ?? '').replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const UNSURE = '说还不会';
   const number = (q, x) => q.dial !== undefined ? PICTURES.TOOLS.digital(x) : q.unit === '$' ? `$${x}` : [x, q.unit].filter(p => p || p === 0).join(' ');
+  // The maths questions that are answered with cards or steps, see maths-forms.js. Their answer is a number that says nothing to a grown-up.
+  function formMiss(q) {
+    const { on, digits } = MATHS_FORMS, card = c => plain(q.cards[c - 1]?.t ?? '（空）'), step = ([l, w]) => `第 ${l} 步：${plain(q.whys[w - 1] ?? '')}`;
+    const tell = x => q.form === 'pick' ? q.cards.filter((_, i) => on(x, i)).map(c => plain(c.t)).join('，') : q.form === 'slip' ? step(digits(q, x)) : digits(q, x).map(card).join(q.form === 'order' ? ' → ' : '，');
+    const rows = (q.rows ? [...(q.head ? [q.head] : []), ...q.rows] : []).map(r => r.map(c => typeof c === 'number' ? '___' : plain(c)).join(' | ')).join(' / '), lines = (q.lines ?? []).map((l, i) => `${i + 1}. ${plain(l)}`).join('  ');
+    return { ask: [plain(q.text), rows, lines].filter(Boolean).join(' '), among: q.cards?.map(c => plain(c.t)).join(' / '), said: q.given === undefined || q.given === null ? UNSURE : tell(q.given), right: tell(q.answer) + (q.form === 'slip' ? `。应该是 ${plain(q.right)}` : '') };
+  }
   function miss(item, date) {
     const cut = o => Object.fromEntries(Object.entries({ date, ...o }).filter(([k, v]) => v !== undefined && (!/pic$/i.test(k) || v && v.length <= PIC)).map(([k, v]) => [k, /pic$/i.test(k) ? v : String(v).slice(0, TEXT)]));
-    if (item.kind === 'word') return cut({ ask: `听写：${WORDS[item.id].replace(new RegExp(`\\b${item.id}\\b`, 'i'), '____')}`, said: typeof item.given === 'string' ? item.given : '', right: item.id });
-    if (item.kind === 'dict') return cut({ ask: '听写整句', said: '', right: SENTENCES.find(s => s.id === item.id).text });
+    if (item.kind === 'word') return cut({ ask: `听写：${WORDS[item.id].replace(new RegExp(`\\b${item.id}\\b`, 'i'), '____')}`, said: item.tries?.[0] ?? (item.wrote ? '' : UNSURE), right: item.id });
+    if (item.kind === 'dict') return cut({ ask: '听写整句', said: item.tries?.[0] ?? '', right: SENTENCES.find(s => s.id === item.id).text });
     if (item.kind === 'read') {
       const q = readQuestion(item), tell = x => x === undefined || x === null ? '' : q.choices ? q.choices[x].text : q.order ? x.map(i => q.order[i]).join(' → ') : READING.sentences(q.passage)[x];
       return cut({ ask: `《${q.passage.title}》${plain(q.text)}`, said: plain(tell(item.missed)), right: plain(tell(q.answer)) });
     }
+    if (item.fix) return cut({ ask: `${item.text} ${item.sentence}`, said: item.slips ? `点错了 ${item.slips} 次` : UNSURE, right: item.fix.map(f => `${f.shown} → ${f.choices[f.answer].text}`).join('；') });
+    if (item.form) return cut({ ...formMiss(item), pic: item.picture || undefined });
     const q = item, given = q.given ?? null, chosen = x => q.choices[x].pic ? `图 ${PICTURES.letter(x)}` : plain(q.choices[x].text);
     // One word of the sentence is meant: it goes into brackets
     const sentence = !q.sentence ? '' : q.write && !q.tap ? q.sentence.split(' ').map((w, i) => i === q.answer ? `[${w}]` : w).join(' ') : q.sentence.replace(/\*(\w+)/, '[$1]');
     const among = q.choices && !q.tap && !q.write && !q.choices[0].pic ? q.choices.map(c => plain(c.text)).join(' / ') : '';
     return cut({ ask: [plain(q.text), sentence].filter(Boolean).join(' '), among: among.length < 90 && among || undefined, pic: q.picture || undefined,
-      said: given === null ? '' : q.write && given === q.answer ? '' : q.choices ? chosen(given) : number(q, given), right: q.write || (q.choices ? chosen(q.answer) : number(q, q.answer)),
+      said: given === null ? UNSURE : q.write && given === q.answer ? '' : q.choices ? chosen(given) : number(q, given), right: q.write || (q.choices ? chosen(q.answer) : number(q, q.answer)),
       saidPic: given === null ? undefined : q.choices?.[given]?.pic, rightPic: q.choices?.[q.answer]?.pic });
   }
   const size = store => JSON.stringify(store).length;
@@ -92,9 +102,9 @@ const REPORT = (() => {
       .filter(({ id, stuck }) => { const r = at(id); return r && (stuck ? r.stage < MASTERED : !r.stage); })
       .sort((a, b) => b.stuck - a.stuck || b.days - a.days || b.times - a.times || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0) || (INDEX.byId[a.id]?.level ?? 9) - (INDEX.byId[b.id]?.level ?? 9))
       .map(x => ({ ...x, asked: originals(state, store, x.id), lesson: lessonFor(state, x.id, today, lessons) }));
-    const grown = sum.mastered.filter(id => proven(progress[id]));
+    const grown = sum.mastered;
     return { count: state.log.filter(e => e.done).length, week, before, weak, grown, fixed: [...before.wrong].filter(id => !week.wrong.has(id) && at(id)?.stage >= 1 && !grown.includes(id)),
-      looks: Object.keys(progress).filter(id => progress[id].stage >= MASTERED && !proven(progress[id])), progress };
+      looks: sum.maybe, progress };
   }
 
   // ---------- What the next Today brings ----------
@@ -108,9 +118,9 @@ const REPORT = (() => {
       startSession(copy, day, repeatable([...day].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 0x5bd1e995), 11)));
       items = copy.session.items; opened = copy.log.at(-1).opened;
     }
-    const ids = [...new Set(items.filter(i => !i.example && !i.again).map(topicOf))].filter(t => t && Object.hasOwn(POINT_WORDS, t)), progress = progressOf(state), stage = id => (progress[id] ?? state.topics[id])?.stage;
-    const fresh = ids.filter(id => opened?.includes(id)), wrong = ids.filter(id => stage(id) === 0 && !fresh.includes(id)), shown = id => items.find(i => !i.example && !['word', 'dict', 'read'].includes(i.kind) && topicOf(i) === id), chief = [...fresh, ...wrong, ...ids].find(shown) ?? ids[0], item = shown(chief);
-    return { tomorrow: done, fresh, wrong, rest: ids.filter(id => !fresh.includes(id) && !wrong.includes(id)), text: items.find(i => i.kind === 'read')?.id ?? null, chief, example: item ? miss({ ...item, given: undefined }, day) : null };
+    const ids = [...new Set(items.filter(i => !i.example && !i.again && !SPELLING.KINDS.includes(i.kind) && i.kind !== 'lesson').map(topicOf))].filter(t => t && Object.hasOwn(POINT_WORDS, t)), progress = progressOf(state), stage = id => (progress[id] ?? state.topics[id])?.stage;
+    const fresh = ids.filter(id => opened?.includes(id)), wrong = ids.filter(id => stage(id) === 0 && !fresh.includes(id)), shown = id => items.find(i => !i.example && !['word', 'dict', 'read', 'lesson', ...SPELLING.KINDS].includes(i.kind) && topicOf(i) === id), chief = [...fresh, ...wrong, ...ids].find(shown) ?? ids[0], item = shown(chief);
+    return { tomorrow: done, lesson: items.find(i => i.kind === 'lesson')?.id ?? null, fresh, wrong, rest: ids.filter(id => !fresh.includes(id) && !wrong.includes(id)), text: items.find(i => i.kind === 'read')?.id ?? null, chief, example: item ? miss({ ...item, given: undefined }, day) : null };
   }
 
   // ---------- What is still missing for the test ----------

@@ -80,7 +80,8 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
       await page.evaluate(() => { renderedAt = 0; }); const next = page.locator('[data-do=next]');
       if (await next.count()) { if (missedOne === 1) { await t.shot(`few-wrong-${size.width}`); missedOne = 2; } await next.first().tap(); continue; }
       const q = await page.evaluate(() => ({ answer: current().answer, of: current().choices?.length })), right = !!missedOne; missedOne ||= 1;
-      assert.ok(q.of, 'this kind has answers to tap'); await page.locator(`[data-pick="${right ? q.answer : (q.answer + 1) % q.of}"]`).tap(); await page.locator('[data-do=check]').tap();
+      if (!q.of) { await page.evaluate(right => { const q = current(), order = [...q.cards ?? []].map((c, i) => i).sort((a, b) => !q.cards[a].why - !q.cards[b].why); typed = String(right ? q.answer : !q.form ? q.answer + 1 : q.form === 'pick' ? order.slice(0, q.need).reduce((n, i) => n + 2 ** i, 0) : q.form === 'slip' ? q.answer + (q.answer < 20 ? 10 : -10) : [...String(q.answer)].reverse().join('')); render(); renderedAt = 0; }, right); await page.locator('[data-do=check]').tap(); continue; } // cards, places and steps
+      await page.locator(`[data-pick="${right ? q.answer : (q.answer + 1) % q.of}"]`).tap(); await page.locator('[data-do=check]').tap();
     }
     const end = await t.saved(); assert.equal(end.session, null); assert.equal(end.log.at(-1).done, true); await t.shot(`few-end-${size.width}`);
     const list = JSON.parse(await t.missed())[topic]; assert.ok(list.length === Math.min(3, kept + 1)); assert.ok(list[0].ask && list[0].said && list[0].right, wrong.text);

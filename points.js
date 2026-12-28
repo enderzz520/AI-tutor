@@ -163,6 +163,7 @@ const POINT_WORDS = Object.fromEntries(Object.entries({
   'mt_6-MYToNZ39': '看上下文猜词|「盖住这个词，你会填什么词进去？前后哪句话告诉你的？」|I think it means …, because …',
   mt_VLu59hpQ4T: '程度不同的词|「warm、hot、boiling，哪个最烫？」|warm, hot, boiling',
   mt__3hJj0H4HF: '一个词两个意思|「bat 在这句里是动物，还是球棒？哪个词告诉你？」|here it means …',
+  mt_own_fixing: '一段话里找错、改错|「读一句停一下，哪个字看着或听着不对？」|find it, then fix it|一段话里的错都能自己找出来，改完再读一遍。',
   mt_own_same: '意思相近的词|「换成这个词再读一遍，意思变了吗？」|it means the same as|能找出换进去意思不变的词，不只是看起来有关系。',
   mt_own_abc: '按字母排先后|「第一个字母一样时，看第几个？」|first letter, second letter|第一个字母一样，会去比第二个。',
   // Reading

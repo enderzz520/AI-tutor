@@ -27,7 +27,7 @@ test('an old backup still works, and what is odd in the new parts does not stop 
 test('handwriting: every line comes back, to a tenth of a point', () => {
   const lines = Array.from({ length: 200 }, (_, i) => ({ p: Float32Array.from({ length: 2 * (1 + i % 40) }, (_, n) => (i * 37 + n * 13.37) % 720 - 5), fix: i % 3 === 0 })), row = { piece: 'snail-abc12', name: 'page-0', unit: 'snail', topic: null, lines };
   const file = plain(B.packInk(['snail-abc12/page-0'], [row])), [back] = B.unpackInk(file);
-  assert.equal(back.key, 'snail-abc12/page-0'); assert.equal(back.row.lines.length, 200);
+  assert.equal(back.key, 'snail-abc12/page-0'); for (const name of ['plan-3', 'page-7', 'warm-0']) assert.equal(B.unpackInk(plain(B.packInk([`snail-abc12/${name}`], [{ ...row, name }])))[0]?.row.name, name, 'every page that writing.js makes'); assert.equal(back.row.lines.length, 200);
   back.row.lines.forEach((l, i) => { assert.equal(l.fix, lines[i].fix); assert.equal(l.p.length, lines[i].p.length); l.p.forEach((n, k) => assert.ok(Math.abs(n - lines[i].p[k]) <= .0501)); });
   const [good] = file;
   for (const bad of [{ ...good, piece: '../x' }, { ...good, name: 'page-9' }, { ...good, lines: [['%%%', 0]] }, { ...good, lines: [['AAA=', 0]] }, { ...good, lines: 5 }, { ...good, unit: '<b>' }, null]) assert.equal(B.unpackInk([bad, good]).length, 1);
