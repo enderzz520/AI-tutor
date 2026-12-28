@@ -298,6 +298,7 @@
 .lesson-teach.listen:is(.lesson-clock, .lesson-corners, .lesson-parts, .lesson-around, .lesson-graphs) .kit-pic:not(:has(+ .kit-pic)):not(.kit-pic + .kit-pic) svg { height: 280px; max-height: 280px; }
 @media (orientation: portrait) {
   .lesson-teach.lesson-graphs:not(.listen) .kit-pic svg { max-height: 210px; }
+  .lesson-teach.lesson-howlong:not(.listen) .kit-pic:has(+ .kit-pic) svg { max-height: 114px; }
   .lesson-teach.lesson-parts.phase-together .kit-pic:not(:has(+ .kit-pic)):not(.kit-pic + .kit-pic) svg { max-height: 160px; }
 }
 .lesson-teach .kit-boxes, .lesson-teach .kit-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
