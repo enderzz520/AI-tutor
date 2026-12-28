@@ -44,11 +44,11 @@ const minutesOf = seconds => seconds < 60 ? '不到 1 分钟' : `${Math.round(se
 
 function weekText(r) {
   const { week } = r;
-  const says = week.days >= 4 ? '练得够' : week.days >= 2 ? '练得有点少' : week.days ? '只练了一天' : week.half ? '还没有做完过一次' : '这周还没有练';
+  const says = week.days >= 4 ? `这周练了 ${week.days} 天，够了` : week.days >= 2 ? `这周练了 ${week.days} 天，有点少` : week.days ? '这周只练了 1 天' : week.half ? '还没有做完过一次' : '这周还没有练';
   const right = !week.of ? '' : `一共 ${week.of} 题，第一次就对的有 ${week.right} 题${week.of < 10 ? '' : week.right / week.of >= .9 ? '，会得很稳' : week.right / week.of >= .6 ? r.weak.some(w => w.stuck) ? '，大部分会，有卡住的' : '，难度正合适' : '，偏难，先坐在旁边陪几次'}。`;
-  return `<section class="how-week"><h2>这周练得怎样</h2><p class="lead">${says}${week.days > 1 ? `：${week.days} 天` : ''}${week.days ? `，做完 ${week.times} 次` : ''}</p>
-    <p>${right}${week.seconds ? `用了 ${minutesOf(week.seconds)}。` : ''}${week.half ? `另有 ${week.half} 次没做完，不算次数。` : ''}${week.days && week.days < 4 ? '一周四天以上最好，每天一次 Today 就行。' : ''}</p>
-    <p><small>按最近 7 天算。分钟只算开着题目的时间。</small></p></section>`;
+  return `<section class="how-week">${waitingText()}<h2>这周练得怎样</h2><p class="lead">${says}</p>
+    <p>${week.days ? `做完 ${week.times} 次。` : ''}${right}${week.seconds ? `用了 ${minutesOf(week.seconds)}。` : ''}${week.half ? `另有 ${week.half} 次没做完，不算次数。` : ''}${week.days && week.days < 4 ? '每天一次 Today 就行。' : ''}</p>
+    <p><small>按最近 7 天算，练满 4 天就算够。分钟只算开着题目的时间。</small></p></section>`;
 }
 function firstScreen(r) {
   const [w] = r.weak, card = (kind, title, body) => `<section class="${kind}"><h2>${title}</h2>${body}</section>`;
@@ -128,7 +128,7 @@ const writingList = () => [['opinion', '劝说文'], ['story', '故事']].map(([
 function soundText() {
   const { taught, built } = state.spell, all = Object.entries(SOUNDS), say = list => `<span lang="en">${list.map(([, g]) => safe(g.name)).join('; ')}</span>`, wrong = SOUND_WORDS.filter(w => built[w.word] && !built[w.word].right), tried = SOUND_WORDS.filter(w => built[w.word]).length;
   const row = (title, list) => { const known = list.filter(([id]) => taught[id]), left = list.filter(([id]) => !taught[id]); return `<li><b>${title}</b>：共 ${list.length} 组，教过 ${known.length} 组。${known.length ? `教过：${say(known)}。` : ''}${left.length ? `<small>还没教：${say(left)}。</small>` : ''}</li>`; };
-  return `<h3>教音</h3><p>写新单词之前，先教这组词里的音怎么写。</p><ul class="sounds">${[1, 2, 3, 4].map(y => row(`Year ${y}`, all.filter(([, g]) => g.year === y))).join('')}${row('最早的 100 个词，写错了才教', all.filter(([, g]) => !g.year))}</ul>
+  return `<h3>教音</h3><p>写新单词之前，先教这组词里的音怎么写。</p>${soundsNow()}<details class="weak-point"><summary><b>全部 ${all.length} 组音</b><span>教过 ${all.filter(([id]) => taught[id]).length} 组</span></summary><div><ul class="sounds">${[1, 2, 3, 4].map(y => row(`Year ${y}`, all.filter(([, g]) => g.year === y))).join('')}${row('最早的 100 个词，写错了才教', all.filter(([, g]) => !g.year))}</ul></div></details>
       <h3>把音放进格子</h3><p>共 ${SOUND_WORDS.length} 个词，做过 ${tried} 个。${wrong.length ? `上次没拼对：<span lang="en">${wrong.map(w => w.word).join(', ')}</span>。` : ''}</p>`;
 }
 const listenText = () => { const { heard } = state.spell; return `<h3>听力：共 ${LISTENING.length} 段，听过 ${LISTENING.filter(t => heard[t.id]).length} 段</h3>${doneList(LISTENING.map(t => [`<span lang="en">${t.title}</span>`, heard[t.id] && score(heard[t.id])]))}`; };

@@ -101,8 +101,8 @@ test('known means right again on a later day. What was taken from where to start
   assert.deepEqual([null, { stage: 0, due: DAY }, { stage: 1, due: DAY }, { stage: 3, due: day(5), guess: true }, { stage: 3, due: C.addDays(start, 14) }, { stage: 2, due: day(5) }].map(r => R.how(s, r)), [null, 'learning', 'learning', 'looks', 'looks', 'sure']);
   const child = pretendChild(DAY, { weeks: 1 }), r = R.build(child, {}, DAY);
   assert.ok(r.looks.length > 5); for (const id of r.grown) assert.ok(!r.looks.includes(id));
-  const first = R.areas(s, DAY); assert.ok(first.every(a => a.sure === 0 && a.none === a.all && a.say === '还没开始'));
-  for (const a of R.areas(child, DAY)) assert.equal(a.sure + a.looks + a.learning + a.none, a.all);
+  const first = R.areas(s, DAY); assert.ok(first.every(a => a.sure === 0 && a.none === a.all && a.say === '还没开始学'));
+  for (const a of R.areas(child, DAY)) { assert.equal(a.sure + a.looks + a.learning + a.none, a.all); if (a.none < a.all) assert.ok(a.say.startsWith(`学过 ${a.all - a.none} 个，`), 'how it goes is said of what was begun, not of everything'); }
   assert.deepEqual([R.monthsLeft('2027-02-10'), R.monthsLeft('2028-03-01'), R.monthsLeft('2028-04-01')], [13, 0, -1]);
 });
 test('NAPLAN: most to do first, and the speed is only told when there is enough to tell it from', () => {

@@ -108,7 +108,8 @@ const BACKUP = (() => {
     const last = incoming.log.length ? `，最近一次是 ${incoming.log.at(-1).date}` : '';
     const going = [state.session, ...Object.values(state.parked)].filter(s => s && s.date === today() && (s.pos || s.items[0].ok !== undefined)), stay = s => JSON.stringify(state.log[s.at]) === JSON.stringify(incoming.log[s.at]); // the same practice is in the file: it can go on
     const bad = lost.length ? `\n其中 ${lost.length} 条坏了（${[...new Set(lost.map(n => NAMES[n]))].join('、')}），不会放回来，其余照用。` : '', half = going.some(s => !stay(s)) ? '\n这台设备上有做到一半的练习，恢复以后不能接着做。已经答过的，会存在另存的那份里。' : '';
-    if (!confirm(`备份里有 ${incoming.log.length} 次练习${last}${pages.length ? `，还有 ${pages.length} 页手写的字` : ''}。\n这台设备现有 ${state.log.length} 次练习，会被备份替换。${bad}${half}\n继续吗？`)) { tell('已取消。现有记录没有改动。'); return; }
+    const byHand = !pages.length && incoming.writing.some(p => p.ink?.length) ? '\n注意：手写的字不在这份里。要连手写一起搬，请先取消，到旧 iPad 上用「备份（存成文件）」。这台 iPad 上已有的手写不会动。' : '';
+    if (!confirm(`备份里有 ${incoming.log.length} 次练习${last}${pages.length ? `，还有 ${pages.length} 页手写的字` : ''}。\n这台设备现有 ${state.log.length} 次练习，会被备份替换。${bad}${half}${byHand}\n继续吗？`)) { tell('已取消。现有记录没有改动。'); return; }
     if (state.log.length && !setAside(text())) { tell('没能把现有记录另存，所以没有恢复。现有记录没有改动。请先清理一下存储空间。'); return; }
     const old = state, stayed = going.filter(stay);
     state = incoming;
@@ -137,6 +138,12 @@ const BACKUP = (() => {
   const lastSays = () => lastDay() ? `上次备份 ${lastDay()}` : '还没有备份过';
   // More than 7 days since the last one, or since the first practice
   function isLate(days = EVERY) { const from = lastDay() ?? state.log[0]?.date; return !!from && daysSince(from) > days; }
+  // Over the road at the top of a question: what the child answers now is not being kept. app.js calls it after every save and every new screen
+  function saveSign() {
+    const on = saveFailed && ['work', 'lesson'].includes(screen), sign = document.getElementById('save-sign');
+    if (on && !sign) document.body.append(Object.assign(document.createElement('p'), { id: 'save-sign', textContent: 'Please get a grown-up. Your answers are not being saved.' })); else if (!on) sign?.remove();
+    document.getElementById('save-sign')?.setAttribute('role', 'alert');
+  }
   // On the home page, next to the button for grown-ups: a small dot after two weeks. Nothing is said to the child
   const dot = () => isLate(2 * EVERY) ? '<i class="backup-dot" aria-hidden="true"></i>' : '';
   const onHome = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -165,6 +172,7 @@ const BACKUP = (() => {
       <p>没有网也能练：先在有网时打开一次，等一分钟。听过的录音没有网也能放；没听过的，用 iPad 自带的声音读。</p>
       <p><b>主屏幕图标的记录和 Safari 是分开的。</b>已经在 Safari 里练过的，先备份；再点 Safari 的分享按钮、「添加到主屏幕」；从新图标打开，到这里选备份文件恢复。以后只从图标进。</p>
       <details><summary>老办法：复制一段文字（不带手写的字）</summary><div>
+      <p>这份文字里没有手写的作文。要连手写一起搬，请用上面的「备份（存成文件）」。</p>
       <button data-do="copy">复制备份</button>
       <label>备份内容<textarea id="backup" readonly>${text().replace(/&/g, '&amp;').replace(/</g, '&lt;')}</textarea></label>
       <p role="status" id="copied"></p>
@@ -183,7 +191,7 @@ const BACKUP = (() => {
       restore(raw);
     });
   }
-  return { setBroken, brokenCopies, moved, lostSays, dot, questions, noteMiss, packInk, unpackInk, text, mark, restore, isLate, lastSays, reminder, parent };
+  return { saveSign, setBroken, brokenCopies, moved, lostSays, dot, questions, noteMiss, packInk, unpackInk, text, mark, restore, isLate, lastSays, reminder, parent };
 })();
 
 if (typeof module !== 'undefined') module.exports = BACKUP;

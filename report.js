@@ -132,15 +132,15 @@ const REPORT = (() => {
   ];
   // The points that began in the last four weeks. The log says so for Today
   const begunLately = (state, today) => new Set(state.log.filter(e => e.date > addDays(today, -MONTH) && e.date <= today).flatMap(e => e.opened ?? []));
-  // Counts of knowledge points up to Year 3 that have questions here, the area with most left to do first. fresh: begun in the last four weeks. say: how it goes
+  // Counts of knowledge points up to Year 3 that have questions here, the area with most left to do first. fresh: begun in the last four weeks. say: how it goes with those that were begun
   function areas(state, today) {
     const progress = progressOf(state), lately = begunLately(state, today);
     return AREAS.map(([paper, name, domains]) => {
       const ids = INDEX.topics.filter(t => domains.includes(t.domain) && t.level <= 3 && COVERED.has(t.id)).map(t => t.id), n = { sure: 0, looks: 0, learning: 0 };
       for (const id of ids) if (progress[id]) n[progress[id].stage < MASTERED ? 'learning' : proven(progress[id]) ? 'sure' : 'looks']++;
-      const share = n.sure / ids.length, near = (n.sure + n.looks / 2 + n.learning / 4) / ids.length; // near: a guess counts half, one that is being learnt a quarter. Only for the order
+      const begun = n.sure + n.looks + n.learning, share = n.sure / ids.length, near = (n.sure + n.looks / 2 + n.learning / 4) / ids.length; // near: a guess counts half, one that is being learnt a quarter. Only for the order
       return { paper, name, all: ids.length, ...n, none: ids.length - n.sure - n.looks - n.learning, left: ids.length * (1 - near), fresh: ids.filter(id => lately.has(id) && progress[id]).length, share, near,
-        say: share >= .8 ? '差不多稳了' : (n.sure + n.looks) / ids.length >= .6 ? n.looks > n.sure ? '多半会，还没查' : '大半会了' : share >= .4 ? '大约会一半' : n.learning > n.sure + n.looks ? '正在学' : n.sure + n.looks + n.learning ? '刚学了一部分' : '还没开始' };
+        say: !begun ? '还没开始学' : `学过 ${begun} 个，${n.sure === begun ? '都会了' : n.sure ? `会了 ${n.sure} 个` : n.looks > n.learning ? '多半会，还没查' : '都还在练'}` };
     }).sort((a, b) => b.left - a.left);
   }
   // How far it goes until the test at the speed of the last four weeks. Counts what was begun, because the records do not say when something was learnt.

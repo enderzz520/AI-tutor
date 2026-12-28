@@ -319,6 +319,11 @@ test('the child map hides topics with no questions, and the check-up says what i
   const page = parentView();
   for (const line of ['讲完还不会', '讲完当场会了', '这一步是在找起点。先不说对不对。']) assert.ok(page.includes(line), line);
   assert.match(page, /data-block="naplan" ><summary>/, 'closed until it is tapped'); assert.match(page, /先补前三块/); assert.match(page, /开始练还不满 4 周/); assert.match(page, /没有网也能用[^]*备份[^]*换到另一台 iPad/);
+  // How the week went, a text that waits for a grown-up, and only the sounds that went wrong
+  assert.match(page, /这周(练了 \d 天，|只练了 1 天)/); assert.match(page, /练满 4 天就算够/);
+  assert.match(page, /data-do="marks" data-id="snail-a">有一篇作文等您看 2 分钟/); state.writing.at(-1).more = { three: { stops: 1, parts: 2, aloud: 1 } }; assert.ok(!parentView().includes('等您看 2 分钟')); delete state.writing.at(-1).more;
+  assert.match(page, /现在没有要补的音/); const was = structuredClone(state.words); for (const w of ['ship', 'fish', 'cake', 'rain', 'boat', 'night']) if (WORDS[w]) state.words[w] = { stage: 0, due: DAY };
+  assert.match(parentView(), /这周先补这 [23] 组/); state.words = was;
   // Everything there is, done or not
   for (const k of T.LANGUAGE_KINDS) assert.ok(page.includes(k.name), k.name);
   for (const u of WRITING_UNITS) assert.ok(page.includes(u.title ?? u.prompt), u.id);

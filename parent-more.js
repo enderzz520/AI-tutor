@@ -32,14 +32,33 @@ function naplanPace() {
 }
 function naplanText() {
   const all = REPORT.areas(state, today()), done = state.writing.filter(p => p.date).length, begun = all.some(a => a.none < a.all);
-  const bar = a => `<span class="squares" role="img" aria-label="会了 ${a.sure}，看起来会 ${a.looks}，在练 ${a.learning}，还没学 ${a.none}">${['sure', 'looks', 'learning', 'none'].map(k => `<i class="${k}"></i>`.repeat(a[k])).join('')}</span>`;
-  const row = (a, i) => `<li class="${begun && i < 3 ? 'first-three' : ''}"><b>${begun && i < 3 ? `<em>先补 ${i + 1}</em> ` : ''}${a.name}</b>${bar(a)}<span>${a.say}<small>会了 ${a.sure} / ${a.all}${a.fresh ? `，近 4 周新学 ${a.fresh}` : ''}</small></span></li>`;
+  // What was begun, and how it goes there. Then, apart from it, what has not come up yet: that is not a mistake
+  const squares = (a, kinds) => `<span class="squares">${kinds.map(k => `<i class="${k}"></i>`.repeat(a[k])).join('')}</span>`;
+  const bar = a => `<span class="two-parts" role="img" aria-label="学过的里面，会了 ${a.sure}，看起来会 ${a.looks}，在练 ${a.learning}。还没学到 ${a.none}">${a.none < a.all ? squares(a, ['sure', 'looks', 'learning']) : ''}${a.none ? squares(a, ['none']) : ''}</span>`;
+  const row = (a, i) => `<li class="${begun && i < 3 ? 'first-three' : ''}"><b>${begun && i < 3 ? `<em>先补 ${i + 1}</em> ` : ''}${a.name}</b>${bar(a)}<span>${a.say}<small>${a.none ? `还没学到 ${a.none} 个` : '都学过了'}${a.fresh ? `，近 4 周新学 ${a.fresh} 个` : ''}</small></span></li>`;
   return `<p class="lead">${begun ? `先补前三块：${all.slice(0, 3).map(a => `「${a.name}」`).join('')}。` : '刚开始，还看不出先补哪块。'}</p><p>${naplanPace()}</p>
-    <p class="squares-key"><i class="sure"></i>会了<i class="looks"></i>看起来会，还没查<i class="learning"></i>在练<i class="none"></i>还没学　<small>一格是一个知识点，算到 Year 3。还差得多的排在上面。</small></p>
+    <p class="squares-key"><b>学过的：</b><i class="sure"></i>会了<i class="looks"></i>看起来会，还没查<i class="learning"></i>在练　<b>还没学到：</b><i class="none"></i>不是不会，是还没轮到</p>
+    <p><small>一格是一个知识点，算到 Year 3。剩得多的排在上面。</small></p>
     <ul class="areas">${all.map(row).join('')}<li><b>写作</b><span>写完 ${done} 篇。网页判断不了写得好不好，要大人看。</span><span></span></li></ul>
     <p><small>不用自己安排，Today 会轮着出各块的题。阅读短文现在读到第 ${state.reading.level} 档难度，共 4 档。这里只数网页里有的知识点，不是考试分数，也猜不出考几分。</small></p>`;
 }
 const naplanNote = () => { const all = REPORT.areas(state, today()); return `${naplanLeft()}${all.some(a => a.none < a.all) ? `，先补「${all[0].name}」` : ''}`; };
+
+// ---------- A text that no grown-up has looked at ----------
+// Only the newest one: what was found in it is what the next text begins with
+function waitingText() {
+  const p = state.writing.findLast(p => p.date);
+  return p && !p.more?.marks && !WRITE_BETTER.threeDone(p) ? `<button class="text-waits" data-do="marks" data-id="${p.id}">有一篇作文等您看 2 分钟</button>` : '';
+}
+
+// ---------- The sounds to look at this week ----------
+// The groups of the words that went wrong last time, the most words first
+function soundsNow() {
+  const by = {};
+  for (const w of WORD_IDS) if (state.words[w]?.stage === 0 && GROUP_OF[w]) (by[GROUP_OF[w]] ??= []).push(w);
+  const list = Object.entries(by).sort((a, b) => b[1].length - a[1].length).slice(0, 3);
+  return list.length ? `<p><b>这周先补这 ${list.length} 组：</b></p><ul>${list.map(([g, words]) => `<li><span lang="en">${safe(SOUNDS[g].name)}</span>：上次写错 <b lang="en">${words.slice(0, 5).join(', ')}</b></li>`).join('')}</ul>` : '<p>现在没有要补的音。</p>';
+}
 
 // ---------- Challenge questions that went wrong ----------
 function challengeMisses() {
