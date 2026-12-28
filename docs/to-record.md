@@ -4,7 +4,8 @@
 现在这些都由 iPad 自带的声音念（先找澳洲英语）。家长同意以后再录。录好的词，要在 `spelling.js` 的 `recorded` 里登记，网页才会放录音。
 
 - 词：541 个，每个念「词、句子」。
-- 短文：24 段。
+- 短文：60 段。
+- 听写：80 句，按听写的速度慢慢念。
 - 旧的 100 个词和 40 句听写都有录音，没有改过。
 
 ## 词
@@ -940,6 +941,91 @@
 | ocean | Whales swim in the deep ocean. |
 | patient | A person who is sick in hospital is a patient. |
 
+## 听写
+
+| 编号 | 句子 |
+|---|---|
+| a15 | The cat is in the box. |
+| a16 | I can see a green frog. |
+| a17 | Max has a red kite. |
+| a18 | The dog dug a deep hole. |
+| a19 | We had fish and chips. |
+| a20 | My sock has a hole in it. |
+| a21 | Grace can jump very high. |
+| a22 | The bus is late again. |
+| a23 | I left my hat on the train. |
+| a24 | A snail sat on my foot. |
+| a25 | The duck swam to the bank. |
+| a26 | Ben will feed the goat. |
+| a27 | The moon is big tonight. |
+| a28 | I like toast with jam. |
+| a29 | Ruby made a mud pie. |
+| a30 | The sheep ran up the road. |
+| a31 | My tooth fell out today. |
+| a32 | We sang a silly song. |
+| a33 | Tom has sand in his ear. |
+| a34 | The wind blew my hat off. |
+| a35 | I can hear the rain. |
+| a36 | Emma sat next to me. |
+| a37 | The soup is too hot. |
+| a38 | The bee sat on a red hat. |
+| a39 | I will help you look. |
+| a40 | We ran to the park. |
+| b14 | Did Max hear that loud noise? |
+| b15 | We saw a whale near Perth. |
+| b16 | Can Emma stay for lunch? |
+| b17 | I packed socks, shoes and a jumper. |
+| b18 | It rained every day in June. |
+| b19 | Did Tom eat the last biscuit? |
+| b20 | Mum bought pears, plums and grapes. |
+| b21 | On Tuesday we have swimming. |
+| b22 | Why is Grace crying? |
+| b23 | The shop sells bread, cheese and honey. |
+| b24 | My uncle drives a truck to Darwin. |
+| b25 | Did Ruby find her other glove? |
+| b26 | Grandma is coming in August. |
+| b27 | We need string, glue and tape. |
+| b28 | Which bus goes to Hobart? |
+| b29 | Sam writes to his friend in Japan. |
+| b30 | Are there any shops open on Monday? |
+| b31 | The zoo has tigers, snakes and a hippo. |
+| b32 | Dad burnt the toast on Sunday. |
+| b33 | How many people live in Sydney? |
+| b34 | Jack and Grace swam at Bondi Beach. |
+| b35 | Will the shop open on Saturday? |
+| b36 | I drew a cat, a dragon and a queen. |
+| b37 | The school fair is in October. |
+| b38 | Could we make a cake for Tom? |
+| b39 | Our possum is called Max. |
+| b40 | Have you ever seen snow in July? |
+| c14 | I can’t reach the top shelf. |
+| c15 | “Who left the gate open?” asked Tom. |
+| c16 | We’ve lost the other shoe. |
+| c17 | “That tickles,” giggled Grace. |
+| c18 | Tom isn’t allowed to climb the tree. |
+| c19 | Mum said, “Please wash your hands.” |
+| c20 | He’s hiding behind the curtain. |
+| c21 | “Don’t wake the baby,” whispered Ruby. |
+| c22 | I’ll carry the heavy bag. |
+| c23 | Ruby asked, “Where are my glasses?” |
+| c24 | There’s a spider in the bath. |
+| c25 | “I’ve finished my work,” said Max. |
+| c26 | The dog wouldn’t get out of the car. |
+| c27 | Emma yelled, “Wait for me!” |
+| c28 | What’s inside that enormous box? |
+| c29 | “Let’s build a cubby,” said Sam. |
+| c30 | You shouldn’t run near the pool. |
+| c31 | “My ice cream is melting!” cried Ben. |
+| c32 | They haven’t fed the chickens yet. |
+| c33 | Grandpa said, “I caught a huge fish.” |
+| c34 | She’s the fastest runner in our class. |
+| c35 | “Is it time to go?” asked Ruby. |
+| c36 | I wasn’t scared of the thunder. |
+| c37 | Jack shouted, “Look at that rainbow!” |
+| c38 | We couldn’t hear the teacher. |
+| c39 | “These boots are too small,” said Emma. |
+| c40 | It doesn’t matter if we are late. |
+
 ## 听一小段
 
 ### Emma’s lunch box（lunchbox）
@@ -974,6 +1060,54 @@ Tom and Max had a snail race. Tom’s snail was called Rocket. Max’s snail was
 
 Here is how to plant a bean. First, fill a cup with soil. Next, push the bean in with your finger. Then pour on a little water. Put the cup near a window, because plants need light. In about a week, a green shoot will pop up.
 
+### Make a banana sandwich（sandwich）
+
+Here is how to make a banana sandwich. First, get two slices of bread. Peel the banana and squash it with a fork. Spread it on one slice. Put the other slice on top. Now cut the sandwich in half and give one half to me!
+
+### One shoe（oneshoe）
+
+“Hurry up, Sam,” said Dad. “I can’t,” said Sam. “I have only one shoe.” “Where is the other one?” asked Dad. Sam looked at Pickle the dog. Pickle was under the table. He was chewing something blue. “I think Pickle wants to come to school too,” said Sam.
+
+### The library is closing（closing）
+
+The library is closing in ten minutes. Please bring your books to the front desk. Please look around you, too, and take all your things home. Yesterday somebody left an egg sandwich in a beanbag. We found it this morning with our noses.
+
+### A hungry caterpillar（greenlunch）
+
+A green caterpillar sat on a leaf. “I am hungry,” she said. So she ate the leaf that she was sitting on. Crunch, crunch, crunch. Soon there was no leaf left. Plop! She fell into Grace’s lunch box. “Oh good,” said the caterpillar. “Salad!”
+
+### Why ducks stay dry（dryduck）
+
+Ducks swim all day, but their feathers do not get soggy. A duck has oil near its tail. It rubs the oil onto its feathers with its beak. Water cannot get through the oil. It just rolls off in little drops.
+
+### Stand up, please（wakeup）
+
+Put down your pencils, please. Stand behind your chair. Now put one hand on your head. Put your other hand on your nose. Hop on the spot three times. Very good! Now sit down again. That was just to wake you up.
+
+### At the lemonade stall（lemonade）
+
+“One lemonade, please,” said Mr Lee. “That is two dollars,” said Ruby. Mr Lee took a big sip. His eyes went round and his mouth went small. “Did you put sugar in this?” he asked. “Oh,” said Ruby. “I knew that I forgot something.”
+
+### The weather today（kiteday）
+
+Good morning! Here is the weather for today. It will be sunny, with no wind, until lunch time. After lunch it will get windy, so hold on to your hat. In the evening it will pour with rain. If you want to fly a kite, pick the right time!
+
+### A good place to hide（cupboard）
+
+Max wanted to jump out and scare his sister. He hid in the big cupboard and waited. He waited and waited. It was warm and dark in there. At six o’clock Mum opened the cupboard to get a towel. She heard a loud snore.
+
+### Arms that grow back（seastar）
+
+A sea star has no brain and no blood. Most sea stars have five arms. If a crab bites one off, the sea star can grow a new arm. That can take a whole year. It has a tiny eye at the end of every arm.
+
+### The lost tooth（tummytooth）
+
+“Hello, Grandma,” said Ben. “I lost a tooth!” “Well done,” said Grandma. “Did you put it under your pillow?” “I can’t,” said Ben. “It came out when I bit a carrot. The carrot is gone, and the tooth is gone too.” Grandma laughed and laughed.
+
+### No grown-ups（blanket）
+
+Emma and Jack built a cubby from two chairs and a blanket. “No grown-ups,” said Jack. Then it got dark outside. Something went scratch, scratch at the window. “Maybe one grown-up,” said Emma in a small voice. “A big one.”
+
 ### The wobbly tooth（tooth）
 
 Jack’s tooth had been wobbly for a week. He tried pulling it. He tried biting an apple. It would not come out. On Friday his little sister told him a joke about a cow. Jack laughed so hard that he sneezed, and the tooth flew across the kitchen into the dog’s water bowl.
@@ -996,7 +1130,7 @@ Hello, this is Tina from the pet shop. I have a message for Mrs Green. The goldf
 
 ### The shiny thief（magpie）
 
-Things kept going missing from the picnic table. First it was a spoon. Then it was a silver button. Sam put a shiny coin on the table and hid behind a tree. Down flew a magpie. It took the coin and carried it to its nest. The nest was sparkling in the sun.
+Things kept going missing from the picnic table. First it was a spoon. Then it was a silver button. Sam put a shiny coin on the table and hid behind a tree. Down flew a bowerbird. It took the coin and carried it to its little house of sticks. The whole house was sparkling in the sun.
 
 ### Robot, make my bed!（robot）
 
@@ -1006,9 +1140,57 @@ Max built a robot out of boxes. “Robot, make my bed,” he said. The robot did
 
 A wombat sleeps in a burrow under the ground. It sleeps in the day, when it is hot. At night it comes out to eat grass and roots. A wombat looks slow, but it can run faster than you. If a dingo comes, the wombat dives into its burrow and blocks the hole with its hard bottom.
 
+### How to feed a lamb（lambs）
+
+Welcome to the farm, everybody. Hold the milk bottle with two hands. Keep it up high, so the lamb does not suck in air. The lambs will push, so stand with your feet apart. When the bottle is empty, step back. The lamb will still be hungry, and your jumper looks tasty.
+
+### Take your umbrella（umbrella）
+
+“Take your umbrella, Tom,” said Mum. “But it is sunny!” said Tom. “The radio said rain,” said Mum. “The radio is always wrong,” said Tom, and he left without it. At three o’clock he came home. His hair was dripping and his shoes went squelch. “Not always, then,” said Mum.
+
+### A lost boy（captain）
+
+Attention, please. We have found a little boy at the gate of the show. He is wearing a dinosaur hat. He says that his name is Captain Thunder and that his mum is a pirate. Would the pirate please come to the gate? Captain Thunder has eaten all our biscuits.
+
+### The sea horse（seahorse）
+
+A sea horse is a fish, but it swims standing up. It is a very bad swimmer, so it holds on to the sea grass with its tail. The dad carries the eggs, not the mum. He keeps them in a pouch on his tummy. One day, hundreds of tiny babies shoot out.
+
+### The best save（goalie）
+
+It was the last minute of the game. The ball flew at Ruby. She could not see it, because her hat had slipped over her eyes. She sneezed and fell over. The ball hit her on the bottom and bounced away. Everybody cheered. “I meant to do that,” said Ruby.
+
+### Find the treasure（treasure）
+
+Start at the back door. Take ten big steps to the lemon tree. Look for the blue stone. Do not dig there! That is where the cat sleeps. Turn left and walk to the shed. You will see a lot of old boots. The treasure is in the boot with no laces.
+
+### What is for dinner?（blackpot）
+
+“What is for dinner, Dad?” asked Grace. “It is a surprise,” said Dad. The kitchen was full of smoke. The pot was black. Dad opened all the windows. Then he picked up the phone. “Hello,” he said. “Two big pizzas, please.” “I love surprises,” said Grace.
+
+### The late train（cowtrain）
+
+The train to the beach is late today. A cow is standing on the train line near Hill Town. The driver has asked her nicely to move. She is still thinking about it. The train will come in about twenty minutes. Please wait on platform two, not on platform one.
+
+### Sticky and not sticky（web）
+
+A garden spider makes two sorts of thread. One sort is sticky, and it catches flies. The other sort is not sticky at all. When the spider runs across its web, it steps on the dry threads. If a fly lands and shakes the web, the spider feels it with its feet.
+
+### The new statue（statue）
+
+Jack stood very still in the park. He had painted his face grey. People stopped to look. “What a good statue,” said a lady. A pigeon sat down on his head. Jack did not move. Then the pigeon did a poo. “Yuck!” said the statue, and the lady dropped her ice cream.
+
+### Show and tell（zoom）
+
+“What is in your box, Max?” asked Miss Hill. “It is my snail, Zoom,” said Max. He lifted the lid. The box was empty. “Oh no,” said Max. “He was here at breakfast.” Then Miss Hill felt something cold and wet on the back of her neck.
+
+### A message for Emma（petsitter）
+
+Hi, Emma. Thank you for looking after our pets. Give the fish one pinch of food in the morning. The cat eats at six o’clock. At five o’clock she will tell you that she is starving. Do not believe her! And please keep the lid on the fish tank.
+
 ### The wrong order（cafe）
 
-Emma’s family stopped at a cafe. Mum wanted soup, Emma wanted a toasted sandwich, and her brother Tom wanted only chips. The waiter wrote it all down, but it was very noisy. He came back with a toy ship, a sand bucket and a bowl of soap bubbles. “At least they rhyme a bit,” said Mum.
+Emma’s family stopped at a cafe. Mum wanted soup, Emma wanted a toasted sandwich, and her brother Tom wanted only chips. The waiter wrote it all down, but it was very noisy. He came back with a toy ship, a sand bucket and a bowl of soap bubbles. “At least they sound a bit the same,” said Mum.
 
 ### Have you seen Biscuit?（lostdog）
 
@@ -1037,3 +1219,51 @@ Here are the results of the egg and spoon race. Ben was in front until his egg r
 ### Footprints on the moon（moon）
 
 People have walked on the moon, and their footprints are still there. On Earth, wind and rain would soon wipe a footprint away. The moon has no wind and no rain. That means the footprints could stay for millions of years. If you ever go there, step carefully. Everyone after you will see where you fell over!
+
+### The other boy（mirror）
+
+Ben’s baby brother saw a boy in the big mirror. He waved, and the boy waved back. He held out a biscuit, and the boy held one out too. How kind! So he walked around behind the mirror to say thank you. Nobody was there. He came back, and there was the boy again, with crumbs on his chin.
+
+### Traffic news（jellytruck）
+
+Here is the traffic news. The long bridge is closed until four o’clock, because a truck has tipped over. Nobody is hurt, but the truck was full of jelly. If you are driving, please take Park Street. If you are walking, please do not stop and taste it. The seagulls have started already.
+
+### A bird that loves blue（bower）
+
+The satin bowerbird builds two little walls out of sticks. Then he looks for blue things: feathers, berries, bottle tops and even pegs. He puts them down in front of the walls. It is not a nest. He is showing off. He hopes that a female will come and stay to watch him dance.
+
+### The egg that floats（floategg）
+
+Here is a trick for your friends. Fill two glasses with water. Stir six big spoons of salt into one of them. Now put an egg into each glass. In the plain water the egg sinks to the bottom. In the salty water it floats. Do not tell your friends which glass has the salt.
+
+### Ruby keeps a secret（nocake）
+
+“Do not tell Dad about the cake,” whispered Mum. “I won’t,” said Ruby. Dad came in. “What is new?” he asked. “Nothing,” said Ruby. “There is no cake behind the rice, and nobody is coming on Saturday.” Dad smiled. “Thank you, Ruby,” he said. “I will try to look surprised.”
+
+### Who ate the marshmallows?（marshmallow）
+
+There were ten marshmallows in the bag when we went to bed. In the morning the bag was empty. Sam blamed Tom, and Tom blamed Sam. Then we saw tiny footprints in the sand. They went from the bag to a tree. High up in the tree sat a very round possum with a sticky, pink nose.
+
+### Ask the zookeeper（gerald）
+
+“What is the hardest part of your job?” asked Grace. “Giving Gerald a bath,” said the zookeeper. “He weighs four tonnes. He fills his trunk with water and aims at me. So I always wear a raincoat.” “Does it help?” asked Grace. “No,” said the zookeeper. “He aims at my neck.”
+
+### The school concert（dragontail）
+
+The school concert starts at six o’clock. Singers, please be in the music room at half past five. Dancers, meet in the gym at the same time. Parents, please sit behind the yellow line. Last year the dragon’s tail knocked off two hats and a wig. This year the tail is even longer.
+
+### Stars in a cave（glowworm）
+
+A glow-worm is not a worm. It is a young fly, and it lives in dark, wet caves. It lights up its tail and hangs down sticky threads. Little insects think that the lights are stars. They fly up to them and get caught. When a glow-worm is hungry, it shines even brighter.
+
+### When the chain comes off（chain）
+
+Has the chain come off your bike? It is easy to fix. First, turn the bike upside down, so that it stands on its seat. Hook the chain over the small wheel with teeth. Then turn the pedal slowly with your hand, and the chain climbs back on. Your fingers are black now. Do not scratch your nose!
+
+### The wrong twin（twins）
+
+Emma and Lily are twins. One day they swapped jumpers and sat in each other’s places. Miss Hill did not notice. “Emma, please read to us,” she said. So Lily read, and she read very well. “Wonderful,” said Miss Hill. “Now, Lily, please clean out the rabbit cage.” Emma stopped smiling.
+
+### A message from the vet（goatvet）
+
+Hello, Mr Brown. This is the vet. Your goat is much better today, and we know now why she was sick. In her tummy we found a sock, a bus ticket and half a hat. You can pick her up after two o’clock. Please keep your wardrobe shut from now on.

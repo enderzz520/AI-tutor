@@ -22,7 +22,9 @@
 
 首页的 Lessons 是小课：先看老师做，再一起做，再自己做，最后讲给大人听。数学现在有 18 节。随时可以点 Stop 退出，14 天内回来，从离开的那一步接着上。上完会记下哪天上的、自己做对几题，在家长页「小课」里看，那里也写着上完可以问孩子的话。同一类题在两天里都做错，Lessons 门上会出现 For you，最多 7 天。小课不改变 Today 出什么题。
 
-拼写和听写由网页判：听到词，先用笔写，再点屏幕上的字母拼出来（不弹出系统键盘），网页逐个字母判，写错了说错在哪几个字母、这个音怎么拼，然后盖住再写一次。没写字就不能往下走。第一次就对才算对。听写句子也先手写，再一项一项问：难词、大写、标点。一组音第一次出现时先教一页，再听词选写法。同一个词连着错两次，第二天先看、再盖住写。另外还有「把音放进格子」，和听一小段英文回答问题，文字答完才显示，最多重听两次。
+拼写和听写由网页判：听到词，先用笔写，再点屏幕上的字母拼出来（不弹出系统键盘），网页逐个字母判，写错了说错在哪几个字母、这个音怎么拼，然后盖住再写一次。没写字就不能往下走。第一次就对才算对。听写句子也先手写，再一项一项问：难词、大写、标点。一组音第一次出现时先教一页，再听词选写法。同一个词连着错两次，第二天先看、再盖住写。另外还有「把音放进格子」，和听一小段英文回答问题，文字答完才显示，最多重听两次。听写写完，孩子对着原句一个词一个词打勾，没打勾的词网页会记住。
+
+Listen and write 里先选一样：写词、听故事、Read aloud、Read words。Read aloud 是念一段短文并录下来，一句一句和示范对着听，自己点出难词，练完再念一次。Read words 是看词读出来，一半是生造词，听了自己说念得一样不一样。网页不判断念得对不对。录音只存在这台 iPad 的浏览器里，不上传、不进备份，每段留第一次和最近一次，最多 12 段，家长页可以全部删掉。没有麦克风或不允许时，改成念给大人听。
 
 在 Mac 上改完代码想先看一眼，双击 `index.html` 就能打开。到拼写和听写时会出声朗读。
 
@@ -30,7 +32,12 @@
 
 - `words.js`：最早的 100 个拼写词、例句和听写句子。这些有录音，顺序不能动
 - `words-2.js`：后加的 541 个拼写词和例句，按音分组，从易到难；也写着每组音怎么教，和「把音放进格子」用的词。只能往后加
-- `listening.js`：听力 24 段，每段 2 到 3 道题
+- `dictation-2.js`：后加的 80 句听写，还没有录音，由 iPad 的声音读
+- `word-tips.js`：单个词自己的提示，用在整组那句话不合适的词
+- `listening.js`、`listening-2.js`：听力 60 段，每段 3 道题
+- `read-aloud-data.js`：朗读短文 36 段、难词怎么拆、生造词
+- `read-aloud.js`：今天该做听力、朗读还是读词（给 Today 用的 `READ_OUT.forToday`，用法写在文件开头），录音怎么分句，记录
+- `read-aloud-page.js`、`read-aloud.css`：朗读和读词的页面、录音和存放
 - `spelling.js`：拼写和听力的规则：新词怎么来、什么时候先教、错在哪几个字母、记什么。`spelling-page.js`、`spelling.css` 是界面
 - `tools/to-record.js`：列出还没有录音的词和听力，写进 [docs/to-record.md](docs/to-record.md)。改了词、例句或听力要重跑一次
 - `questions.js`：算术题和思考题的生成
@@ -124,6 +131,8 @@ NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js
 # 只跑一部分，可以同时开几个：
 NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js webkit portrait
 NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js webkit portrait smallLesson
+# 朗读、读词和听写打勾（麦克风是假的，不会录房间里的声音）
+NODE_PATH=/tmp/pw/node_modules node tools/read-aloud-check.js
 # 五种开头（没有记录、旧摸底做到一半……）的首页和前三题，截图存到自己选的文件夹：
 OPENINGS=/tmp/openings NODE_PATH=/tmp/pw/node_modules node tools/browser-check.js webkit portrait openings
 ```
