@@ -934,6 +934,7 @@ function cleanMore(m) {
   if (['pen', 'type'].includes(m?.mode)) out.mode = m.mode;
   if (text(m?.text, 20000)) out.text = m.text;
   if (int(m?.looks, 99)) out.looks = m.looks;
+  if (int(m?.fixed, 99)) out.fixed = m.fixed; // newer
   if (Array.isArray(m?.skip)) out.skip = m.skip.filter(x => text(x, 100)).slice(0, 50);
   if (isObj(marks)) out.marks = Object.fromEntries(Object.entries(marks).filter(([k, x]) => /^[a-z]{1,20}$/.test(k) && int(x, 2)).slice(0, 20));
   // Newer: what the child marked, the sentence that was written again, and the three places for grown-ups. See writing-better.js
