@@ -18,23 +18,30 @@ test('more than 60 made-up texts: nothing is called wrong that is right, and wha
   }
 });
 test('our own texts have nothing wrong in them either', () => {
-  const surely = /^(capital|end|i$|typo|name|of|their|an|twice|ask|long)/;
+  const surely = /^(capital|end|i$|typo|name|of|their|an|twice|ask|long|ands|comma|verb|were|its|itis|owner)/;
   const texts = [...WRITING_UNITS.map(u => u.sample ? u.sample.map(s => s[1]).join('\n\n') : u.model.map(p => p.lines.map(l => l[0]).join(' ')).join('\n\n')), ...DRILLS.flatMap(d => d.own.map(o => o[1]))];
   for (const t of texts) assert.deepEqual(keys(t).filter(k => surely.test(k)), [], t);
 });
-test('the good thing is always the child’s own sentence, and there is always one', () => {
-  for (const [text] of TEXTS) { const all = K.praisesOf(text); assert.ok(all.length, text); for (const g of all) assert.ok(text.replace(/\s+/g, ' ').includes(g.quote.replace(/ …$/, '')), g.quote); }
+test('the good thing: only a sentence without a mistake, and with a reason or a clear detail. Else something that was really done', () => {
+  for (const [text] of TEXTS) for (const g of K.praisesOf(text)) {
+    assert.ok(g.say, text); assert.ok(text.replace(/\s+/g, ' ').includes(g.quote.replace(/ …$/, '')), g.quote);
+    if (g.quote.endsWith('…') || !g.quote) continue;
+    assert.deepEqual(K.fixesOf(g.quote, { least: 0 }).filter(f => !K.COULD_BE.test(f.key)), [], `praised, with a mistake in it: ${g.quote}`);
+  }
   assert.deepEqual(K.praisesOf('  '), []);
-  // Praise that would not be true
-  for (const t of ['I read as soon as a book comes.', 'The sign said "Keep out!" We did not go in.', 'My book is called “Oh, No!” It is funny.', 'I like the “best,” one.', 'I sat for a while and then I ran all the way to the shop.', 'After a while we got up.', 'When is it?', 'Mum said when I am ten.',
-    'He is as fast as the other boys.', 'We have a crashed car.', 'My dog Roared is big.', 'We swam.']) assert.deepEqual(K.praisesOf(t).map(p => p.say).filter(s => s !== 'I like this part.'), [], t);
-  for (const [t, say] of [['“Who is it?” asked Mum.', /talk/], ['He said, "I am here."', /talk/], ['The moon was as big as a plate.', /as big as a plate/], ['We crept past the dog.', /crept/], ['When the bell rang, we all ran to the big gate.', /“when”/]]) assert.match(K.praisesOf(t)[0].say, say);
+  // What the page praised before, or could praise, and must not
+  for (const t of ['We seen a big shark and it was realy scary.', 'Were going home becuase I cant see.', 'I ran and then I fell and then I got up and then I ran and then I cried and then we went home.', 'I like dogs because they was fun.', 'i like dogs because they are soft.', 'I like dogs because they are soft',
+    'My dog is big, he raced to the gate because he saw a cat.', 'He crept to it’s nest.', 'I read as soon as a book comes.', 'My book is called “Oh, No!” It is funny.', 'I like the “best,” one.', 'He is as fast as the other boys.', 'We have a crashed car.', 'My dog Roared is big.', 'We swam.', 'The long and very big and slow and heavy red bus went to the shop.'])
+    assert.deepEqual(K.praisesOf(t).map(p => p.quote).filter(Boolean), [], t);
+  assert.deepEqual(K.praisesOf('We swam. It was wet.'), [{ quote: '', say: 'You put a mark at the end of all 2 sentences.' }]); assert.equal(K.praisesOf('we swam')[0].say, 'You wrote 2 words.');
+  for (const [t, say] of [['“Who is it?” asked Mum.', /somebody said/], ['He said, "I am here."', /somebody said/], ['The moon was as big as a plate.', /as big as a plate/], ['We crept past the dog.', /crept/], ['I like dogs because they are soft.', /why/]]) { assert.match(K.praisesOf(t)[0].say, say); assert.equal(K.praisesOf(t)[0].quote, t); }
 });
 test('one thing at a time; leaving it is allowed; it ends', () => {
   const p = { ...newPiece('snail', 1), more: { mode: 'type', text: 'my dog is big. He is a old dog. I like him alot because he is soft.' } }, seen = [];
   for (let i = 0; i < 20; i++) { const { good, fix } = W.lookAt(p); assert.ok(good); if (!fix) break; seen.push(fix.key.split(':')[0]); (p.more.skip ??= []).push(fix.key); p.more.looks = i + 1; }
   assert.deepEqual(seen, ['capital', 'typo', 'an']);
-  assert.equal(W.lookAt({ ...p, more: { ...p.more, skip: [], looks: 10 } }).fix, null, 'after ten looks it is enough');
+  assert.match(W.lookAt({ ...p, more: { ...p.more, skip: [], looks: 10 } }).fix.key, /^typo:alot/, 'after ten looks only the words that are surely spelled wrong');
+  assert.equal(W.lookAt({ ...p, more: { ...p.more, skip: ['typo:alot'], looks: 10 } }).fix, null);
 });
 test('signs that mean something to the page are kept as look-alikes; strange words do not break it', () => {
   assert.equal(K.keepText('a <b> & c'), 'a ‹b› ＆ c'); assert.equal(K.keepText('x'.repeat(20000)).length, 15000);
