@@ -52,6 +52,7 @@ function formSay(q) {
 }
 function hearLine(q) {
   if (!q) return '';
+  if (['pick', 'aloud', 'decode'].includes(q.kind)) return aloudSay(q); // read-aloud-page.js
   if (q.form) return formSay(q);
   if (q.fix) return tidy(q.text);
   if (q.kind === 'math' || q.kind === 'word' || q.kind === 'dict' || q.kind === 'read' || q.kind === 'sound' || q.kind === 'which' || q.kind === 'build' || q.kind === 'hear') return '';

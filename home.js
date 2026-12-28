@@ -32,7 +32,7 @@ function homePlan() {
   const first = !state.log.some(e => e.done && e.date === today() && (e.day || e.kind === 'check')), door = exam ? null : nextDoor(state, today()), over = exam ? tested : !door || doneToday(door), name = exam ? 'one short test' : DOOR_NAMES[door];
   return { first, door: over ? null : door, says: first ? over ? 'Do Today first.' : `First do Today. Then do ${name}.` : over ? 'That is all for today. You can still pick a door.' : `Now do ${name}.` };
 }
-const toGo = () => { const s = [state.session, state.parked.today].find(s => s?.door === 'today'); return s.kind === 'check' ? '' : s.items.length - s.pos - (s.items[s.pos].ok !== undefined); };
+const toGo = () => { const s = [state.session, state.parked.today].find(s => s?.door === 'today'); return s.kind === 'check' ? '' : s.items.length + READ_OUT.extra(s) - s.pos - (s.items[s.pos].ok !== undefined); };
 
 function startView() {
   const check = toCheck(state, today(), 'today'), then = homePlan();
