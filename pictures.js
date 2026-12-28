@@ -681,8 +681,8 @@ const PICTURES = (() => {
     byDay('Apples picked', 'apples', 'picked', 'apple'), byDay('Shells found', 'shells', 'found', 'shell'), byDay('Fish seen', 'fish', 'seen', 'fish')];
   const cap = s => s[0].toUpperCase() + s.slice(1);
 
-  function columns(theme, cats, values, scale, tell = []) {
-    const top = Math.ceil((Math.max(...values) + 1) / scale) * scale, H = 220, base = 266, Y = v => base - v / top * H, step = 104, w = 64 + cats.length * step + 6;
+  function columns(theme, cats, values, scale, tell = [], most = Math.max(...values)) { // most: how high the scale has to go
+    const top = Math.ceil((most + 1) / scale) * scale, H = 220, base = 266, Y = v => base - v / top * H, step = 104, w = 64 + cats.length * step + 6;
     return pic(w, 304, label(w / 2, 14, theme.title, 23) + range(top / scale + 1, i => line(56, Y(i * scale), w - 4, Y(i * scale), '#cfd9de', 2) + label(36, Y(i * scale), i * scale, 19, 'class="tick"')).join('')
       + cats.map((c, i) => { const x = 64 + i * step + 20, on = tell.includes(c); return rect(x, Y(values[i]), 64, base - Y(values[i]), [SKY, CORAL, LEAF, PLUM][i], `stroke-width="3" class="bar"`) + label(x + 32, 286, cap(c), 19, 'class="cat"') + (on ? label(x + 32, Y(values[i]) - 13, values[i], 23, `fill="${AGAIN}" class="halo"`) : ''); }).join('')
       + line(56, 40, 56, base, INK, 3) + line(54, base, w - 4, base, INK, 3));
@@ -1234,9 +1234,9 @@ const PICTURES = (() => {
 
   // ---------- After the answer ----------
   const letter = i => 'ABCD'[i];
-  // "The apple" inside a sentence: the apple. Names, days, months, Line A and squares like B3 keep their capital letter.
+  // "The apple" inside a sentence: the apple. Names, days, months, Line A and squares like B3 keep their capital letter. A whole sentence goes into quote marks.
   const CAPITALS = new RegExp(`^(${[...NAMES, ...WEEK, ...MONTHS.map(m => m[0]), 'Line [A-D]'].join('|')})\\b`);
-  const inside = text => /^[A-Z][a-z]/.test(text) && !CAPITALS.test(text) ? text[0].toLowerCase() + text.slice(1) : text;
+  const inside = text => text.endsWith('.') ? `“${text.slice(0, -1)}”` : /^[A-Z][a-z]/.test(text) && !CAPITALS.test(text) ? text[0].toLowerCase() + text.slice(1) : text;
   const isRight = (q, given) => given === q.answer; // given: the number, or the place of the choice
   const say = (q, x) => q.choices ? q.choices[x].pic ? letter(x) : inside(q.choices[x].text) : q.dial !== undefined ? digital(x) : q.unit === '$' ? `$${x}` : x;
   const answerIs = q => `The answer is ${String(say(q, q.answer)).replace(/\.$/, '')}.`;
