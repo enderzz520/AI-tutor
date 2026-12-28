@@ -801,15 +801,15 @@ const READING_TEXTS_4 = [
       why: 'Ben and Ruby both had something to say. They only needed her to be quiet for a moment.' },
   ] },
 
-  { id: 'glove', level: 4, type: 'poem', alt: 'A red glove hangs on a garden gate with one finger up. A magpie looks at it from above', body: [
+  { id: 'glove', level: 4, type: 'poem', alt: 'A red glove hangs on a garden gate with its fingers up. A magpie looks at it from above', body: [
     ['title', 'The Left Glove'],
     ['verse', 'I am a glove, the left one, red.', 'I fell in Station Street.', 'A man bent down to me and said,', '“You’re under people’s feet.”'],
-    ['verse', 'He put me on a garden gate,', 'one finger in the air.', '“She’ll soon be back, so wave and wait,”', 'he said, and left me there.'],
+    ['verse', 'He put me on a garden gate,', 'my fingers in the air.', '“She’ll soon be back, so wave and wait,”', 'he said, and left me there.'],
     ['verse', 'And so I waved, all through July,', 'at hands of every kind.', 'I looked at each as it went by', 'for one I hoped to find.'],
     ['verse', 'A puppy licked me with his tongue.', 'The postman shook my thumb.', 'In wind and rain and sun I hung.', 'The right hand did not come.'],
     ['verse', 'Then, one grey morning, there she was!', 'I knew that skipping walk.', 'I waved my very best, because', 'a glove can’t call or talk.'],
     ['verse', 'Her gloves were new. Her gloves were blue,', 'with little silver stars.', 'She looked at me. She looked right through,', 'and went on counting cars.'],
-    ['verse', 'I did not wave much after that.', 'My red had turned to brown.', 'The rain had made me thin and flat.', 'I let my finger down.'],
+    ['verse', 'I did not wave much after that.', 'My red had turned to brown.', 'The rain had made me thin and flat.', 'I let my fingers down.'],
     ['verse', 'Then, in September, something black', 'and white came swooping low.', 'It took my thumb. It tugged me back.', 'It would not let me go.'],
     ['verse', 'It flew with me above the street,', 'above the chimney pots,', 'and pushed me down with both its feet', 'in sticks and string and knots.'],
     ['verse', '“So this,” I thought, “is how it ends.', 'I’m rubbish in a tree.”', 'I thought of hands. I thought of friends.', 'And then it sat on me.'],
@@ -817,12 +817,12 @@ const READING_TEXTS_4 = [
     ['verse', 'Now three small beaks are open wide.', 'They wriggle and they shove.', 'I’ve something soft and warm inside.', 'So look at me: a glove!'],
   ], ask: [
     { kind: 'infer', ask: 'Why did the man put the glove on the gate?', right: 'so that its owner would see it', proof: ['He put me on a garden gate', 'She’ll soon be back'],
-      wrong: [['so that the wind would dry it', 'He does not talk about that. Who does he think will be back?'], ['so that it would point the way', 'One finger is up, but who does he think will be back?'], ['so that somebody else could have it', 'He thinks that the girl will be back for it.']],
+      wrong: [['so that the wind would dry it', 'He does not talk about that. Who does he think will be back?'], ['so that it would point the way', 'Its fingers are up, but who does he think will be back?'], ['so that somebody else could have it', 'He thinks that the girl will be back for it.']],
       why: 'He was sure that she would come back and look for it. It is easy to see on a gate.' },
     { kind: 'infer', ask: 'The girl walked by, but she did not take the glove. Why not?', right: 'She did not need it any more.', proof: ['Her gloves were new. Her gloves were blue'],
       wrong: [['She did not know that walk.', 'It was the glove that knew her walk. What did she have on her hands?'], ['She was looking for a blue one.', 'She had two blue ones already. So what did she not need?'], ['She could not reach the gate.', 'The poem does not say that. What did she have on her hands?']],
       why: 'She had a new pair with silver stars. She did not think about the old one.' },
-    { kind: 'feel', ask: '“I let my finger down.” How does the glove feel?', right: 'It has stopped hoping.', proof: ['I did not wave much after that', 'I let my finger down'],
+    { kind: 'feel', ask: '“I let my fingers down.” How does the glove feel?', right: 'It has stopped hoping.', proof: ['I did not wave much after that', 'I let my fingers down'],
       wrong: [['It is glad to have a rest.', 'It was waving for somebody. What had just happened?'], ['It is cross with the man.', 'He is long gone. Who had just walked past?'], ['It is afraid of the puppy.', 'The puppy was friendly. Who had just walked past?']],
       why: 'It waved so that she would see it. She did, and she walked on. There was nobody left to wave to.' },
     { kind: 'infer', ask: 'Who carried the glove away?', right: 'a bird that was building a nest', proof: ['came swooping low', 'in sticks and string and knots', 'I felt three eggs'],
