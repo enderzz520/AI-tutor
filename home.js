@@ -1,4 +1,4 @@
-// The home page: Today, seven doors with a picture each, and a small row of friends. Opened again after everything that is finished.
+// The home page: Today, eight doors with a picture each, and a small row of friends. Opened again after everything that is finished.
 const DOOR_ART = (() => {
   const line = (d, colour = '#4b3a2a', fill = 'none', width = 3) => `<path d="${d}" fill="${fill}" stroke="${colour}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const pencil = (x, y, size = 1) => `<g transform="translate(${x} ${y}) rotate(40) scale(${size})">${line('M-6-40H6V22L0 36L-6 22Z', '#8a6410', '#ffd65c')}${line('M-6 22H6L0 36Z', '#8a6410', '#f6e3bd')}${line('M-6-40H6V-30H-6Z', '#a33e2c', '#ef8a78')}</g>`;
@@ -14,19 +14,21 @@ const DOOR_ART = (() => {
     language: svg('#fbdccf', `${line('M18 40Q80 34 142 40V80Q80 86 18 80Z', '#b98d6a', '#fffdf6')}<text x="68" y="67" text-anchor="middle" font-family="Edu SA Beginner" font-size="22" fill="#1d2f3f">bot → boat</text>${line('M27 75q3-3 6 0t6 0t6 0t6 0', '#c24b2a')}${pencil(136, 58, .75)}`),
     listen: svg('#d9efd0', `${line('M22 46H36L56 28V82L36 64H22Z', '#17624f', '#7fc3a8')}${line('M66 42Q76 55 66 68M77 33Q93 55 77 77', '#17624f', 'none', 4)}${line('M94 84H146', '#4f8fb0')}${line('M96 72q6-16 11 0q5 8 10-3q5-14 10 2', '#1d2f3f')}${pencil(142, 42)}`),
     write: svg('#e6dff3', `<path d="M30 16H112V96H30Z" fill="#fffdf6" stroke="#4b3a2a" stroke-width="3" stroke-linejoin="round"/>${line('M30 36H112M30 56H112M30 76H112', '#9cc3d8', 'none', 2)}${line('M40 32q4-14 8-2q4 8 8-2q4-10 8 2q5 6 9-2M40 52q5-12 9-1q5 8 9-2q5-10 9 1M40 72q4-12 8-1q5 7 9-2', '#1d2f3f', 'none', 2.5)}${pencil(116, 60, 1.05)}`),
+    lessons: svg('#d9ecd9', `${line('M52 88L44 102M122 88L130 102', '#8a5a2b', 'none', 5)}${line('M44 14H142V88H44Z', '#8a5a2b', '#2f6b56', 6)}<text x="108" y="60" text-anchor="middle" font-family="Edu SA Beginner" font-size="28" font-weight="700" fill="#fffdf6">1 + 2</text>${line('M84 74H130', '#a9d4bf', 'none', 3)}
+      ${line('M12 102V74Q14 58 28 58Q42 58 44 74V102Z', '#4b3a2a', '#ef8a78')}${line('M38 68L62 50', '#4b3a2a', 'none', 8)}${line('M38 68L60 51.5', '#ef8a78', 'none', 4)}${line('M60 52L80 32', '#8a6410', 'none', 3)}<circle cx="28" cy="42" r="14" fill="#f6d2b0" stroke="#4b3a2a" stroke-width="3"/>${line('M14 42Q12 24 28 25Q44 24 42 42Q36 32 28 34Q18 34 14 42Z', '#4b3a2a', '#7a4a24')}<circle cx="25" cy="42" r="1.8" fill="#1d2f3f"/><circle cx="34" cy="42" r="1.8" fill="#1d2f3f"/>${line('M26 48q4 3 7 0', '#1d2f3f', 'none', 2)}`),
     map: svg('#17233f', `${line('M34 82L58 54L92 66L126 30M58 54L66 26', '#8fa8d8', 'none', 2)}${star(34, 82, 13, '#ffd65c')}${star(58, 54, 11, '#9ed3ff')}${star(92, 66, 14, '#ffd65c')}${star(126, 30, 12, '#ffc588')}${star(66, 26, 8, '#fff')}<g fill="#cfdcf5"><circle cx="24" cy="34" r="2"/><circle cx="104" cy="24" r="2"/><circle cx="136" cy="72" r="2"/><circle cx="70" cy="90" r="2"/></g>`),
   };
 })();
-const DOOR_NAMES = { maths: 'Picture maths', challenge: 'Challenge', reading: 'Reading', language: 'Language', listen: 'Listen and write', write: 'Writing', map: 'My map' };
+const DOOR_NAMES = { maths: 'Picture maths', challenge: 'Challenge', reading: 'Reading', language: 'Language', listen: 'Listen and write', write: 'Writing', lessons: 'Lessons', map: 'My map' };
 
 let cheer = null; // what was just finished: today, check or door
-const doneToday = door => state.log.some(e => e.done && e.date === today() && (door === 'today' ? e.day : e.door === door));
+const doneToday = door => door === 'lessons' ? state.lessons.some(l => l.date === today()) : state.log.some(e => e.done && e.date === today() && (door === 'today' ? e.day : e.door === door));
 const halfDone = door => [state.session, state.parked[door]].some(s => s?.door === door && s.date === today() && (s.pos || s.items[0].ok !== undefined));
 
 function startView() {
   const check = toCheck(state, today(), 'today');
   const [title, more] = { today: ['You made it! Today is done.', 'Want more? Pick a door.'], check: ['Good work!', 'Now pick what you want to do.'], door: ['Well done!', 'What next?'], written: ['Your writing is finished!', 'Show it to a grown-up.'] }[cheer] ?? (cheer?.startsWith('step') ? [`Well done! S${cheer.slice(1)} is done.`, 'Do the next step now or later.'] : null) ?? ['Hello!', 'What will we do?'];
-  const door = id => `<button class="door" ${id === 'map' ? 'data-do="stars"' : id === 'write' ? 'data-do="write" data-door="write"' : `data-do="start" data-door="${id}"`}>${DOOR_ART[id]}<b>${DOOR_NAMES[id]}</b>${id === 'write' ? writingDoor() : id !== 'map' && halfDone(id) ? '<small>Keep going</small>' : id !== 'map' && doneToday(id) ? '<i role="img" aria-label="done today">✓</i>' : ''}</button>`;
+  const door = id => `<button class="door" ${id === 'map' ? 'data-do="stars"' : ['write', 'lessons'].includes(id) ? `data-do="${id}" data-door="${id}"` : `data-do="start" data-door="${id}"`}>${DOOR_ART[id]}<b>${DOOR_NAMES[id]}</b>${id === 'write' ? writingDoor() : id === 'lessons' && helpful().length ? '<small class="help">For you</small>' : id !== 'map' && halfDone(id) ? '<small>Keep going</small>' : id !== 'map' && doneToday(id) ? '<i role="img" aria-label="done today">✓</i>' : ''}</button>`;
   return `<div class="plain island home" ${scene()}>
     <header class="card"><div><h1>${title}</h1><p>${more}</p></div>
       <div class="heroes" role="group" aria-label="Pick a friend">${Object.entries(HEROES).map(([id, name]) => `<button data-hero="${id}" aria-pressed="${id === hero}" aria-label="${name}">${art('hero-' + id)}</button>`).join('')}</div></header>

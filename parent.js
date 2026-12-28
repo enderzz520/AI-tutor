@@ -64,15 +64,15 @@ function parentView() {
       <h2>学到哪了</h2>${progressText()}
       <button class="go" data-do="map">打开星图</button>
     </section>
-    ${block('maths', '数学', '算术、思考题、挑战题、带图题、小课', `
+    ${block('maths', '数学', '算术、思考题、挑战题、带图题', `
       <h3>算术</h3>${allKnown(SKILL_IDS, state.math) ? top : ''}
       <ul class="skills">${SKILLS.map(s => `<li><span>${s.name}</span><span>${status(state.math[s.id])}</span></li>`).join('')}</ul>
       <h3>思考题</h3>
       ${state.think.help.map(id => `<p class="warn">「${byId(THINK, id).name}」这一类需要大人一起看。</p>`).join('')}
       ${last('think', t => `${byId(THINK, t.id).name}，${t.ok ? '做对' : '做错'}`)}
       <h3>挑战题</h3>${challengeText()}
-      <h3>带图题</h3>${kinds(MAKERS)}
-      ${lessonParent()}`)}
+      <h3>带图题</h3>${kinds(MAKERS)}`)}
+    ${block('lessons', '小课', state.lessons.length ? `上过 ${new Set(state.lessons.map(l => l.id)).size} 节，共 ${LESSONS.length} 节` : '还没有上过', lessonsParent(table))}
     ${block('language', '语言', '找错词、动词、标点、连词、引号等 17 类', kinds(LANGUAGE_KINDS))}
     ${block('reading', '阅读', texts.length ? `读过 ${texts.length} 篇，共 ${Object.keys(TEXTS).length} 篇` : '还没有读过', `
       <p>现在读第 ${reading.level} 档，共 3 档。只数第一次就答对的。</p>

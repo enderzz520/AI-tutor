@@ -49,6 +49,7 @@ const newState = () => ({
   log: [],
   session: null, // what is on the screen: { date, door, kind, pos, items, at }. door: 'today' or one of DOORS. at: its place in the log
   parked: {}, // the ones that were left for another door, by door
+  lessons: [], // the small lessons that were finished: { id, date, right, of }. right and of: only what was done alone. See lessons.js
   writing: [], // the child's texts, one after the other. Only what was tapped; the handwriting is in IndexedDB. See newPiece in writing.js
 });
 const entryOf = state => state.log[state.session.at];
@@ -444,6 +445,7 @@ function record(state, ok, today) {
   else if (item.kind === 'read') recordRead(state, item, today);
   else recordReview(item.kind === 'math' ? state.math : state.words, item, items[pos - 1], today);
   const topic = topicOf(item);
+  if (kind === 'practice' && !ok && item.kind === 'math') entry.sums = [...new Set([...(entry.sums || []), item.id])]; // which sums, for the Lessons door. It changes no practice
   if (kind === 'practice' && !ok && topic) entry.wrong = [...new Set([...(entry.wrong || []), topic])];
 }
 
@@ -535,7 +537,7 @@ function summary(state, today) {
 }
 
 // Look for the start again. Practice history, sentences, pictures, challenge questions, English questions and the texts stay.
-const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, challenge: state.challenge, reading: state.reading, said: state.said, writing: state.writing, log: state.log });
+const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, challenge: state.challenge, reading: state.reading, said: state.said, lessons: state.lessons, writing: state.writing, log: state.log });
 
 // ---------- Backup ----------
 const exportBackup = ({ session, parked, ...rest }) => JSON.stringify(rest);
@@ -594,6 +596,7 @@ function importBackup(text) {
     challenge: raw.challenge === undefined ? newState().challenge : puzzles(obj(raw.challenge)), // newer
     reading: raw.reading === undefined ? newState().reading : reading(obj(raw.reading)), // newer
     said: list(raw.said ?? [], x => { need(typeof x === 'string' && x.length < 200 && !/[<>&]/.test(x)); return x; }), // newer
+    lessons: list(raw.lessons ?? [], l => ({ id: match(obj(l).id, /^[a-z0-9-]{1,20}$/), date: date(l.date), right: place(l.right), of: place(l.of) })), // newer
     writing: list(raw.writing ?? [], piece), // newer
     log: list(raw.log, e => {
       need(isObj(e) && Number.isFinite(e.seconds) && e.seconds >= 0);
@@ -603,6 +606,7 @@ function importBackup(text) {
       if (e.think !== undefined) entry.think = { id: id(obj(e.think).id, THINK_IDS), ok: bool(e.think.ok) };
       if (e.dict !== undefined) { entry.dict = { id: id(obj(e.dict).id, SENTENCE_IDS), marks: list(e.dict.marks, bool) }; need(entry.dict.marks.length === 3); }
       if (e.wrong !== undefined) entry.wrong = list(e.wrong, topicId);
+      if (e.sums !== undefined) entry.sums = list(e.sums, x => id(x, SKILL_IDS)); // newer
       return entry;
     }),
     session: null,
