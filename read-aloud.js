@@ -205,7 +205,7 @@ const READ_OUT = (() => {
       && Array.isArray(r.seconds) && r.seconds.length <= 2 && r.seconds.every(s => whole(s, 1, 900));
     const read = Object.fromEntries(Object.entries(keep(r.read, k => Object.hasOwn(PIECES, k), () => true)).filter(([id, x]) => good(x, id)).map(([id, { date, times, stuck, words, seconds }]) => [id, { date, times, stuck, words: [...words], seconds: [...seconds] }]));
     const check = keep(r.check, day, c => Object.hasOwn(PIECES, c?.id) && Array.isArray(c.wrong) && c.wrong.length <= 3 && c.wrong.every(w => isIn(c.id, w)) && Array.isArray(c.marks) && c.marks.length === 3 && c.marks.every(m => typeof m === 'boolean'), ({ id, wrong, marks, done }) => ({ id, wrong: [...wrong], marks: [...marks], ...(done === true && { done }) }));
-    return { read, check, decode: keep(r.decode, k => Object.hasOwn(SILLY, k), result, copy) };
+    return { read, decode: keep(r.decode, k => Object.hasOwn(SILLY, k), result, copy), check };
   }
   return { SECONDS, PIECES, HARD_LINES, forToday, item, place, leave, choose, waiting, another, says, aloudPart, unsure, hearLevel, aloudLevel, wordsIn, lower, countWords, apart, pace, cut, isSilly, rhymeOf, soundsFor, realWords, teachAgain, extra, fresh, record, clean };
 })();

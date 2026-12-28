@@ -25,7 +25,9 @@
 .parent .missed b { color: var(--again); }
 .parent .missed b.right { color: var(--go); }
 .parent .missed .drawing svg { display: block; width: auto !important; max-width: 100% !important; height: auto; max-height: 150px; margin: 4px 0; }
+.parent .missed .drawing svg text { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; font-weight: 700; text-anchor: middle; }
 .parent .first .missed .drawing svg { max-height: 104px; }
+@media (max-height: 760px) { .parent .first .missed .drawing svg { max-height: 84px; } }
 .parent .missed .drawing.small { display: block; }
 .parent .missed .drawing.small svg { max-height: 84px; }
 .parent .topic-part { margin-top: 26px; }
@@ -67,6 +69,23 @@
 .parent .check-words li { display: grid; grid-template-columns: 190px 1fr; align-items: center; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--line); }
 .parent .check-words button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 4px 14px; }
 .parent .check-words i { flex: none; width: 30px; height: 30px; border: 2px solid var(--soft); border-radius: 8px; background: #fff; font: 700 22px/27px system-ui, sans-serif; text-align: center; }
+.parent .areas em { display: inline-block; padding: 1px 9px; border-radius: 10px; background: #fdf3cf; border: 1.5px solid #d9b64a; font-style: normal; font-size: 15px; }
+.parent svg.weeks { display: block; width: 100%; max-width: 420px; margin: 6px 0; }
+.weeks text { font-size: 17px; font-weight: 600; fill: var(--ink, #1d2f3f); }
+.weeks .soft { font-size: 15px; font-weight: 500; fill: var(--soft); }
+.weeks .mark { fill: #17624f; }
+.weeks .line { fill: none; stroke: #17624f; stroke-width: 2; }
+.weeks .base { stroke: var(--line); stroke-width: 1.5; }
+.parent .block > summary { min-height: 56px; }
+.parent .text-waits { float: right; min-height: 48px; margin: 0 0 0 16px; padding: 4px 18px; background: #fff; font-weight: 700; }
+.parent .two-parts { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+#save-sign { position: fixed; z-index: 5; top: 8px; right: 12px; left: 270px; margin: 0; padding: 6px 14px; background: #fffdf8; border: 3px solid var(--again); border-radius: 14px; color: var(--again); font-size: 20px; font-weight: 700; line-height: 1.25; }
+@media (max-width: 700px) { #save-sign { left: 110px; font-size: 16px; } }
+/* On the home page: the dot when a backup is late, and the line after the first Today of a week */
+.for-adults { display: flex; align-items: center; gap: 10px; }
+.backup-dot { width: 14px; height: 14px; border-radius: 50%; background: #ffc83d; border: 2px solid #8a6410; }
+.show-line { min-height: 44px; margin-top: 4px; padding: 2px 18px; font-size: 20px; }
+.grownups.here { outline: 4px solid #d99a1a; outline-offset: 3px; }
 @media (max-width: 700px) { .parent .first { grid-template-columns: 1fr; } .parent .areas li { grid-template-columns: 1fr; gap: 2px; } }
 .parent .takes { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
 .parent [data-do=takePlay] { min-height: 48px; padding: 6px 16px; }

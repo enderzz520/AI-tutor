@@ -101,9 +101,34 @@ test('known means right again on a later day. What was taken from where to start
   assert.deepEqual([null, { stage: 0, due: DAY }, { stage: 1, due: DAY }, { stage: 3, due: day(5), guess: true }, { stage: 3, due: C.addDays(start, 14) }, { stage: 2, due: day(5) }].map(r => R.how(s, r)), [null, 'learning', 'learning', 'looks', 'looks', 'sure']);
   const child = pretendChild(DAY, { weeks: 1 }), r = R.build(child, {}, DAY);
   assert.ok(r.looks.length > 5); for (const id of r.grown) assert.ok(!r.looks.includes(id));
-  const first = R.areas(s); assert.ok(first.every(a => a.sure === 0 && a.none === a.all && a.say === '还没开始'));
-  for (const a of R.areas(child)) assert.equal(a.sure + a.looks + a.learning + a.none, a.all);
+  const first = R.areas(s, DAY); assert.ok(first.every(a => a.sure === 0 && a.none === a.all && a.say === '还没开始学'));
+  for (const a of R.areas(child, DAY)) { assert.equal(a.sure + a.looks + a.learning + a.none, a.all); if (a.none < a.all) assert.ok(a.say.startsWith(`学过 ${a.all - a.none} 个，`), 'how it goes is said of what was begun, not of everything'); }
   assert.deepEqual([R.monthsLeft('2027-02-10'), R.monthsLeft('2028-03-01'), R.monthsLeft('2028-04-01')], [13, 0, -1]);
+});
+test('NAPLAN: most to do first, and the speed is only told when there is enough to tell it from', () => {
+  const child = pretendChild(DAY, { weeks: 12 }), list = R.areas(child, DAY), p = R.pace(child, DAY);
+  assert.equal(list.length, 9); assert.deepEqual(list.map(a => a.left), list.map(a => a.left).sort((a, b) => b - a)); assert.ok(new Set(list.map(a => a.say)).size >= 3, list.map(a => a.say).join());
+  assert.equal(p.why, undefined); assert.ok(p.fresh > 0 && p.now < p.then && p.then <= 1); assert.ok(p.fresh <= p.begun);
+  assert.equal(R.pace(pretendChild(DAY, { weeks: 2 }), DAY).why, 'short');
+  const few = { ...child, log: child.log.filter(e => e.date <= day(-28) || e.date > day(-9)) }; assert.equal(R.pace(few, DAY).why, 'few');
+  assert.equal(R.pace(C.newState(), DAY).why, 'short');
+  assert.equal(R.pace(child, '2028-03-01').then, R.pace(child, '2028-03-01').now ?? R.pace(child, '2028-03-01').then);
+});
+
+test('the last eight weeks: only weeks since the first practice, and no share from a few questions', () => {
+  assert.deepEqual(R.weeks(C.newState(), DAY), []); const s = ready();
+  s.log = [done(-20), done(-13, { of: 4, right: 1 }), done(-1), done(0, { right: 6 })]; const w = R.weeks(s, DAY);
+  assert.deepEqual(w.map(x => [x.days, x.share]), [[1, .8], [1, null], [2, .7]]); assert.equal(R.weeks(pretendChild(DAY, { weeks: 12 }), DAY).length, 8); assert.equal(w.at(-1).from, day(-6));
+});
+
+test('challenge questions that went wrong are kept too, the last three, and come back from a file', () => {
+  const rng = seeded(6); let store = {};
+  for (const k of CHALLENGE.KINDS) for (let i = 0; i < 5; i++) {
+    const q = { kind: 'challenge', id: k.id, ...k.make(rng) }, m = R.miss({ ...q, given: q.choices ? (q.answer + 1) % q.choices.length : q.answer + 1 }, DAY);
+    assert.ok(m.ask && m.right && m.said && m.said !== m.right, k.id); assert.doesNotMatch(m.ask + m.said + m.right, /undefined|NaN|null|<\w/); assert.equal(R.miss({ ...q, told: 3 }, DAY).said, '看了完整讲解，没有自己答');
+    store = R.keep(store, 'challenge', m);
+  }
+  assert.equal(store.challenge.length, 3); assert.equal(R.clean(R.bare(store)).challenge.length, 3);
 });
 
 test('the next Today is worked out with a copy', () => {

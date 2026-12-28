@@ -950,7 +950,9 @@ function cleanMore(m) {
 }
 
 // Returns a clean state, or throws. Never touches the current records.
-function importBackup(text) {
+// lost: a list, for records that are in use. Then a bad record costs only itself: its name goes into the list, and everything else stays. lost.log: the places in the log that are gone.
+// It still throws when the text cannot be read at all.
+function importBackup(text, lost = null) {
   const need = ok => { if (!ok) throw new Error('bad backup'); };
   const isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
   const obj = x => { need(isObj(x)); return x; };
@@ -960,20 +962,29 @@ function importBackup(text) {
   const list = (x, clean) => { need(Array.isArray(x)); return x.map(clean); };
   const date = s => { need(typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && addDays(s, 0) === s); return s; };
   const table = (x, ids, clean) => Object.fromEntries(Object.entries(obj(x)).map(([k, r]) => [id(k, ids), clean(obj(r))]));
+  // The same for the records one by one. `make` throws when something is wrong
+  const field = (name, make, empty) => { if (!lost) return make(); try { return make(); } catch { lost.push(name); return empty; } };
+  const part = name => field(name, () => obj(raw[name]), newState()[name]);
+  const rows = (name, x, clean) => !lost ? list(x, clean) : !Array.isArray(x) ? field(name, () => need(false), []) : x.flatMap((r, i) => { const had = lost.length, made = field(name, () => [clean(r)], []); if (lost.length > had && name === 'log') (lost.log ??= []).push(i); return made; });
+  const cells = (name, x, key, clean) => !lost ? Object.fromEntries(Object.entries(obj(x)).map(([k, r]) => [key(k), clean(obj(r), k)])) : !isObj(x) ? field(name, () => need(false), {}) : Object.fromEntries(Object.entries(x).flatMap(([k, r]) => field(name, () => [[key(k), clean(obj(r), k)]], [])));
+  const from = ids => k => id(k, ids);
   const topicId = x => { need(typeof x === 'string' && /^mt_[\w-]+$/.test(x)); return x; };
   const review = r => ({ stage: int(r.stage, 0, KNOWN), due: date(r.due), ...(r.guess === undefined ? {} : { guess: bool(r.guess) }) }); // guess: newer
 
   const place = x => int(x, 0, 99), TEXT_IDS = Object.keys(TEXTS);
-  const reading = r => {
-    const now = r.now === null ? null : obj(r.now);
+  const readingNow = x => {
+    const now = x === null ? null : obj(x);
     if (now) { id(now.id, TEXT_IDS); if (now.asks !== undefined) need(Array.isArray(now.asks) && now.asks.length && now.asks.every((n, i) => Number.isInteger(n) && n < TEXTS[now.id][1] && n > (now.asks[i - 1] ?? -1))); need(Array.isArray(now.got) && now.got.length < textAsks(now).length && (now.missed === undefined || now.got.at(-1) === false)); }
+    return now && { id: now.id, seed: int(now.seed, 0, 1e9), got: list(now.got, bool), ...(now.asks === undefined ? {} : { asks: [...now.asks] }), ...(now.missed === undefined ? {} : { missed: Array.isArray(now.missed) ? list(now.missed, place) : place(now.missed) }) };
+  };
+  const reading = r => {
     // Newer, and a help only: what is wrong in these two is left out, and the rest of the backup still counts.
     const isDate = x => { try { return Boolean(date(x)); } catch { return false; } }, some = {};
     if (isObj(r.taught)) some.taught = Object.fromEntries(Object.entries(r.taught).filter(([k, x]) => /^[a-z]{1,10}$/.test(k) && isObj(x) && isDate(x.date) && Number.isInteger(x.times) && x.times > 0 && x.times < 1000).slice(0, 20).map(([k, x]) => [k, { date: x.date, times: x.times }]));
     if (Array.isArray(r.recent) && r.recent.length <= 4 && r.recent.every(x => [0, 1, 2].includes(x))) some.recent = [...r.recent];
-    return { level: int(r.level, 1, 4), good: int(r.good, 0, 1), ...some,
-      texts: table(r.texts, TEXT_IDS, t => ({ date: date(t.date), right: place(t.right), of: place(t.of), missed: list(t.missed, x => { need(typeof x === 'string' && /^[a-z]{1,10}$/.test(x)); return x; }) })),
-      now: now && { id: now.id, seed: int(now.seed, 0, 1e9), got: list(now.got, bool), ...(now.asks === undefined ? {} : { asks: [...now.asks] }), ...(now.missed === undefined ? {} : { missed: Array.isArray(now.missed) ? list(now.missed, place) : place(now.missed) }) } };
+    return { level: field('reading', () => int(r.level, 1, 4), 1), good: field('reading', () => int(r.good, 0, 1), 0), ...some,
+      texts: cells('reading', r.texts, from(TEXT_IDS), t => ({ date: date(t.date), right: place(t.right), of: place(t.of), missed: list(t.missed, x => { need(typeof x === 'string' && /^[a-z]{1,10}$/.test(x)); return x; }) })),
+      now: field('reading', () => readingNow(r.now), null) };
   };
 
   const match = (x, form) => { need(typeof x === 'string' && form.test(x)); return x; }, few = x => { need(Array.isArray(x) && x.length <= 50); return list(x, place); };
@@ -983,36 +994,37 @@ function importBackup(text) {
     picks: few(w.picks), crossed: few(w.crossed), pages: int(w.pages, 1, 8), ink: list(w.ink, x => match(x, /^(plan-[0-3]|page-[0-7])$/)), date: w.date === null ? null : date(w.date), ...(w.more === undefined ? {} : { more: cleanMore(w.more) }) });
 
   const CHALLENGE_IDS = CHALLENGES.map(k => k.id);
-  const puzzles = c => ({ level: int(c.level, 1, 3), run: list(c.run, x => id(x, CHALLENGE_IDS)), kinds: table(c.kinds, CHALLENGE_IDS, r => ({ date: date(r.date), how: id(r.how, Object.keys(CHALLENGE_GAP)) })) });
+  const puzzles = c => ({ level: field('challenge', () => int(c.level, 1, 3), 1), run: rows('challenge', c.run, x => id(x, CHALLENGE_IDS)), kinds: cells('challenge', c.kinds, from(CHALLENGE_IDS), r => ({ date: date(r.date), how: id(r.how, Object.keys(CHALLENGE_GAP)) })) });
 
   const raw = obj(JSON.parse(text));
   need(raw.v === 2);
-  const p = obj(raw.placement), t = obj(raw.think), d = obj(raw.dict);
+  const p = part('placement'), t = part('think'), d = part('dict'), place0 = (make, empty) => field('placement', make, empty), think = make => field('think', make, 0);
+  const examTools = { need, obj, int, bool, date, list }, exam = x => EXAM.clean(x, examTools), oneTest = t => exam({ tests: [t], open: false, later: null }).tests[0];
   const state = {
     v: 2,
     placement: {
-      done: bool(p.done), date: p.date === null ? null : date(p.date),
-      skill: int(p.skill, 0, SKILLS.length), missed: bool(p.missed), notYet: list(p.notYet, x => id(x, SKILL_IDS)),
-      group: int(p.group, 0, WORD_GROUPS.length), groupsNotYet: list(p.groupsNotYet, x => int(x, 0, WORD_GROUPS.length - 1)),
+      done: place0(() => bool(p.done), false), date: place0(() => p.date === null ? null : date(p.date), null),
+      skill: place0(() => int(p.skill, 0, SKILLS.length), 0), missed: place0(() => bool(p.missed), false), notYet: rows('placement', p.notYet, x => id(x, SKILL_IDS)),
+      group: place0(() => int(p.group, 0, WORD_GROUPS.length), 0), groupsNotYet: rows('placement', p.groupsNotYet, x => int(x, 0, WORD_GROUPS.length - 1)),
       // Everything called "newer" here is missing in older backups.
-      lines: table(p.lines ?? {}, START_ORDER, l => { need(Array.isArray(l.got) && l.got.length <= 2); return { got: list(l.got, bool), level: int(l.level, 1, 3), run: int(l.run, -1, 2), example: bool(l.example) }; }), // newer
-      tune: int(p.tune ?? 0, 0, TUNE), // newer
+      lines: cells('placement', p.lines ?? {}, from(START_ORDER), l => { need(Array.isArray(l.got) && l.got.length <= 2); return { got: list(l.got, bool), level: int(l.level, 1, 3), run: int(l.run, -1, 2), example: bool(l.example) }; }), // newer
+      tune: place0(() => int(p.tune ?? 0, 0, TUNE), 0), // newer
     },
-    math: table(raw.math, SKILL_IDS, review),
-    words: table(raw.words, WORD_IDS, review),
-    think: { at: int(t.at, 0, THINK.length - 1), start: int(t.start, 0, THINK.length - 1), misses: int(t.misses, 0, 2), help: list(t.help, x => id(x, THINK_IDS)) },
-    dict: { level: int(d.level, 1, 3), streak: int(d.streak, 0, 2), records: table(d.records, SENTENCE_IDS, r => ({ ok: bool(r.ok), date: date(r.date) })) },
+    math: cells('math', raw.math, from(SKILL_IDS), review),
+    words: cells('words', raw.words, from(WORD_IDS), review),
+    think: { at: think(() => int(t.at, 0, THINK.length - 1)), start: think(() => int(t.start, 0, THINK.length - 1)), misses: think(() => int(t.misses, 0, 2)), help: rows('think', t.help, x => id(x, THINK_IDS)) },
+    dict: { level: field('dict', () => int(d.level, 1, 3), 1), streak: field('dict', () => int(d.streak, 0, 2), 0), records: cells('dict', d.records, from(SENTENCE_IDS), r => ({ ok: bool(r.ok), date: date(r.date) })) },
     // newer. Any mt_ id is kept: the map can change.
-    topics: Object.fromEntries(Object.entries(obj(raw.topics ?? {})).map(([k, r]) => [topicId(k), { ...review(obj(r)), level: int(r.level, 1, topLevel(k)), run: int(r.run, -1, 1) }])),
-    challenge: raw.challenge === undefined ? newState().challenge : puzzles(obj(raw.challenge)), // newer
-    reading: raw.reading === undefined ? newState().reading : reading(obj(raw.reading)), // newer
-    said: list(raw.said ?? [], x => { need(typeof x === 'string' && x.length < 200 && !/[<>&]/.test(x)); return x; }), // newer
-    echo: list(raw.echo ?? [], x => { need(typeof x === 'string' && x.length < 200 && !/[<>&]/.test(x)); return x; }), // newer: sentences of the question after a mistake
-    lessons: list(raw.lessons ?? [], l => ({ id: match(obj(l).id, /^[a-z0-9-]{1,20}$/), date: date(l.date), right: place(l.right), of: place(l.of), ...(l.passed === true && { passed: true }) })), // newer. passed: the last two alone were right at once
-    writing: list(raw.writing ?? [], piece), // newer
+    topics: cells('topics', raw.topics ?? {}, topicId, (r, k) => ({ ...review(r), level: int(r.level, 1, topLevel(k)), run: int(r.run, -1, 1) })),
+    challenge: raw.challenge === undefined ? newState().challenge : puzzles(part('challenge')), // newer
+    reading: raw.reading === undefined ? newState().reading : reading(part('reading')), // newer
+    said: rows('said', raw.said ?? [], x => { need(typeof x === 'string' && x.length < 200 && !/[<>&]/.test(x)); return x; }), // newer
+    echo: rows('echo', raw.echo ?? [], x => { need(typeof x === 'string' && x.length < 200 && !/[<>&]/.test(x)); return x; }), // newer: sentences of the question after a mistake
+    lessons: rows('lessons', raw.lessons ?? [], l => ({ id: match(obj(l).id, /^[a-z0-9-]{1,20}$/), date: date(l.date), right: place(l.right), of: place(l.of), ...(l.passed === true && { passed: true }) })), // newer. passed: the last two alone were right at once
+    writing: rows('writing', raw.writing ?? [], piece), // newer
     spell: SPELLING.clean(raw.spell), // newer. What it does not know is left out, the rest still comes back
-    exam: raw.exam === undefined ? newState().exam : EXAM.clean(raw.exam, { need, obj, int, bool, date, list }), // newer
-    log: list(raw.log, e => {
+    exam: raw.exam === undefined ? newState().exam : !lost ? exam(raw.exam) : (x => ({ tests: rows('exam', x.tests, oneTest), open: field('exam', () => bool(x.open), false), later: field('exam', () => x.later === null ? null : date(x.later), null) }))(part('exam')), // newer
+    log: rows('log', raw.log, e => {
       need(isObj(e) && Number.isFinite(e.seconds) && e.seconds >= 0);
       const entry = { date: date(e.date), seconds: e.seconds, done: bool(e.done), kind: id(e.kind, ['check', 'practice']) };
       if (e.door !== undefined) entry.door = id(e.door, [...Object.keys(DOORS), 'write', 'exam']); // newer
@@ -1029,8 +1041,16 @@ function importBackup(text) {
     session: null,
     parked: {},
   };
+  if (lost) {
+    // Nobody who has practised begins again with "where to start"
+    const first = state.log.find(e => e.kind === 'practice');
+    if (lost.includes('placement') && first && !state.placement.done) Object.assign(state.placement, { done: true, date: state.placement.date ?? first.date });
+    const had = raw.spell, count = x => isObj(x) ? Object.keys(x).length : 0;
+    if (had !== undefined && !isObj(had)) lost.push('spell');
+    else for (const k in had) if (state.spell[k] !== undefined) for (let n = isObj(had[k]) ? count(had[k]) - count(state.spell[k]) : Number(JSON.stringify(had[k]) !== JSON.stringify(state.spell[k])); n > 0; n--) lost.push('spell');
+  }
   // A check-up of the kind before "where to start" that was not finished: what was answered stays, and practice begins.
-  if (!p.done && !Object.keys(state.placement.lines).length && (p.skill || p.group || p.missed)) Object.assign(state.placement, { done: true, date: state.log.at(-1)?.date ?? null });
+  if (!state.placement.done && !Object.keys(state.placement.lines).length && (p.skill || p.group || p.missed)) Object.assign(state.placement, { done: true, date: state.log.at(-1)?.date ?? null });
   return state;
 }
 

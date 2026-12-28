@@ -620,7 +620,7 @@ async function languageDay(browser, engine, size, base) {
   await t.openParent();
   const text = await page.innerText('.parent');
   for (const part of ['以前的摸底', '从「5 和 10 的乘法」开始练', '「比多少」这一类需要大人一起看', '比多少，做错', '标点有错']) assert.ok(text.includes(part), part);
-  assert.match(text, /会了 \d+ 个，看起来会、还没查 \d+ 个，在练 \d+ 个/);
+  assert.match(text, /会了 \d+ 个，在练 \d+ 个/); assert.ok(!/还没查 \d+ 个/.test(text), 'no number that was only worked out from a few words');
   await t.shot('13-parent');
   const backup = await page.inputValue('#backup');
   await press('[data-do=copy]');
@@ -670,9 +670,9 @@ async function progress(browser, engine, size, base) {
   await page.goto(base); await page.evaluate(s => localStorage.setItem('ai-tutor', JSON.stringify(s)), child); await page.reload();
   await t.openParent();
   const text = await page.innerText('.parent');
-  for (const part of ['问孩子：', '要会说：', '怎样算懂了：', 'Today 会练什么', '例题', '这周和上周比', '下周重点：', '离 Year 3 的 NAPLAN 还差哪几块', '打开星图']) assert.ok(text.includes(part), part);
+  for (const part of ['问孩子：', '要会说：', '怎样算懂了：', 'Today 会练什么', '例题', '最近 8 周', '这周和上周比', '下周重点：', '先补前三块：', '还没学到', '没有网也能用', '离 Year 3 的 NAPLAN 还差哪几块', '打开星图']) assert.ok(text.includes(part), part);
   assert.ok(!/undefined|null|NaN|mt_|因为已经会了/.test(text));
-  assert.match(await page.innerText('.first'), /这周练得怎样[^]*4 天，做完 4 次[^]*现在最弱的一件事[^]*周末花 10 分钟这样帮/);
+  assert.match(await page.innerText('.first'), /这周练得怎样[^]*这周练了 4 天，够了[^]*做完 4 次[^]*现在最弱的一件事[^]*周末花 10 分钟这样帮/);
   assert.equal(await page.locator('.first section').count(), 3); assert.ok(await page.evaluate(() => { scrollTo(0, 0); return document.querySelector('.first').getBoundingClientRect().bottom <= innerHeight; }), 'the three answers fit on the first screen');
   assert.match(await page.innerText('.reading'), /短文\s*第一次就对\s*答错的问题/);
   assert.deepEqual(await page.evaluate(() => ['lessons', 'spelling', 'writing'].map(b => document.querySelectorAll(`.block.${b} .all li`).length)), await page.evaluate(() => [LESSONS.length, LISTENING.length, WRITING_UNITS.length + WRITE_BETTER.doneRows([]).length]), 'everything is listed, done or not');
@@ -740,7 +740,7 @@ async function fits(browser, engine, size, base) {
   // Unreadable records are set aside, not deleted. Records from the first sample are kept too.
   await page.evaluate(() => { screen = 'start'; localStorage.setItem('ai-tutor', '{broken'); }); await page.reload();
   assert.match(await page.innerText('.warn'), /grown-up/);
-  assert.equal(await page.evaluate(() => localStorage.getItem('ai-tutor-broken')), '{broken');
+  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ai-tutor-broken')).map(k => localStorage.getItem(k))), ['{broken']);
   await layout('broken');
   await page.evaluate(() => localStorage.setItem('ai-tutor', '{"v":1}')); await page.reload();
   assert.equal(await page.evaluate(() => localStorage.getItem('ai-tutor-v1')), '{"v":1}');
