@@ -39,7 +39,7 @@ test('table: every point with picture questions can give one, at every level ask
   const rng = seeded(1);
   for (const id of T.MADE) for (const level of [1, 2, 3]) {
     const q = T.makeQuestion(id, level, rng);
-    assert.ok(q && q.topic === id && q.level >= 1 && q.level <= 3 && (q.form ? q.steps.length : q.explain) && !('then' in q), `${id} ${level}`);
+    assert.ok(q && q.topic === id && q.level >= 1 && q.level <= 3 && (q.form || !q.picture ? q.steps.length : q.explain) && !('then' in q), `${id} ${level}`);
   }
 });
 

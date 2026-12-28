@@ -139,9 +139,12 @@ const MATHS_MORE = (() => {
     return pic(180, 120, spec.rects.map((r, i) => piece(...r, paint(i), cls)).join(''));
   }
   const PART = { 2: 'a half', 3: 'a third', 4: 'a quarter', 8: 'an eighth' };
+  const NOT_FAIR = 'No, they are not the same size';
   const FAIR = { 2: 'Yes, they are halves', 3: 'Yes, they are thirds', 4: 'Yes, they are quarters', 8: 'Yes, they are eighths' };
   const partWhy = [['a half', 'Halves means 2 equal parts.'], ['a third', 'Thirds means 3 equal parts.'], ['a quarter', 'Quarters means 4 equal parts.'], ['a fifth', 'Count the parts again. There are not 5.'], ['an eighth', 'Eighths means 8 equal parts.']];
-  const fairWhy = [['Yes, they are halves', 'Halves means 2 parts the same size.'], ['Yes, they are thirds', 'Thirds means 3 parts the same size.'], ['Yes, they are quarters', 'Quarters means 4 parts the same size.'], ['Yes, they are eighths', 'Eighths means 8 parts the same size.'], ['No, they are not the same size', 'Fair shares match. Here the parts are different sizes.']];
+  const fairWhy = [['Yes, they are halves', 'Halves means 2 parts the same size.'], ['Yes, they are thirds', 'Thirds means 3 parts the same size.'], ['Yes, they are quarters', 'Quarters means 4 parts the same size.'], ['Yes, they are eighths', 'Eighths means 8 parts the same size.'], ];
+  // "No" is always there to choose. n parts that are not the same size: the first wrong choice is the name for n parts.
+  const fairOrNot = (rng, answer, n) => choose4(rng, answer, answer === NOT_FAIR ? [[FAIR[n], `There are ${n} parts, but they are not the same size. Look for the biggest one.`], ...shuffle(rng, fairWhy)] : [[NOT_FAIR, 'Put one part on top of another in your mind. They match.'], ...shuffle(rng, fairWhy)]);
   function named(rng, kind, round, askName) {
     const n = { halves: 2, thirds: 3, grid: 4, eighths: 8 }[kind];
     const picture = draw(shape(kind, 'part', round), round ? 'A circle cut into parts' : 'A rectangle cut into parts');
@@ -151,7 +154,7 @@ const MATHS_MORE = (() => {
         steps: [`Count the parts. There are ${n}.`, `They are the same size, so each one is ${answer}.`], explain: picture };
     }
     const answer = FAIR[n];
-    return { topic: T.shares, text: 'Are the parts of this shape the same size?', picture, ...choose4(rng, answer, fairWhy),
+    return { topic: T.shares, text: 'Are the parts of this shape the same size?', picture, ...fairOrNot(rng, answer, n),
       steps: [`There are ${n} parts and they match.`, `So ${answer[0].toLowerCase() + answer.slice(1)}.`], explain: picture };
   }
   function shaded(den, num, round) {
@@ -161,6 +164,7 @@ const MATHS_MORE = (() => {
     if (round) return pic(200, 200, range(den, i => wedge(100, 100, 78, i * 2 * Math.PI / den, (i + 1) * 2 * Math.PI / den, i < num ? CORAL : plain, i < num ? 'on' : 'off')).join(''));
     return pic(180, 120, spec.rects.map((r, i) => piece(...r, i < num ? CORAL : plain, i < num ? 'on' : 'off')).join(''));
   }
+  const NOT_EVEN = ['uneven', 'unfair', 'crooked'];
   function shares(rng, level) {
     if (level === 3) {
       const fair = ['grid', 'strips', 'triangles'], notFair = ['unfair', 'crooked', 'unfair', 'crooked', 'halves'], mode = int(rng, 1, 4);
@@ -174,11 +178,11 @@ const MATHS_MORE = (() => {
         steps: ['Equal parts can be a different shape.', 'Quarters are 4 parts, and all 4 are the same size.', `${rightAnswer}.`], explain: picture };
     }
     if (level === 1) {
-      const round = rng() < .5, kind = oneOf(rng, ['halves', 'grid', 'uneven']);
-      if (kind === 'uneven') {
-        const picture = draw(shape('uneven', 'part', round), round ? 'A circle cut into parts' : 'A rectangle cut into parts');
-        return { topic: T.shares, text: 'Are the parts of this shape the same size?', picture, ...choose4(rng, 'No, they are not the same size', fairWhy),
-          steps: ['Look at the width of each part.', 'They are not the same, so these are not fair shares.'], explain: picture };
+      const kind = oneOf(rng, ['halves', 'grid', 'uneven', 'unfair', 'crooked']), round = !['unfair', 'crooked'].includes(kind) && rng() < .5, n = kind === 'uneven' ? 3 : 4;
+      if (NOT_EVEN.includes(kind)) {
+        const picture = draw(shape(kind, 'part', round), round ? 'A circle cut into parts' : 'A rectangle cut into parts');
+        return { topic: T.shares, text: 'Are the parts of this shape the same size?', picture, ...fairOrNot(rng, NOT_FAIR, n),
+          steps: [`There are ${n} parts. Compare the biggest part with the smallest one.`, 'So no, they are not the same size.'], explain: picture };
       }
       return named(rng, kind, round, rng() < .5);
     }
@@ -654,6 +658,6 @@ const MATHS_MORE = (() => {
     { id: 'big', name: '很大的数', codes: ['AC9M3N01'], topics: [T.big], make: big },
   ];
   const why = (q, given) => given === null || given === undefined || given === q.answer ? '' : q.choices ? q.choices[given]?.why ?? '' : q.traps?.find(([n]) => n === given)?.[1] ?? '';
-  return { KINDS, why, bigWrongs };
+  return { KINDS, why, bigWrongs, hopsWide: wideHops };
 })();
 if (typeof module !== 'undefined') module.exports = MATHS_MORE;

@@ -74,7 +74,8 @@ test('what was wrong is asked again in a few days, what was right counts as one 
   const s = pretendChild(DAY), before = copy(s), t = doTest(s, DAY, x => !['money', 'verb'].includes(x.id));
   assert.equal(BOOK.note(s), true); const once = copy(s); assert.equal(BOOK.note(s), false, 'only once'); assert.deepEqual(s, once);
   const [money, verb] = ['money', 'verb'].map(id => Object.values(t.parts).flatMap(p => p.marks).find(m => m.id === id).topic);
-  assert.deepEqual([s.topics[money].stage, s.topics[money].due, s.topics[verb].stage, s.topics[verb].due], [0, later(3), 0, later(4)]);
+  const soon = (id, n) => { const old = before.topics[id]; return old?.stage === 0 && old.due < later(n) ? old.due : later(n); }; // a mistake that waits already does not wait longer
+  assert.deepEqual([s.topics[money].stage, s.topics[money].due, s.topics[verb].stage, s.topics[verb].due], [0, soon(money, 3), 0, soon(verb, 4)]);
   for (const id in s.topics) if (id !== money && id !== verb) assert.ok(s.topics[id].stage <= Math.min((before.topics[id]?.stage ?? 0) + 1, C.KNOWN) && s.topics[id].stage >= (before.topics[id]?.stage ?? 0), `${id} moves one step at most`);
   assert.deepEqual(s.log.slice(before.log.length).map(e => [e.date, e.door, e.done, e.seconds, e.wrong]), [[DAY, 'exam', true, 700, [money]], [later(1), 'exam', true, 700, [verb]], [later(2), 'exam', true, 700, undefined]]);
   const asked = day => { const c = copy(s), kinds = []; for (const n of [0, 1]) for (const i of live(c, C.addDays(day, n), () => true, seeded(n)).items) kinds.push(i.id); return kinds; };
