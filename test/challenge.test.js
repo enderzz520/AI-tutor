@@ -123,6 +123,31 @@ for (const kind of KINDS) test(`${kind.id}: 500 questions`, { concurrency: true 
   if (places.size) assert.ok(places.size >= 3, 'the right choice moves around');
 });
 
+// Both hints can be read before Check, so they must not say the answer. What may stand in a hint, also when it happens to be the same number or name:
+// a sentence copied from the question, a number given in the question or its drawing, and these numbers, which count something else:
+const NOT_THE_ANSWER = {
+  cheapest: /^\d+ single ones cost \d+ × \d+ = \d+ dollars/, // the price of fewer things than the question asks for
+  twice: /^\d+ \+ \d+ = \d+|two times/g, // the two groups together, before taking away
+  gaps: /^Draw a short path first: \d+ metres|^2 pieces need 1 cut, and 3 pieces need 2 cuts|^From floor 1 to floor 2 is one move. From floor 1 to floor 3 is two moves/, // a smaller example
+};
+const WORD = 'zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
+function tells(kind, q) {
+  const right = q.choices ? q.choices[q.answer].text : q.answer, given = [...nums(q.text), ...all(q.picture, />([^<]+)</g).flatMap(m => nums(m[0]))];
+  return q.hints.some(hint => {
+    let left = hint.replace(NOT_THE_ANSWER[kind.id] ?? '', '');
+    for (const s of q.text.split(/(?<=[.?]) /)) left = left.replace(s, '');
+    if (q.choices) return right ? left.includes(right) : /\b(picture|tile|answer|choice) [A-D]\b/i.test(left); // drawings only have a letter
+    return nums(left).some(n => n === right && !given.includes(n)) || new RegExp(`\\b${WORD[right] ?? '-'}\\b`, 'i').test(left);
+  });
+}
+for (const kind of KINDS) test(`${kind.id}: no hint says the answer`, { concurrency: true }, () => {
+  for (let seed = 0; seed < 1000; seed++) {
+    const q = kind.make(seeded(seed));
+    assert.ok(!tells(kind, q), `seed ${seed}: ${q.text} ${q.hints.join(' ')} Answer: ${q.choices?.[q.answer].text ?? q.answer}`);
+    if (kind.id === 'cheapest') assert.ok(nums(q.text)[0] > nums(q.hints[1])[0], 'the hint is about fewer things');
+  }
+});
+
 test('“We can’t tell” is right about half of the time', () => {
   const rng = seeded(3), make = KINDS.find(k => k.id === 'enough').make, n = upTo(999).filter(() => make(rng).answer === 3).length;
   assert.ok(n > 400 && n < 600, n);
