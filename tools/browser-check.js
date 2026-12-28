@@ -1451,6 +1451,138 @@ async function writingFull(browser, engine, size, base) {
   await t.close();
 }
 
+// A wrong answer in each of the four kinds, then one new question. Also the check-up line, the block key, and the child's map.
+async function againNow(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, press, shot } = t;
+  await press('[data-do=start]');
+  assert.equal(await page.innerText('.start-note'), 'We are finding your starting place. We do not say right or wrong yet.');
+  const opening = await page.innerText('#app');
+  assert.ok(!/that is right|the answer is|not yet\.|not that one|you chose|you wrote|question \d|\d+ of \d+/i.test(opening), opening);
+  const show = await page.locator('.show').innerHTML();
+  assert.ok(show.includes('class="key"'), 'the blocks need a key');
+  assert.match(show, />100</); assert.match(show, />10</); assert.match(show, />1</);
+  await shot('again-1-start');
+  await shot('start-2-place');
+  await t.step(false);
+  assert.equal(await page.locator('.start-note').count(), 0, 'only before the first check-up question');
+
+  const plant = spec => page.evaluate(spec => {
+    const rng = n => repeatable(n);
+    let q;
+    if (spec.kind === 'math') q = { kind: 'math', id: 'within10', ...SKILLS.find(s => s.id === 'within10').make(rng(spec.seed)) };
+    else if (spec.kind === 'think') q = { kind: 'think', id: 'moreThan', ...THINK.find(s => s.id === 'moreThan').make(rng(spec.seed)) };
+    else if (spec.kind === 'made') {
+      for (let i = 0; i < 40 && !q; i++) {
+        const made = makeQuestion('mt_THl9GLxwoL', 1, rng(spec.seed + i));
+        if (made && !made.choices && made.level === 1) q = { kind: 'made', id: 'mt_THl9GLxwoL', ...made };
+      }
+    } else {
+      for (let i = 0; i < 80 && !q; i++) {
+        const lang = makeLanguage('mt_QEr24lqzvH', 1, rng(spec.seed + i), new Set(), []);
+        if (lang && !lang.write && lang.choices && lang.level === 1) q = { kind: 'language', id: lang.topic, ...lang };
+      }
+    }
+    if (!q) throw new Error('no question for ' + spec.kind);
+    state.placement.done = true;
+    state.log.push({ date: today(), seconds: 30, done: false, kind: 'practice' });
+    state.session = { date: today(), door: 'today', kind: 'practice', pos: 0, items: [q], at: state.log.length - 1 };
+    stepShown = null; typed = ''; strokes = []; screen = 'work';
+    window.questionMark = JSON.stringify({ id: q.id, text: q.text, answer: q.answer, sentence: q.sentence || '', picture: q.picture || '', choices: q.choices || [], keys: q.keys || [], level: q.level });
+    render();
+  }, spec);
+  const different = () => page.evaluate(() => {
+    const q = current(), first = JSON.parse(questionMark);
+    const same = q.text === first.text && q.answer === first.answer && (q.sentence || '') === first.sentence && (q.picture || '') === first.picture
+      && JSON.stringify(q.choices || []) === JSON.stringify(first.choices) && JSON.stringify(q.keys || []) === JSON.stringify(first.keys);
+    return { again: !!q.again, kind: q.kind, id: q.id, level: q.level, firstLevel: first.level, firstId: first.id, same, try: document.querySelector('.try')?.textContent || '' };
+  });
+  const frozen = () => page.evaluate(() => JSON.stringify({
+    math: state.math, topics: state.topics, think: state.think, progress: progressOf(state),
+    thinkLog: state.log[state.session.at].think ?? null, wrong: state.log[state.session.at].wrong ?? null,
+  }));
+
+  const kinds = [['math', 3, false], ['think', 4, true], ['made', 5, false], ['language', 6, true]];
+  for (const [n, [kind, seed, right]] of kinds.entries()) {
+    await plant({ kind, seed });
+    await page.waitForTimeout(400);
+    if (kind === 'made') {
+      const blocks = await page.locator('.show').innerHTML();
+      assert.ok(blocks.includes('class="key"') && />100</.test(blocks) && />10</.test(blocks) && />1</.test(blocks), 'practice blocks keep the key');
+    }
+    await t.step(false);
+    assert.ok(await page.locator('.steps, .hint, .why, .verdict').count(), kind + ' explanation');
+    await shot(`again-${n + 2}-${kind}-wrong`);
+    await press('[data-do=next]');
+    const now = await different();
+    assert.deepEqual([now.again, now.try, now.same], [true, 'Now try one like it.', false], kind);
+    assert.equal(now.kind, kind);
+    assert.equal(now.id, now.firstId, kind);
+    if (Number.isInteger(now.firstLevel)) assert.equal(now.level, now.firstLevel, kind);
+    await shot(`again-${n + 2}-${kind}-like`);
+    const before = await frozen();
+    await t.step(right);
+    assert.equal(await frozen(), before, kind + ' records');
+    const fresh = await page.evaluate(() => state.log[state.session.at].fresh.at(-1));
+    assert.deepEqual(fresh, { kind, id: fresh.id, ok: right });
+    if (kind === 'math') {
+      assert.equal(await page.evaluate(() => state.session.items.filter(i => i.again).length), 1, 'no chain');
+      await press('[data-do=next]');
+      assert.equal(await page.evaluate(() => state.session), null, 'the extra was the last question');
+    }
+  }
+
+  await press('[data-do=home]');
+  await t.openParent();
+  const parent = await page.innerText('.parent');
+  for (const line of ['讲完当场会了', '讲完还不会', '这一步是在找起点。先不说对不对。']) assert.ok(parent.includes(line), line);
+  await press('[data-do=home]');
+  await press('[data-do=stars]');
+  await page.waitForSelector('#legend li', { state: 'attached' });
+  assert.equal(await page.locator('#legend li').count(), 5);
+  assert.ok(!(await page.innerText('#legend')).includes('Not here yet'));
+  await shot('again-map-child');
+  await page.evaluate(() => sessionStorage.setItem('ai-tutor-grownup', '1'));
+  await page.goto(base + 'map.html');
+  await page.waitForSelector('#legend li', { state: 'attached' });
+  assert.equal(await page.locator('#legend li').count(), 6);
+  assert.ok((await page.innerText('#legend')).includes('网页还没有这类题'));
+  await shot('again-map-parent');
+
+  await page.goto(base);
+  const yesterday = await page.evaluate(() => {
+    const s = newState();
+    s.placement.done = true;
+    s.placement.date = '2026-01-01';
+    s.log = [{ date: '2026-01-01', seconds: 40, done: false, kind: 'practice' }];
+    s.session = { date: '2026-01-01', door: 'today', kind: 'practice', pos: 1, at: 0, items: [
+      { kind: 'math', id: 'within10', text: '2 + 2 = ?', answer: 4, hint: 'Count.', ok: true, given: 4 },
+      { kind: 'math', id: 'within10', text: '3 + 1 = ?', answer: 4, hint: 'Count.' },
+    ] };
+    const raw = JSON.stringify(s);
+    localStorage.setItem('ai-tutor', raw);
+    return raw;
+  });
+  await page.reload();
+  assert.equal(await page.evaluate(() => localStorage.getItem('ai-tutor')), yesterday, 'an old half-done session was rewritten');
+  assert.equal(await page.locator('.warn').count(), 0);
+
+  await page.evaluate(() => {
+    const s = newState();
+    s.placement.done = true;
+    s.log = [{ date: today(), seconds: 40, done: false, kind: 'practice' }];
+    s.session = { date: today(), door: 'today', kind: 'practice', pos: 0, at: 0, items: [
+      { kind: 'math', id: 'within10', text: '8 + 5 = ?', answer: 13, hint: 'Start at 8. Count on 5: 9, 10, 11, 12, 13.', ok: false, given: 12 },
+    ] };
+    localStorage.setItem('ai-tutor', JSON.stringify(s));
+  });
+  await page.reload();
+  assert.equal(await page.locator('.warn').count(), 0);
+  await press('[data-do=start]');
+  const kept = await page.innerText('#app');
+  assert.ok(kept.includes('8 + 5') && kept.includes('You wrote 12'), kept);
+  await t.close();
+}
+
 (async () => {
   fs.mkdirSync(shots, { recursive: true });
   const server = http.createServer((req, res) => {
@@ -1467,7 +1599,7 @@ async function writingFull(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait smallLesson
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, readingDay, languageDay, progress, fits, english, drawings, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, languageDay, progress, fits, english, drawings, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

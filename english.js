@@ -28,7 +28,7 @@ function languageView(q) {
     act = `${why}<button class="go" data-do="right">Right</button><button data-do="wrong">Not yet</button>`;
   }
   return `<div class="work lang kind-${q.name} ${stage}">${roadView()}
-    <section class="show"><p class="ask">${ask}</p>${q.picture ? `<div class="picture">${q.picture}</div>` : ''}${lines ? `<div class="lines">${q.choices.map(pick).join('')}</div>` : languageSentence(q, stage, given, pick)}${more}</section>
+    <section class="show">${tryLike(q)}<p class="ask">${ask}</p>${q.picture ? `<div class="picture">${q.picture}</div>` : ''}${lines ? `<div class="lines">${q.choices.map(pick).join('')}</div>` : languageSentence(q, stage, given, pick)}${more}</section>
     <section class="do">${act}</section></div>`;
 }
 // The sentence: words to tap, a gap, or one word underlined. After the answer the right word is in it.

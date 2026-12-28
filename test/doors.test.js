@@ -19,9 +19,13 @@ for (const [name, make] of Object.entries(CHILDREN)) test(`doors, ${name} child:
       assert.ok(asked.every(i => KINDS[door].includes(i.kind)), door);
       if (door === 'reading') assert.deepEqual([new Set(asked.map(i => i.id)).size, asked.length], [1, T.TEXTS[asked[0].id][1]]);
       else if (door === 'challenge') assert.deepEqual([new Set(asked.map(i => i.id)).size, asked.length], [3, 3], 'three different kinds');
-      else assert.ok(asked.length === 5 || asked.length === 6, `${door}: ${asked.length}`);
+      else {
+        const again = items.filter(i => i.again).length;
+        assert.ok(again <= 3, `${door}: ${again} more`);
+        assert.ok(asked.length === 5 + again || asked.length === 6 + again, `${door}: ${asked.length}, ${again} more`);
+      }
       for (const i of asked) if (i.kind !== 'read' && !['word', 'challenge'].includes(KINDS[door][0]) && !topics[i.id]) assert.ok(items.find(x => x.id === i.id).example, 'shown first');
-      assert.ok(C.estimate(items) <= C.LIMIT_SECONDS);
+      assert.ok(C.estimate(items.filter(i => !i.again)) <= C.LIMIT_SECONDS);
       assert.deepEqual([s.log.at(-1).door, s.log.at(-1).day, s.log.at(-1).done], [door, undefined, true]);
     }
     assert.deepEqual(s.log.slice(0, log.length), log);

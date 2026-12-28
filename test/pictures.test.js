@@ -369,6 +369,13 @@ function checkExplanation(id, q) {
   // The drawing in the explanation, put in place of the right choice, has to be the right choice as well.
   if (q.choices?.[0].pic && !/pizza|toy|half match/.test(q.text)) assert.equal(SOLVE[id]({ ...q, choices: q.choices.map((c, i) => i === q.answer ? { pic: q.explain } : c) }, q.text), q.answer, q.text);
   if (id === 'place' && !q.choices?.[0].pic) assert.ok([blocks(q.picture), q.answer].includes(blocks(q.explain)), q.text);
+  if (id === 'place') {
+    for (const p of [q.picture, ...(q.choices || []).map(c => c.pic)].filter(p => p && count(p, 'hundred') + count(p, 'ten') + count(p, 'one'))) {
+      assert.ok(count(p, 'key') >= 3, 'the blocks need a key for 100, 10 and 1');
+      assert.match(p, />100</); assert.match(p, />10</); assert.match(p, />1</);
+    }
+    if (q.explain && count(q.explain, 'hundred') + count(q.explain, 'ten') + count(q.explain, 'one')) assert.equal(count(q.explain, 'key'), 0, 'the explanation already says the values');
+  }
   if (id === 'money' && cash(q.explain).length && q.picture) assert.equal(sum(cash(q.explain)), sum(cash(q.picture)));
   if (id === 'pattern' && count(q.explain, 'num')) assert.equal(Number(labels(q.explain, 'num')[labels(q.picture, 'num').indexOf('?')]), q.answer);
   if (id === 'pattern' && count(q.explain, 'tile')) assert.equal(count(q.explain, 'tile'), q.answer);

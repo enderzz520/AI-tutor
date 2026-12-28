@@ -84,6 +84,15 @@ const PICTURES = (() => {
   const grid = (cols, rows, colours) => rect(0, 0, cols * CELL, rows * CELL, colours, 'stroke-width="2" rx="1.5"')
     + path(range(cols - 1, i => `M${(i + 1) * CELL} 0V${rows * CELL}`).join('') + range(rows - 1, i => `M0 ${(i + 1) * CELL}H${cols * CELL}`).join(''), ['none', colours[1]], 1, 'opacity=".6"');
   const FLAT = grid(10, 10, SKY), ROD = grid(1, 10, LEAF), ONE = grid(1, 1, SUN);
+  // A small key. Not the blocks themselves: those classes are counted as the number.
+  function placeKey() {
+    const chip = (w, h, body, text) => pic(w, h + 18, `<g class="key">${body}${label(w / 2, h + 11, text, 12, 'class="key"')}</g>`);
+    return beside([
+      chip(22, 22, rect(1, 1, 20, 20, SKY, 'stroke-width="1.2"') + path('M7 1V21M14 1V21M1 7H21M1 14H21', ['none', SKY[1]], .7, 'opacity=".65"'), '100'),
+      chip(16, 22, rect(5, 1, 6, 20, LEAF, 'stroke-width="1.2"'), '10'),
+      chip(16, 22, rect(5, 8, 6, 6, SUN, 'stroke-width="1.2"'), '1'),
+    ], 6);
+  }
   // ring puts a dashed line around the first ten rods or ones, tell writes the value under each part
   function blocks(h, t, o, { ring = '', tell = false } = {}) {
     const rows = [], tellH = tell ? 34 : 0;
@@ -104,7 +113,7 @@ const PICTURES = (() => {
         + range(o, k => at(x0 + k % 5 * 17, y0 + Math.floor(k / 5) * 17 + (k > 9 ? room : 0), ONE).replace('<g', '<g class="one"')).join('') + note(w / 2, `${o} ${o === 1 ? 'one' : 'ones'}`)));
     }
     if (parts.length) rows.push(beside(parts, 28));
-    const all = below(rows, 16), w = Math.max(all.w + 16, 210); // never blown up too far
+    const drawn = below(rows, 16), all = tell ? drawn : below([drawn, placeKey()], 8), w = Math.max(all.w + 16, 210); // never blown up too far
     return pic(w, all.h + 16, at((w - all.w) / 2, 8, all.body));
   }
   const BLOCKS = 'Number blocks: squares of a hundred, sticks of ten and single ones';

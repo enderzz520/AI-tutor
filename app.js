@@ -276,11 +276,14 @@ function render() {
 }
 function workView() {
   const q = current();
-  return { math: mathView, think: mathView, made: madeView, challenge: madeView, word: wordView, dict: dictView, language: languageView, read: readView }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button><div class="road"');
+  let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, word: wordView, dict: dictView, language: languageView, read: readView }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button><div class="road"');
+  if (checking() && state.session.pos === 0) html = html.replace(/<section class="(?:show|ask)">/, '$&<p class="start-note">We are finding your starting place. We do not say right or wrong yet.</p>');
+  return html;
 }
 const work = (show, act, kind = '') => `<div class="work ${kind}">${roadView()}<section class="show">${show}</section><section class="do">${act}</section></div>`;
 const checking = () => screen === 'work' && state.session.kind === 'check'; // the lesson uses the same keypad
 const dontKnow = () => checking() ? '<button data-do="unsure">I don’t know yet</button>' : '';
+const tryLike = q => q.again ? '<p class="try">Now try one like it.</p>' : '';
 
 // Keeps each sum in an explanation on one line.
 const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+(?: = \d+)?/g, '<span class="eq">$&</span>');
@@ -293,7 +296,7 @@ const keypad = (first = '') => `<div class="keys">${first}${[1, 2, 3, 4, 5, 6, 7
 function mathView(q) {
   const answered = q.ok !== undefined, slot = `<span class="slot">${answered ? q.answer : typed}</span>`;
   const box = pad(0, answered), help = answered ? '' : tools(q.kind === 'think' ? 'Work it out in the box.' : '');
-  const show = help + (q.kind === 'math'
+  const show = tryLike(q) + help + (q.kind === 'math'
     ? `<p class="sum ${q.text.length > 12 ? 'long' : ''}">${q.text.replace('?', slot)}</p>`
     : `<p class="story">${q.text}</p><p class="sum small">${q.unit === '$' ? '$ ' : ''}${slot}${q.unit === '$' ? '' : ` <span class="unit">${q.unit}</span>`}</p>`) + box;
   if (answered) return work(show, `<div role="status">
@@ -313,7 +316,7 @@ function madeView(q) {
   const hints = told && !done ? `<ol class="hints" role="status">${q.hints.slice(0, told).map(h => `<li>${keepSums(h)}</li>`).join('')}</ol>` : '', hint = puzzle ? `<button class="tip" data-do="hint">${['Hint', 'One more hint', 'Show me how'][told]}</button>` : '';
   const kind = `sheet made ${puzzle ? 'puzzle' : ''} ${pics ? 'choose' : ''} ${done ? 'done' : ''}`, scratch = done ? '' : tools('Work it out here.') + pad(0);
   const drawing = done ? q.explain : q.picture;
-  const show = `<p class="story">${q.text}</p>
+  const show = `${tryLike(q)}<p class="story">${q.text}</p>
     ${drawing ? `<div class="picture ${pics && !done && !q.strip && !puzzle ? 'side' : ''}">${drawing}</div>` : ''}
     ${pics ? `<div class="tiles ${q.strip || puzzle && q.picture ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}${slot}${pics ? '' : scratch}`;
   if (done) return work(show, `<div role="status">${q.example ? exampleSays : `<p class="verdict ${q.ok ? '' : 'again'}">${told > 2 ? PICTURES.answerIs(q) : PICTURES.verdict(q, given)}</p>`}${slip ? `<p class="slip">${slip}</p>` : ''}

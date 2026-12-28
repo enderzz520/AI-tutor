@@ -430,11 +430,12 @@ function addExamples(state, items, chosen, rng) {
 }
 
 // ---------- Recording answers ----------
-// Record the first answer to the current question.
+// Record the first answer to the current question. The one that follows a mistake (item.again) is kept for the parent page only.
 function record(state, ok, today) {
   const { items, pos, kind } = state.session, item = items[pos], entry = entryOf(state);
   if (item.ok !== undefined) return;
   item.ok = ok;
+  if (item.again) { entry.fresh = [...(entry.fresh || []), { kind: item.kind, id: item.id, ok }]; return; }
   if (kind === 'practice') tuneLine(state, item, today);
   if (kind === 'check') recordPlacement(state, item, today);
   else if (item.kind === 'think') { entry.think = { id: item.id, ok }; recordThink(state, item.id, ok); }
@@ -442,7 +443,7 @@ function record(state, ok, today) {
   else if (item.kind === 'dict') { recordSentence(state.dict, item.id, ok, today); entry.dict = { id: item.id, marks: item.marks }; }
   else if (item.kind === 'made' || item.kind === 'language') recordMade(state, item, today);
   else if (item.kind === 'read') recordRead(state, item, today);
-  else recordReview(item.kind === 'math' ? state.math : state.words, item, items[pos - 1], today);
+  else recordReview(item.kind === 'math' ? state.math : state.words, item, items.slice(0, pos).findLast(x => !x.again), today);
   const topic = topicOf(item);
   if (kind === 'practice' && !ok && topic) entry.wrong = [...new Set([...(entry.wrong || []), topic])];
 }
@@ -502,22 +503,57 @@ function recordSentence(dict, id, ok, today) {
   else if (first && level === dict.level && ++dict.streak === 3) { dict.streak = 0; dict.level = Math.min(dict.level + 1, 3); }
 }
 
-// Move on. Ends the session after the last question, or once time is up. A text that was begun can be finished.
+// After a wrong answer in Today, Picture maths or Language: one new question of the same kind and level.
+// Not after the extra itself, and at most 3 in a sitting. Its own draw, so the questions already chosen stay put.
+const LIKE_DOORS = new Set(['today', 'maths', 'language']), LIKE_KINDS = new Set(['math', 'think', 'made', 'language']);
+function likeIt(state) {
+  const { items, pos, door, kind } = state.session, item = items[pos];
+  if (kind !== 'practice' || !LIKE_DOORS.has(door) || !LIKE_KINDS.has(item.kind) || item.ok !== false || item.example || item.again) return;
+  if (items.filter(i => i.again).length >= 3) return;
+  const level = Number.isInteger(item.level) ? item.level : levelOf(state, item), text = item.text || '';
+  let s = pos * 13 + level;
+  for (let i = 0; i < text.length; i++) s = Math.imul(s ^ text.charCodeAt(i), 0x5bd1e995);
+  const rng = repeatable(s), asked = q => items.some(x => x.text === q.text && x.answer === q.answer && (x.picture || '') === (q.picture || '') && (x.sentence || '') === (q.sentence || '') && JSON.stringify(x.choices || []) === JSON.stringify(q.choices || []) && JSON.stringify(x.keys || []) === JSON.stringify(q.keys || []));
+  for (let n = 0; n < 50; n++) {
+    const q = item.kind === 'math' ? SKILLS.find(x => x.id === item.id).make(rng)
+      : item.kind === 'think' ? THINK.find(x => x.id === item.id).make(rng)
+      : item.kind === 'made' ? makeQuestion(item.id, level, rng)
+      : makeLanguage(item.id, level, rng, new Set(), []);
+    if (!q || ((item.kind === 'made' || item.kind === 'language') && q.level !== level) || asked(q)) continue;
+    const rest = { ...q };
+    for (const k of ['then', 'ok', 'given', 'example', 'again', 'fill', 'confirm', 'last', 'told']) delete rest[k];
+    items.splice(pos + 1, 0, { ...rest, kind: item.kind, id: item.id, again: true });
+    return;
+  }
+}
+
+// Move on. Ends the session after the last question, or once time is up. A text that was begun, and the question after a mistake, can be finished.
 function next(state, today, rng = Math.random) {
   const entry = entryOf(state), { items, kind } = state.session, p = state.placement;
   if (kind === 'check') {
     const item = placementItem(state, rng);
     if (item) items.push(item);
     else if (START_ORDER.every(id => lineDone(p, id))) Object.assign(p, { done: true, date: today, tune: TUNE });
-  }
+  } else likeIt(state);
   state.session.pos++;
-  if (state.session.pos < items.length && (entry.seconds < LIMIT_SECONDS || items[state.session.pos].kind === 'read')) return;
+  if (state.session.pos < items.length && (entry.seconds < LIMIT_SECONDS || items[state.session.pos].kind === 'read' || items[state.session.pos].again)) return;
   entry.done = true;
   if (entry.day && p.tune) p.tune--;
   state.session = null;
 }
 
 // ---------- For the grown-ups ----------
+// What the parent page says about the question that followed a mistake, while that kind is still at the start.
+// A later real try replaces it. For a thinking question, a later entry in the log does.
+function freshNote(state, kind, id) {
+  let ok = null, at = -1;
+  state.log.forEach((e, i) => { for (const f of e.fresh || []) if (f.kind === kind && f.id === id) { ok = f.ok; at = i; } });
+  if (ok === null) return '';
+  if (kind === 'think') { if (state.log.some((e, i) => i > at && e.think && e.think.id === id)) return ''; }
+  else if ((kind === 'math' ? state.math : state.topics)[id]?.stage !== 0) return '';
+  return ok ? '讲完当场会了' : '讲完还不会';
+}
+
 // { mastered, next, stuck }: topic ids for the parent page. Points that are not on the map are only in `stuck`.
 function summary(state, today) {
   const week = addDays(today, -7), progress = progressOf(state);
@@ -603,6 +639,7 @@ function importBackup(text) {
       if (e.think !== undefined) entry.think = { id: id(obj(e.think).id, THINK_IDS), ok: bool(e.think.ok) };
       if (e.dict !== undefined) { entry.dict = { id: id(obj(e.dict).id, SENTENCE_IDS), marks: list(e.dict.marks, bool) }; need(entry.dict.marks.length === 3); }
       if (e.wrong !== undefined) entry.wrong = list(e.wrong, topicId);
+      if (e.fresh !== undefined) { need(Array.isArray(e.fresh) && e.fresh.length <= 3); entry.fresh = list(e.fresh, f => ({ kind: match(obj(f).kind, /^(math|think|made|language)$/), id: match(f.id, /^[A-Za-z0-9_-]{1,40}$/), ok: bool(f.ok) })); }
       return entry;
     }),
     session: null,
@@ -614,5 +651,5 @@ function importBackup(text) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable };
+  module.exports = { DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable };
 }

@@ -127,6 +127,7 @@
 .made .do:has(.answer) { padding-top: 6px; padding-bottom: 6px; gap: 16px; }
 @media (min-width: 601px) {
   .made:not(.done) .picture { flex-grow: 2.2; min-height: 150px; }
+  .made:not(.done) .show:has(.start-note) .picture { min-height: 96px; }
   .made:not(.done) .picture.side { flex: none; min-height: 0; }
 }
 @media (orientation: portrait) {

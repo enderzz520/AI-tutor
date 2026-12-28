@@ -554,7 +554,7 @@ function start(saved) {
       return card;
     }));
     if (!list.length) $('cards').append(el('p', { className: 'none', textContent: tested ? say('现在没有新的可以开。先把正在学的学会。', 'Nothing new right now. Keep going with the ones that are growing.') : say('回到孩子的首页，点 Today 或任何一个门。做过题再打开星图，就能看到会了什么、下一步学什么。', 'Go back and pick Today or a door.') }));
-    $('legend').replaceChildren(...Object.entries(STATES).map(([s, [name]]) => el('li', {}, icon(s, subject ? SUBJECTS[subject].colour : [225, 232, 245]), `${name} ${count(s)}`)));
+    $('legend').replaceChildren(...legendStates(child, Object.keys(STATES)).map(s => el('li', {}, icon(s, subject ? SUBJECTS[subject].colour : [225, 232, 245]), `${STATES[s][0]} ${count(s)}`)));
     document.querySelectorAll('.filter button').forEach(b => b.ariaPressed = b.dataset.subject === subject);
   }
 
