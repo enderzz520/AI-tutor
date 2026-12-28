@@ -28,6 +28,8 @@ const READ_OUT = (() => {
   function forToday(state, today, rng = Math.random) {
     const { spell } = state, last = { decode: latest(spell.decode), hear: latest(spell.heard), aloud: latest(spell.read) };
     if (!state.placement.done || Object.values(last).includes(today)) return null;
+    const wrote = latest(state.dict.records); // a sentence to write is listening too: it takes the turn of a story, but there is one story a week. Not for a child who is not sure of the sounds: there each has its turn anyway
+    if (last.hear && wrote > last.hear && !unsure(state) && days(last.hear, today) < 6) last.hear = wrote;
     const often = unsure(state) ? { decode: 1, hear: 1, aloud: 1 } : { hear: 3, aloud: 3, decode: 1 };
     const part = Object.keys(often).map(p => [last[p] ? Math.min(days(last[p], today), 30) * often[p] : 100, p]).reduce((a, b) => b[0] > a[0] ? b : a)[1];
     return { part, minutes: Math.round(SECONDS[part] / 60), seconds: SECONDS[part], item: item(part, state, rng) };

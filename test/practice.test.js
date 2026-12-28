@@ -162,7 +162,7 @@ function checkDay(old, s, today) {
   // Shown before it is asked
   for (const i of real) if (['made', 'language'].includes(i.kind) && !old.topics[i.id]) { const first = items.find(x => x.id === i.id); assert.ok(first.example && items[items.indexOf(first) + 1].id === i.id, `${i.id} was not shown first`); }
   if (day === 'reading') {
-    assert.deepEqual([of('math').length, of('language').length, of('dict').length, ids('read').length], [0, 0, 0, 1]);
+    assert.deepEqual([of('math').length, of('language').length, of('dict').filter(i => !i.calm).length, ids('read').length], [0, 0, 0, 1]); // a sentence to write only at the very end, in the place of a story
     const [id] = ids('read'), long = T.TEXTS[id][0] === 4;
     assert.ok(of('made').length >= 1 && of('made').length <= 3 + more, `${of('made').length} pictures`);
     assert.ok(end?.kind !== 'writing', 'a text to read and one to write on the same day');
@@ -359,7 +359,7 @@ test('reading: a text that was begun before there were more questions goes on wi
     if (back.log.at(-1).day !== 'reading') continue;
     const items = back.session.items.filter(i => i.kind === 'read');
     assert.deepEqual(items.map(i => [i.id, i.n, i.seed]), Array.from({ length: size - 2 }, (_, i) => [id, i + 2, 77]));
-    while (back.session) { C.record(back, true, START); C.next(back, START); }
+    while (back.session && !back.session.items[back.session.pos].calm) { C.record(back, true, START); C.next(back, START); }
     assert.deepEqual([back.reading.texts[id].right, back.reading.texts[id].of, back.reading.texts.wombat], [size - 1, size, done]);
   }
 });

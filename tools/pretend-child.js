@@ -16,7 +16,7 @@ function write(state, day, rng) {
 // One session from beginning to end. isRight(item) answers. stopAfter: the time runs out during that question. door: 'today' or one of DOORS.
 function live(state, day, isRight, rng, stopAfter = Infinity, door = 'today', spelling = false) {
   C.startSession(state, day, rng, door);
-  if (spelling) S.extend(state, day, rng, C.estimate(state.session.items)); // new words and sounds, as on the page
+  if (spelling) S.extend(state, day, rng, C.estimate(state.session.items.filter(i => !i.calm))); // new words and sounds, as on the page
   const { items, kind } = state.session, entry = state.log.at(-1);
   for (let n = 1; state.session; n++) {
     const item = items[state.session.pos];

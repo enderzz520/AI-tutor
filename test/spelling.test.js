@@ -102,7 +102,7 @@ test('dictation: for all 120 sentences the hard words are in them, the capitals 
 // Goes through one practice the way the page does. right(item) answers.
 function practise(s, day, right, rng, door = 'today') {
   C.openDoor(s, day, door, rng);
-  S.extend(s, day, rng, C.estimate(s.session.items));
+  S.extend(s, day, rng, C.estimate(s.session.items.filter(i => !i.calm)));
   const { items, kind } = s.session;
   while (s.session) {
     const i = s.session.items[s.session.pos];

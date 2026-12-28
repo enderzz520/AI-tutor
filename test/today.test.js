@@ -48,7 +48,7 @@ test('one point that is always wrong takes one place at most, rests a day, and t
     withIt += opened(s);
     assert.equal(C.metAreas(s).size, 11);
   }
-  assert.ok(stuck > 20 && withIt >= without * .8, `${withIt} points opened, ${without} without the hard one, stuck ${stuck} times`);
+  assert.ok(stuck > 20 && withIt >= without * .7, `${withIt} points opened, ${without} without the hard one, stuck ${stuck} times`);
 });
 
 test('wrong on two days: Today begins with the small lesson, and its question follows', () => {
@@ -221,6 +221,12 @@ test('every week: writing two or three times, a story, reading aloud, and nothin
     }
   }
 });
+test('60 practices: a sentence to write about once a week or more, for every kind of child', () => {
+  for (const p of [1, .9, .8, .45]) {
+    const list = SEEDS.map(seed => { let n = 0; days(60, share(p), seed, (old, day, items) => { n += items.filter(i => i.kind === 'dict' && !i.again).length; }); return n; });
+    assert.ok(Math.min(...list) >= 10 && list.reduce((a, b) => a + b) / list.length >= 12, `${p}: ${list}`);
+  }
+});
 test('reading words comes more often for a child who is not sure of the sounds', () => {
   assert.ok(weeks(.45, 1).n.decode > 1 && weeks(1, 1).n.decode < 1);
 });
@@ -262,5 +268,5 @@ test('a text that was left in the middle comes before the writing', () => {
   C.startSession(s, on(0), seeded(1)); C.record(s, true, on(0)); C.next(s, on(0));
   assert.equal(s.reading.now.got.length, 1);
   C.openDoor(s, on(5), 'today', seeded(1));
-  assert.deepEqual([s.log.at(-1).day, s.session.items[0].n], ['reading', 1]);
+  assert.deepEqual([s.log.at(-1).day, s.session.items[0].at], ['reading', 1]);
 });

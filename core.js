@@ -20,6 +20,7 @@ const LIMIT_SECONDS = 15 * 60;
 const QUIET_SECONDS = 18 * 60, MOST_SECONDS = 20 * 60, QUESTIONS_KEEP = 10 * 60; // Today with a quiet part at its end: about so long, never longer than this, and so much stays for the questions when there is room
 const EASY_SECONDS = 8 * 60, EASY = { made: 2, language: 2, math: 1, word: 2 }; // the first Today after "where to start": short, and no text
 const WRITE_WEEK = 2, WRITE_GAP = 3; // Today has a step of a text after so many days, or a day sooner while there were fewer than two in a week
+const DICTATION_GAP = 4; // so many days without a sentence to write: then it comes at the end of a reading day, instead of a story, unless there was no story for 6 days
 const CHALLENGE_REST = 6, MATHS_STUCK = 2; // so many points of maths that are stuck, or few right answers in the last 6 practices, is catching up. Then so many days are between two challenge questions in Today
 // A reading day and a language day take turns. How many of each: math counts skills (two sums each). a thinking question comes on every second language day.
 const DAYS = {
@@ -544,7 +545,7 @@ function nextDoor(state, today) {
   return Object.keys(DOORS).filter(door => last(door) < addDays(today, -DOOR_REST)).sort((a, b) => last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : 0)[0] ?? null;
 }
 
-// ---------- The quiet part at the end of Today: a step of a text, a story, reading aloud or reading words ----------
+// ---------- The quiet part at the end of Today: a step of a text, a story, a sentence to write, reading aloud or reading words ----------
 const wroteOn = state => state.log.filter(e => e.door === 'write' && e.done).map(e => e.date);
 // The first Today of all, and any Today on a day with "where to start"
 const easyDay = (state, today) => !state.log.some(e => e.done && e.kind === 'practice' && !e.door) || state.log.some(e => e.kind === 'check' && e.date === today);
@@ -559,14 +560,18 @@ function writingToday(state, today) {
   // Too long together with the lesson of today: it waits a day. A lesson does not come on two days in a row
   return step.minutes * 60 < MOST_SECONDS && step.minutes * 60 + (!state.lessons.some(l => l.date === today) && lessonToday(state, today, 'language')?.minutes || 0) * 60 <= LIMIT_SECONDS ? step : null;
 }
-// { seconds, item }. A long text and reading aloud together are a lot: then a story, unless nothing was read aloud for a week
+// No sentence to write for some days
+const dictationLate = (state, today) => !Object.values(state.dict.records).some(r => r.date > addDays(today, -DICTATION_GAP));
+// { seconds, item }. A long text and reading aloud together are a lot, and next to reading aloud there is no time for a sentence that is late: then a story, unless nothing was read aloud for a week
 function quietPart(state, today, day, rng) {
   if (easyDay(state, today)) return null;
   const step = writingToday(state, today);
   if (step) return { seconds: step.minutes * 60, item: { kind: 'writing', id: step.id, text: `${step.say}.`, minutes: step.minutes, calm: true } };
-  const due = READ_OUT.forToday(state, today, rng), long = day === 'reading' && READ_SECONDS[state.reading.now ? TEXTS[state.reading.now.id][0] : state.reading.level].text >= READ_SECONDS[3].text;
+  const due = READ_OUT.forToday(state, today, rng), late = dictationLate(state, today), long = day === 'language' ? late : READ_SECONDS[state.reading.now ? TEXTS[state.reading.now.id][0] : state.reading.level].text >= READ_SECONDS[3].text;
   if (!due) return null;
   const item = due.part === 'aloud' && long && Object.values(state.spell.read).some(r => r.date > addDays(today, -6)) ? READ_OUT.item('hear', state, rng) : due.item;
+  // The sentence itself is chosen with the rest of the practice
+  if (item.kind === 'hear' && day === 'reading' && Object.values(state.spell.heard).some(r => r.date > addDays(today, -6)) && late) return { seconds: SECONDS.dict, item: { kind: 'dict', marks: [null, null, null], calm: true } };
   return { seconds: READ_OUT.SECONDS[item.kind], item: { ...item, calm: true } };
 }
 const roomFor = seconds => Math.min(LIMIT_SECONDS, Math.max(QUIET_SECONDS - seconds, Math.min(QUESTIONS_KEEP, MOST_SECONDS - seconds)));
@@ -628,6 +633,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   const size = { ...(easy ? EASY : DAYS[day] ?? DOORS[door]) };
   if (day && !easy) size.challenge = puzzlesToday(state, today);
   if (quiet?.item.kind === 'writing') Object.assign(size, { language: 2, word: 0, dict: 0 });
+  if (quiet?.item.kind === 'dict') size.dict = 1;
   state.log.push({ date: today, seconds: 0, done: false, kind: check ? 'check' : 'practice', ...(day && { day }), ...(door !== 'today' && { door }) });
   state.session = { date: today, door, kind: check ? 'check' : 'practice', pos: 0, items, at: state.log.length - 1, ...(day && { room }) }; // room: seconds for the questions before the quiet part
   if (check) {
@@ -665,7 +671,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   }
   for (const { id } of chosen.think) items.push({ kind: 'think', id, ...THINK.find(t => t.id === id).make(rng) });
   for (const { id, fill } of chosen.word) items.push({ kind: 'word', id, fill, last: true });
-  if (chosen.dict) items.push({ kind: 'dict', id: chosen.dict, marks: [null, null, null] });
+  if (quiet?.item.kind === 'dict') quiet.item.id = chosen.dict; else if (chosen.dict) items.push({ kind: 'dict', id: chosen.dict, marks: [null, null, null] });
   addExamples(state, items, chosen, rng);
   if (lesson) addLesson(state, items, lesson, room);
   // Too long: the third picture question goes first, then the worked thinking question (that kind is not new), then the sums that were not wrong, then the thinking question, then English that is known.
@@ -702,7 +708,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   // Only with a long quiet part, or two challenge questions. The second of these stays as long as the whole of Today is not too long
   if (day) { few('language', 2); few('word', 1); few('made', 2); few('language', 1); few('word', 0); few('dict', 0); few('made', 1); few('challenge', 1); }
   if (quiet) items.push(quiet.item);
-  const opened = [...new Set(items.filter(i => !['read', 'challenge', 'lesson'].includes(i.kind) && !i.calm).map(topicOf).filter(chosen.isNew))];
+  const opened = [...new Set(items.filter(i => !['read', 'challenge', 'lesson'].includes(i.kind) && (!i.calm || i.kind === 'dict')).map(topicOf).filter(chosen.isNew))];
   if (opened.length) entryOf(state).opened = opened;
   LANGUAGE_TYPE.writeSome(items); // two English questions with something to write, not only to choose
 }

@@ -411,7 +411,7 @@ const actions = {
     navigator.storage?.persist?.().catch(() => {}); // asks Safari not to clear the records away
     won = '';
     openDoor(state, today(), door);
-    SPELLING.extend(state, today(), Math.random, estimate(state.session.items));
+    SPELLING.extend(state, today(), Math.random, estimate(state.session.items.filter(i => !i.calm)));
     enterQuestion();
     fetchClips();
   },

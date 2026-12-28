@@ -305,7 +305,7 @@ test('thinking: starts at type 8 when everything was right at the start, and sti
 test('sentences: 3 in a row right moves up, wrong ones return, skipped ones come later', () => {
   const s = C.newState();
   s.placement.done = true;
-  const go = ok => run(s, C.addDays(START, s.log.filter(e => e.day).length), i => i.kind !== 'dict' || ok, seeded(1)).items.at(-1).id;
+  const go = ok => run(s, C.addDays(START, s.log.filter(e => e.day).length), i => i.kind !== 'dict' || ok, seeded(1)).items.find(i => i.kind === 'dict')?.id ?? go(ok); // now and then there is no time for one
   assert.deepEqual([go(true), go(true), go(false), go(true)], ['a1', 'a2', 'a3', 'a3']);
   assert.equal(s.dict.level, 1); // a second try does not count
   const seen = ['a1', 'a2', 'a3', go(true), go(true), go(true)];
