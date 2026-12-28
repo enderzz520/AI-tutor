@@ -167,7 +167,7 @@ const MATHS_MORE = (() => {
       const quarters = k => fair.includes(k);
       const rightAnswer = quarters(first) && quarters(second) ? 'Both show quarters' : quarters(first) ? 'Only the first shows quarters' : quarters(second) ? 'Only the second shows quarters' : 'Neither shows quarters';
       return { topic: T.shares, text: 'Look at both shapes. Which sentence is true?', picture, ...choose4(rng, rightAnswer, [['Both show quarters', 'Quarters are 4 parts the same size. Check both shapes.'], ['Only the first shows quarters', 'Count the equal parts in the second shape too.'], ['Only the second shows quarters', 'Count the equal parts in the first shape too.'], ['Neither shows quarters', 'Four parts the same size are quarters, even when the parts are a different shape.']]),
-        steps: ['Fair shares are the same size. The parts do not have to be the same shape.', rightAnswer === 'Both show quarters' ? 'Each shape has 4 parts the same size, so both show quarters.' : 'Count only the shapes whose 4 parts are the same size.'], explain: picture };
+        steps: ['Equal parts can be a different shape.', rightAnswer === 'Both show quarters' ? 'Both shapes have 4 equal parts.' : 'Count the shapes with 4 equal parts.'], explain: picture };
     }
     if (level === 1) {
       const round = rng() < .5, kind = oneOf(rng, ['halves', 'grid', 'uneven']);
