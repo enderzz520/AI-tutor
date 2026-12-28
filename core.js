@@ -929,6 +929,13 @@ function cleanMore(m) {
   if (int(m?.looks, 99)) out.looks = m.looks;
   if (Array.isArray(m?.skip)) out.skip = m.skip.filter(x => text(x, 100)).slice(0, 50);
   if (isObj(marks)) out.marks = Object.fromEntries(Object.entries(marks).filter(([k, x]) => /^[a-z]{1,20}$/.test(k) && int(x, 2)).slice(0, 20));
+  // Newer: what the child marked, the sentence that was written again, and the three places for grown-ups. See writing-better.js
+  if (isObj(m?.count)) out.count = Object.fromEntries(['stop', 'cap'].filter(k => int(m.count[k], 999)).map(k => [k, m.count[k]]));
+  if (Array.isArray(m?.parts) && m.parts.length <= 3) out.parts = m.parts.map(x => isObj(x) && ['found', 'added', 'none'].includes(x.how) ? { how: x.how, ...(text(x.text, 300) && { text: x.text }) } : { how: 'none' });
+  const wrote = r => Object.fromEntries(['old', 'now'].filter(k => text(r[k], 900)).map(k => [k, r[k]]));
+  if (isObj(m?.pair)) out.pair = { ...(int(m.pair.like, 1) && { like: m.pair.like }), ...wrote(m.pair) };
+  if (isObj(m?.again) && int(m.again.n, 9999) && ['why', 'detail', 'end', 'stop'].includes(m.again.what)) out.again = { n: m.again.n, what: m.again.what, date: /^\d{4}-\d\d-\d\d$/.test(m.again.date ?? '') ? m.again.date : null, ...wrote(m.again) };
+  if (isObj(m?.three)) out.three = Object.fromEntries(Object.entries({ stops: 1, parts: 2, aloud: 1 }).filter(([k, hi]) => int(m.three[k], hi)).map(([k]) => [k, m.three[k]]));
   if (isObj(c) && ['think', 'write', 'fix'].every(k => Number.isFinite(c[k]) && c[k] >= 0)) out.clock = { think: c.think, write: c.write, fix: c.fix };
   return out;
 }
