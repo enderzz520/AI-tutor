@@ -130,6 +130,9 @@ const READ_OUT = (() => {
     for (const g of wrong) it.words.push([shuffled(rng, SILLY[g].map(x => x[0]).filter(w => !used.includes(w)))[0], g, 'teach']);
   }
 
+  // Reading words is one item with many words. So many more are to go than there are items: for the number at the top (roadView) and on the button of Today
+  const extra = ({ items, pos }) => items.slice(pos).reduce((n, q) => n + (q.kind === 'decode' && q.ok === undefined ? q.words.length - q.got.length - 1 : 0), 0);
+
   // ---------- Records ----------
   const fresh = () => ({ read: {}, decode: {} }); // read: piece: { date, times, stuck, words, seconds: first and last time }. decode: sound: { date, right, of }
   function record({ spell }, it, today) {
@@ -149,6 +152,6 @@ const READ_OUT = (() => {
     const read = Object.fromEntries(Object.entries(keep(r.read, k => Object.hasOwn(PIECES, k), () => true)).filter(([id, x]) => good(x, id)).map(([id, { date, times, stuck, words, seconds }]) => [id, { date, times, stuck, words: [...words], seconds: [...seconds] }]));
     return { read, decode: keep(r.decode, k => Object.hasOwn(SILLY, k), result, copy) };
   }
-  return { SECONDS, PIECES, forToday, item, place, unsure, hearLevel, aloudLevel, wordsIn, lower, countWords, apart, pace, cut, isSilly, rhymeOf, soundsFor, realWords, teachAgain, fresh, record, clean };
+  return { SECONDS, PIECES, forToday, item, place, unsure, hearLevel, aloudLevel, wordsIn, lower, countWords, apart, pace, cut, isSilly, rhymeOf, soundsFor, realWords, teachAgain, extra, fresh, record, clean };
 })();
 if (typeof module !== 'undefined') module.exports = READ_OUT;

@@ -31,11 +31,11 @@ async function walk(engine, base) {
       reload: async () => { await page.reload(); await load(); },
       edit: async f => { await t.reload(); await page.evaluate(f => { const s = JSON.parse(localStorage.getItem('ai-tutor')) || newState(); new Function('s', f)(s); localStorage.setItem('ai-tutor', JSON.stringify(s)); }, f); await t.reload(); },
       part: async part => { if (await page.locator('[data-do=home]').count()) await t.press('[data-do=home]'); await t.press('[data-door=listen]'); await t.press(`[data-part=${part}]`); },
-      // Every button and every line of the text is on the screen, big enough, and nothing lies on something else
+      // One Hear it at most. Every button and every line of the text is on the screen, big enough, and nothing lies on something else
       layout: async (what, name) => {
         await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
         const bad = await page.evaluate(() => {
-          const out = [], el = document.scrollingElement, boxes = [...document.querySelectorAll('.work button, .work p, .work h1')].filter(b => b.offsetParent);
+          const out = document.querySelectorAll('.work .hear').length > 1 || document.querySelectorAll('.left').length > 1 ? ['a second Hear it, or a second number of questions'] : [], el = document.scrollingElement, boxes = [...document.querySelectorAll('.work button, .work p, .work h1')].filter(b => b.offsetParent);
           if (el.scrollHeight > innerHeight || el.scrollWidth > innerWidth) out.push(`scrolls: ${el.scrollWidth} × ${el.scrollHeight}`);
           for (const b of boxes) { const r = b.getBoundingClientRect(); if (r.top < 0 || r.left < 0 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1) out.push('off the screen: ' + b.textContent); if (b.scrollWidth > b.clientWidth + 1 && getComputedStyle(b).display !== 'inline') out.push('cut: ' + b.textContent); }
           for (const s of document.querySelectorAll('.work .show, .work .do')) if (s.scrollHeight > s.clientHeight + 1) out.push(`${s.className} is ${s.scrollHeight - s.clientHeight} too tall`);
@@ -63,11 +63,11 @@ async function walk(engine, base) {
     // Told about the microphone, recorded, line by line, hard words, practised, once more, both. With a closed page in between
     async aloud() {
       const t = await open(), { page, press, see, layout, saved } = t, mics = () => page.evaluate(() => [hushed.mics.length, hushed.mics.flatMap(s => s.getTracks()).filter(x => x.readyState === 'live').length]);
-      const read = async () => { await see('[data-do=aloudStop]'); assert.deepEqual((await mics())[1], 1); await page.waitForTimeout(2500); await layout('recording', 'aloud-3-recording'); await press('[data-do=aloudStop]'); };
+      const read = async () => { await see('[data-do=aloudStop]'); assert.deepEqual((await mics())[1], 1); await page.waitForTimeout(2500); await layout('recording', 'aloud-3-recording'); assert.equal(await page.locator('[data-do=hear]').count(), 0, 'no voice into the recording'); await press('[data-do=aloudStop]'); };
       await press('[data-door=listen]'); await layout('the choice', 'choice'); assert.equal(await page.locator('.parts small').count(), 1, 'one is for today');
       await press('[data-part=aloud]'); await layout('look', 'aloud-1-look');
-      await press('[data-do=aloudModel]'); assert.ok((await page.evaluate(() => spoken.length)) > 0);
-      await press('[data-do=aloudGo]'); await layout('may I record', 'aloud-2-ask'); assert.deepEqual(await mics(), [0, 0], 'nothing is recorded before the child says yes');
+      await press('[data-do=hear]'); assert.ok((await page.evaluate(() => spoken.length)) > 0);
+      await press('[data-do=aloudGo]'); await layout('may I record', 'aloud-2-ask'); assert.equal(await page.locator('[data-do=hear]').count(), 1); assert.deepEqual(await mics(), [0, 0], 'nothing is recorded before the child says yes');
       await press('[data-do=aloudYes]'); await read();
       await see('.oneline'); assert.equal((await mics())[1], 0, 'the microphone is off again'); await layout('line 1', 'aloud-4-line');
       const lines = await page.evaluate(() => READ_OUT.PIECES[current().id].lines.length);
@@ -78,7 +78,7 @@ async function walk(engine, base) {
       for (let n = 2; n <= lines; n++) { await layout(`line ${n}`); await press('[data-do=aloudNext]'); }
       await layout('hard words', 'aloud-5-tap'); await page.locator('[data-hard]').nth(3).tap(); await page.locator('[data-hard]').nth(9).tap(); await layout('two tapped', 'aloud-6-tapped');
       const hard = (await saved()).session.items[0].hard; assert.equal(hard.length, 2);
-      await press('[data-do=aloudWords]'); await layout('a word', 'aloud-7-word'); await press('[data-do=aloudWord]'); await press('[data-do=aloudSaid]'); await press('[data-do=aloudSaid]');
+      await press('[data-do=aloudWords]'); await layout('a word', 'aloud-7-word'); await press('[data-do=hear]'); await press('[data-do=aloudSaid]'); await press('[data-do=aloudSaid]');
       await layout('once more'); await press('[data-do=aloudGo]'); await read();
       await see('[data-take=last]'); await layout('both', 'aloud-8-both');
       for (const x of ['first', 'last']) { await page.evaluate(() => { delete hushed.last; }); await press(`[data-take=${x}]`); assert.ok(await page.evaluate(() => hushed.last?.[2] > 1), x + ' plays'); }
@@ -112,9 +112,11 @@ async function walk(engine, base) {
       const t = await open(), { page, press, layout, saved } = t;
       await page.evaluate(() => { const b = document.createElement('button'); b.id = 'due'; b.dataset.do = 'readOut'; b.dataset.part = 'decode'; b.textContent = 'x'; b.style.cssText = 'position:fixed;top:0;left:0;z-index:9'; app.append(b); });
       await press('#due'); assert.equal(await page.evaluate(() => current().kind), 'decode');
+      const left = () => page.innerText('.left');
       for (let n = 0; n < 8; n++) {
+        assert.equal(await left(), n < 7 ? `${8 - n} to go` : 'Last one'); assert.equal(await page.locator('[data-do=hear]').count(), 0, 'read it first');
         await layout(`word ${n}`, n === 5 ? 'decode-1-silly' : ''); await press('[data-do=decodeHear]'); await layout(`word ${n} heard`, n === 5 ? 'decode-2-heard' : '');
-        if (n === 5) { await press('[data-do=decodeWrong]'); await layout('not the same', 'decode-3-wrong'); await t.reload(); await press('[data-door=listen]'); await press('[data-do=decodeAgain]'); await press('[data-do=decodeNext]'); } else await press('[data-do=decodeRight]');
+        if (n === 5) { await press('[data-do=decodeWrong]'); await layout('not the same', 'decode-3-wrong'); await t.reload(); await press('[data-door=listen]'); await press('[data-do=hear]'); await press('[data-do=decodeNext]'); } else await press('[data-do=decodeRight]');
       }
       await layout('the sound again', 'decode-4-sound'); await press('[data-do=decodeReady]'); await press('[data-do=decodeHear]'); await press('[data-do=decodeRight]'); await t.see('.home');
       const of = Object.values((await saved()).spell.decode); assert.equal(of.reduce((n, r) => n + r.of, 0), 8); assert.equal(of.reduce((n, r) => n + r.right, 0), 7);
@@ -131,7 +133,7 @@ async function walk(engine, base) {
     // The voices arrive late, or never
     async voices() {
       const t = await open({ late: true }), { page, press, layout } = t; await t.part('aloud'); await layout('no voice yet'); const before = await page.innerText('.piece');
-      await page.evaluate(() => voicesArrive()); await page.waitForTimeout(300); assert.equal(await page.innerText('.piece'), before); await layout('the voice has come'); await press('[data-do=aloudModel]'); assert.ok(await page.evaluate(() => spoken.length)); await t.close();
+      await page.evaluate(() => voicesArrive()); await page.waitForTimeout(300); assert.equal(await page.innerText('.piece'), before); await layout('the voice has come'); await press('[data-do=hear]'); assert.ok(await page.evaluate(() => spoken.length)); await t.close();
       const none = await open({ none: true }); await none.part('decode'); await none.press('[data-do=decodeHear]'); await none.page.waitForTimeout(3500); await none.layout('no voice', 'no-voice'); await none.press('[data-do=decodeRight]'); await none.close();
     },
     // Every piece, every silly word and every story question fits on the screen, in each state

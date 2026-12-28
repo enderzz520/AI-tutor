@@ -8,7 +8,9 @@
 .spell .parts small { position: absolute; top: 10px; right: 14px; padding: 2px 12px; border-radius: 12px; background: var(--go); color: #fff; font-size: 19px; font-weight: 700; }
 
 .spell.aloud .show { justify-content: flex-start; gap: 10px; padding: 12px 26px; }
-.spell.aloud h1 { align-self: stretch; font-size: 34px; text-align: left; }
+.spell.aloud .show, .spell.pick .show, .spell.decode .show { position: relative; }
+.spell.aloud .askline, .spell.pick .askline, .spell.decode .askline { position: absolute; top: 10px; right: 26px; } /* next to the title: a long piece needs the room */
+.spell.aloud h1 { align-self: flex-start; font-size: 34px; text-align: left; }
 .spell .piece { align-self: stretch; text-align: left; font: 500 25px/1.38 "Edu SA Beginner"; }
 .spell .piece.big { font-size: 32px; line-height: 1.45; }
 .spell .piece p { text-align: left; padding-left: 1em; text-indent: -1em; }

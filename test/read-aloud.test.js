@@ -93,6 +93,12 @@ test('reading words: 8, half of them silly, only sounds that were met or come fi
   s.spell.decode.igh = { date: DAY, right: 2, of: 2 }; assert.ok(R.soundsFor(s).indexOf('ou') < R.soundsFor(s).indexOf('igh'), 'what was wrong comes first');
 });
 
+test('how many are to go: every word that is still to read counts, everything else counts once', () => {
+  const it = R.item('decode', child(5), seeded(3)), session = { pos: 0, items: [{ kind: 'math' }, it, { kind: 'aloud' }] };
+  assert.equal(session.items.length + R.extra(session), 10); session.pos = 1; it.got.push(true, true); assert.equal(session.items.length - session.pos + R.extra(session), 7);
+  it.ok = true; assert.equal(R.extra(session), 0);
+});
+
 test('the level of the stories goes up and down, and no story comes twice before all near ones were heard', () => {
   const s = child(9), levels = [], ids = [];
   for (let d = 0; d < 60; d++) { const it = R.item('hear', s, seeded(d)); levels.push(LISTENING.find(t => t.id === it.id).level); ids.push(it.id); doIt(s, it, C.addDays(DAY, d), () => true); }
