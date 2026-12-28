@@ -384,7 +384,7 @@ let starting = null; // the door
 document.addEventListener('DOMContentLoaded', () => { if (starting) { const door = starting; starting = null; actions.start({ door }); save(); render(); } });
 const actions = {
   start({ door }) {
-    if (typeof LANGUAGE_3 === 'undefined' || typeof CHALLENGE === 'undefined' || typeof READING === 'undefined') {
+    if (typeof LANGUAGE_FIX === 'undefined' || typeof CHALLENGE === 'undefined' || typeof READING === 'undefined') {
       if (document.readyState === 'complete') location.reload(); // one of them did not arrive
       else starting = door;
       return;
@@ -466,7 +466,7 @@ MATHS_3.hands(app, () => MATHS_3.timeOn(current(), typed), t => { typed = String
 app.addEventListener('click', e => {
   const b = e.target.closest('button, [role=button]');
   if (!b || stroke || b.dataset.hand) return; // a palm must not press a button while the pen is writing
-  const { key, pick: choice, saved, pad: tool, hero: id, picture, form, do: action } = b.dataset;
+  const { key, pick: choice, fix: fixed, saved, pad: tool, hero: id, picture, form, do: action } = b.dataset;
   if (tool) {
     if (tool === 'rub') { rubbing = !rubbing; b.setAttribute('aria-pressed', rubbing); return; }
     if (tool === 'undo') strokes = past.pop() ?? strokes.slice(0, -1); else { strokes = []; past = []; }
@@ -489,6 +489,10 @@ app.addEventListener('click', e => {
     app.querySelector('.mf').outerHTML = MATHS_FORMS.body(current(), typed);
     app.querySelector('[data-do=check]').disabled = !MATHS_FORMS.ready(current(), typed);
     app.querySelector(`[data-form="${form}"]:not(:disabled)`)?.focus();
+  } else if (fixed) {
+    if (LANGUAGE_FIX.tap(current(), fixed)) finish(LANGUAGE_FIX.good(current()));
+    save();
+    render();
   } else if (saved) {
     document.getElementById('paste').value = localStorage.getItem(saved);
     document.getElementById('restored').textContent = '已放入。点「粘贴恢复」才会生效。';

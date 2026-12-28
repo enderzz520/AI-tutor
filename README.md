@@ -59,6 +59,9 @@
 - `language.js`、`language-data.js`：语言题，8 类，每类 3 档：找错词再写对、写对错词、动词、句首和句末、名字的大写、词的种类、代词、介词。句子都是自己写的，错词由程序从对的词生成。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号
 - `language-2.js`、`language-data-2.js`：语言题的另外 9 类，和前 8 类一起进 Language 门和 Today：撇号、完整句子和断句、列举的逗号、引号、连词、a/an 和 each/some、读音相同的词、比较的词、不规则复数。撇号和引号没有第 1 档
 - `language-3.js`、`language-data-3.js`：词汇题 8 类，也进 Language 门和 Today：意思相近、意思相反、词头和词尾、两个词合成一个、一个词两个意思、看上下文猜词、程度不同的词、按字母排先后。每个错项写着错在哪
+- `language-4.js`、`language-data-4.js`：考试常考的语言题 5 类，每类 3 档，也进 Language 门和 Today：谁的东西（所有格撇号）、时态前后一致、复合句和句中逗号、代词指谁、一段话里改错
+- `language-fix.js`：「一段话里改错」的界面：点出错的词，再从四个里选对的。点错最多一次还算对
+- `language-more.js`、`language-more-2.js`、`language-more-3.js`：最常考的 10 类补的句子和第 4 档。小考不载入这三个文件，所以做到一半的小考不受影响
 - `language.html`、`language-page.js`、`language.css`：看这些题样子的页面，没有从别处链接，也不保存记录
 - `exam.js`：每月小考，三张小卷，每次题型和档次一样、题目不一样，也负责算分和比较两次。蓝图和规则见 [docs/exam.md](docs/exam.md)
 - `exam.html`、`exam-page.js`、`exam.css`：考试的页面，从首页的卡片进。加 `?sample` 是给大人看样子的，记录单独存

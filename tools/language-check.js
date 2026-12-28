@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const playwright = require('./quiet.js');
-const KINDS = [...require('../language.js').KINDS, ...require('../language-2.js').KINDS, ...require('../language-3.js').KINDS];
+const KINDS = [...require('../language.js').KINDS, ...require('../language-2.js').KINDS, ...require('../language-3.js').KINDS, ...require('../language-4.js').KINDS];
 
 const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 }, phone: { width: 390, height: 700 } };
 const [name = 'webkit', size = 'landscape', folder = path.join(os.tmpdir(), 'language-questions'), only = ''] = process.argv.slice(2); // only: some kinds, as same,abc
@@ -54,6 +54,22 @@ function faults(tablet) {
           problems.push(...(await page.evaluate(faults, size !== 'phone')).map(f => `${kind.id} ${level} ${what}: ${f}`));
           if (!round) await page.screenshot({ path: path.join(folder, `${name}-${size}-${kind.id}-${level}-${what}.png`), fullPage: true });
         };
+        if (kind.id === 'fix') { // odd rounds without a slip, even ones with three
+          await look('1');
+          const spots = await page.evaluate(() => q.fix.map(f => [f.at, f.answer]));
+          if (round % 2 === 0) { await page.locator('.fixing button').first().tap(); await look('2'); }
+          for (const [n, [w, a]] of spots.entries()) {
+            await page.locator(`[data-fix="w${w}"]`).first().tap();
+            if (!n) await look('3');
+            if (!n && round % 2 === 0) { await page.locator(`.options [data-fix="c${(a + 1) % 4}"]`).tap(); await look('4'); }
+            await page.locator(`.options [data-fix="c${a}"]`).tap();
+          }
+          await look('5');
+          assert.equal(/^Yes, /.test(await page.locator('.verdict').textContent()), round % 2 === 1);
+          assert.equal(await page.locator('.paper b').count(), spots.length);
+          await page.locator('[data-do=next]').tap();
+          continue;
+        }
         const at = await page.evaluate(() => ({ answer: q.answer, choices: q.choices.length, tap: !!q.tap, write: q.write })), correct = round % 2 === 1;
         await look('1');
         if (at.tap || !at.write) {

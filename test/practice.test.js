@@ -6,7 +6,7 @@ const path = require('node:path');
 const C = require('../core.js');
 const T = require('../topics.js');
 const { START_TEXT, START_LINES, START_ORDER } = require('../start.js');
-const LANGUAGE = require('../language.js'), LANGUAGE_2 = require('../language-2.js'), LANGUAGE_3 = require('../language-3.js'), CHALLENGE = require('../challenge.js');
+const LANGUAGE = require('../language.js'), LANGUAGE_2 = require('../language-2.js'), LANGUAGE_3 = require('../language-3.js'), LANGUAGE_4 = require('../language-4.js'), CHALLENGE = require('../challenge.js');
 const READING = require('../reading.js');
 const { WORDS, WORD_GROUPS, SENTENCES } = require('../words.js');
 const { SKILLS } = require('../questions.js');
@@ -17,7 +17,7 @@ const copy = structuredClone;
 
 test('the light list in topics.js is the same as the real questions and texts', () => {
   const plain = kinds => kinds.map(k => [k.id, k.name, k.topics.map(id => topicIds.has(id) ? id : 'not on the map').sort()]);
-  assert.deepEqual(plain(T.LANGUAGE_KINDS), plain([...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS]));
+  assert.deepEqual(plain(T.LANGUAGE_KINDS), plain([...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS, ...LANGUAGE_4.KINDS]));
   const byId = list => list.map(({ id, name, hard }) => [id, name, hard]).sort((a, b) => a[0] < b[0] ? -1 : 1);
   assert.deepEqual(byId(T.CHALLENGES), byId(CHALLENGE.KINDS));
   assert.deepEqual(T.TEXTS, Object.fromEntries(READING.TEXTS.map(t => [t.id, [t.level, READING.ask(t, seeded(1)).then.length + 1, t.title]])));
@@ -155,9 +155,9 @@ function checkDay(old, s, today) {
     if (Object.keys(T.TEXTS).some(x => !old.reading.texts[x] && (T.TEXTS[x][0] < 4 || old.reading.level === 4))) assert.ok(!old.reading.texts[id], `${id} came twice`);
     else assert.ok(Object.entries(old.reading.texts).every(([x, t]) => T.TEXTS[x][0] === 4 && old.reading.level < 4 || t.date >= old.reading.texts[id].date), 'the one from longest ago');
   } else {
-    // More pictures only when more points may begin, and then up to 2 English questions about known things make room
+    // More pictures only when more points may begin, and then up to 2 English questions about known things make room. A text with mistakes takes the time of two others as well
     const pictures = of('made').length, spared = 4 - of('language').length;
-    assert.ok(spared >= 0 && spared <= (pictures > 2 && more ? 2 : 0) && of('dict').length === 1 && [0, 2].includes(of('math').length) && pictures >= 2 && pictures <= 3 + more, `${pictures} ${spared} ${ids('math')}`);
+    assert.ok(spared >= 0 && spared <= (pictures > 2 && more || of('language').some(i => i.fix) ? 2 : 0) && of('dict').length === 1 && [0, 2].includes(of('math').length) && pictures >= 2 && pictures <= 3 + more, `${pictures} ${spared} ${ids('math')}`);
     assert.equal(of('word').length, 2);
     // No sentence twice in a day, not in the dictation either
     const dictated = [SENTENCES.find(x => x.id === of('dict')[0].id).text, ...of('word').map(w => WORDS[w.id])];

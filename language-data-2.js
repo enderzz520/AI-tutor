@@ -393,7 +393,7 @@ const LANGUAGE_DATA_2 = (() => {
       The milk was sour, [so|because|or] we tipped it out. :: s
       I wore a coat [because|so|or] there was ice on the path. :: b
       The cake was burnt, [so|because|or] Mum made another one. :: s
-      We whispered [because|so|or] the baby was asleep. :: b
+      We whispered [because|so|or] we did not want to wake the baby. :: b
       The bell rang, [so|because|or] we stopped our game. :: s
       Jack missed the bus [because|so|or] he woke up too late. :: b
       My torch was flat, [so|because|or] I changed the battery. :: s

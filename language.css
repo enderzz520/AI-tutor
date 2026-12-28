@@ -20,7 +20,7 @@
 .mini b { color: var(--go); font-weight: 700; }
 .mini s { text-decoration: line-through 3px var(--again); }
 .lang u { text-decoration: underline wavy 3px var(--again); text-underline-offset: .18em; }
-.lang:is(.kind-pron, .kind-same, .kind-opposite, .kind-parts, .kind-meanings, .kind-context) u { text-decoration: underline 4px var(--go); }
+.lang:is(.kind-pron, .kind-same, .kind-opposite, .kind-parts, .kind-meanings, .kind-context, .kind-refer) u { text-decoration: underline 4px var(--go); }
 
 .lang { grid-template-columns: 1fr minmax(340px, 36%); }
 .lang nav { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 24px; border-bottom: 2px solid var(--line); background: url(art/bg-meadow.webp) center 78% / cover; font-family: system-ui, "PingFang SC", sans-serif; }
@@ -38,8 +38,10 @@
 .lang .words button { min-width: 48px; min-height: 60px; padding: 0 12px; font: inherit; line-height: 58px; border-width: 2px; }
 .lang .words [aria-pressed=true], .lang .options [aria-pressed=true], .lang .lines [aria-pressed=true] { background: #fdeeb5; border-color: var(--go); }
 .lang .lines { width: 100%; margin: auto 0; display: grid; gap: 14px; }
-.lang .lines button { position: relative; min-height: 84px; padding: 10px 56px 10px 24px; font: 500 32px/1.3 "Edu SA Beginner"; text-align: left; border-width: 3px; }
+.lang .lines button { position: relative; min-height: 84px; padding: 7px 56px 7px 24px; font: 500 32px/1.3 "Edu SA Beginner"; text-align: left; border-width: 3px; }
 .lang .lines button:disabled { background: #fff; color: var(--ink); }
+.lang.long .lines { gap: 8px; }
+.lang.long .lines button { min-height: 0; padding: 5px 46px 5px 18px; font-size: 25px; line-height: 1.25; } /* two sentences in each */
 .lang .lines .right { border-color: var(--go); background: #e4f3e6; }
 .lang .lines .wrong { border-color: var(--again); background: #fbeadb; }
 .lang .lines .right::after, .lang .lines .wrong::after { content: "✓"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font: 700 32px/1 system-ui, sans-serif; color: var(--go); }
@@ -58,12 +60,24 @@
 .lang .why { margin: 14px 0 0; padding: 0; list-style: none; font-size: 26px; line-height: 1.35; }
 .lang.compare .why { margin: 0; }
 .lang .why li + li { margin-top: 10px; }
+.lang.done .slip, .lang.done .slip + .why { font-size: 24px; line-height: 1.3; } /* both stand here after a wrong choice */
 .lang .tip { text-align: center; font-size: 28px; }
 .lang .tip .hero { height: 170px; }
 .lang .word { font-size: 72px; line-height: 1.1; }
 .lang.write .paper, .lang.compare .paper { margin: 0; padding: 16px 24px; font-size: 34px; }
 .lang .tools { margin: 0 0 8px; }
 .lang .pad { min-height: 150px; }
+/* A text with mistakes. Every word is a button that looks like plain text. */
+.lang.kind-fix .fixing { margin: 0; padding: 14px 18px; font-size: 27px; line-height: 46px; }
+.lang.kind-fix .fixing button { min-width: 44px; min-height: 46px; padding: 0 5px; font: inherit; line-height: 44px; border: 0; background: none; box-shadow: none; }
+.lang.kind-fix .fixing button:disabled { opacity: 1; color: var(--ink); }
+.lang.kind-fix .fixing .open { background: #fdeeb5; box-shadow: inset 0 0 0 3px var(--again); }
+.lang.kind-fix.done .fixing { font-size: 30px; line-height: 1.5; }
+.lang.kind-fix .count { font-size: 24px; font-weight: 600; }
+.lang.kind-fix .verdict { font-size: 26px; }
+.lang.kind-fix .why { font-size: 22px; line-height: 1.3; }
+.lang.kind-fix .why b { color: var(--go); }
+.lang.kind-fix .why s { text-decoration: line-through 2px var(--again); }
 
 @media (orientation: portrait) {
   .kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -74,7 +88,7 @@
   .lang .lines { gap: 10px; }
   .lang .lines button { font-size: 29px; }
   .lang.done .do { padding-top: 14px; gap: 14px; }
-  .lang.done .lines button { min-height: 72px; }
+  .lang.done .lines button { min-height: 66px; }
   .lang.done .why li + li { margin-top: 6px; }
   .lang .tip { display: flex; align-items: center; justify-content: center; gap: 16px; }
   .lang .tip .hero { height: 110px; }

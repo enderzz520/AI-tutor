@@ -411,7 +411,7 @@ const LANGUAGE_DATA = {
     The *Indian *Ocean is the ~ocean near Perth.
     *King *Jack was a ~king with no shoes.
     *Magnetic *Island is an ~island with wild koalas.
-    The *Daintree *Rainforest is a ~rainforest full of frogs.`)],
+    We saw a tree frog in the *Daintree *Rainforest, the oldest ~rainforest here.`)],
 
   // Only one word in the sentence may answer the question.
   class: [lines(`
@@ -599,7 +599,7 @@ const LANGUAGE_DATA = {
     box, frog on, ball next to >> The frog is singing [on|in|under|next to] the box.
     box, book next to, mouse on >> Look for the book. It is [next to|in|on|under] the box.
     basket, mouse in, hat next to >> There is a mouse [in|on|under|next to] the picnic basket.
-    basket, ball next to, cat in >> The ball rolled out and stopped [next to|in|on|under] the basket.
+    basket, ball next to, cat in >> The ball does not fit in. It is [next to|in|on|under] the basket.
     bucket, crab in, shell next to >> A crab is hiding [in|on|under|next to] the bucket.
     bucket, shell next to, crab in >> The best shell is [next to|in|under|on] the bucket.
     bed, cat on, mouse under >> The cat is stretched out [on|under|next to|between] the bed.
@@ -642,7 +642,7 @@ const LANGUAGE_DATA = {
     Snow falls here [in|on|at|to] July. :: m
     My alarm goes off [at|on|in|to] six every morning. :: c
     The market is only open [on|in|at|to] Sundays. :: d
-    Bats fly home [at|in|of|from] sunrise. :: c
+    Bats fly home [at|in|of|to] sunrise. :: c
     The grass is wet [in|on|at|to] the morning. :: p
     The beach was busy [on|in|at|to] New Year’s Day. :: d
     We can play outside [until|since|on|in] it gets dark. :: We stop when “it gets dark”, so we use “until”.

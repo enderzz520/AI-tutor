@@ -7,7 +7,8 @@ const D = require('../language-data-3.js'), FIRST = require('../language-data.js
 function seeded(a) {
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-const LEVELS = [1, 2, 3], ids = KINDS.map(k => k.id), kindOf = id => KINDS.find(k => k.id === id);
+require('../language-more-3.js'); // adds to the lists
+const LEVELS = [1, 2, 3], levelsOf = kind => kind.levels ?? LEVELS, ids = KINDS.map(k => k.id), kindOf = id => KINDS.find(k => k.id === id);
 const rowsOf = id => id === 'meanings' ? D.meanings.map(level => level.flatMap(([, ...s]) => s)) : D[id];
 const plain = line => line.split(' :: ')[0].replace(/[*+]/g, '');
 const said = q => [q.text, q.sentence, ...q.choices.map(c => c.text + (c.slip ?? '')), ...q.steps].join(' | ');
@@ -21,7 +22,9 @@ test('at least 40 different sentences for every kind, and no sentence is there t
   assert.deepEqual(mine.filter(s => /[.?!]$/.test(s) && !s.includes('___') && before.includes(`"${s}`)), []);
 });
 
-for (const kind of KINDS) for (const level of LEVELS) test(`${kind.id} level ${level}: 200 questions`, () => {
+test('clues in a story: more sentences, and a level 4', () => assert.deepEqual(D.context.map((l, i) => l.length >= [50, 50, 50, 30][i]), [true, true, true, true]));
+
+for (const kind of KINDS) for (const level of levelsOf(kind)) test(`${kind.id} level ${level}: 200 questions`, () => {
   const rng = seeded(level * 1000 + ids.indexOf(kind.id)), lines = rowsOf(kind.id)[level - 1], places = {}, seen = new Set();
   for (let i = 0; i < 200; i++) {
     const q = kind.make(rng, level), all = said(q), texts = q.choices.map(c => c.text), right = texts[q.answer];
@@ -99,7 +102,7 @@ test('clues are in the story word for word, and the asked word is not in the ans
 });
 
 test('people only have names from the list, the spelling is Australian, and the sentences are short', () => {
-  const known = new Set('Ben Tom Sam Max Emma Jack Grace Ruby I Grandma Grandpa Mum Dad Biscuit Monday Sunday Australian ABC TV G B'.split(' '));
+  const known = new Set('Ben Tom Sam Max Emma Jack Grace Ruby I Grandma Grandpa Mum Dad Biscuit Monday Friday Sunday Australian ABC TV G B'.split(' '));
   const every = ids.flatMap(id => rowsOf(id).flat());
   for (const line of every) {
     for (const s of plain(line).split(/(?<=[.?!:]) /)) { assert.ok(s.split(' ').length <= 16, `too long: ${s}`); for (const w of s.split(' ').slice(1)) { const word = w.replace(/[.,?!:]+$/g, '').replace(/’\w*$/, ''); if (/^[A-Z]/.test(word)) assert.ok(known.has(word), `${w} in: ${line}`); } }
@@ -112,7 +115,7 @@ test('every kind has curriculum codes, and asks about every knowledge point it l
   assert.equal(KINDS.length, 8);
   for (const kind of KINDS) {
     const rng = seeded(7), got = new Set();
-    for (const level of LEVELS) for (let i = 0; i < 300; i++) got.add(kind.make(rng, level).topic);
+    for (const level of levelsOf(kind)) for (let i = 0; i < 300; i++) got.add(kind.make(rng, level).topic);
     assert.deepEqual([...got].sort(), [...kind.topics].sort());
     assert.equal(kind.topics.includes(null), !!kind.missing, 'say what the map does not have');
     for (const c of kind.codes) assert.match(c, /^AC9E[1234]L[AY]\d\d$/);

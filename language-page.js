@@ -1,7 +1,7 @@
-// The sample page for language.js, language-2.js and language-3.js. Nothing is saved, and no other page links here.
+// The sample page for language.js, language-2.js, language-3.js and language-4.js. Nothing is saved, and no other page links here.
 const app = document.getElementById('app');
-const KINDS = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS];
-const LEVELS = ['Year 2 开头', 'Year 2 末', 'Year 3'];
+const KINDS = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS, ...LANGUAGE_4.KINDS];
+const LEVELS = ['Year 2 开头', 'Year 2 末', 'Year 3', '比 Year 3 难'];
 const HERO = '<img class="hero" src="art/hero-smarthog.webp" alt="" draggable="false">';
 // The small sample on each card
 const CARDS = {
@@ -10,6 +10,7 @@ const CARDS = {
   apos: 'Tom<b>’</b>s hat', sent: 'I ran<b>.</b> <b>H</b>e hid<b>.</b>', list: 'a<b>,</b> b and c', speech: '<b>“</b>Hello<b>,”</b>', conj: '<b>but</b> or <b>so</b>',
   art: '<b>an</b> egg', homo: '<b>hear</b><br><b>here</b>', comp: 'big<br>big<b>ger</b>', plural: 'one foot<br>two <b>feet</b>',
   same: 'big<br><b>large</b>', opposite: 'hot<br><b>cold</b>', parts: '<b>un</b>zip', compound: 'rain<b>+</b>coat', meanings: '<b>bat</b><br>and <b>bat</b>', context: 'What is a <b>vessel</b>?', shades: 'warm<br>hot<br><b>boiling</b>', abc: '<b>a</b>nt <b>b</b>ee <b>c</b>at',
+  owner: 'two cats<b>’</b> bowls', tense: 'He sat and <b>ate</b>', complex: '<b>until</b> or <b>unless</b>', refer: 'Who is <b>it</b>?', fix: '<s>becos</s> <s>tom</s> <s>runned</s>',
 };
 // stage: ask, then write and compare for spelling, then done
 let kind = null, level = 1, q = null, picked = null, stage = 'ask';
@@ -45,7 +46,7 @@ for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type,
 new ResizeObserver(drawPad).observe(app);
 
 // ---------- Screens ----------
-const levels = long => `<div class="levels" role="group" aria-label="难度">${LEVELS.map((name, i) => `<button data-level="${i + 1}" aria-pressed="${level === i + 1}" aria-label="第 ${i + 1} 档，${name}" ${q && kind.levels && !kind.levels.includes(i + 1) ? 'disabled' : ''}>${long ? `第 ${i + 1} 档<small>${name}</small>` : i + 1}</button>`).join('')}</div>`;
+const levels = long => `<div class="levels" role="group" aria-label="难度">${LEVELS.map((name, i) => `<button data-level="${i + 1}" aria-pressed="${level === i + 1}" aria-label="第 ${i + 1} 档，${name}" ${q && !(kind.levels ?? [1, 2, 3]).includes(i + 1) ? 'disabled' : ''}>${long ? `第 ${i + 1} 档<small>${name}</small>` : i + 1}</button>`).join('')}</div>`;
 const menu = () => `<div class="menu">
   <header>${HERO}<div><h1>语言题</h1><p>先选难度，再点一类。</p></div></header>
   ${levels(true)}
@@ -76,6 +77,9 @@ function verdict() {
 }
 const why = () => `<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul>`;
 function question() {
+  if (q.fix) return `<div class="work lang kind-fix ${q.ok === undefined ? 'ask' : 'done'}"><nav><button data-do="menu">返回</button>${levels()}<button data-do="another">换一题</button></nav>
+    <section class="show" lang="en-AU"><p class="ask">${q.text}</p>${LANGUAGE_FIX.text(q)}</section>
+    <section class="do" lang="en-AU">${LANGUAGE_FIX.side(q, LANGUAGE_FIX.result(q))}${q.ok === undefined ? '' : '<button class="go" data-do="next">Next</button>'}</section></div>`;
   const lines = !q.sentence, check = `<button class="go" data-do="check" ${picked === null ? 'disabled' : ''}>Check</button>`;
   const next = '<button class="go" data-do="next">Next</button>';
   let ask = q.text, act, pad = '';
@@ -89,7 +93,7 @@ function question() {
     act = stage === 'write' ? `<div role="status">${found}</div><button class="go" data-do="show">Show the answer</button>`
       : `${why()}<button class="go" data-do="next">Right</button><button data-do="next">Not yet</button>`;
   }
-  return `<div class="work lang kind-${q.id} ${stage}"><nav><button data-do="menu">返回</button>${levels()}<button data-do="another">换一题</button></nav>
+  return `<div class="work lang kind-${q.id} ${stage}${lines && q.choices.some(c => c.text.length > 64) ? ' long' : ''}"><nav><button data-do="menu">返回</button>${levels()}<button data-do="another">换一题</button></nav>
     <section class="show" lang="en-AU"><p class="ask">${ask}</p>${q.picture ? `<div class="picture">${q.picture}</div>` : ''}${lines ? `<div class="lines">${q.choices.map(button).join('')}</div>` : sentence()}${pad}</section>
     <section class="do" lang="en-AU">${act}</section></div>`;
 }
@@ -103,11 +107,12 @@ function another() { q = { ...kind.make(Math.random, level), id: kind.id }; pick
 app.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || stroke) return;
-  const { level: l, kind: k, pick, pad, do: action } = b.dataset;
+  const { level: l, kind: k, pick, fix, pad, do: action } = b.dataset;
   if (pad) { if (pad === 'undo') strokes.pop(); else strokes = []; drawPad(); return; }
   if (l) { level = Number(l); if (q) another(); }
-  else if (k) { kind = KINDS[k]; if (kind.levels) level = Math.max(level, kind.levels[0]); another(); }
+  else if (k) { kind = KINDS[k]; const own = kind.levels ?? [1, 2, 3]; level = Math.min(Math.max(level, own[0]), own.at(-1)); another(); }
   else if (pick) picked = Number(pick);
+  else if (fix) { if (LANGUAGE_FIX.tap(q, fix)) q.ok = LANGUAGE_FIX.good(q); }
   else if (action === 'check') stage = q.write ? 'write' : 'done';
   else if (action === 'show') stage = 'compare';
   else if (action === 'another' || action === 'next') another();

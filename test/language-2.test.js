@@ -3,13 +3,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { KINDS } = require('../language-2.js');
 const D = require('../language-data-2.js');
+require('../language-more-2.js'); // adds to the lists
 const FIRST = require('../language-data.js');
 
 function seeded(a) {
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 const levelsOf = kind => kind.levels ?? [1, 2, 3];
-const plain = s => s.replace(/ :: .*$/, '').replace(/\[([^|\]]+)[^\]]*\]/, '$1').replace(/\*/g, '');
+const plain = s => s.replace(/ :: .*$/, '').replace(/\[([^|\]]+)[^\]]*\]/g, '$1').replace(/\*/g, '');
 const an = t => /^[aeiou]/.test(t) ? `an ${t}` : `a ${t}`;
 // The right sentence of every line, built here again
 const listed = l => {
@@ -17,11 +18,11 @@ const listed = l => {
   return `${before.replace(/ an?$/, '')} ${t.slice(0, -1).join(', ')} and ${t.at(-1)}${after === '.' ? '.' : ` ${after}`}`;
 };
 const RIGHT = {
-  apos: { 2: [...D.short, ...D.owner].map(plain), 3: [...D.owners, ...D.marked, ...D.unmarked].map(plain) },
-  sent: { 1: D.whole, 2: D.two.map(l => l.replace(' | ', ' ')), 3: D.three.map(l => l.replace(' | ', ' ').replace(' | ', ' ')) },
+  apos: { 2: [...D.short, ...D.owner].map(plain), 3: [...D.owners, ...D.marked, ...D.unmarked].map(plain), 4: D.apos.map(plain) },
+  sent: { 1: D.whole, 2: D.two.map(l => l.replace(' | ', ' ')), 3: D.three.map(l => l.replace(' | ', ' ').replace(' | ', ' ')), 4: D.four.map(l => l.replaceAll(' | ', ' ')) },
   list: { 1: D.list[0].map(listed), 2: D.list[1].map(listed), 3: D.list[2].map(listed) },
-  speech: { 2: D.speech.map(l => `“${l.replace(' | ', '” ')}`), 3: [...D.speechFirst.map(l => `${l.replace(' | ', ' “')}”`), ...D.speechTwo.map(l => { const [a, b, c] = l.split(' | '); return `“${a}” ${b} “${c}”`; }), ...D.told.map(l => l.replace(' | ', ' '))] },
-  ...Object.fromEntries(['conj', 'art', 'homo', 'comp', 'plural'].map(id => [id, { 1: D[id][0].map(plain), 2: D[id][1].map(plain), 3: D[id][2].map(plain) }])),
+  speech: { 2: D.speech.map(l => `“${l.replace(' | ', '” ')}`), 3: [...D.speechFirst.map(l => `${l.replace(' | ', ' “')}”`), ...D.speechTwo.map(l => { const [a, b, c] = l.split(' | '); return `“${a}” ${b} “${c}”`; }), ...D.told.map(l => l.replace(' | ', ' '))], 4: D.speechNew.map(l => { const [a, b, c] = l.split(' | '); return `“${a}” ${b} “${c}”`; }) },
+  ...Object.fromEntries(['conj', 'art', 'homo', 'comp', 'plural'].map(id => [id, { 1: D[id][0].map(plain), 2: D[id][1].map(plain), 3: D[id][2].map(plain), ...(D[id][3] && { 4: D[id][3].map(plain) }) }])),
 };
 const everyRight = Object.values(RIGHT).flatMap(l => Object.values(l).flat());
 const said = q => [q.text, q.sentence, ...q.choices.map(c => c.text + (c.slip ?? '')), ...q.steps].filter(Boolean).join(' | ');
@@ -64,13 +65,19 @@ for (const kind of KINDS) for (const level of levelsOf(kind)) test(`${kind.id} l
   assert.ok(seen.size >= 25, `only ${seen.size} different sentences`);
 });
 
+test('the kinds that tests ask most have more sentences, and a level 4', () => {
+  const most = KINDS.filter(k => levelsOf(k).includes(4));
+  assert.deepEqual(most.map(k => k.id), ['apos', 'sent', 'speech', 'conj', 'homo']);
+  for (const { id } of most) for (const [l, list] of Object.entries(RIGHT[id])) assert.ok(list.length >= (l === '4' ? 30 : 50), `${id} ${l}: ${list.length}`);
+});
+
 test('without level 1, a kind gives level 2', () => {
-  for (const kind of KINDS.filter(k => k.levels)) for (let i = 0; i < 200; i++) assert.ok(RIGHT[kind.id][2].includes(solved(kind.make(seeded(i), 1))), kind.id);
+  for (const kind of KINDS.filter(k => !levelsOf(k).includes(1))) for (let i = 0; i < 200; i++) assert.ok(RIGHT[kind.id][2].includes(solved(kind.make(seeded(i), 1))), kind.id);
 });
 
 test('apostrophes, commas and speech marks: the wrong sentences differ from the right one only in their marks', () => {
-  const bare = s => s.replace(/[’,“”]/g, '');
-  for (const id of ['list', 'speech']) for (const level of [2, 3]) for (let i = 0; i < 200; i++) {
+  const bare = s => s.replace(/[’,“”?!.]/g, '');
+  for (const id of ['list', 'speech']) for (const level of levelsOf(KINDS.find(k => k.id === id)).slice(-2)) for (let i = 0; i < 200; i++) {
     const q = KINDS.find(k => k.id === id).make(seeded(i), level);
     for (const c of q.choices) assert.equal(bare(c.text), bare(solved(q)));
     if (id === 'list') assert.ok(!q.choices.some(c => /, and /.test(c.text)), 'a comma before “and” can be right too');

@@ -105,7 +105,7 @@ const LANGUAGE_3 = (() => {
     { id: 'parts', name: '词头和词尾', codes: ['AC9E2LY12', 'AC9E3LY10'], topics: ['mt_aw0PldeT_L', 'mt_HrgDjxcWvf'], make: wordParts },
     { id: 'compound', name: '两个词合成一个', codes: ['AC9E2LY10'], topics: ['mt_70Ys4i1AB1'], make: compound },
     { id: 'meanings', name: '一个词两个意思', codes: ['AC9E3LA10'], topics: ['mt__3hJj0H4HF'], make: meanings },
-    { id: 'context', name: '看上下文猜词', codes: ['AC9E2LY05', 'AC9E3LA10'], topics: ['mt_6-MYToNZ39'], make: context },
+    { id: 'context', name: '看上下文猜词', levels: [1, 2, 3, 4], codes: ['AC9E2LY05', 'AC9E3LA10'], topics: ['mt_6-MYToNZ39'], make: context },
     { id: 'shades', name: '程度不同的词', codes: ['AC9E2LA09', 'AC9E3LA02'], topics: ['mt_VLu59hpQ4T'], make: shades },
     { id: 'abc', name: '按字母排先后', codes: ['AC9E2LA05'], topics: [null], missing: '星图上没有“按字母排先后”', make: abc },
   ];

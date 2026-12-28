@@ -5,15 +5,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { KINDS, slips, NOT_SLIPS, spfix } = require('../language.js');
 const DATA = require('../language-data.js');
+require('../language-more.js'); // adds to the lists
 const { WORD_GROUPS, WORDS } = require('../words.js');
 
 function seeded(a) {
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 const NAMES = ['Ben', 'Tom', 'Sam', 'Max', 'Emma', 'Jack', 'Grace', 'Ruby'];
-const plain = s => s.replace(/^.* >> /, '').replace(/ :: .*$/, '').replace(/\[([^|\]]+)[^\]]*\]/, '$1').replace(/[*~]/g, '');
+const plain = s => s.replace(/^.* >> /, '').replace(/ :: .*$/, '').replace(/\[([^|\]]+)[^\]]*\]/, '$1').replace(/[*~]/g, '').replace(' | ', ' ');
 const every = [...Object.values(DATA).flat(2), ...Object.values(DATA.end).flat()].filter(l => typeof l === 'string');
-const lists = { spfind: DATA.spfind, spfix, verb: DATA.verb, end: [DATA.end.tells, [...DATA.end.calm, ...DATA.end.asks, ...DATA.end.asksCalmly, ...DATA.end.feels], DATA.end.reports], cap: DATA.cap, class: DATA.class, pron: DATA.pron, prep: DATA.prep };
+const lists = { spfind: DATA.spfind, spfix, verb: DATA.verb, end: [DATA.end.tells, [...DATA.end.calm, ...DATA.end.asks, ...DATA.end.asksCalmly, ...DATA.end.feels], DATA.end.reports, [...DATA.end.both, ...DATA.end.comma]], cap: DATA.cap, class: DATA.class, pron: DATA.pron, prep: DATA.prep };
 const correct = new Set([...every, ...spfix.flat()].map(plain));
 const said = q => [q.text, q.sentence, ...q.choices.map(c => c.text + (c.slip ?? '')), ...q.steps].filter(Boolean).join(' | ');
 // The sentence with the right answer in it
@@ -32,7 +33,13 @@ test('every kind and level has at least 25 sentences, and no sentence is there t
   });
 });
 
-for (const kind of KINDS) for (const level of [1, 2, 3]) test(`${kind.id} level ${level}: 500 questions`, () => {
+const levelsOf = kind => kind.levels ?? [1, 2, 3], ASKED_MOST = ['spfind', 'verb', 'end', 'cap']; // they have a level 4, and 50 sentences in the others
+test('the kinds that tests ask most have more sentences', () => {
+  assert.deepEqual(KINDS.filter(k => levelsOf(k).includes(4)).map(k => k.id), ASKED_MOST);
+  for (const id of ASKED_MOST) lists[id].forEach((l, i) => assert.ok(l.length >= [50, 50, 50, 30][i], `${id} ${i + 1}: ${l.length}`));
+});
+
+for (const kind of KINDS) for (const level of levelsOf(kind)) test(`${kind.id} level ${level}: 500 questions`, () => {
   const rng = seeded(level * 1000 + KINDS.indexOf(kind)), seen = new Set();
   for (let i = 0; i < 500; i++) {
     const q = kind.make(rng, level), all = said(q), texts = q.choices.map(c => c.text);
@@ -89,10 +96,10 @@ test('spelling mistakes are never words, except when the sentence is about two w
   assert.deepEqual([...made].filter(w => known.has(w)), []);
 });
 
-test('the sentences for finding a mistake are 8 to 14 words long, do not start with it, and use its level', () => {
+test('the sentences for finding a mistake are 8 to 14 words long (18 in level 4), do not start with it, and use its level', () => {
   DATA.spfind.forEach((list, i) => list.forEach(line => {
     const words = line.split(' :: ')[0].split(' '), at = words.findIndex(w => w[0] === '*'), word = words[at].replace(/[*.,]/g, '');
-    assert.ok(words.length >= 8 && words.length <= 14, line);
+    assert.ok(words.length >= 8 && words.length <= (i === 3 ? 18 : 14), line);
     assert.ok(at > 0, line);
     if (i === 1) assert.match(word, /(ed|ing|s)$/);
     if (!line.includes('::')) assert.ok(slips(word).some(s => i !== 1 || s.group === 'E'), `no mistake for ${word}`);
@@ -102,15 +109,14 @@ test('the sentences for finding a mistake are 8 to 14 words long, do not start w
 test('people only have names from the list, and the spelling is Australian', () => {
   const PLACES = 'Darwin Hobart Sydney Canberra Melbourne Brisbane Perth London Cairns Paris Tokyo Broome Tasmania'.split(' ');
   const DAYS = 'Monday Tuesday Wednesday Thursday Friday Saturday Sunday Sundays January February March April May June July August September October November December'.split(' ');
-  const OTHER = 'I Grandma Grandpa Mum Dad Pickles Biscuit Spike Bubbles Turbo Noodle Rusty Daisy Button New Year’s Day'.split(' '); // family words, pets and a holiday
+  const OTHER = 'I Grandma Grandpa Mum Dad Pickles Biscuit Spike Bubbles Turbo Noodle Rusty Daisy Button Trumpet Gary Rocket Waffles Pudding Bertha Captain New Year Day'.split(' '); // family words, pets and a holiday
   const known = new Set([...NAMES, ...PLACES, ...DAYS, ...OTHER]);
   for (const line of every) {
-    if (DATA.cap[2].includes(line)) { // names of places, and titles with a name from the list
-      const title = line.match(/\*(?:Doctor|Captain|Uncle|Aunt|Princess|King) \*(\w+)/);
-      if (title) assert.ok(NAMES.includes(title[1]), line);
+    if (DATA.cap[2].includes(line) || DATA.cap[3].includes(line)) { // names of places, and titles with a name from the list
+      for (const [, name] of line.matchAll(/\*(?:Doctor|Captain|Uncle|Aunt|Princess|King|Queen|Prince|Professor|Sergeant|Mister) \*(\w+)/g)) assert.ok([...NAMES, 'Street'].includes(name), line);
       continue;
     }
-    for (const s of plain(line).split(/(?<=[.?!]) /)) for (const w of s.split(' ').slice(1)) if (/^[A-Z]/.test(w)) assert.ok(known.has(w.replace(/[.,?!]/g, '')), `${w} in: ${line}`);
+    for (const s of plain(line).split(/(?<=[.?!]) /)) for (const w of s.split(' ').slice(1)) if (/^[A-Z]/.test(w)) assert.ok(known.has(w.replace(/[.,?!]/g, '').replace(/’s$/, '')), `${w} in: ${line}`);
   }
   assert.doesNotMatch(every.join(' '), /\b(color|favorite|gray|mom|neighbor|center|cookies?|candy|soccer|pajamas)\b/i);
 });
@@ -119,7 +125,7 @@ test('every kind has curriculum codes, and asks about every knowledge point it l
   assert.equal(KINDS.length, 8);
   for (const kind of KINDS) {
     const rng = seeded(7), got = new Set();
-    for (const level of [1, 2, 3]) for (let i = 0; i < 300; i++) got.add(kind.make(rng, level).topic);
+    for (const level of levelsOf(kind)) for (let i = 0; i < 300; i++) got.add(kind.make(rng, level).topic);
     assert.deepEqual([...got].sort(), [...kind.topics].sort());
     for (const c of kind.codes) assert.match(c, /^AC9E[1234]L[AY]\d\d$/);
   }

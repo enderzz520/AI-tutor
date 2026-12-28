@@ -8,7 +8,12 @@ const exampleSays = '<p class="verdict">Look how this one is done.</p>';
 const nextButton = q => `<button class="go" data-do="next">${q.example ? 'My turn' : 'Next'}</button>`;
 const checkButton = ready => `<button class="go" data-do="check" ${ready ? '' : 'disabled'}>${checking() ? 'Next question' : 'Check'}</button>`;
 
+function textFixView(q) {
+  return `<div class="work lang kind-fix ${languageStage(q)}">${roadView()}<section class="show">${tryLike(q)}<p class="ask">${q.text}</p>${LANGUAGE_FIX.text(q)}</section>
+    <section class="do">${LANGUAGE_FIX.side(q, q.example ? exampleSays : LANGUAGE_FIX.result(q))}${languageStage(q) === 'done' ? nextButton(q) : dontKnow()}</section></div>`;
+}
 function languageView(q) {
+  if (q.fix) return textFixView(q);
   const stage = languageStage(q), asking = stage === 'ask', given = asking ? typed === '' ? null : Number(typed) : q.given, right = given === q.answer, lines = !q.sentence;
   const pick = (c, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${asking ? '' : 'disabled'} class="${asking ? '' : i === q.answer ? 'right' : i === given ? 'wrong' : ''}">${c.text}${c.name ? `<small>${c.name}</small>` : ''}</button>`;
   const why = `<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul>`, says = (good, text) => `<p class="verdict ${good ? '' : 'again'}">${text}</p>`;
@@ -30,7 +35,7 @@ function languageView(q) {
     more = tools('') + pad(1);
     act = `<div role="status">${found}</div>${typeButton(q)}${dontKnow()}`;
   }
-  return `<div class="work lang kind-${q.name} ${stage}">${roadView()}
+  return `<div class="work lang kind-${q.name} ${stage}${lines && q.choices.some(c => c.text.length > 64) ? ' long' : ''}">${roadView()}
     <section class="show">${tryLike(q)}<p class="ask">${ask}</p>${q.picture ? `<div class="picture">${q.picture}</div>` : ''}${lines ? `<div class="lines">${q.choices.map(pick).join('')}</div>` : languageSentence(q, stage, given, pick)}${more}</section>
     <section class="do">${act}</section></div>`;
 }

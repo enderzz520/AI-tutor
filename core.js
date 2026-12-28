@@ -25,7 +25,7 @@ const DAYS = {
 // The doors of the home page: always open, one kind of thing each. Reading: one short text.
 const DOORS = { maths: { made: 5 }, challenge: { challenge: 3 }, reading: {}, language: { language: 5 }, listen: { word: 5, dict: 1 } };
 // A guess at the seconds a slow child needs. Change them here when real times are known. What goes first when a day comes out too long is in startSession.
-const SECONDS = { math: 30, language: 40, write: 65, made: 75, think: 120, challenge: 120, word: 40, dict: 120, example: 25 }; // write: find the wrong word and write it
+const SECONDS = { math: 30, language: 40, write: 65, fix: 150, made: 75, think: 120, challenge: 120, word: 40, dict: 120, example: 25 }; // write: find the wrong word and write it. fix: put 3 or 4 mistakes in a text right
 const READ_SECONDS = { 1: { text: 110, ask: 32 }, 2: { text: 150, ask: 38 }, 3: { text: 220, ask: 40 }, 4: { text: 300, ask: 42 } }; // by level: 60 to 100, 100 to 180, 180 to 280 and 280 to 380 words
 const CHALLENGE_GAP = { not: 3, help: 7, alone: 7 }; // days until the same kind of challenge question comes again in Today
 // Knowledge points started in one practice, at most: 2, and more or fewer by how the last 3 practices went (right on the first try). A short text comes by its level, so its questions do not count
@@ -366,7 +366,7 @@ function estimate(items) {
   let text = null;
   return items.reduce((n, i) => {
     if (i.example) return n + SECONDS.example;
-    if (i.kind !== 'read') return n + SECONDS[i.write ? 'write' : i.kind];
+    if (i.kind !== 'read') return n + SECONDS[i.fix ? 'fix' : i.write ? 'write' : i.kind];
     const { text: whole, ask } = READ_SECONDS[TEXTS[i.id]?.[0] ?? 1], first = text !== i.id;
     text = i.id;
     return n + ask + (first ? whole : 0);
@@ -456,6 +456,8 @@ function startSession(state, today, rng = Math.random, door = 'today') {
     const x = real('made').at(-1), at = items.indexOf(x), n = items[at - 1]?.example ? 1 : 0;
     items.splice(at - n, 1 + n);
   }
+  // A text with mistakes takes as long as four questions: at most two other English questions make room
+  if (items.some(i => i.fix && !i.example)) { const two = real('language').filter(i => !i.fix).slice(1); drop(i => two.includes(i) || i.example && two.includes(items[items.indexOf(i) + 1])); }
   const third = items.filter(i => i.kind === 'made' && !i.example)[2];
   drop(i => i === third || i.example && items[items.indexOf(i) + 1] === third);
   // A long text of level 4: the words wait for the language day, and then one picture question less
@@ -558,7 +560,7 @@ function recordMade(state, item, today) {
   const { level = 1, run = 0, ...old } = topics[item.id] || {}, { ok } = item;
   const r = !ok ? { stage: 0, due: today } : item.confirm ? { stage: KNOWN, due: addDays(today, GAPS[KNOWN]), guess: true } : item.fill ? old : after(topics[item.id], today);
   const twice = run === (ok ? 1 : -1);
-  topics[item.id] = { stage: r.stage, due: r.due, level: line ? line.level : twice ? Math.min(Math.max(level + run, 1), 3) : level, run: line || twice ? 0 : ok ? 1 : -1, ...(r.guess ? { guess: true } : {}) };
+  topics[item.id] = { stage: r.stage, due: r.due, level: line ? line.level : twice ? Math.min(Math.max(level + run, 1), topLevel(item.id)) : level, run: line || twice ? 0 : ok ? 1 : -1, ...(r.guess ? { guess: true } : {}) };
   if (!ok && twice) stepBack(state, item.id, today);
 }
 
@@ -616,7 +618,7 @@ function recordSentence(dict, id, ok, today) {
 const LIKE_DOORS = new Set(['today', 'maths', 'language']), LIKE_KINDS = new Set(['math', 'think', 'made', 'language']);
 function likeIt(state) {
   const { items, pos, door, kind } = state.session, item = items[pos];
-  if (kind !== 'practice' || !LIKE_DOORS.has(door) || !LIKE_KINDS.has(item.kind) || item.ok !== false || item.example || item.again) return;
+  if (kind !== 'practice' || !LIKE_DOORS.has(door) || !LIKE_KINDS.has(item.kind) || item.ok !== false || item.example || item.again || item.fix) return; // a second text would take too long
   if (items.filter(i => i.again).length >= 3) return;
   const level = Number.isInteger(item.level) ? item.level : levelOf(state, item), text = item.text || '';
   let s = pos * 13 + level;

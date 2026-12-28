@@ -1,7 +1,7 @@
 // Nine more kinds of English questions: apostrophes, whole sentences, commas in a list, speech marks, joining words, a/an and each/some,
 // words that sound the same, words that compare, and odd plurals. For the daily practice (see topics.js) and language.html.
 // The sentences are in language-data-2.js. A question looks the same as in language.js.
-// levels: the levels a kind has, when it has no level 1. Asked for level 1, it gives level 2.
+// levels: the levels a kind has, when they are not 1, 2 and 3. Asked for level 1, a kind without it gives level 2. The sentences of level 4 are in language-more-2.js.
 if (typeof module !== 'undefined') Object.assign(globalThis, { LANGUAGE: require('./language.js'), LANGUAGE_DATA_2: require('./language-data-2.js') });
 const LANGUAGE_2 = (() => {
   const { oneOf, shuffle, choose, gap, finish, cap, low } = LANGUAGE.tools, D = LANGUAGE_DATA_2;
@@ -19,7 +19,22 @@ const LANGUAGE_2 = (() => {
     const letters = word.replace('’', '');
     return [letters, ...[...letters].slice(1).map((_, i) => `${letters.slice(0, i + 1)}’${letters.slice(i + 1)}`), letters + '’'].filter(w => w !== word);
   }
+  // Level 4: three words in one sentence, and each wrong sentence has one of them wrong
+  const NOT_WHOLE = { 'can’t': 'cannot', 'won’t': 'will not' }, REST = { re: 'are', ll: 'will', ve: 'have', m: 'am', s: 'is' };
+  function because(word) {
+    const [, start, end] = word.match(/^(.*)’(\w*)$/) ?? [], many = /^(children|women|men)’s$/.test(word);
+    const long = NOT_WHOLE[word.toLowerCase()] ?? (word.endsWith('n’t') ? `${word.slice(0, -3).toLowerCase()} not` : end && (end !== 's' || /^(it|she|he|that|there)$/i.test(start)) ? `${start === 'I' ? 'I' : start.toLowerCase()} ${REST[end]}` : null);
+    return start === undefined ? /^(sees|knows)$/.test(word) ? `“${cap(word)}” tells us what happens. No apostrophe.` : `“${cap(word)}” just means more than one. No apostrophe.`
+      : long ? `“${cap(word)}” is short for “${long}”.`
+      : many ? `“${cap(start)}” is more than one already, so we add ’s.` : end ? `“${cap(word)}”: one owner, so we write ’s.` : `“${cap(word)}”: more than one owner, so ’ goes after the s.`;
+  }
+  function threeWords(rng) {
+    const line = oneOf(rng, D.apos), spots = [...line.matchAll(/\[([^|\]]+)\|([^\]]+)\]/g)].map(m => [m[1], m[2]]), write = wrong => { let n = 0; return line.replace(/\[([^|\]]+)\|([^\]]+)\]/g, (_, a, b) => n++ === wrong ? b : a); };
+    const right = write(-1), why = spots.map(([a]) => because(a));
+    return sentences(rng, spots.some(([a]) => /s’$|^(children|women|men)’s$/i.test(a)) ? 'mt_HdI1y5KsBl' : 'mt_mKAZTqItRG', right, spots.map(([, wrong], i) => ({ text: write(i), slip: `Look at “${wrong}” again.` })), why);
+  }
   function apostrophe(rng, level) {
+    if (level === 4) return threeWords(rng);
     if (level < 3 && rng() < .6) {
       const line = oneOf(rng, D.short), [none, ...moved] = misplaced(line.match(/\[(.+)\]/)[1]);
       const q = gap(rng, line.replace(']', `|${[none, ...shuffle(rng, moved.slice(-3)).slice(0, 2)].join('|')}]`)), [long, left] = q.note.split(' | ');
@@ -51,6 +66,11 @@ const LANGUAGE_2 = (() => {
       const right = oneOf(rng, D.whole), wrong = shuffle(rng, Object.entries(D.pieces)).map(([slip, list]) => ({ text: oneOf(rng, list), slip }));
       return sentences(rng, 'mt_wtbCz5hBdw', right, wrong, ['It tells us who or what, and it tells us something about them. So it is a whole sentence.'], { text: 'Which one is a whole sentence?' });
     }
+    if (level === 4) {
+      const [a, b, c, d] = oneOf(rng, D.four).split(' | '), one = `${a} ${b}`, two = `${c} ${d}`, alone = x => `“${cap(x)}” is not a whole sentence.`;
+      return sentences(rng, 'mt_wtbCz5hBdw', `${one} ${two}`, shuffle(rng, [{ text: `${a}. ${cap(b)} ${two}`, slip: alone(b) }, { text: `${one} ${c}. ${cap(d)}`, slip: alone(d) }, { text: `${one.slice(0, -1)}, ${inside(two)}`, slip: COMMA }, { text: `${one.slice(0, -1)} ${inside(two)}`, slip: STOP }]),
+        [`“${cap(b.split(' ')[0])}” joins the second part to “${a}”.`, `“${two}” is a new sentence. “${cap(d.split(' ')[0])}” joins its two parts.`], ONE);
+    }
     const [a, b, c] = oneOf(rng, level === 2 ? D.two : D.three).split(' | '), first = level === 2 ? a.slice(0, -1) : `${a} ${b.slice(0, -1)}`, second = level === 2 ? b : c;
     const right = `${first}. ${second}`;
     const joined = shuffle(rng, [{ text: `${first} ${inside(second)}`, slip: STOP }, { text: `${first}. ${low(second)}`, slip: CAPITAL }, { text: `${first}, ${inside(second)}`, slip: COMMA }]);
@@ -77,6 +97,12 @@ const LANGUAGE_2 = (() => {
   // ---------- Speech marks ----------
   const AROUND = 'The speech marks must go around the words that were said, and nothing else.', NONE = 'It needs speech marks around the words that were said.', OPEN = 'The speech marks open, but they do not close.';
   function speech(rng, level) {
+    if (level === 4) {
+      const [a, b, c] = oneOf(rng, D.speechNew).split(' | '), mark = a.at(-1), name = { ',': 'comma', '?': 'question mark', '!': 'exclamation mark' }[mark], right = `“${a}” ${b} “${c}”`;
+      return sentences(rng, null, right, [{ text: `“${a.slice(0, -1)}” ${b.slice(0, -1)}${mark} “${c}”`, slip: `The ${name} belongs to the words that were said, so it goes inside the speech marks.` },
+        ...shuffle(rng, [{ text: `“${a} ${b} ${c}”`, slip: AROUND }, { text: `“${a}” ${b} “${c}`, slip: 'The speech marks after the last word are missing.' }, { text: `${a} “${b}” ${c}`, slip: AROUND }])],
+        ['Two parts are said, so there are two pairs of marks.', `The ${name} goes inside. The words “${b.slice(0, -1)}” stay outside.`]);
+    }
     const line = oneOf(rng, level < 3 ? D.speech : [...D.speechFirst, ...D.speechTwo, ...D.told]), [a, b, c] = line.split(' | '), topic = null, all = line.replaceAll(' | ', ' ');
     if (D.told.includes(line)) {
       const slip = 'It only tells us about what was said, so it needs no speech marks.', start = a.replace(/ that$/, '');
@@ -114,13 +140,13 @@ const LANGUAGE_2 = (() => {
 
   // codes, topics: see language.js. A topic of null is a point that is not on the map. missing says what it is.
   const KINDS = [
-    { id: 'apos', name: '撇号', levels: [2, 3], codes: ['AC9E3LA11'], topics: ['mt_IntmJBg4VQ', 'mt_mKAZTqItRG', 'mt_HdI1y5KsBl'], make: apostrophe },
-    { id: 'sent', name: '完整句子和断句', codes: ['AC9E1LA06', 'AC9E1LA10', 'AC9E2LA06'], topics: ['mt_wtbCz5hBdw', 'mt_QEr24lqzvH'], make: whole },
+    { id: 'apos', name: '撇号', levels: [2, 3, 4], codes: ['AC9E3LA11'], topics: ['mt_IntmJBg4VQ', 'mt_mKAZTqItRG', 'mt_HdI1y5KsBl'], make: apostrophe },
+    { id: 'sent', name: '完整句子和断句', levels: [1, 2, 3, 4], codes: ['AC9E1LA06', 'AC9E1LA10', 'AC9E2LA06'], topics: ['mt_wtbCz5hBdw', 'mt_QEr24lqzvH'], make: whole },
     { id: 'list', name: '列举的逗号', codes: ['AC9E2LA10'], topics: ['mt_ntqNLHsj5n'], make: commas },
-    { id: 'speech', name: '引号', levels: [2, 3], codes: ['AC9E4LA07', 'AC9E4LA12'], topics: [null], missing: '星图上没有“引号（直接引语）”', make: speech },
-    { id: 'conj', name: '连词', codes: ['AC9E2LA06', 'AC9E4LA06'], topics: ['mt_YXVQaufkKO', 'mt_wq-1OJ_8s5', 'mt_B8JOz79O6t'], make: joining },
+    { id: 'speech', name: '引号', levels: [2, 3, 4], codes: ['AC9E4LA07', 'AC9E4LA12'], topics: [null], missing: '星图上没有“引号（直接引语）”', make: speech },
+    { id: 'conj', name: '连词', levels: [1, 2, 3, 4], codes: ['AC9E2LA06', 'AC9E4LA06'], topics: ['mt_YXVQaufkKO', 'mt_wq-1OJ_8s5', 'mt_B8JOz79O6t'], make: joining },
     { id: 'art', name: 'a、an、each、some', codes: ['AC9E2LA07'], topics: ['mt_RioBUxHz1X'], make: articles },
-    { id: 'homo', name: '读音相同的词', codes: ['AC9E3LA11', 'AC9E3LY12'], topics: ['mt_37QCuGOxFe'], make: sameSound },
+    { id: 'homo', name: '读音相同的词', levels: [1, 2, 3, 4], codes: ['AC9E3LA11', 'AC9E3LY12'], topics: ['mt_37QCuGOxFe'], make: sameSound },
     { id: 'comp', name: '比较的词', codes: ['AC9E2LA07', 'AC9E3LY10'], topics: [null], missing: '星图上没有“比较级和最高级”', make: comparing },
     { id: 'plural', name: '不规则复数', codes: ['AC9E1LY15', 'AC9E2LY11'], topics: ['mt_nFBLNoChD0'], make: plural },
   ];

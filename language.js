@@ -1,7 +1,8 @@
 // English questions: spelling, verbs, sentence ends, capital letters, kinds of words, pronouns and prepositions.
 // The sentences are in language-data.js. Used by the daily practice and by language.html.
 //
-// LANGUAGE.KINDS[i].make(rng, level) gives one question. level: 1 = start of Year 2, 2 = end of Year 2, 3 = Year 3.
+// LANGUAGE.KINDS[i].make(rng, level) gives one question. level: 1 = start of Year 2, 2 = end of Year 2, 3 = Year 3, 4 = harder than Year 3.
+// Only kinds with 4 in their levels have level 4. Its sentences are in language-more.js.
 //   text      what the child has to do
 //   picture   a drawing that goes with the sentence, or ''
 //   sentence  the sentence. ___ is the gap, and *word is underlined. '' when the choices are whole sentences
@@ -234,6 +235,7 @@ const LANGUAGE = (() => {
       const marks = calm.includes(s) || asks.includes(s) ? ['.', '?', ','] : ['!', '?', ','];
       return { topic: 'mt_u1-UfD0rTH', text: 'Which mark goes at the end?', keys: [s], picture: '', sentence: s.slice(0, -1) + '___', ...choose(rng, [mark, ...marks.filter(m => m !== mark)].map(text => ({ text, name: MARKS[text] }))), steps: [why] };
     }
+    if (level === 4) return twoMarks(rng, D.end);
     const asked = s => ({ text: s.slice(0, -1) + '?', slip: 'It is not asking, so it needs a full stop.' });
     if (rng() < .5) { const s = oneOf(rng, reports); return { topic: 'mt_u1-UfD0rTH', text: which, keys: [s], picture: '', sentence: '', ...choose(rng, [{ text: s }, asked(s), lower(s), open(s)]), steps: [reported] }; }
     // Four different sentences, and three of them have one mistake.
@@ -242,6 +244,19 @@ const LANGUAGE = (() => {
     const wrong = marked.endsWith('?') ? { text: marked.slice(0, -1) + '.', slip: 'It is asking, so it needs a question mark.' } : asked(marked);
     return { topic: ends, text: which, keys: [right, marked, a, b], picture: '', sentence: '', ...choose(rng, [{ text: right }, wrong, lower(a), open(b)]),
       steps: [`“${right.split(' ')[0]}” starts with a capital letter.`, right.endsWith('?') ? 'The sentence asks something, so it ends with a question mark.' : right.includes('asked') ? reported : 'The sentence tells us something, so it ends with a full stop.'] };
+  }
+
+  // Level 4: two marks to look after. Two sentences that end in their own way, or a comma in the middle and a question mark at the end.
+  function twoMarks(rng, { both, comma }) {
+    const line = oneOf(rng, [...both, ...comma]), [a, b] = line.split(' | '), right = `${a} ${b}`, head = { topic: 'mt_u1-UfD0rTH', text: 'Which one is written correctly?', keys: [right], picture: '', sentence: '' };
+    if (comma.includes(line)) {
+      const first = a.slice(0, -1), COMMA = `It needs a comma after “${first.split(' ').at(-1)}”.`, MARK = 'It is asking, so it needs a question mark.';
+      return { ...head, ...choose(rng, [{ text: right }, { text: `${first} ${b}`, slip: COMMA }, { text: `${a} ${b.slice(0, -1)}.`, slip: MARK }, { text: `${first} ${b.slice(0, -1)}.`, slip: `${COMMA} It is asking, too.` }]),
+        steps: [`The comma shows where the first part ends: after “${first.split(' ').at(-1)}”.`, `“${cap(b)}” asks something, so the question mark goes at the end.`] };
+    }
+    const turned = s => s.slice(0, -1) + (s.endsWith('?') ? '.' : '?'), slip = s => s.endsWith('?') ? `“${s.slice(0, -1)}” asks something. It needs a question mark.` : `“${s.slice(0, -1)}” is not asking. It needs a full stop.`;
+    const why = s => s.endsWith('?') ? `“${s}” asks something, so it ends with a question mark.` : / (?:asked|wondered) /.test(s) ? `“${s}” only tells us about a question, so it ends with a full stop.` : `“${s}” tells us something, so it ends with a full stop.`;
+    return { ...head, ...choose(rng, [{ text: right }, { text: `${turned(a)} ${b}`, slip: slip(a) }, { text: `${a} ${turned(b)}`, slip: slip(b) }, { text: `${turned(a)} ${turned(b)}`, slip: 'Both marks are wrong. Read each sentence by itself.' }]), steps: [why(a), why(b)] };
   }
 
   // ---------- Capital letters ----------
@@ -258,6 +273,8 @@ const LANGUAGE = (() => {
     }
     const small = i => put([i], low, `“${low(bare(clean[i]))}” needs a capital letter.`), word = bare(clean[common]), big = put([common], cap, `“${cap(word)}” does not need a capital letter.`);
     const plain = SEASONS.includes(word) ? `“${word}” is a season. Seasons do not need a capital letter.` : `The word “${word}” is a common word here, so it has no capital letter.`;
+    if (level === 4) return { topic, text: 'Which sentence is written correctly?', keys, picture: '', sentence: '', ...choose(rng, [{ text: clean.join(' ') }, big, ...shuffle(rng, names.map(small)).slice(0, 2)]),
+      steps: ['The names of people, places, days and months start with a capital letter.', plain] };
     const wrong = level === 2 ? [...names.map(small), put([0], low, NO_CAPITAL)] : [small(names[0]), small(names.at(-1)), put(names, low, 'The special name needs capital letters.')];
     return { topic, text: 'Which sentence is written correctly?', keys, picture: '', sentence: '', ...choose(rng, [{ text: clean.join(' ') }, big, ...shuffle(rng, wrong).slice(0, 2)]),
       steps: [...(level === 2 ? names.map(why) : [`“${names.map(i => bare(clean[i])).join(' ')}” is a special name, so every word in it starts with a capital letter.`]), plain] };
@@ -306,11 +323,11 @@ const LANGUAGE = (() => {
   // codes: the Australian Curriculum (version 9). topics: every knowledge point this kind can ask about.
   const SPELLING = ['mt_p_jxNLdus4', 'mt_FYK8m6eHQm', 'mt_Jq0MjURrRC'];
   const KINDS = [
-    { id: 'spfind', name: '找错词，再写对', codes: ['AC9E2LY10', 'AC9E2LY11', 'AC9E3LY10', 'AC9E3LY11'], topics: [...SPELLING, 'mt_37QCuGOxFe'], make: spell(true) },
+    { id: 'spfind', name: '找错词，再写对', levels: [1, 2, 3, 4], codes: ['AC9E2LY10', 'AC9E2LY11', 'AC9E3LY10', 'AC9E3LY11'], topics: [...SPELLING, 'mt_37QCuGOxFe'], make: spell(true) },
     { id: 'spfix', name: '写对错词', codes: ['AC9E2LY10', 'AC9E2LY11', 'AC9E3LY11'], topics: SPELLING, make: spell(false) },
-    { id: 'verb', name: '动词', codes: ['AC9E3LA06', 'AC9E3LA08', 'AC9E4LA09'], topics: ['mt_enj1sMcfOT', 'mt_u7Jxjjatkh', 'mt_Of-WsrRQ8B'], make: verb },
-    { id: 'end', name: '句首和句末', codes: ['AC9E1LA10'], topics: ['mt_QEr24lqzvH', 'mt_u1-UfD0rTH'], make: sentenceEnds },
-    { id: 'cap', name: '名字的大写', codes: ['AC9E1LA10', 'AC9E2LA10'], topics: ['mt_uM6q_KBWKy'], make: capitals },
+    { id: 'verb', name: '动词', levels: [1, 2, 3, 4], codes: ['AC9E3LA06', 'AC9E3LA08', 'AC9E4LA09'], topics: ['mt_enj1sMcfOT', 'mt_u7Jxjjatkh', 'mt_Of-WsrRQ8B'], make: verb },
+    { id: 'end', name: '句首和句末', levels: [1, 2, 3, 4], codes: ['AC9E1LA10'], topics: ['mt_QEr24lqzvH', 'mt_u1-UfD0rTH'], make: sentenceEnds },
+    { id: 'cap', name: '名字的大写', levels: [1, 2, 3, 4], codes: ['AC9E1LA10', 'AC9E2LA10'], topics: ['mt_uM6q_KBWKy'], make: capitals },
     { id: 'class', name: '词的种类', codes: ['AC9E1LA07', 'AC9E3LA08'], topics: ['mt_yBJyCfhtem', 'mt_qzwQAOfurw'], make: wordClass },
     { id: 'pron', name: '代词', codes: ['AC9E2LA04'], topics: ['mt_sZXPK1FnRB', 'mt_9yFAtUkoYr'], make: pronoun },
     { id: 'prep', name: '介词', codes: ['AC9E4LA08'], topics: ['mt_B8JOz79O6t'], make: preposition },

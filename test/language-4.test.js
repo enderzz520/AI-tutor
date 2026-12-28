@@ -1,0 +1,109 @@
+// Checks the questions of language-4.js against the sentences in language-data-4.js, read here a second time in a different way,
+// the screen for a text with mistakes, and level 4 in the practice.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const T = require('../topics.js'), C = require('../core.js');
+const { KINDS } = require('../language-4.js'), FIX = require('../language-fix.js');
+const D = require('../language-data-4.js');
+const OLD = [require('../language-data.js'), require('../language-data-2.js'), require('../language-data-3.js')]; // with the sentences of the language-more files, see topics.js
+const { seeded } = require('../tools/pretend-child.js');
+
+const plain = l => l.split(' :: ')[0].replace(/\[([^|\]]+)[^\]]*\]/g, '$1').replace(/\{\w:([^|}]+)[^}]*\}/g, '$1').replace(' | ', ' ').replace('*', '');
+const solved = q => q.fix ? q.sentence : q.sentence ? q.sentence.replace('___', q.choices[q.answer].text).replace('*', '') : q.choices[q.answer].text;
+const all = Object.values(D).flat(2), every = all.map(plain), kindOf = id => KINDS.find(k => k.id === id);
+const said = q => [q.text, q.sentence, ...q.choices.map(c => c.text + (c.slip ?? '')), ...q.steps].filter(Boolean).join(' / ');
+
+test('at least 40 sentences for every kind and level, 12 texts, and nothing is there twice, here or in the other lists', () => {
+  assert.deepEqual(Object.keys(D), KINDS.map(k => k.id));
+  for (const [id, levels] of Object.entries(D)) { assert.equal(levels.length, 3); levels.forEach((l, i) => assert.ok(l.length >= (id === 'fix' ? 12 : 40), `${id} ${i + 1}`)); }
+  assert.deepEqual(every.filter((s, i) => every.indexOf(s) !== i), []);
+  const before = new Set(JSON.stringify(OLD).match(/"(?:[^"\\]|\\.)*"/g).map(s => plain(JSON.parse(s).replace(/^.* >> /, '')).replace(/ \| /g, ' ').replace(/~/g, '')));
+  assert.deepEqual(every.filter(s => before.has(s)), []);
+});
+
+for (const kind of KINDS.filter(k => k.id !== 'fix')) for (const level of [1, 2, 3]) test(`${kind.id} level ${level}: 400 questions`, () => {
+  const rng = seeded(level * 1000 + KINDS.indexOf(kind)), lines = new Set(D[kind.id][level - 1].map(plain)), seen = new Set();
+  for (let i = 0; i < 400; i++) {
+    const q = kind.make(rng, level), texts = q.choices.map(c => c.text), words = said(q);
+    assert.ok(lines.has(solved(q)), `not from the list: ${solved(q)}`);
+    assert.deepEqual(q.keys, [solved(q)]);
+    assert.ok(q.keys[0].length < 200 && !/[<>&]/.test(q.keys[0]), 'a backup keeps only such sentences');
+    assert.ok(texts.length === 3 || !q.sentence && texts.length === 4, words);
+    assert.equal(new Set(texts).size, texts.length, words);
+    q.choices.forEach((c, n) => assert.equal(!c.slip, n === q.answer, words));
+    assert.doesNotMatch(words, /undefined|null|NaN|  |\$|\[|\]|\{|::|['"]/, words);
+    assert.ok(q.steps.length && q.steps.every(s => /^[A-Z“].*[.?!”]$/.test(s)), words);
+    assert.ok(kind.topics.includes(q.topic), q.topic);
+    seen.add(solved(q));
+  }
+  assert.ok(seen.size >= lines.size * .9, `only ${seen.size} different ones`);
+});
+
+test('every kind has curriculum codes, and asks about every knowledge point it lists', () => {
+  for (const kind of KINDS) {
+    const rng = seeded(7), got = new Set();
+    for (const level of [1, 2, 3]) for (let i = 0; i < 300; i++) got.add(kind.make(rng, level).topic);
+    assert.deepEqual([...got].sort(), [...kind.topics].sort());
+    assert.equal(kind.topics.includes(null), !!kind.missing);
+    for (const c of kind.codes) assert.match(c, /^AC9E[1234]L[AY]\d\d$/);
+  }
+});
+
+test('sentences start with a capital letter and end with a mark, names are from the list, and the spelling is Australian', () => {
+  const known = new Set('Ben Tom Sam Max Emma Jack Grace Ruby I Grandma Grandpa Mum Dad Turbo Button Biscuit Pickles Saturday Sunday Monday Tuesday Wednesday Thursdays Friday Doctor Uncle Murray River New Zealand Darwin March July August December Easter Do'.split(' '));
+  for (const s of every) {
+    assert.match(s, /^[“A-Z].*[.?!]”?$/, s);
+    assert.doesNotMatch(s, /['"]|  /, s);
+    for (const part of s.split(/(?<=[.?!]”?) /)) { assert.match(part, /^“?[A-Z]|^(he|she|said|asked) /, s); for (const w of part.split(' ').slice(1)) { const word = w.replace(/[.,?!”]+$/, '').replace(/’\w*$/, ''); if (/^[A-Z]/.test(word)) assert.ok(known.has(word), `${w} in: ${s}`); } }
+  }
+  assert.doesNotMatch(all.join(' '), /\b(color|favorite|gray|mom|neighbor|center|cookies?|candy|soccer|pajamas|practiced)\b/i);
+});
+
+test('a text: 40 to 60 words, 3 or 4 mistakes, four choices for each, and only one of them is right', () => {
+  for (const [i, level] of D.fix.entries()) for (const line of level) {
+    const words = plain(line).split(' ').length;
+    assert.ok(words >= 40 && words <= 60, `${words}: ${line}`);
+    const marks = [...line.matchAll(/\{(\w):([^}]+)\}/g)];
+    assert.ok(marks.length >= 3 && marks.length <= 4, line);
+    assert.equal(line.split(' :: ')[1].split(' | ').length, marks.length, line);
+    for (const [, code, inside] of marks) { assert.match(code, /[spcv]/); assert.equal(new Set(inside.split('|')).size, 4, inside); }
+    assert.ok(new Set(marks.map(m => m[1])).size >= 3, `three kinds of mistake: ${line}`);
+  }
+  for (const level of [1, 2, 3]) for (let i = 0; i < 100; i++) {
+    const q = kindOf('fix').make(seeded(i), level), words = q.sentence.split(' '), line = D.fix[level - 1].map(plain);
+    for (const f of [...q.fix].reverse()) { assert.equal(words.slice(f.at, f.at + f.words).join(' '), f.shown); words.splice(f.at, f.words, f.choices[f.answer].text); }
+    assert.ok(line.includes(words.join(' ')), words.join(' '));
+    assert.ok(words.join(' ').startsWith(q.keys[0]) && q.keys[0].length < 200, q.keys[0]);
+  }
+});
+
+test('putting a text right: one slip is fine, two are not, and help comes step by step', () => {
+  const fresh = () => kindOf('fix').make(seeded(3), 1), wrong = f => 'c' + [0, 1, 2, 3].find(n => n !== f.answer);
+  const free = q => 'w' + q.sentence.split(' ').findIndex((_, i) => !q.fix.some(f => i >= f.at && i < f.at + f.words));
+  const all = (q, before = () => {}) => q.fix.map((f, i) => { before(f, i); if (q.open !== i) FIX.tap(q, 'w' + f.at); assert.equal(q.open, i); return FIX.tap(q, 'c' + f.answer); });
+  let q = fresh();
+  assert.deepEqual(all(q), q.fix.map((_, i) => i === q.fix.length - 1), 'done after the last one');
+  assert.ok(FIX.good(q));
+  q = fresh(); FIX.tap(q, free(q)); assert.match(q.note[1], /is right\. Look again/); all(q); assert.ok(FIX.good(q));
+  q = fresh(); FIX.tap(q, free(q)); FIX.tap(q, free(q)); assert.match(q.note[1], /Look for/); FIX.tap(q, free(q)); assert.equal(q.open, 0, 'the third time it shows one'); all(q); assert.ok(!FIX.good(q));
+  q = fresh(); FIX.tap(q, 'w' + q.fix[0].at); FIX.tap(q, wrong(q.fix[0])); assert.match(q.note[1], /Not that one/); assert.equal(q.open, 0);
+  FIX.tap(q, wrong(q.fix[0])); assert.match(q.note[1], /^It is “/); assert.deepEqual(q.found, [0], 'the second time it is told');
+  assert.equal(JSON.stringify(JSON.parse(JSON.stringify(q))), JSON.stringify(q), 'it can be saved half done');
+  assert.doesNotMatch(FIX.text(q) + FIX.side(q, ''), /undefined|null/);
+});
+
+test('level 4: exactly the points that have it, up with two right, down with two wrong, and a backup keeps it', () => {
+  const got = {}, rng = seeded(4);
+  for (const kind of T.LANGUAGE_KINDS) if (T.LEVEL_4[kind.id]) { got[kind.id] = new Set(); for (let i = 0; i < 400; i++) got[kind.id].add(kind.make(rng, 4).topic); }
+  assert.deepEqual(Object.fromEntries(Object.entries(got).map(([id, s]) => [id, [...s].sort()])), Object.fromEntries(Object.entries(T.LEVEL_4).map(([id, l]) => [id, [...l].sort()])));
+  for (const id of T.LANGUAGE_TOPICS) {
+    const s = C.newState(); s.placement.done = true; s.topics[id] = { stage: 1, due: '2027-02-01', level: 3, run: 0 };
+    const answer = ok => { s.log.push({ date: '2027-02-01', seconds: 0, done: false, kind: 'practice' }); s.session = { date: '2027-02-01', door: 'language', kind: 'practice', pos: 0, items: [{ kind: 'language', id, keys: [] }], at: s.log.length - 1 }; C.record(s, ok, '2027-02-01'); return s.topics[id].level; };
+    answer(true);
+    assert.equal(answer(true), T.topLevel(id), id);
+    s.session = null;
+    assert.deepEqual(C.importBackup(C.exportBackup(s)).topics[id], s.topics[id]);
+    if (T.topLevel(id) === 4) assert.equal(T.makeLanguage(id, 4, rng, new Set()).level, 4);
+    answer(false); assert.equal(answer(false), T.topLevel(id) - 1);
+  }
+});

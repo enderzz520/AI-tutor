@@ -376,7 +376,7 @@ const LANGUAGE_DATA_3 = (() => {
       It rained so hard that we could not see the road. It was a ___. :: downpour | shower/w | drizzle/w | sprinkle/w :: so hard that we could not see the road
       A few soft drops fell. It was only a ___. :: drizzle | downpour/s | flood/s | thunderstorm/s :: A few soft drops
       The night was so black that I could not see my hand. It was ___. :: pitch-black | dim/w | shady/w | glowing/o :: could not see my hand
-      Sam was so tired that he fell asleep in his soup. He was ___. :: exhausted | drowsy/w | lively/o | rested/o :: fell asleep in his soup
+      Sam dug all day and could not take one more step. He was ___. :: exhausted | drowsy/w | lively/o | rested/o :: could not take one more step
       The wind pulled big trees out of the ground. It was ___. :: violent | breezy/w | gentle/w | calm/o :: pulled big trees out
       Jack took tiny bites to make his biscuit last. He ___ it. :: nibbled | gobbled/s | devoured/s | gulped/s :: tiny bites
       The hungry dog ate its dinner in three seconds. It ___ the food. :: gobbled | nibbled/w | tasted/w | licked/w :: in three seconds
