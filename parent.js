@@ -56,7 +56,7 @@ function firstScreen(r) {
     <p>现在不用教，也不用准备。坐在旁边看着就好。孩子说不会，就点 <b lang="en">I don’t know yet</b>，不要告诉答案，不然起点会定得太高。</p><button class="go" data-do="home">回首页，做 Today</button>`);
   const slipped = WORD_IDS.filter(id => state.words[id]?.stage === 0);
   if (!w && slipped.length) { // most words belong to no knowledge point, so they are not in r.weak
-    const some = slipped.slice(0, 5), tips = [...new Set(some.map(id => SOUNDS[GROUP_OF[id]].tip))].slice(0, 2);
+    const some = slipped.slice(0, 5), tips = [...new Set(some.map(SPELLING.tipFor))].slice(0, 2);
     return weekText(r) + card('weakest', '现在最弱的一件事', `<p class="lead">拼写：${slipped.length} 个词上次写错</p><p class="say" lang="en">${some.join(', ')}</p>${slipped.length > some.length ? `<p>还有 ${slipped.length - some.length} 个，在下面「拼写和听写」里。</p>` : ''}`)
       + card('weekend', '周末花 10 分钟这样帮', `<ol><li>你读一个词，再用它说一句话，孩子写在纸上。</li><li>写错的，一起看是哪几个字母，盖住再写一遍。这几个词的窍门：<ul lang="en">${tips.map(t => `<li>${t}</li>`).join('')}</ul></li><li><b>怎样算懂了：</b>过两天再问，不看也写得对。<button class="go" data-do="start" data-door="listen">去听写</button></li></ol>`);
   }
