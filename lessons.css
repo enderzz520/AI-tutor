@@ -282,6 +282,10 @@
 .lesson-teach .pay-counter > span { color: var(--soft); font-weight: 600; }
 .lesson-teach .pay-counter button { min-height: 72px; min-width: 60px; padding: 0; background: none; border-color: transparent; }
 .lesson-teach .pay-counter svg { max-width: 92px !important; height: auto; }
+.lesson-teach .pay-counter.full { padding: 4px; gap: 6px; }
+.lesson-teach .pay-counter.full svg { max-width: 54px !important; }
+.lesson-teach .pay-counter.packed { padding: 4px; gap: 4px; }
+.lesson-pay .show .pay-counter.packed svg { max-width: 38px !important; }
 .lesson-teach .pay-now { font-size: 24px; } .lesson-teach .pay-now b { font: 700 32px/1 "Edu SA Beginner"; color: var(--go); }
 .lesson-teach .pay-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .lesson-teach .pay-tray button { min-height: 96px; min-width: 104px; padding: 8px; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: grab; }

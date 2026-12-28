@@ -102,7 +102,7 @@ const cashArt = c => draw(PICTURES.TOOLS.cash(c), cashText(c)), toyArt = ({ thin
 // From the price to the next dollar, then to the money paid. known: how many of the two jumps say how long they are
 const jumps = ({ price, paid }, known, middle) => { const stop = nextDollar(price), names = [price, stop, paid].map(cashText); if (middle) names[1] = middle; return `<div class="pay-line">${draw(PICTURES.TOOLS.hops(names, [stop - price, paid - stop].map((c, i) => i < known ? `+${cashText(c)}` : '?')), 'Two jumps, from the price to the money paid')}</div>`; };
 // The coins on the counter. Without `tap` they stay there
-const counter = (list, tap, name = 'The counter') => `<div class="pay-counter" ${tap ? 'data-drop="counter"' : ''}>${list.map((c, i) => tap ? `<button data-drop="${i}" aria-label="Take back ${cashText(c)}">${cashArt(c)}</button>` : cashArt(c)).join('') || `<span>${name}</span>`}</div>`;
+const counter = (list, tap, name = 'The counter') => `<div class="pay-counter ${list.length > 8 ? 'packed' : list.length > 5 ? 'full' : ''}" ${tap ? 'data-drop="counter"' : ''}>${list.map((c, i) => tap ? `<button data-drop="${i}" aria-label="Take back ${cashText(c)}">${cashArt(c)}</button>` : cashArt(c)).join('') || `<span>${name}</span>`}</div>`;
 
 const BOOK = { thing: 'book', price: 360, paid: 1000 };
 const PAY = registerSteps({

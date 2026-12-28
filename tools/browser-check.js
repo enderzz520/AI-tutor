@@ -9,6 +9,7 @@ const { chromium, webkit } = require('./quiet.js');
 const C = require('../core.js');
 const { pretendChild } = require('./pretend-child.js');
 const { setClock } = require('./set-clock.js');
+const TALL = require('./tall-steps.js');
 
 const root = path.join(__dirname, '..'), shots = path.join(root, 'docs', 'screenshots');
 const RECORDINGS = fs.readdirSync(path.join(root, 'audio')).filter(f => f.endsWith('.m4a')).map(f => path.join(root, 'audio', f));
@@ -1505,6 +1506,41 @@ async function silent(browser, engine, size, base) {
   }
 }
 
+// The lessons made of steps, on the pages that need the most room: most rows, blocks and coins, longest words, with and without a voice
+async function tallSteps(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page } = t, bad = [];
+  const cases = await page.evaluate(tall => {
+    window.show = one => { taught = LESSONS.find(l => l.id === one.id); taught.start(); const l = Object.assign(taught.now(), structuredClone(one.l)); l[one.l.part] = [one.p]; noVoice = one.mute; typed = ''; strokes = []; screen = 'lesson'; render(); };
+    const out = [];
+    for (const [id, { together, alone, works }] of Object.entries(tall)) for (const [part, list] of Object.entries({ together, alone })) for (const p of list) {
+      const lesson = LESSONS.find(l => l.id === id), work = part === 'together' ? lesson.begin(p) : null, steps = part === 'together' ? lesson.steps(p) : [lesson.alone(p)];
+      steps.forEach((step, i) => {
+        const add = (say, more = {}) => { for (const mute of [false, true]) out.push({ id, p, mute, l: { part, index: 0, step: i, misses: 0, done: false, told: false, given: null, yes: part === 'together' && i > 0, work, say, ...more } }); };
+        if (step.hand) add(step.say);
+        const help = w => typeof step.help === 'function' ? step.help(w) : step.help;
+        if (step.hand) for (const w of (works[step.say] ?? []).map(w => ({ ...work, ...w }))) { if (step.ok(w)) continue; add(step.wrong(w), { misses: 1, work: w }); add(help(w), { misses: 2, work: w }); }
+        else for (const w of [{}, ...works[step.say] ?? []].map(w => work && { ...work, ...w })) {
+          add(step.say, { work: w });
+          const said = {}; for (let n = 0; n < 1000; n++) if (n !== step.want) said[step.wrong(n, w)] = n; // the last one is the longest
+          for (const [say, given] of Object.entries(said)) add(say, { misses: 1, given, work: w });
+          add(help(w), { misses: 2, given: 999, work: w });
+          add(step.told, { misses: 3, done: true, told: true, given: 999, work: w });
+        }
+        step.solve?.(work);
+        add(step.right ?? `${id}-right`, { done: true, work }); if (step.hand) add(step.told, { misses: 3, done: true, told: true, work });
+        if (i < steps.length - 1) step.after?.(work);
+      });
+    }
+    return structuredClone(out);
+  }, TALL);
+  for (const one of cases) {
+    await page.evaluate(one => show(one), one);
+    await t.layout(`${one.id} ${one.l.say} ${JSON.stringify(one.p)}${one.mute ? ' no voice' : ''}`).catch(e => bad.push(`${one.id} ${one.l.say} ${JSON.stringify(one.p)}${one.mute ? ' no voice' : ''} ${JSON.stringify(e.actual ?? e.message)}`));
+  }
+  assert.ok(cases.length > 200); assert.deepEqual(bad.slice(0, 30), [], `${bad.length} of ${cases.length}`);
+  await t.close();
+}
+
 async function stepLessons(browser, engine, size, base, voices = AU) {
   const t = await open(browser, engine, size, base, voices), { page, press } = t, bad = [], today = C.dateStr(new Date());
   const tap = async sel => { await page.evaluate(() => { renderedAt = 0; }); await page.locator(sel).first().tap(); }, count = sel => page.locator(sel).count();
@@ -1961,7 +1997,7 @@ async function againNow(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait smallLesson
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, languageDay, progress, fits, english, drawings, movingHands, mistakes, moreGaps, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, silent, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, languageDay, progress, fits, english, drawings, movingHands, mistakes, moreGaps, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, tallSteps, silent, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

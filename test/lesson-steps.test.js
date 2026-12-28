@@ -163,3 +163,20 @@ test('the styles of these lessons stay inside them: other pages use short names 
   const part = fs.readFileSync(path.join(__dirname, '../lessons.css'), 'utf8').match(/The lessons made of steps[^]*?\*\/([^]*?)\/\* Parent page/)[1].replace(/\/\*[^]*?\*\//g, '');
   assert.ok(selectors(part).length > 80); assert.deepEqual(selectors(part).filter(x => !inside(x)), []);
 });
+
+test('tools/tall-steps.js has the questions that need the most room', () => {
+  const TALL = require('../tools/tall-steps.js'), most = {}, listed = {};
+  // The most of everything a question can have, by lesson, part and kind of question
+  const note = (into, id, part, p) => {
+    const keep = (what, n) => { const at = `${id} ${part} ${p.kind ?? p.paid} ${what}`; into[at] = Math.max(into[at] ?? 0, n); };
+    for (const k of ['h', 't', 'o', 'r', 'c']) if (p[k] !== undefined) keep(k, p[k]);
+    if (p.thing) id === 'pay' ? keep(p.thing, 1) : keep('thing', p.thing.length);
+  };
+  for (const lesson of ALL) {
+    for (const part of ['together', 'alone']) for (const p of TALL[lesson.id][part]) note(listed, lesson.id, part, p);
+    for (const seed of [...Array(3000).keys()]) { const all = lesson.make(seeded(seed)); for (const part of ['together', 'alone']) for (const p of all[part]) note(most, lesson.id, part, p); }
+    const says = new Set(); for (const { l, step } of stepsOf(lesson, SEEDS.slice(0, 40))) if (l.part === 'together' && step.hand) says.add(step.say);
+    for (const say of says) assert.ok(TALL[lesson.id].works[say]?.length, say);
+  }
+  for (const at in most) assert.ok(listed[at] >= most[at], `${at}: ${most[at]}, listed ${listed[at]}`);
+});
