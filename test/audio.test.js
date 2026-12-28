@@ -2,7 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { WORDS, SENTENCES } = require('../words.js');
+const { WORDS: ALL, SENTENCES } = require('../words.js');
+const { recorded } = require('../spelling.js');
+const WORDS = Object.fromEntries(Object.entries(ALL).filter(([word]) => recorded(word))); // the others are in docs/to-record.md
 const { LESSON_LINES } = require('../lesson.js');
 const { BAR_LINES } = require('../lesson-bar.js');
 const { SHARE_LINES } = require('../lesson-share.js');

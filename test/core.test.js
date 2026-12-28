@@ -117,9 +117,8 @@ for (const type of THINK) {
   });
 }
 
-test('words: 100 unique words, each used in its own sentence', () => {
+test('words: the first 100, and every word used in its own sentence', () => {
   assert.equal(WORD_GROUPS.flatMap(g => g[1]).length, 100);
-  assert.equal(C.WORD_IDS.length, 100);
   for (const [word, sentence] of Object.entries(WORDS)) assert.match(sentence, new RegExp(`\\b${word}\\b`, 'i'));
 });
 

@@ -1,4 +1,5 @@
-// Spelling words in learning order, grouped by pattern: [group, [[word, sentence], ...]]
+// The first 100 spelling words in learning order: [group, [[word, sentence], ...]]. Records count by these groups, so they never change.
+// A group can hold more than one sound (moon, book, cube). Which words are taught together is in words-2.js, and so are all the other words.
 const WORD_GROUPS = [
   ['a_e, ai, ay', [
     ['cake', 'We put six candles on the cake.'],
@@ -196,4 +197,4 @@ for (const [level, list] of [
   ]],
 ]) list.forEach((text, i) => SENTENCES.push({ id: level + (i + 1), level: 'abc'.indexOf(level) + 1, text }));
 
-if (typeof module !== 'undefined') module.exports = { WORD_GROUPS, WORDS, SENTENCES };
+if (typeof module !== 'undefined') { module.exports = { WORD_GROUPS, WORDS, SENTENCES }; require('./words-2.js'); } // words-2.js adds its words to WORDS

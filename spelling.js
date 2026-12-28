@@ -1,0 +1,143 @@
+// Spelling and listening: which new words come, when a sound is taught first, what is wrong in a word, and the check of a whole sentence. No DOM here, so Node can test it.
+// core.js chooses the words as before. When a practice has just been made, extend() adds to it. What it needs to remember is in state.spell.
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./words-2.js'), require('./listening.js'));
+const SPELLING = (() => {
+  const LIMIT = 15 * 60, KINDS = ['sound', 'which', 'build', 'hear']; // the page that teaches a sound, which spelling, sounds in boxes, listen and answer
+  const SECONDS = { sound: 25, which: 20, build: 35, hear: 110, word: 55, more: { word: 15, dict: 40 } }; // more: typing takes longer than core.js thinks
+  const WORDS_A_DAY = { today: 4, listen: 6 };
+  const OLD = new Set(WORD_GROUPS.flatMap(([, list]) => list.map(([w]) => w)));
+  const fresh = () => ({ taught: {}, missed: {}, built: {}, heard: {} }); // taught: group: date. missed: word: how many times in a row. built, heard: { date, right, of }
+  const plusDays = (s, n) => { const [y, m, d] = s.split('-').map(Number), t = new Date(y, m - 1, d + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+  const shuffled = (rng, list) => list.map(x => [rng(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+
+  // ---------- What comes next ----------
+  // New words in order. A child who knew the first 8 groups at the start begins with Year 2, and looks at Year 1 when nothing else is left.
+  function newWords(state) {
+    const groups = Object.values(SOUNDS).filter(g => g.year), late = g => state.placement.group >= 8 && g.year === 1;
+    return [...groups.filter(g => !late(g)), ...groups.filter(late)].flatMap(g => g.words).filter(w => !OLD.has(w) && !state.words[w]);
+  }
+  // Never asked first, in order. Then the ones that were not all right, then the one from longest ago.
+  const oldest = (ids, records) => ids.find(id => !records[id]) ?? [...ids].sort((a, b) => (records[a].right === records[a].of) - (records[b].right === records[b].of) || (records[a].date < records[b].date ? -1 : records[a].date > records[b].date ? 1 : 0))[0];
+  const needsTeaching = (state, id) => { const g = GROUP_OF[id]; return !state.spell.taught[g] && (state.words[id]?.stage === 0 || !SOUNDS[g].words.some(w => state.words[w])); };
+
+  // seconds: what core.js thinks the practice takes
+  function extend(state, today, rng, seconds) {
+    const { session: s } = state;
+    if (!s || s.more || s.kind !== 'practice' || !WORDS_A_DAY[s.door] || s.pos || s.items[0].shown || s.items[0].ok !== undefined && !s.items[0].example) return;
+    s.more = true;
+    const { items } = s, words = items.filter(i => i.kind === 'word');
+    let left = LIMIT - seconds - items.reduce((n, i) => n + (SECONDS.more[i.kind] ?? 0), 0);
+    const pay = n => left >= n && (left -= n, true);
+    if (words.length || s.door === 'listen') { // core.js gives none when enough new things have begun today, but this door is about words
+      const wrong = words.filter(i => state.words[i.id]?.stage === 0).length, next = newWords(state);
+      // A word that is only there to fill the time makes room for a new one
+      for (const i of words) if (!OLD.has(i.id) && !state.words[i.id] || i.fill && wrong < 2) { if (next.length) { i.id = next.shift(); delete i.fill; } }
+      const has = () => new Set(items.map(i => i.id)), due = Object.keys(state.words).filter(w => WORDS[w] && state.words[w].stage < 3 && state.words[w].due <= today && !has().has(w));
+      while (items.filter(i => i.kind === 'word').length < WORDS_A_DAY[s.door]) {
+        const id = due.shift() ?? (wrong < 2 ? next.shift() : null);
+        if (!id || !pay(SECONDS.word)) break;
+        items.splice(items.findLastIndex(i => i.kind === 'word') + 1, 0, { kind: 'word', id, last: true });
+      }
+      for (const i of items.filter(i => i.kind === 'word')) {
+        const g = GROUP_OF[i.id];
+        if ((state.spell.missed[i.id] ?? 0) > 1) i.look = true;
+        if (!needsTeaching(state, i.id) || items.some(x => x.kind === 'sound' && x.id === g)) continue;
+        left -= SECONDS.sound + 2 * SECONDS.which; // a sound is always taught before it is asked
+        items.splice(items.indexOf(i), 0, { kind: 'sound', id: g }, ...SOUNDS[g].asks.map((a, n) => { const order = shuffled(rng, [0, 1, 2]); return { kind: 'which', id: g, n, order, answer: order.indexOf(0) }; }));
+      }
+      if (pay(SECONDS.build)) {
+        const id = oldest(SOUND_WORDS.map(w => w.word), state.spell.built), w = SOUND_WORDS.find(w => w.word === id), at = items.findIndex(i => ['sound', 'word'].includes(i.kind));
+        items.splice(at, 0, { kind: 'build', id, tiles: shuffled(rng, [...w.parts, ...w.more]), put: [] });
+      }
+    }
+    if (pay(SECONDS.hear)) {
+      const id = oldest(LISTENING.map(t => t.id), state.spell.heard), t = LISTENING.find(t => t.id === id), dict = items.findIndex(i => i.kind === 'dict');
+      items.splice(dict < 0 ? items.length : dict, 0, { kind: 'hear', id, plays: 0, got: [], orders: t.ask.map(() => shuffled(rng, [0, 1, 2, 3])) });
+    }
+  }
+
+  // ---------- Records ----------
+  function record(state, item, ok, today) {
+    if (item.ok !== undefined) return;
+    item.ok = ok;
+    const { spell } = state;
+    if (item.kind === 'sound') spell.taught[item.id] = today;
+    if (item.kind === 'build') spell.built[item.id] = { date: today, right: Number(ok), of: 1 };
+    if (item.kind === 'hear') spell.heard[item.id] = { date: today, right: item.got.filter(Boolean).length, of: item.got.length };
+  }
+  // After core.js has written down a word. first: there was no record of it before.
+  function note(state, { id, ok }, first, today) {
+    const { spell: { missed }, words } = state;
+    if (ok) {
+      delete missed[id];
+      if (first && !OLD.has(id)) words[id] = { stage: 2, due: plusDays(today, 7) }; // right the very first time: one step is enough
+      return;
+    }
+    missed[id] = Math.min((missed[id] ?? 0) + 1, 9);
+    if (missed[id] > 1) words[id] = { stage: 0, due: plusDays(today, 1) }; // comes back on another day: look, cover, write
+  }
+  // From a backup: only what is known and well formed. The rest is left out, and the other records still come back.
+  function clean(raw) {
+    const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x) ? x : {}, day = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && plusDays(d, 0) === d, whole = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+    const keep = (table, known, good, copy = x => x) => Object.fromEntries(Object.entries(obj(table)).filter(([k, v]) => known(k) && good(v)).map(([k, v]) => [k, copy(v)]));
+    const own = (o, k) => Object.hasOwn(o, k), result = r => day(obj(r).date) && whole(r.of, 1, 9) && whole(r.right, 0, r.of), copy = ({ date, right, of }) => ({ date, right, of }), r = obj(raw);
+    return { taught: keep(r.taught, k => own(SOUNDS, k), day), missed: keep(r.missed, k => own(WORDS, k), n => whole(n, 1, 9)),
+      built: keep(r.built, k => SOUND_WORDS.some(w => w.word === k), result, copy), heard: keep(r.heard, k => LISTENING.some(t => t.id === k), result, copy) };
+  }
+
+  // ---------- What is wrong in a word ----------
+  const plain = s => s.toLowerCase().replaceAll('’', "'");
+  const same = (typed, want) => plain(typed) === plain(want);
+  // Letter by letter: { wrote, word }, two lists of [letter, fits]. The longest row of letters that both have fits.
+  function compare(typed, want) {
+    const a = [...plain(typed)], b = [...plain(want)], len = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+    for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) len[i][j] = a[i] === b[j] ? len[i + 1][j + 1] + 1 : Math.max(len[i + 1][j], len[i][j + 1]);
+    const wrote = a.map(l => [l, false]), word = b.map(l => [l, false]);
+    for (let i = 0, j = 0; i < a.length && j < b.length;) { if (a[i] === b[j] && len[i][j] === len[i + 1][j + 1] + 1) { wrote[i++][1] = word[j++][1] = true; } else if (len[i + 1][j] >= len[i][j + 1]) i++; else j++; }
+    return { wrote, word };
+  }
+  // What to say about it: which letters, and the tip of the sound when the mistake is in its letters
+  function advice(typed, want) {
+    const { wrote, word } = compare(typed, want), marked = MARKED[want], out = [];
+    if (WORDS[plain(typed)]) out.push(`“${typed}” is a real word, but it does not fit here.`);
+    const spots = new Set(); // places in the word that are missing, or next to a letter too many
+    word.forEach(([, fits], i) => { if (!fits) spots.add(i); });
+    let at = 0;
+    for (const [, fits] of wrote) if (fits) { while (!word[at][1]) at++; at++; } else for (const i of [at - 1, at]) if (i >= 0 && i < word.length) spots.add(i);
+    let i = 0, inside = false, hit = false;
+    const parts = [];
+    for (const c of marked ?? '') if (c === '[') { inside = true; parts.push(''); } else if (c === ']') inside = false; else { if (inside) { parts[parts.length - 1] += c; hit ||= spots.has(i); } i++; }
+    if (hit) out.push(SOUNDS[GROUP_OF[want]].tip);
+    else {
+      const missing = word.filter(([, fits]) => !fits).map(([l]) => l);
+      out.push(missing.length ? `Look at ${missing.length > 1 ? 'these letters' : 'this letter'}: ${missing.join(', ')}.` : 'There is a letter too many. Say the word slowly.');
+    }
+    return out;
+  }
+
+  // ---------- A whole sentence, checked one thing after the other: its hard words, its capital letters, its other marks ----------
+  const HARD = { a1: 'hill', a2: 'soup lunch', a3: 'shoes', a4: 'small gate', a5: 'boat lake', a6: 'star sky', a7: 'milk fridge', a8: 'played game', a9: 'clock loud', a10: 'found crab', a11: 'book', a12: 'train late', a13: 'three buttons', a14: 'rained farm',
+    b1: 'went beach', b2: 'where glue', b3: 'flew', b4: 'flour butter', b5: 'does soup', b6: 'lives near', b7: 'visit', b8: 'white black', b9: 'friend born', b10: 'bears monkeys', b11: 'saw shop', b12: 'long here', b13: 'packed towel',
+    c1: "don't late", c2: "it's outside", c3: 'look said', c4: "can't key", c5: 'where asked', c6: "they're", c7: 'love song', c8: "that's bike", c9: "didn't puddle", c10: 'shouted driver', c11: "you're first", c12: 'asked help', c13: "we're nearly" };
+  const hardWords = id => HARD[id].split(' ');
+  const textOf = id => SENTENCES.find(s => s.id === id).text;
+  const wordsOf = id => textOf(id).replace(/[“”.,?!]/g, '').split(' '); // as they are written, with their capital letters
+  const capitals = id => wordsOf(id).flatMap((w, i) => /^[A-Z]/.test(w) ? [i] : []);
+  // Three ways to put the marks in: the right one first. The other two are wrong for certain.
+  function markings(id) {
+    const text = textOf(id), end = text.at(-1), bare = text.replace(/[“”]/g, '');
+    if (bare !== text) return [text, `“${bare}”`, bare];
+    if (text.includes(', ')) return [text, text.replace(', ', ' '), text.replace(' and ', ' and, ')];
+    return [text, text.slice(0, -1) + (end === '?' ? '.' : '?'), text.slice(0, -1) + ','];
+  }
+  const markWhy = id => {
+    const text = textOf(id);
+    return /“/.test(text) ? 'The speech marks go around the words that are spoken, and only those.' : text.includes(', ') ? 'In a list, a comma goes between the things. There is no comma after “and”.' : text.endsWith('?') ? 'It asks something, so it ends with a question mark.' : 'It tells you something, so it ends with a full stop.';
+  };
+
+  // ---------- The words without a recording: the voice of the iPad reads them ----------
+  const recorded = id => !WORDS[id] || OLD.has(id);
+  const spoken = text => (text.replace(/[“”]/g, '').replaceAll('’', "'").match(/[^.?!]+[.?!]*/g) ?? []).map(s => s.trim());
+  return { KINDS, LIMIT, SECONDS, OLD, fresh, clean, extend, record, note, newWords, same, compare, advice, hardWords, textOf, wordsOf, capitals, markings, markWhy, recorded, spoken };
+})();
+if (typeof module !== 'undefined') module.exports = SPELLING;
