@@ -173,6 +173,20 @@ test('a lesson that was left half way goes on after a trip through JSON, at ever
   }
 });
 
+test('passed: only when the last two done alone were right at once', () => {
+  let told; globalThis.registerLesson = x => { told = x; };
+  const { registerSteps } = require('../lesson-steps.js'), lesson = ALL[0]; registerSteps(lesson);
+  for (const [oks, passed] of [['111', true], ['011', true], ['110', false], ['101', false], ['000', false]]) {
+    const l = newSteps(lesson, seeded(5)); told.start(l); let n = 0;
+    while (l.part !== 'end') {
+      const step = stepOf(lesson, l); if (!step || l.done) { stepsNext(lesson, l); continue; }
+      if (l.part === 'alone' && oks[l.index] === '0' && !l.misses) stepsCheck(lesson, l, step.want + 1); // a slip, and then right
+      step.solve?.(l.work); stepsCheck(lesson, l, step.want); assert.ok(n++ < 40);
+    }
+    assert.deepEqual(told.result(), { right: [...oks].filter(x => x === '1').length, of: 3, passed }, oks);
+  }
+});
+
 test('the files are loaded in the right order, and keep nothing and send nothing', () => {
   const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'), at = ['pictures', 'lessons', 'lesson-common', 'lesson-steps', 'lesson-kit', 'lesson-maths', 'lesson-maths-2', 'app'].map(f => html.indexOf(`"${f}.js"`));
   assert.ok(at.every((x, i) => x > (at[i - 1] ?? 0)), at.join());
