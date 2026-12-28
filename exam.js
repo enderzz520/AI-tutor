@@ -76,10 +76,11 @@ const EXAM = (() => {
 
   const turn = seed => ((seed % ROUND) + ROUND) % ROUND; // which third of the sentences
   // Which set of texts. There were only sets 1 to 3 at first, with seeds up to 1e8. Those sheets keep their texts, and all new seeds are above SIX.
-  const SIX = 3e8, setOf = seed => seed < SIX ? turn(seed) + 1 : seed % 6 + 1;
+  // Above LATE a paper can ask about a word at level 1, in place of the question about the whole text: six tests with one, six with the other. Sheets from before keep their questions.
+  const SIX = 3e8, LATE = 6e8, asksWord = seed => seed > LATE && Math.floor(seed / 6) % 2 === 0, setOf = seed => seed < SIX ? turn(seed) + 1 : seed % 6 + 1;
   function readingPaper(seed, rng) {
     return [1, 2, 3].flatMap(level => {
-      const { then, ...first } = READING.ask(READING.EXAM.find(t => t.level === level && t.exam === setOf(seed)), rng), places = PLAN.reading.filter(s => s.level === level);
+      const { then, ...first } = READING.ask(READING.EXAM.find(t => t.level === level && t.exam === setOf(seed)), rng, seed > LATE), places = PLAN.reading.filter(s => s.level === level).map(s => level === 1 && s.kind === 'main' && asksWord(seed) ? { ...s, kind: 'word' } : s);
       const items = [first, ...then].flatMap(q => { const at = places.findIndex(s => s.kind === q.kind); if (at < 0) return []; const [{ from, kind, ...slot }] = places.splice(at, 1); return [{ ...slot, q }]; }); // in the order of the text
       if (places.length) throw new Error(`The text for level ${level}, set ${setOf(seed)} has no question for ${places.map(s => s.kind)}`);
       return items;
@@ -143,7 +144,7 @@ const EXAM = (() => {
   // ---------- One test after the other ----------
   const open = book => { const last = book.tests.at(-1); return last && PARTS.some(p => !last.parts[p].done) ? last : null; }; // the one that is not finished
   function next(book, date, rng = Math.random) {
-    const last = book.tests.at(-1), first = !last ? SIX + 1 + Math.floor(rng() * 1e8) : last.seed + 1 + (last.seed < SIX ? SIX : 0);
+    const last = book.tests.at(-1), first = !last ? LATE + 1 + Math.floor(rng() * 1e8) : last.seed + 1 + (last.seed < SIX ? LATE : last.seed < LATE ? SIX : 0);
     // Two seeds are for the next third of the sentences, with two sets of texts. Take the set that was not used for the longest time.
     const used = seed => book.tests.findLastIndex(t => setOf(t.seed) === setOf(seed));
     const sheet = { ...start(used(first + ROUND) < used(first) ? first + ROUND : first), began: date };
