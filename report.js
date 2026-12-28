@@ -110,7 +110,7 @@ const REPORT = (() => {
   // ---------- What the next Today brings ----------
   // Made with a copy of the records, exactly as Today makes it. Its numbers are drawn again on the day, so this is the kind of question, not the question.
   function ahead(state, today) {
-    const done = state.log.some(e => e.date === today && e.day && e.done), day = done ? addDays(today, 1) : today, open = [state.session, state.parked.today].find(s => s?.door === 'today' && s.date === today);
+    const open = [state.session, state.parked.today].find(s => s?.door === 'today' && s.date === today), done = !open && state.log.some(e => e.date === today && e.day && e.done), day = done ? addDays(today, 1) : today;
     let items = open?.items.slice(open.pos), opened = open ? state.log[open.at]?.opened : null;
     if (!open) {
       const copy = structuredClone(state);
@@ -118,9 +118,9 @@ const REPORT = (() => {
       startSession(copy, day, repeatable([...day].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 0x5bd1e995), 11)));
       items = copy.session.items; opened = copy.log.at(-1).opened;
     }
-    const ids = [...new Set(items.filter(i => !i.example && !i.again && !SPELLING.KINDS.includes(i.kind) && i.kind !== 'lesson').map(topicOf))].filter(t => t && Object.hasOwn(POINT_WORDS, t)), progress = progressOf(state), stage = id => (progress[id] ?? state.topics[id])?.stage;
-    const fresh = ids.filter(id => opened?.includes(id)), wrong = ids.filter(id => stage(id) === 0 && !fresh.includes(id)), shown = id => items.find(i => !i.example && !['word', 'dict', 'read', 'lesson', ...SPELLING.KINDS].includes(i.kind) && topicOf(i) === id), chief = [...fresh, ...wrong, ...ids].find(shown) ?? ids[0], item = shown(chief);
-    return { tomorrow: done, lesson: items.find(i => i.kind === 'lesson')?.id ?? null, fresh, wrong, rest: ids.filter(id => !fresh.includes(id) && !wrong.includes(id)), text: items.find(i => i.kind === 'read')?.id ?? null, chief, example: item ? miss({ ...item, given: undefined }, day) : null };
+    const ids = [...new Set(items.filter(i => !i.example && !i.again && !SPELLING.KINDS.includes(i.kind) && !['lesson', 'writing'].includes(i.kind)).map(topicOf))].filter(t => t && Object.hasOwn(POINT_WORDS, t)), progress = progressOf(state), stage = id => (progress[id] ?? state.topics[id])?.stage;
+    const fresh = ids.filter(id => opened?.includes(id)), wrong = ids.filter(id => stage(id) === 0 && !fresh.includes(id)), shown = id => items.find(i => !i.example && !['word', 'dict', 'read', 'lesson', 'writing', ...SPELLING.KINDS].includes(i.kind) && topicOf(i) === id), chief = [...fresh, ...wrong, ...ids].find(shown) ?? ids[0], item = shown(chief);
+    return { tomorrow: done, lesson: items.find(i => i.kind === 'lesson')?.id ?? null, fresh, wrong, rest: ids.filter(id => !fresh.includes(id) && !wrong.includes(id)), text: items.find(i => i.kind === 'read')?.id ?? null, last: items.find(i => i.calm) ?? null, puzzles: items.filter(i => i.kind === 'challenge').length, chief, example: item ? miss({ ...item, given: undefined }, day) : null };
   }
 
   // ---------- What is still missing for the test ----------

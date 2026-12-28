@@ -86,10 +86,13 @@ function weekNews({ week, before, grown, fixed, weak, count, ahead }) {
     `<li>${maths ? `数学现在主要在练 Year ${maths.main || '1 以前'} 的内容。${maths.up.length ? `最近两周开了 Year 4 的：${names(maths.up)}。` : ''}` : `还在找起点：做完了 ${count} 次，满 ${REPORT.ENOUGH} 次再说在几年级。`}</li>`];
   return `<section class="topic-part"><h2>这周和上周比</h2><ul>${list.filter(Boolean).join('')}</ul></section>`;
 }
+// The writing, story or reading at the end of Today
+const LAST_STEP = { look: '写作：看一段好文章，做个小练习', plan: '写作：想好写什么', write: '写作：写正文', check: '写作：自己当老师，检查这一篇', again: '写作：把一篇旧作文改得更好' };
+const calmText = ({ kind, id, minutes }) => kind === 'writing' ? `${LAST_STEP[id]}（大约 ${minutes} 分钟）` : kind === 'hear' ? '听一段故事，答 3 题' : kind === 'aloud' ? `朗读一段短文「<span lang="en">${READ_OUT.PIECES[id].title}</span>」，录下来自己听。周围吵可以不录，换成听故事` : '看词读出来，8 个词';
 function aheadText({ ahead: a }) {
   if (!a) return '';
   const line = (title, ids) => ids.length ? `<li><b>${title}</b>${names(ids.slice(0, 5))}</li>` : '';
-  return `<section class="topic-part"><h2>${a.tomorrow ? '明天' : '今天'} Today 会练什么</h2><ul>${a.lesson ? `<li><b>先上一节小课：</b>「${byId(LESSONS, a.lesson).zh}」</li>` : ''}${line('新学：', a.fresh)}${line('上次错了，再来：', a.wrong)}${a.text ? `<li><b>读一篇短文：</b><span lang="en">${TEXTS[a.text][2]}</span></li>` : ''}${line('复习：', a.rest)}</ul>
+  return `<section class="topic-part"><h2>${a.tomorrow ? '明天' : '今天'} Today 会练什么</h2><ul>${a.lesson ? `<li><b>先上一节小课：</b>「${byId(LESSONS, a.lesson).zh}」</li>` : ''}${line('新学：', a.fresh)}${line('上次错了，再来：', a.wrong)}${a.text ? `<li><b>读一篇短文：</b><span lang="en">${TEXTS[a.text][2]}</span></li>` : ''}${line('复习：', a.rest)}${a.puzzles ? `<li><b>挑战题：</b>${a.puzzles} 道</li>` : ''}${a.last ? `<li><b>最后：</b>${calmText(a.last)}</li>` : ''}</ul>
     ${a.example ? `<p>例题（${topicName(a.chief)}）。到时候数字和句子会换：</p>${missed({ ...a.example, sample: true })}` : ''}</section>`;
 }
 // Every small square is one knowledge point
