@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spoken, hearHtml, stepNote, askLine, clickCounts, wonLine, childName, ALOUD, tidy, SUM_SAY } = require('../use.js');
+const { spoken, hearHtml, hearRow, clickCounts, wonLine, childName, ALOUD, tidy, SUM_SAY } = require('../use.js');
 const { SKILLS, THINK } = require('../questions.js');
 const { MAKERS } = require('../topics.js');
 const { KINDS: LANG } = require('../language.js');
@@ -97,14 +97,8 @@ test('a sum is never read out, and every other kind is, including the explanatio
 test('the speaker is one button, and it is missing when there is nothing to say', () => {
   assert.equal(hearHtml(''), '');
   assert.match(hearHtml('Find the word'), /<button class="hear" data-do="hear" aria-label="Hear it">Hear it<\/button>/);
-  const line = askLine('4 to go', hearHtml('Find the word'));
-  assert.match(line, /^<div class="askline"><p class="pace">4 to go<\/p><button class="hear"/);
-  assert.equal(askLine('', ''), '');
-  assert.equal(stepNote(0, 8, false), '8 to go');
-  assert.equal(stepNote(6, 8, false), '2 to go');
-  assert.equal(stepNote(7, 8, false), 'Last one');
-  assert.equal(stepNote(3, 1, true), 'Question 4');
-  assert.equal(stepNote(0, 1, false), 'Question 1');
+  assert.match(hearRow(hearHtml('Find the word')), /^<div class="askline"><button class="hear"/);
+  assert.equal(hearRow(''), '');
 });
 
 test('a second Next inside 350ms does not skip a question, and a tap on the same page still counts', () => {
@@ -131,7 +125,7 @@ test('a second Next inside 350ms does not skip a question, and a tap on the same
   assert.equal(clickCounts('next', 351, false), true);
   assert.equal(clickCounts('next', 350, false), false);
   assert.equal(clickCounts('', 999, false), false);
-  for (const action of ['step', 'toOrder', 'choose', 'checked', 'right', 'wrong', 'marked', 'redo']) assert.equal(clickCounts(action, 10, false), false, action);
+  for (const action of ['step', 'toOrder', 'choose', 'checked', 'right', 'wrong', 'marked', 'redo', 'lesson']) assert.equal(clickCounts(action, 10, false), false, action);
 });
 
 test('the line after practice comes from a real right answer, and a sum is said before anything else', () => {
@@ -230,7 +224,8 @@ test('the page wires the speaker, the blank, the tap and the progress without to
   assert.match(app, /aria-label="Your answer"/);
   assert.match(app, /q\.ok \? q\.answer : \(q\.given \?\? ''\)/);
   assert.match(app, /Scratch paper\. Not the answer\./);
-  assert.match(app, /askLine\(stepNote\(/);
+  assert.equal((app.match(/to go/g) ?? []).length, 1, 'how many are left is said in one place');
+  assert.match(app, /note\.before\([^\n]*textContent: won/, 'what was done stands above what to do next, and does not replace it');
   assert.match(app, /voice\(\) && said \? hearHtml\(said\)/);
   assert.match(app, /won = kind === 'practice' \? wonLine\(items\) : ''/);
   assert.match(app, /\.home \.card p/);

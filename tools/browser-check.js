@@ -2064,7 +2064,7 @@ async function againNow(browser, engine, size, base) {
   });
   assert.equal(await page.innerText('.start-note'), 'We are finding your starting place. We do not say right or wrong yet.');
   const opening = await page.innerText('#app');
-  assert.ok(!/that is right|the answer is|not yet\.|not that one|you chose|you wrote|\d+ of \d+/i.test(opening), opening);
+  assert.ok(!/that is right|the answer is|not yet\.|not that one|you chose|you wrote|question \d|\d+ of \d+/i.test(opening), opening);
   const blocksKey = () => page.evaluate(() => {
     const key = document.querySelector('.place-key'), pic = document.querySelector('.picture'), story = document.querySelector('.story'), note = document.querySelector('.start-note');
     const px = el => el ? parseFloat(getComputedStyle(el).fontSize) : 0, left = el => !!el && ['left', 'start'].includes(getComputedStyle(el).textAlign);

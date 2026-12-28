@@ -280,7 +280,7 @@ function render() {
   const pane = app.querySelector('.pane'), before = pane && { text: pane.dataset.text, top: pane.scrollTop };
   app.innerHTML = { start: startView, work: workView, parent: parentView, lesson: lessonView, lessons: lessonsView, writing: writingView, desk: deskView }[screen]();
   const note = screen === 'start' && won && (cheer === 'today' || cheer === 'door') ? app.querySelector('.home .card p') : null;
-  if (note) note.textContent = won;
+  if (note) note.before(Object.assign(document.createElement('p'), { textContent: won })); // above what to do next
   setUpPad();
   setUpText(before);
   scrollTo(0, 0);
@@ -291,7 +291,7 @@ function workView() {
   if (checking() && state.session.pos === 0) html = html.replace(/<section class="(?:show|ask)">/, '$&<p class="start-note">We are finding your starting place. We do not say right or wrong yet.</p>');
   if (q.kind !== 'read') {
     const said = hearLine(q);
-    const line = askLine(stepNote(state.session.pos, state.session.items.length, checking()), voice() && said ? hearHtml(said) : '');
+    const line = hearRow(voice() && said ? hearHtml(said) : '');
     if (line) html = html.replace('<section class="show">', `<section class="show">${line}`);
   }
   return html;

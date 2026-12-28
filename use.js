@@ -4,7 +4,7 @@
 // Language kinds whose whole sentence was checked and does not give the answer away.
 // A kind that is not in this list, including any kind added later, is read as the instruction only.
 const ALOUD = new Set(['verb', 'class', 'pron', 'prep', 'conj', 'art', 'comp', 'plural', 'same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc']);
-const LEAVES = new Set(['next', 'right', 'wrong', 'marked', 'step', 'toOrder', 'choose', 'checked', 'redo']);
+const LEAVES = new Set(['next', 'right', 'wrong', 'marked', 'step', 'toOrder', 'choose', 'checked', 'redo', 'lesson']);
 const SUM_SAY = {
   within10: 'add and take away small numbers',
   add20: 'add by making 10',
@@ -77,20 +77,8 @@ function hearHtml(line) {
   return '<button class="hear" data-do="hear" aria-label="Hear it">Hear it</button>';
 }
 
-// How many questions are left, including this one. A check-up grows one question at a time, so it never pretends to know.
-function stepNote(pos, total, placement) {
-  const n = Number(pos) + 1;
-  if (placement || !(Number(total) > 1)) return 'Question ' + n;
-  const left = total - pos;
-  if (left <= 1) return 'Last one';
-  return left + ' to go';
-}
-
-function askLine(note, hear) {
-  const pace = note ? '<p class="pace">' + note + '</p>' : '';
-  if (!pace && !hear) return '';
-  return '<div class="askline">' + pace + (hear || '') + '</div>';
-}
+// How many are left is already said once, at the top (roadView in app.js).
+const hearRow = hear => hear ? '<div class="askline">' + hear + '</div>' : '';
 
 // A tap that stays on this page always counts. A tap that opens the next page waits, so one double tap cannot skip a question.
 function clickCounts(action, msSinceRender, placement) {
@@ -487,4 +475,4 @@ function childName(topic) {
   return CHILD[name] || name || '';
 }
 
-if (typeof module !== 'undefined') module.exports = { spoken: hearLine, hearHtml, stepNote, askLine, clickCounts, wonLine, childName, ALOUD, tidy, SUM_SAY };
+if (typeof module !== 'undefined') module.exports = { spoken: hearLine, hearHtml, hearRow, clickCounts, wonLine, childName, ALOUD, tidy, SUM_SAY };
