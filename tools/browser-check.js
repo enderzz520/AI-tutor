@@ -185,6 +185,16 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       const above = await page.locator(right).last().boundingBox(), pad = await page.locator('.pad canvas.fixed').boundingBox(), { n } = await t.ink();
       assert.ok(n > 300, `only ${n} ink`); assert.ok(above.y >= 0 && above.y + above.height <= pad.y + 1 && pad.height >= 100 && pad.y + pad.height <= SIZES[size].height, `${engine} ${size}: ${JSON.stringify([above, pad])}`);
     },
+    // After dictation: the sentence word by word above the child's writing. Every word is ticked, then the one at place `not` is taken back
+    ticks: async (text, not) => {
+      const words = page.locator('.paper.words [data-tick]'), all = text.split(' ').map((_, i) => i), on = () => words.evaluateAll(list => list.flatMap((b, i) => b.getAttribute('aria-pressed') === 'true' ? [i] : []));
+      assert.equal((await words.allInnerTexts()).join(' '), text); assert.match(await words.first().evaluate(b => getComputedStyle(b).fontFamily), /Edu SA Beginner/);
+      assert.deepEqual(await on(), [], 'the child ticks, not the page'); await t.compare('.paper.words'); await t.layout('words to tick');
+      const { n } = await t.ink();
+      for (const i of all) await page.tap(`[data-tick="${i}"]`);
+      assert.deepEqual(await on(), all); await page.tap(`[data-tick="${not}"]`); assert.deepEqual(await on(), all.filter(i => i !== not));
+      assert.equal((await t.ink()).n, n, 'the writing stays'); await t.compare('.paper.words'); await t.layout('words ticked');
+    },
     letters: async word => { for (const l of word) await page.tap(`[data-letter="${l}"]`); },
     type: async n => { for (const d of String(n)) await page.tap(`[data-key="${d}"]`); },
     // Works out a sum from the text on screen, not from the app's own answer.
@@ -561,11 +571,9 @@ async function languageDay(browser, engine, size, base) {
       await page.tap('[data-cap="0"]'); await press('[data-do=capsCheck]'); assert.equal(await verdict(), 'Yes, that is right.');
       await press('[data-do=home]'); await press('[data-do=start]'); assert.equal(await verdict(), 'Yes, that is right.'); await press('[data-do=dictNext]'); // the writing is still there
       await t.step(false); assert.equal(await verdict(), 'Not that one.'); await press('[data-do=dictNext]');
-      assert.equal(await page.innerText('.whole'), 'We had soup for lunch.');
-      await t.compare('.whole'); await t.shot('11-sentence-answer');
-      assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('.whole')).fontFamily), /Edu SA Beginner/);
+      await t.ticks('We had soup for lunch.', 2); await t.shot('11-sentence-answer');
       assert.deepEqual((await saved()).session.items.find(i => i.kind === 'dict').marks, [true, true, false]);
-      await reload(); assert.equal(await page.locator('.pad').count(), 0); assert.ok(!/your writing/.test(await page.innerText('.do')), 'after a refresh the writing is gone: the page must not say to look at it');
+      await reload(); assert.equal(await page.locator('.pad').count(), 0); assert.equal(await page.innerText('.whole'), 'We had soup for lunch.'); assert.ok(!/your writing/i.test(await page.innerText('.work')), 'after a refresh the writing is gone: the page must not say to look at it');
       await press('[data-do=dictDone]');
     },
   };
@@ -1051,7 +1059,7 @@ async function writing(browser, engine, size, base) {
   // Next to the answer, and fixed
   await press('[data-do=penDone]:not([disabled])');
   while (await page.evaluate(() => dictStep(current()) !== 'end')) await t.step(true);
-  const [answer, mine] = [await page.locator('.whole').boundingBox(), await page.locator('.pad canvas').boundingBox()];
+  const [answer, mine] = [await page.locator('.paper.words').boundingBox(), await page.locator('.pad canvas').boundingBox()];
   assert.ok(answer.y >= 0 && answer.y + answer.height <= mine.y && mine.y + mine.height <= SIZES[size].height, 'answer above, writing below');
   const shown = await ink();
   assert.ok(shown.n > 1000 && shown.inside);
@@ -1059,15 +1067,17 @@ async function writing(browser, engine, size, base) {
   assert.equal((await ink()).n, shown.n, 'no writing after the answer');
   assert.equal(await page.locator('[data-pad]').count(), 0);
   await t.layout('longest sentence, answer');
+  await t.ticks('“Come and look at this,” said Emma.', 4);
 
   // Only the usual records are stored
   const stored = await page.evaluate(async () => [Object.keys(localStorage), sessionStorage.length, (await indexedDB.databases()).length, localStorage.getItem('ai-tutor')]);
   assert.deepEqual(stored.slice(0, 3), [['ai-tutor'], 0, 0]);
-  assert.deepEqual(Object.keys(JSON.parse(stored[3]).session.items[0]).sort(), ['caps', 'given', 'id', 'kind', 'marks', 'order', 'step', 'wrote']);
+  assert.deepEqual(Object.keys(JSON.parse(stored[3]).session.items[0]).sort(), ['caps', 'given', 'id', 'kind', 'marks', 'order', 'step', 'ticks', 'wrote']);
   assert.ok(stored[3].length < 1500);
 
   // Next question: empty, and a finger right after the pen still leaves nothing
   await press('[data-do=dictDone]');
+  assert.deepEqual((await t.saved()).spell.left, { this: 1 }, 'the word without a tick is remembered');
   assert.equal((await ink()).n, 0);
   await draw('pen', [await line(0)]); await press('[data-pad=clear]');
   await draw('touch', [await line(0)]);

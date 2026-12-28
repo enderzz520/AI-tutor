@@ -133,7 +133,7 @@ const VOICES = (() => {
   // Any tap ends what is playing, and leaving the page ends the recording
   document.addEventListener('click', e => { if (playing) hushTake(); if (mic && e.target.closest('[data-do=home]')) off(); }, true);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) return; hushTake(); if (mic) { off(); if (screen === 'work') render(); } });
-  document.addEventListener('DOMContentLoaded', look); // app.js comes after this file
+  document.addEventListener('DOMContentLoaded', () => { if (voiceOk()) look(); }); // nothing is opened on this iPad before the child said yes
   return { can, record, finish, off, keep, get, ready, play, wipe, look, state: () => mic?.on, here: key => here.get(key), kept: () => kept };
 })();
 
