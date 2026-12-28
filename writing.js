@@ -283,11 +283,11 @@ function drillView(p) {
     <section class="sheet-side">${wrote ? '' : inkTools('<p></p>')}<div class="pad ruled" ${wrote ? 'data-fixed' : ''} data-sheet="${STRIP}" style="--rows:${STRIP[2]}"></div></section>`, `<button class="go" data-do="${wrote ? 'warm' : 'wrote'}" ${wrote ? '' : 'data-ready'} ${inkReady() ? '' : 'disabled'}>${wrote ? 'Go on' : 'I wrote it'}</button>`); }
   const { q, bits, placed, how } = tried ??= { q: drillQuestion(p), bits: bitsOf(drillQuestion(p), p.seed + p.more.drill.from + got.length), placed: 0, how: p.more.drill.slips ? 'again' : '' };
   const over = ['right', 'told'].includes(how), n = got.length + !over, words = typeof q.tap === 'string';
-  const says = how === 'right' ? 'Yes!' : how === 'told' ? 'Look at the right answer.' : how === 'again' ? `Not yet. ${q.hint}` : q.q;
+  const says = how === 'right' ? 'Yes, that is right.' : how === 'told' ? 'Look at the right answer.' : how === 'again' ? `Not yet. ${q.hint}` : q.q;
   writerHeard = tidy(q.q);
   const done = b => over ? q.order ? true : b.n === 0 : q.order && b.n < placed;
   const shown = over && q.order ? [...bits].sort((a, b) => a.n - b.n) : bits;
-  return writer(`drill ${q.order ? 'order' : ''}`, `<p class="says ${how === 'again' ? 'again' : ''}" role="status">${says}</p>${how ? `<p class="own-ask">${over ? '' : q.q}</p>` : ''}
+  return writer(`drill ${q.order ? 'order' : ''}`, `<p class="${how === 'right' ? 'verdict yes' : `says ${how === 'again' ? 'again' : ''}`}" role="status">${says}</p>${how ? `<p class="own-ask">${over ? '' : q.q}</p>` : ''}
     <div class="${words ? 'taps' : `cards one ${q.pick && q.pick.every(x => x.length < 14) ? 'short' : ''}`}">${shown.map(b => `<button data-do="try" data-n="${b.n}" ${over || q.order && b.n < placed ? 'disabled' : ''} class="${done(b) ? 'good' : ''}">${q.order && done(b) ? `<i>${b.n + 1}</i>` : ''}${b.text}</button>`).join('')}</div>
     ${over ? `<p class="why">${q.why}</p>` : ''}<footer>${over ? '<button class="go" data-do="nextAsk">Next</button>' : ''}</footer>`, `<p class="count">${n} of ${DRILL_ASKS}</p>`);
 }
