@@ -97,7 +97,7 @@ const CHALLENGE = (() => {
     const [n] = fits, who = oneOf(rng, NAMES), t = oneOf(rng, THINGS), left = k => k ? `${k} ${k === 1 ? 'is' : 'are'} left over` : 'none are left over';
     return { topic: 'mt_iNdrM2-oJf', key: [p, i, r, j, lo, hi].join(), text: `${who} has more than ${lo} ${t}, but fewer than ${hi}. When ${who} puts them in rows of ${p}, ${left(i)}. When ${who} puts them in rows of ${r}, ${left(j)}. How many ${t} does ${who} have?`, picture: '',
       ...typed(n, t, [...one.filter(x => x !== n).map(x => [x, `${x} works for rows of ${p}. Now try rows of ${r}: ${x % r ? `${x % r} left over` : 'none left over'}.`]), ...two.filter(x => x !== n).map(x => [x, `${x} works for rows of ${r}. Now try rows of ${p}: ${x % p ? `${x % p} left over` : 'none left over'}.`])]),
-      hints: ['Both clues must be true. Use one clue to make a short list. Then test the list with the other clue.', `Which numbers between ${lo} and ${hi} make rows of ${p} with ${i ? `${i}` : 'none'} left over? The first one is ${one[0]}.`],
+      hints: ['Both clues must be true. Use one clue to make a short list. Then test the list with the other clue.', `Which numbers between ${lo} and ${hi} make rows of ${p} with ${i ? `${i}` : 'none'} left over? One of them is ${one.find(x => x !== n)}.`],
       steps: ['One clue alone leaves too many numbers. The second clue picks one of them.', `Rows of ${p}, ${left(i)}: ${one.join(', ')}.`, `Put each of these in rows of ${r}. Only ${n} has ${j} left over.`],
       explain: svg(table([['Number', `Rows of ${p}`, `Rows of ${r}`], ...one.map(x => [x, `${i} left over`, `${x % r} left over`])], { on: [one.indexOf(n) + 1] }), 'The short list, tested with the second clue') };
   });
