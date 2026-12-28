@@ -42,6 +42,7 @@ function save() {
 }
 
 // ---------- Reading aloud ----------
+// In a browser that a test drives (navigator.webdriver, never true on the iPad) nothing is spoken or played.
 const voice = () => {
   const all = window.speechSynthesis ? speechSynthesis.getVoices() : [];
   const find = lang => all.find(v => v.lang.replace('_', '-').startsWith(lang));
@@ -56,6 +57,7 @@ function hush() {
 }
 const showNoVoice = () => { if (screen === 'work' || screen === 'lesson') render(); };
 function say(texts, rate) {
+  if (navigator.webdriver) return;
   const v = voice();
   noVoice = !v;
   if (!v) return;
@@ -99,6 +101,7 @@ function fetchClips() {
 function readAloud(q) {
   hush();
   noVoice = false;
+  if (navigator.webdriver) return;
   if (clips[q.id] === null) { fetchClip(q.id); readBySystem(q); return; } // the next tap may have the recording
   const turn = playing = {};
   const giveUp = () => {

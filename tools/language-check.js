@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const playwright = require('playwright');
+const playwright = require('./quiet.js');
 const KINDS = [...require('../language.js').KINDS, ...require('../language-2.js').KINDS, ...require('../language-3.js').KINDS];
 
 const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 }, phone: { width: 390, height: 700 } };

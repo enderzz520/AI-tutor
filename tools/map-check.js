@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { chromium, webkit } = require('playwright');
+const { chromium, webkit } = require('./quiet.js');
 
 const root = path.join(__dirname, '..'), shots = path.join(os.tmpdir(), 'knowledge-map-shots');
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json' };

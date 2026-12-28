@@ -1,11 +1,11 @@
 // Walks through real practices in WebKit and Chromium at four iPad sizes, and saves screenshots.
-// Silent: Chromium is muted, and speechSynthesis and Audio are replaced by stubs that only record calls.
+// Silent: every page is silenced by quiet.js, and on top of that speechSynthesis and Audio are replaced by stubs that only record calls.
 // Playwright is not part of this repo. Run:  NODE_PATH=<folder>/node_modules node tools/browser-check.js
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { chromium, webkit } = require('playwright');
+const { chromium, webkit } = require('./quiet.js');
 const C = require('../core.js');
 const { pretendChild } = require('./pretend-child.js');
 const { setClock } = require('./set-clock.js');
@@ -29,6 +29,7 @@ const LETTERS = {
 };
 
 const stubSpeech = voices => {
+  Object.defineProperty(navigator, 'webdriver', { value: false }); // the page keeps silent in a test; with these stand-ins it can read aloud as on an iPad
   const now = performance.now.bind(performance); // the page's clock for "the pen was here a moment ago"; a check can move it on
   window.clock = null; performance.now = () => window.clock ?? now();
   window.canvases = new Set(); // every canvas that was ever on the page
@@ -1490,6 +1491,20 @@ async function lessonsDoor(browser, engine, size, base) {
 
 // The lessons with things to move: every step right, then every step wrong three times. What is on the screen is all this check goes by.
 // The lessons made of steps: all right, wrong three times at every step, left half way, by hand, and without a voice
+// Without the stand-ins: the page makes no sound in a test, and does read aloud when it is not one (counted by quiet.js, not heard)
+async function silent(browser, engine, size, base) {
+  for (const test of [true, false]) {
+    const page = await browser.newPage({ viewport: SIZES[size], hasTouch: true });
+    if (!test) await page.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { value: false }));
+    await page.goto(base); await page.waitForFunction(() => { try { return !!state; } catch { return false; } });
+    assert.equal(await page.evaluate(() => navigator.webdriver), test);
+    await page.evaluate(() => { readAloud({ kind: 'lesson', id: 'lesson-end' }); say(['one'], 1); });
+    const { spoken, played, voices } = await page.evaluate(() => ({ ...hushed, voices: !!voice() }));
+    assert.deepEqual([played, spoken], test ? [0, 0] : [1, voices ? 1 : 0]);
+    await page.context().close();
+  }
+}
+
 async function stepLessons(browser, engine, size, base, voices = AU) {
   const t = await open(browser, engine, size, base, voices), { page, press } = t, bad = [], today = C.dateStr(new Date());
   const tap = async sel => { await page.evaluate(() => { renderedAt = 0; }); await page.locator(sel).first().tap(); }, count = sel => page.locator(sel).count();
@@ -1946,7 +1961,7 @@ async function againNow(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait smallLesson
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, languageDay, progress, fits, english, drawings, movingHands, mistakes, moreGaps, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, languageDay, progress, fits, english, drawings, movingHands, mistakes, moreGaps, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, silent, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

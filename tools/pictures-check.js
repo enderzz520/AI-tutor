@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const playwright = require('playwright');
+const playwright = require('./quiet.js');
 const PAGE = process.env.PAGE ?? 'pictures.html', KINDS = /^maths-/.test(PAGE) ? require(`../${PAGE.slice(0, -5)}.js`).KINDS : [...require('../pictures.js').KINDS, ...require('../estimate.js').KINDS];
 
 const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 }, phone: { width: 390, height: 700 } };

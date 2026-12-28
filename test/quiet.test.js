@@ -1,0 +1,25 @@
+// A check once read aloud from the loudspeaker while somebody worked at the computer. Not again.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
+
+test('only tools/quiet.js opens Playwright itself, so every page of every check is silent', () => {
+  const own = /(require\(|from |import\(?)\s*['"`]@?playwright/;
+  const files = ['tools', 'test'].flatMap(dir => fs.readdirSync(path.join(root, dir)).filter(f => /\.[cm]?js$/.test(f)).map(f => `${dir}/${f}`));
+  assert.deepEqual(files.filter(f => !['tools/quiet.js', 'test/quiet.test.js'].includes(f) && own.test(read(f))), []);
+  assert.ok(own.test("const { webkit } = require('playwright');") && own.test("import { webkit } from 'playwright-core'"));
+  const checks = files.filter(f => /-check\.js$/.test(f)); assert.ok(checks.length >= 8);
+  for (const f of checks) assert.match(read(f), /require\('\.\/quiet\.js'\)/, f);
+});
+
+test('the page speaks and plays in one place only, and not in a browser that a test drives', () => {
+  const pages = fs.readdirSync(root).filter(f => /\.(js|html)$/.test(f)), sound = /speechSynthesis\.speak|\.play\(|new Audio|AudioContext|<audio/;
+  assert.deepEqual(pages.filter(f => sound.test(read(f))), ['app.js']);
+  const app = read('app.js');
+  for (const [start, noise] of [['function say(', 'speechSynthesis.speak'], ['function readAloud(', 'player.play()']]) {
+    const body = app.slice(app.indexOf(start), app.indexOf('\n}\n', app.indexOf(start))), at = body.indexOf('if (navigator.webdriver) return;');
+    assert.ok(at > 0 && at < body.indexOf(noise), start); assert.equal(app.split(noise).length, 2, noise);
+  }
+});

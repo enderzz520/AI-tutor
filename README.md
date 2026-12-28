@@ -91,7 +91,11 @@ python tools/make-audio.py cake a5  # 只重录这几个
 node --test
 ```
 
-浏览器检查要用 Playwright，它不在本仓库里，需要另找一个文件夹安装。检查全程静音，会更新 `docs/screenshots/`：
+浏览器检查要用 Playwright，它不在本仓库里，需要另找一个文件夹安装。检查会更新 `docs/screenshots/`。
+
+检查不能让电脑出声。WebKit 没有静音开关，录音放不出来时网页还会改用系统声音，所以打开网页的脚本一律写 `require('./quiet.js')`，不直接写 `require('playwright')`；`tools/quiet.js` 在网页自己的代码之前把朗读和播放都换成假的。写在仓库外面的临时脚本也要用它。另外，网页发现是自动测试在开（`navigator.webdriver`），自己也不出声。
+
+安装和运行：
 
 ```sh
 mkdir -p /tmp/pw && (cd /tmp/pw && npm init -y && npm i playwright && npx playwright install webkit chromium)
