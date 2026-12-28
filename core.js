@@ -34,7 +34,7 @@ const HARDER = 1 / 3; // of the maths questions of a practice, at most, are Year
 const STOP_AFTER = 3; // looking for the first words to learn stops after this many "not yet"
 const START_WORDS = 2; // on each day of "where to start", at the end
 const TUNE = 5; // the levels found there move faster in this many practices afterwards
-const GOOD_TEXT = 0.8, HARD_TEXT = 0.5; // right on the first try: 2 good texts in a row are a level up, a hard one is a level down. Level 4 opens only this way: where to start ends at 3
+const GOOD_TEXT = 0.8, HARD_TEXT = 0.5; // right on the first try. When the level goes up or down: textLevel(). Level 4 opens only that way: where to start ends at 3
 const REMEMBER = 40; // sentences of the English questions that do not come again soon
 
 const newState = () => ({
@@ -132,7 +132,7 @@ function setLine(state, id, today) {
   }
   // Long texts only when all four questions were right
   const { find, infer = find } = lines;
-  if (id === 'find' || id === 'infer') Object.assign(state.reading, { level: lines.infer && sure('find') && sure('infer') ? 3 : Math.min(find.level, infer.level, 2), good: 0 });
+  if (id === 'find' || id === 'infer') Object.assign(state.reading, { level: lines.infer && sure('find') && sure('infer') ? 3 : Math.min(find.level, infer.level, 2), good: 0, recent: [] });
 }
 // The sums below the level are known. The ones of the level itself are looked at again when it came down.
 function setSums(state, today) {
@@ -562,6 +562,15 @@ function recordMade(state, item, today) {
   if (!ok && twice) stepBack(state, item.id, today);
 }
 
+// One text says little: a child between two levels went up and down all the time. So it takes a few. recent: the last texts at this level, 2 good, 1 in between, 0 hard.
+// Up: from level 1 after 3 good ones in a row, from level 2 after 2, from level 3 when 3 of the last 4 were good. Down: after 2 hard ones in a row, or at once when a quarter or less was right.
+function textLevel(reading, how, share) {
+  const recent = reading.recent = [...(reading.recent ?? (reading.good ? [2] : [])), how].slice(-4), { level } = reading;
+  const last = (n, x) => recent.length >= n && recent.slice(-n).every(r => r === x);
+  const up = level === 3 ? recent.filter(r => r === 2).length > 2 : last(level === 1 ? 3 : 2, 2), down = last(2, 0) || how === 0 && share <= .25;
+  if (up && level < 4 || down && level > 1) Object.assign(reading, { level: level + (up ? 1 : -1), recent: [] });
+  reading.good = Number(reading.recent.at(-1) === 2); // the pages before this one count with it
+}
 // Only the first try counts. item.missed: what the child gave then. The text itself is worked out after its last question.
 function recordRead({ reading, topics }, item, today) {
   const { now } = reading, { id, seed, got } = now;
@@ -577,9 +586,7 @@ function recordRead({ reading, topics }, item, today) {
     else if (!topics[topic] || isDue(r, today)) topics[topic] = { ...r, ...after(topics[topic], today) };
   }
   const [level] = TEXTS[id];
-  reading.good = share >= GOOD_TEXT && level >= reading.level ? reading.good + 1 : 0;
-  if (reading.good === 2) Object.assign(reading, { level: Math.min(reading.level + 1, 4), good: 0 });
-  else if (share < HARD_TEXT && level <= reading.level) reading.level = Math.max(reading.level - 1, 1);
+  textLevel(reading, share >= GOOD_TEXT && level >= reading.level ? 2 : share < HARD_TEXT && level <= reading.level ? 0 : 1, share);
 }
 // The second try is over, right or wrong.
 function readAgain(state, item) { item.done = true; if (state.reading.now) delete state.reading.now.missed; }

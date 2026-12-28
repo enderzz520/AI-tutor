@@ -256,28 +256,40 @@ test('a child who has read the 33 texts from before gets the 8 new ones first, a
 });
 
 const reader = level => { const s = C.newState(); s.placement.done = true; s.reading.level = level; return s; };
-test('reading: 2 good texts in a row are a level up, a hard one is a level down', () => {
-  const s = reader(2), read = share => { // one text with this share right on the first try
-    s.log.push({ date: START, seconds: 1, done: true, kind: 'practice', day: 'language' }); if (C.nextDay(s) !== 'reading') s.log.pop();
-    let n = 0; const of = () => T.TEXTS[s.reading.now.id][1];
-    live(s, C.addDays(START, s.log.length), i => i.kind !== 'read' || n++ < Math.round(share * of()), seeded(s.log.length)); return s.reading.level;
-  };
-  assert.deepEqual([read(1), read(1)], [2, 3]);
-  assert.deepEqual([read(.6), read(.3), read(1), read(.6), read(1), read(.3)], [3, 2, 2, 2, 2, 1]);
+// Reads one text on the next reading day, with this share right on the first try. Gives the level of the text and the level after it.
+const readOne = (s, share) => {
+  const next = () => C.addDays(START, s.log.length);
+  if (C.nextDay(s) !== 'reading') live(s, next(), () => true, seeded(s.log.length));
+  let n = 0, id;
+  live(s, next(), i => { if (i.kind !== 'read') return true; id = i.id; return n++ < Math.round(share * T.TEXTS[id][1]); }, seeded(s.log.length));
+  assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
+  return [T.TEXTS[id][0], s.reading.level];
+};
+const levels = (from, shares) => { const s = reader(from); return shares.map(x => readOne(s, x)[1]); };
+test('reading levels: up after 3 good texts from level 1 and 2 from level 2, down after 2 hard ones in a row', () => {
+  assert.deepEqual(levels(1, [1, 1, 1, 1, 1]), [1, 1, 2, 2, 3]);
+  assert.deepEqual(levels(1, [1, 1, .6, 1, 1, 1]), [1, 1, 1, 1, 1, 2]);
+  assert.deepEqual(levels(2, [1, .6, 1, 1]), [2, 2, 2, 3]);
+  assert.deepEqual(levels(2, [.34, 1, .34, .34, .34]), [2, 2, 2, 1, 1], 'one hard text is not enough');
+  assert.deepEqual(levels(3, [.4, .4]), [3, 2]);
 });
-
-test('reading level 4: only 2 good texts of level 3 in a row open it, a hard one closes it, and no text of it comes before', () => {
-  const s = reader(3), day = share => {
-    if (C.nextDay(s) !== 'reading') live(s, C.addDays(START, s.log.length), () => true, seeded(s.log.length));
-    let n = 0, id;
-    live(s, C.addDays(START, s.log.length), i => { if (i.kind !== 'read') return true; id = i.id; return n++ < Math.round(share * 7); }, seeded(s.log.length));
-    assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
-    return [T.TEXTS[id][0], s.reading.level];
-  };
-  assert.deepEqual([day(1), day(.6), day(1)], [[3, 3], [3, 3], [3, 3]], 'one good text is not enough');
-  assert.deepEqual([day(1), day(.6), day(.3), day(.6)], [[3, 4], [4, 4], [4, 3], [3, 3]]);
+test('reading levels: a quarter or less right is a level down at once', () => {
+  assert.deepEqual(levels(3, [.14]), [2]);
+  assert.deepEqual(levels(2, [1, 0]), [2, 1]);
+  assert.deepEqual(levels(1, [0, 0]), [1, 1]);
+});
+test('reading level 4: 3 good ones of the last 4 texts of level 3 open it, and no text of it comes before', () => {
+  assert.deepEqual(levels(3, [1, 1, .6, 1]), [3, 3, 3, 4]);
+  assert.deepEqual(levels(3, [1, .6, .6, 1, 1, .6]), [3, 3, 3, 3, 3, 3]);
+  const s = reader(3);
+  assert.deepEqual([1, 1, 1, .6, .4, .6, .4, .4].map(x => readOne(s, x)), [[3, 3], [3, 3], [3, 4], [4, 4], [4, 4], [4, 4], [4, 4], [4, 3]]);
   for (const id in T.TEXTS) if (T.TEXTS[id][0] < 4) s.reading.texts[id] = { date: START, right: 4, of: 7, missed: [] };
-  assert.ok(day(.6)[0] < 4, 'all read, but still not a text of level 4');
+  assert.ok(readOne(s, .6)[0] < 4, 'all read, but still not a text of level 4');
+});
+test('reading levels: records from before go on, with the good text they had', () => {
+  const s = C.importBackup(C.exportBackup(Object.assign(reader(2), { reading: { level: 2, good: 1, texts: {}, now: null } })));
+  assert.equal(readOne(s, 1)[1], 3);
+  assert.ok(s.reading.good <= 1 && !s.reading.recent.length);
 });
 
 test('reading: closing the page in the middle goes on at the same question, on the next day too', () => {
