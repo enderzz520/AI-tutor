@@ -6,7 +6,7 @@
 .lesson-bar .do, .lesson-share .do { padding: 18px 24px; gap: 14px; }
 .lesson-bar .pair button, .lesson-share .pair button { min-height: 60px; padding: 6px 12px; }
 .lesson-bar .do .go, .lesson-share .do .go { min-height: 76px; font-size: 30px; }
-.lesson-bar .tools, .lesson-share .tools { margin-bottom: 12px; }
+.lesson-bar .tools, .lesson-share .tools { margin-bottom: 14px; }
 .lesson-bar .tools button, .lesson-share .tools button { min-height: 60px; max-height: 60px; height: 60px; padding: 6px 18px; line-height: 1.2; }
 .lesson-bar .hint, .lesson-share .hint { font-size: 24px; line-height: 1.3; min-height: 2.6em; max-width: 30em; }
 .lesson-bar .says, .lesson-share .says { font-size: 34px; gap: 16px; }

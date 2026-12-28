@@ -1142,7 +1142,7 @@ async function smallLesson(browser, engine, size, base) {
   };
   const step = async () => { const [, a, b] = (await page.innerText('.row.now')).match(/(\d+) − (\d+) =/).map(Number); return { from: a, to: a - b }; };
   const put = async (n, id) => { await t.type(n); await tap('[data-do=check]', id); };
-  const begin = async () => { await page.evaluate(() => { screen = 'lessons'; render(); }); await tap('[data-do=lesson]', 'lesson-watch-0'); };
+  const begin = async () => { await page.evaluate(() => { lessonActions.lessons(); render(); }); await tap('[data-do=lesson]', 'lesson-watch-0'); };
   const watch = async () => { for (let i = 1; i < 5; i++) await tap('[data-do=next]', 'lesson-watch-' + i); await tap('[data-do=next]', 'lesson-step-0'); };
   const together = async () => {
     for (const say of ['lesson-step-1', 'lesson-step-2', 'lesson-right']) await put((await step()).to, say);
@@ -1352,6 +1352,7 @@ async function movingLessons(browser, engine, size, base) {
       if (await count('[data-do=next]')) { await tap('[data-do=next]'); continue; }
       const text = (await page.innerText('.bar-story, .share-title')).replace(/\s+/g, ' ');
       if (await count('[data-bar-size]')) await tap(`[data-bar-size=${/fewer/.test(text) === right ? 'shorter' : 'longer'}]`);
+      else if (await count('[data-bar-chip]:disabled')) {} // still where they were put the last time
       else if (await count('[data-bar-chip]')) for (const [chip, slot] of right ? [['a', 'top'], ['d', 'gap'], ['q', 'bottom']] : [['a', 'top'], ['q', 'gap'], ['d', 'bottom']]) { await tap(`[data-bar-chip=${chip}]`); await tap(`[data-bar-slot=${slot}]`); }
       else if (await count('[data-pick]')) { const all = await page.locator('[data-pick]').allInnerTexts(), sign = /fewer/.test(text) ? '−' : '+'; await tap(`[data-pick="${all.findIndex(x => x.startsWith('Find') && x.includes(sign) === right)}"]`); }
       else if (await count('[data-share-plate]')) {

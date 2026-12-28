@@ -41,7 +41,7 @@
 - `language-2.js`、`language-data-2.js`：语言题的另外 9 类，和前 8 类一起进 Language 门和 Today：撇号、完整句子和断句、列举的逗号、引号、连词、a/an 和 each/some、读音相同的词、比较的词、不规则复数。撇号和引号没有第 1 档
 - `language.html`、`language-page.js`、`language.css`：看这些题样子的页面，没有从别处链接，也不保存记录
 - `lessons.js`：Lessons 门：卡片页、各节小课共用的界面、什么时候显示「This one can help you.」。加一节课：写一个文件，里面用 `registerLesson` 登记一条，再在 `index.html` 里载入。要填什么写在文件开头
-- `lesson.js`、`lesson-bar.js`、`lesson-share.js`：三节小课「两位数减法（退位）」「两步应用题画图」「一堆东西的几分之一」，各自包括老师说的每一句话、规则和界面。后两节还没有录音，先用 iPad 自带的声音读。`lesson-common.js` 是编故事用的名字，`lessons.css` 是后两节的样式
+- `lesson.js`、`lesson-bar.js`、`lesson-share.js`：三节小课「两位数减法（退位）」「两步应用题画图」「一堆东西的几分之一」，各自包括老师说的每一句话、规则和界面。`lesson-common.js` 是编故事用的名字，`lessons.css` 是后两节的样式
 - `app.js`、`style.css`、`index.html`：界面
 - `reading-data.js`、`reading-data-2.js`、`reading-data-3.js`：阅读短文 33 篇和 199 道题（三批各 12 篇 70 题、12 篇 73 题、9 篇 56 题），每题写着正确答案、证据句和每个错项错在哪。三批都在每天的练习里，`topics.js` 的 `TEXTS` 列着每篇的档、题数和标题
 - `reading-data-exam.js`：只给小考用的 9 篇短文，分三套（`exam: 1、2、3`），每套第 1、2、3 档各一篇，三套一样难。它们不在练习里，也不在 `reading.html` 的普通列表里，要看就打开 `reading.html?exam`
