@@ -20,7 +20,7 @@
 .mini b { color: var(--go); font-weight: 700; }
 .mini s { text-decoration: line-through 3px var(--again); }
 .lang u { text-decoration: underline wavy 3px var(--again); text-underline-offset: .18em; }
-.lang.kind-pron u { text-decoration: underline 4px var(--go); }
+.lang:is(.kind-pron, .kind-same, .kind-opposite, .kind-parts, .kind-meanings, .kind-context) u { text-decoration: underline 4px var(--go); }
 
 .lang { grid-template-columns: 1fr minmax(340px, 36%); }
 .lang nav { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 24px; border-bottom: 2px solid var(--line); background: url(art/bg-meadow.webp) center 78% / cover; font-family: system-ui, "PingFang SC", sans-serif; }
