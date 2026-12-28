@@ -1,0 +1,48 @@
+/* Step 4 of the Writing door: marks on the child's own text, two samples, one sentence written again, and "只看 3 处". The rest is in writing.css. */
+/* The writing lies under the paper that takes the marks. Both are scaled in the same way, so a mark stays where it was made */
+.pad.over .ink { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: none; box-shadow: none; pointer-events: none; }
+.pad.over canvas { background-color: transparent; }
+.writer.step-4 aside i { font-style: normal; font-weight: 600; color: #2a5f86; }
+.writer.step-4 #tally { display: block; margin-top: 8px; color: #a81f8f; }
+.writer.step-4 aside .big { font-size: 24px; }
+
+.writer .own-lines { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; align-content: safe center; gap: 10px; padding: 4px; }
+.writer .own-lines button { min-height: 60px; padding: 8px 18px; font: 500 25px/1.35 "Edu SA Beginner"; text-align: left; overflow-wrap: anywhere; }
+.writer .own-lines [aria-pressed=true] { background: #fdeeb5; border-color: var(--go); box-shadow: 0 0 0 2px var(--go); }
+
+.writer.pair .cards { grid-template-columns: 1fr 1fr; align-content: center; }
+.writer.pair .cards button { padding: 18px 26px; font: 500 27px/1.45 "Edu SA Beginner"; }
+.writer.pair .cards button.picked { border-color: var(--go); box-shadow: 0 0 0 2px var(--go); }
+.writer.pair mark { padding: 1px 4px; border-radius: 8px; background: #fdeeb5; color: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+.writer .old-new { flex: 1; min-height: 0; padding: 8px 32px 20px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.writer .old-new h2 { margin: 0 0 4px; font-size: 20px; }
+.writer .old-new section { display: flex; flex-direction: column; }
+.writer .old-new .ink { width: auto; max-width: 100%; height: 150px; align-self: center; }
+.writer .old-new .ink[data-rows="1"] { height: 84px; }
+.writer .old-new .now-side { flex: 1; min-height: 0; position: relative; }
+.writer .old-new .now-side .tools { margin: -30px 0 24px; }
+.writer .old-new .pad { min-height: 0; max-height: 400px; }
+.writer.both .old-new .now-side { flex: none; }
+.writer.both .old-new .now-side .ink { height: 230px; }
+.own-words { padding: 12px 18px; background: #fff; border: 2px solid #d8c7a6; border-radius: 12px; font: 500 26px/1.4 "Edu SA Beginner"; overflow-wrap: anywhere; }
+.writer.both .now-side .own-words { background: #d9efd0; }
+.writer.typed-one { height: min(100dvh, var(--seen, 100dvh)); }
+.writer.typed-one textarea { flex: 1; min-height: 90px; max-height: 220px; width: 100%; padding: 12px 18px; resize: none; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: 500 26px/1.4 "Edu SA Beginner"; -webkit-user-select: text; user-select: text; }
+
+.writer .three .eg-line { margin: 0; }
+.writer .three .eg-line q { display: inline; background: #d9efd0; border-radius: 8px; padding: 2px 8px; }
+.writer .three .eg-line.bad q { background: #fbdccf; }
+.writer .three .levels button { min-height: 56px; }
+.child-marks { margin: 0 0 10px; font-size: 17px; line-height: 1.5; }
+
+@media (orientation: portrait) {
+  .writer.pair .cards { grid-template-columns: 1fr; grid-auto-rows: minmax(150px, 260px); }
+  .writer.step-4 aside .big { font-size: 26px; }
+  .writer .old-new .now-side .tools { margin-top: -34px; }
+}
+
+/* Step 3 can be written on more than one day */
+.bar small { font-size: 17px; font-weight: 400; white-space: nowrap; }
+.bar .pause { margin-left: auto; }
+.bar .pause + .go { margin-left: 0; }

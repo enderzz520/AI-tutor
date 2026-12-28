@@ -3,7 +3,7 @@
 // To add a unit, copy one and change it. Units come up in the order of the list, so keep the kinds taking turns.
 //   id      a short name in small letters, never changed later: it is in the children's records
 //   kind    'opinion' or 'story'
-//   level   1: about 3 sentences. 2: 5 or 6 sentences. 3: two or three paragraphs. `ask` says how much to write
+//   level   1: 3 or 4 sentences. 2: 5 or 6 sentences. 3: two or three paragraphs. `ask` says how much to write
 //   title, model: the text to read first. model is a list of parts, 3 to 5 of them. Each part is one card when the text is put in order again,
 //           so the order must be clear from the words (First, Second, Then, At last)
 //           { job, para, lines: [[sentence, what this sentence does], …] }. job: what the whole part does, from JOBS. para: true where a new paragraph begins
@@ -39,7 +39,7 @@ const WRITING_UNITS = [
       { say: 'No, stay inside!', idea: 'We should stay inside when it rains.', reasons: ['Wet socks feel horrible all day.', 'Wet ground is slippery, so we could fall.', 'We would bring mud into the classroom.'] },
     ], off: ['My pencil case has spots on it.', 'Rain falls from clouds.'] },
   ] },
-  { id: 'boot', kind: 'story', level: 1, drill: 'detail', ask: 'Write 3 sentences.', title: 'The Missing Boot', model: [
+  { id: 'boot', kind: 'story', level: 1, drill: 'detail', ask: 'Write 4 sentences.', title: 'The Missing Boot', model: [
     { job: 'startTrouble', lines: [['One windy day at the beach, Max lost his left boot.', 'It tells you who and where. It gives the story a problem, too.']] },
     { job: 'try', lines: [['He looked under every towel and behind every bucket.', 'It tells you what Max does about the problem.']] },
     { job: 'end', lines: [['At last he found it, with a crab fast asleep inside!', 'It ends the story. The problem is over, and there is a surprise.']] },

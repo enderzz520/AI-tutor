@@ -45,7 +45,7 @@ test('24 units, opinions and stories taking turns, less and less help. The first
     assert.deepEqual([jobs[0], jobs.at(-1)], [u.kind === 'story' ? 'start' : 'idea', 'end'], u.id);
     assert.ok(jobs.length >= 4 && n >= 60 && n <= 215, `${u.id} ${n}`); assert.match(u.notice, /[.]$/);
   }
-  const words = ['writing-data.js', 'writing-drills.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n').replace(/^\/\/.*$/gm, '').replace(/(title|name): '[^']*'/g, '');
+  const words = ['writing-data.js', 'writing-drills.js', 'writing-pairs.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n').replace(/^\/\/.*$/gm, '').replace(/(title|name): '[^']*'/g, '');
   assert.ok(!/[a-z]'[a-z]/.test(words.replace(/'[^'\n]*'/g, "''")) && !/\b(colors?|favorite|center|math|gray|mom)\b/i.test(words));
   const names = words.match(/(?<=[a-z,] )(?!Mum|Dad|Nan|Grand|Monday|Tuesday|Wednesday|Friday|Sunday|Yes|No|Tell|Look|I\b)[A-Z][a-z]{2,}(?= [a-z]|[.!’])/g) ?? [];
   for (const name of new Set(names)) assert.ok(['Ben', 'Tom', 'Sam', 'Max', 'Emma', 'Jack', 'Grace', 'Ruby'].includes(name), name);
@@ -69,7 +69,7 @@ test('one text from beginning to end, for every unit, topic and side', () => {
     W.checkPicks(p, s, DAY); assert.equal(p.at, 3);
     const help = W.planHelp(p); assert.ok(help.length === 4 && help.every(h => /^[A-Z].*[.?]$/.test(h)), help.join());
     for (const step of [2, 3, 4]) { assert.equal(p.step, step); assert.equal(p.date, null); W.finishStep(p, s, DAY); }
-    assert.equal(p.date, DAY); assert.equal(W.CHECKS(p).length, 4);
+    assert.equal(p.date, DAY);
     assert.deepEqual(s.log.map(e => [e.door, e.done, e.wrong]), Array(4).fill(['write', true, undefined]));
     assert.equal(s.topics[POINT].stage, 1, 'only moves again when it is due');
     assert.deepEqual(C.importBackup(C.exportBackup(s)).writing, [p]);
@@ -97,7 +97,7 @@ test('a slip in the order or the picks counts, and is told', () => {
 test('units 11 to 24: from the prompt straight to the plan, without reasons to pick', () => {
   for (const u of ALONE) {
     const s = C.newState(), p = piece(u.id); s.writing.push(p);
-    W.finishStep(p, s, DAY); assert.deepEqual([p.step, p.at], [2, 3], u.id); assert.ok(W.planHelp(p).length === 4 && W.checksOf(p).length === 4);
+    W.finishStep(p, s, DAY); assert.deepEqual([p.step, p.at], [2, 3], u.id); assert.equal(W.planHelp(p).length, 4);
     for (const step of [2, 3, 4]) { assert.equal(p.step, step); W.finishStep(p, s, DAY); }
     assert.equal(p.date, DAY); assert.ok(!s.topics[POINT]); assert.deepEqual(C.importBackup(C.exportBackup(s)).writing, [p]);
   }
@@ -191,6 +191,6 @@ test('writing does not change what Today or any other door asks', () => {
 
 test('the page loads the writing files, and nothing is sent anywhere', () => {
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), page = read('index.html');
-  assert.ok(['writing-data.js', 'writing-drills.js', 'writing-check.js'].every(f => page.indexOf(f) > 0 && page.indexOf(f) < page.indexOf('"writing.js"')) && page.indexOf('"writing.js"') < page.indexOf('app.js') && page.includes('writing.css'));
-  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|https?:|marble_island/.test(read('writing.js') + read('writing-check.js') + read('writing-drills.js')));
+  assert.ok(['writing-data.js', 'writing-drills.js', 'writing-check.js', 'writing-pairs.js'].every(f => page.indexOf(f) > 0 && page.indexOf(f) < page.indexOf('"writing.js"')) && page.indexOf('"writing.js"') < page.indexOf('app.js') && page.indexOf('"writing-better.js"') > page.indexOf('"writing.js"') && page.indexOf('"writing-better.js"') < page.indexOf('app.js') && page.includes('writing.css'));
+  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|https?:|marble_island/.test(read('writing.js') + read('writing-better.js') + read('writing-pairs.js') + read('writing-check.js') + read('writing-drills.js')));
 });
