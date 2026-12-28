@@ -1876,6 +1876,7 @@ async function teacher(t, name) {
   const { page, press } = t, there = sel => page.locator(sel).count(), seen = t.seen ??= new Set(); // the same screen with the same words is measured once
   for (let i = 0; !await there('[data-do=step]'); i++) {
     assert.ok(i < 40, `${name}: step 4 comes to an end`); const looks = await page.evaluate(() => document.querySelector('.writer').className + innerWidth + document.querySelector('.writer').innerText); if (!seen.has(looks)) { seen.add(looks); await t.layout(`${name}, teacher ${i}`); }
+    if (!await there('.rewrite.both')) { assert.equal(await there('.hear'), 1, `${name}: one Hear it button`); assert.equal(await there('.left'), 1); if (!i) { const n = await page.evaluate(() => spoken.length); await press('[data-do=hear]'); assert.match(await page.evaluate(n => spoken.slice(n).join(' '), n), /\w+ \w+/); } }
     const typed = await there('.tap-lines'), mark = async () => typed ? press(`[data-do=tap][data-n="${i % 2}"]`) : t.draw('pen', [await across(page, '.pad canvas', i % 5)]);
     if (await there('[data-do=counted]')) { await mark(); await press('[data-do=counted]'); }
     else if (await there('[data-do=found]')) { await mark(); await press('[data-do=found]'); }
