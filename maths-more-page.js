@@ -1,6 +1,6 @@
 // The sample page for maths-2.js. Nothing is saved, and no other page links here.
 const app = document.getElementById('app');
-const KINDS = MATHS_5.KINDS;
+const KINDS = MATHS_MORE.KINDS;
 const LEVELS = ['开始', '再难一点', '最难'];
 const HERO = '<img class="hero" src="art/hero-smarthog.webp" alt="" draggable="false">';
 let kind = null, level = 1, q = null, typed = '', picked = null, done = false;
@@ -21,7 +21,7 @@ const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+(?: = \d+)?/g, '<s
 const { letter } = PICTURES, given = () => q.choices ? picked : Number(typed);
 const right = () => PICTURES.isRight(q, given());
 function question() {
-  const slip = done && MATHS_5.why(q, given());
+  const slip = done && MATHS_MORE.why(q, given());
   const button = (c, i) => `<button data-pick="${i}" aria-pressed="${picked === i}" ${done ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === picked ? 'wrong' : ''}">${c.text}</button>`;
   const slot = `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${done ? q.answer : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${q.unit}</span>` : ''}</p>`;
   const show = `<p class="story">${q.text}</p>

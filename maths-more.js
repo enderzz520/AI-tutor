@@ -1,10 +1,10 @@
-// Ten kinds that fill the rest of the Year 2 and Year 3 gaps. Same question shape as pictures.js, used by the daily practice and by maths-5.html.
+// Ten kinds that fill the rest of the Year 2 and Year 3 gaps. Same question shape as pictures.js, used by the daily practice and by maths-more.html.
 // The first nine gap kinds are maths-2.js. Words never name a school year. Typed answers have 3 digits at most.
 // A wrong choice carries its own why. A typed answer carries traps: [[a wrong number, why]], which MATHS_3.why already reads.
 // Map points: counting in 3s, equal shares, 10 or 100 more or less, properties of operations, mental multiplication and division,
 // choosing units, modelling, following algorithms, ten times a place, numbers to one million.
 if (typeof module !== 'undefined') Object.assign(globalThis, { PICTURES: require('./pictures.js') });
-const MATHS_5 = (() => {
+const MATHS_MORE = (() => {
   const { int, oneOf, range, shuffle, NAMES, INK, PAPER, AGAIN, SKY, LEAF, SUN, CORAL, PLUM, TEAL, pic, svg, at, beside, below, rect, circle, poly, label, line, path } = PICTURES.TOOLS;
   const T = { threes: 'mt_aHAM29nidj', shares: 'mt_Xp-rj46S2w', tens: 'mt_izien3ZX51', props: 'mt_Lb2ZnMdkYR', mental: 'mt_pjfmCMMPjO', units: 'mt_DOe893F6gN', life: 'mt_K3R0yaHVcx', follow: 'mt_zQfWqImxva', places: 'mt_QqG6IdmTSE', big: 'mt_JwP9QFv6gQ' };
   const kid = rng => oneOf(rng, NAMES);
@@ -118,7 +118,7 @@ const MATHS_5 = (() => {
   function shape(kind, cls, round) {
     if (round) {
       const n = CUTS[kind].angles || 3, body = range(n, i => wedge(100, 100, 78, i * 2 * Math.PI / n, (i + 1) * 2 * Math.PI / n, COLOURS[i], cls)).join('');
-      if (kind === 'uneven') return pic(200, 200, [[0, Math.PI], [Math.PI, Math.PI * 1.45], [Math.PI * 1.45, Math.PI * 2]].map((a, i) => wedge(100, 100, 78, a[0], a[1], COLOURS[i], cls)).join(''));
+      if (kind === 'uneven') return pic(200, 200, [[0, Math.PI], [Math.PI, Math.PI * 1.3], [Math.PI * 1.3, Math.PI * 2]].map((a, i) => wedge(100, 100, 78, a[0], a[1], COLOURS[i], cls)).join(''));
       return pic(200, 200, body);
     }
     if (kind === 'triangles') return pic(180, 120, TRIS.map((p, i) => poly(p, COLOURS[i], 3, `class="${cls}"`)).join(''));
@@ -288,7 +288,8 @@ const MATHS_5 = (() => {
         steps: skip ? [`A full rectangle of ${cols} by ${rows} would be ${cols * rows}.`, `One corner square is missing: ${cols * rows} − 1 = ${answer}.`] : [`There are ${rows} rows with ${cols} squares in each.`, `${rows} × ${cols} = ${answer}.`], explain: draw(cells(cols, rows, skip), 'The squares counted by the grid') };
     }
     if (level === 2 && rng() < .55) {
-      const pairs = [[[150, 'cm'], [2, 'm']], [[250, 'cm'], [2, 'm']], [[200, 'cm'], [2, 'm']], [[3, 'm'], [250, 'cm']], [[4, 'm'], [350, 'cm']], [[500, 'cm'], [4, 'm']], [[100, 'cm'], [1, 'm']]];
+      // Lengths that differ do so by enough that the shorter bar is at most half as long. Equal lengths stay equal, so 1 m and 100 cm look the same.
+      const pairs = [[[150, 'cm'], [3, 'm']], [[250, 'cm'], [1, 'm']], [[200, 'cm'], [2, 'm']], [[3, 'm'], [100, 'cm']], [[4, 'm'], [150, 'cm']], [[2, 'm'], [500, 'cm']], [[100, 'cm'], [1, 'm']]];
       const [p, q] = oneOf(rng, pairs).map(([n, u]) => ({ text: `${n} ${u}`, cm: u === 'm' ? n * 100 : n }));
       const answer = p.cm === q.cm ? 'They are the same' : p.cm > q.cm ? p.text : q.text;
       const twist = p.text.startsWith('2 ') ? '2 cm' : '20 cm';
@@ -462,4 +463,4 @@ const MATHS_5 = (() => {
   const why = (q, given) => given === null || given === undefined || given === q.answer ? '' : q.choices ? q.choices[given]?.why ?? '' : q.traps?.find(([n]) => n === given)?.[1] ?? '';
   return { KINDS, why };
 })();
-if (typeof module !== 'undefined') module.exports = MATHS_5;
+if (typeof module !== 'undefined') module.exports = MATHS_MORE;

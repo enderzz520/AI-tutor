@@ -18,9 +18,9 @@
 - **Smaller units for accuracy**：知道单位越小，量出来的数越大，也越准。（`maths-2.js`）
 - **Arrays for multiplication**：把东西排成整齐的行和列，来表示乘法和除法。（`maths-2.js`）
 - **Reading ×, ÷, and = symbols**：认识 × 和 ÷，会读也会写算式。（以前怕挡住别的点没有连。现在它有自己的题，只挡 Written multiplication and division；已经开始的点不会关上）（`maths-2.js`）
-- **Counting in 3s**：三个三个地数，往前往回都行。（`maths-5.js`）
-- **Splitting shapes into equal shares**：把圆或长方形平均分成 2、3、4 份，说出每份叫什么。（`maths-5.js`）
-- **10 or 100 more or less**：1000 以内的数，多少 10、多少 100 马上知道。（`maths-5.js`）
+- **Counting in 3s**：三个三个地数，往前往回都行。（`maths-more.js`）
+- **Splitting shapes into equal shares**：把圆或长方形平均分成 2、3、4 份，说出每份叫什么。（`maths-more.js`）
+- **10 or 100 more or less**：1000 以内的数，多少 10、多少 100 马上知道。（`maths-more.js`）
 
 ### Year 2 英文（22 个）
 
@@ -73,13 +73,13 @@
 - **Whole numbers as fractions**：知道整数也能写成分数。（`maths-2.js`）
 - **Simple fraction sums**：分母相同的分数相加相减。（`maths-2.js`）
 - **Patterns in times tables**：发现乘法口诀和加法里的规律，并说出为什么。（`maths-2.js`）
-- **Properties of operations**：会换顺序、换组合、拆开来算乘法。（`maths-5.js`）
-- **Mental multiplication and division**：用背熟的口诀，在心里算大一点的乘除。（`maths-5.js`）
-- **Choosing measurement units**：选对单位来量：米、厘米、千克、克、升、毫升、摄氏度。（`maths-5.js`）
-- **Modelling with multiplication and fractions**：用乘法、面积、分数和单位换算解决生活问题。（`maths-5.js`）
-- **Following number algorithms**：照着一步一步的指令算数，也能自己写一套简单指令。（`maths-5.js`）
-- **Numbers to one million**：读写和比较很大的数，最大到一百万。（`maths-5.js`）
-- **Each place is ten times bigger**：知道往左移一位，就大 10 倍。课纲编号只有 AC9M4N05，所以按 Year 4 开；一百万以内的数不再等它。（`maths-5.js`）
+- **Properties of operations**：会换顺序、换组合、拆开来算乘法。（`maths-more.js`）
+- **Mental multiplication and division**：用背熟的口诀，在心里算大一点的乘除。（`maths-more.js`）
+- **Choosing measurement units**：选对单位来量：米、厘米、千克、克、升、毫升、摄氏度。（`maths-more.js`）
+- **Modelling with multiplication and fractions**：用乘法、面积、分数和单位换算解决生活问题。（`maths-more.js`）
+- **Following number algorithms**：照着一步一步的指令算数，也能自己写一套简单指令。（`maths-more.js`）
+- **Numbers to one million**：读写和比较很大的数，最大到一百万。（`maths-more.js`）
+- **Each place is ten times bigger**：知道往左移一位，就大 10 倍。课纲编号只有 AC9M4N05，所以按 Year 4 开；一百万以内的数不再等它。（`maths-more.js`）
 
 **网页能自动批改，应该出题**
 
@@ -211,7 +211,7 @@
 | 常错 | 改之前 | 120 天内没有 | 120 天内没有 | 120 天内没有 | 28 / 32 / 11 | 27 / 28 / 11 |
 | 常错 | 改之后 | 120 天内没有 | 120 天内没有 | 120 天内没有 | 28 / 32 / 11 | 27 / 29 / 11 |
 
-### 再补上 10 个点以后（`maths-5.js`）
+### 再补上 10 个点以后（`maths-more.js`）
 
 「改之前」是补了看钟和另外 9 个点的那一版。这张表两边只数「改之前」就有题的点，所以新加的 10 个点不算在「没开的」里。天数按 120 天的那一次。上一张表没把当时新加的 9 个点算进「没开的」，所以和这里的「改之前」对不上。
 

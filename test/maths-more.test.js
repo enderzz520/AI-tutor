@@ -1,7 +1,7 @@
 // Works every answer out again from the drawing and the words the child sees, never from the numbers the question was made with.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { KINDS, why } = require('../maths-5.js');
+const { KINDS, why } = require('../maths-more.js');
 const { KINDS: PICTURE_KINDS, TOOLS } = require('../pictures.js');
 const { KINDS: NEXT } = require('../maths-4.js');
 const { KINDS: GAPS } = require('../maths-2.js');
@@ -118,7 +118,11 @@ const RULES = [
     const widths = [...q.picture.matchAll(/width="([\d.]+)"[^>]*class="bar"/g)].map(m => Number(m[1]));
     const [A, B] = [cm(a), cm(b)];
     if (A === B) assert.equal(widths[0], widths[1]);
-    else assert.equal(widths[0] > widths[1], A > B);
+    else {
+      assert.equal(widths[0] > widths[1], A > B);
+      const [long, short] = [Math.max(widths[0], widths[1]), Math.min(widths[0], widths[1])];
+      assert.ok(short * 2 <= long, `the shorter bar is obvious: ${short} and ${long}`);
+    }
     return pick(q, t => t === (A === B ? 'They are the same' : A > B ? a : b));
   }],
   [/How many centimetres is (\d+) m/, (q, [n]) => { assert.equal(labels(q.picture, 'shown')[0], `${n} m`); return numeric(q, n * 100); }],

@@ -3,7 +3,7 @@
 //   node tools/single-file.js /tmp/maths-2.html maths-2.html         the nine kinds of maths questions that fill the gaps
 //   node tools/single-file.js /tmp/clock.html clock.html             Clock, without the home page it comes from
 //   node tools/single-file.js /tmp/maths-4.html maths-4.html         the ten kinds of maths questions after those
-//   node tools/single-file.js /tmp/maths-5.html maths-5.html         ten more kinds that fill the rest of the Year 2 and Year 3 gaps
+//   node tools/single-file.js /tmp/maths-more.html maths-more.html         ten more kinds that fill the rest of the Year 2 and Year 3 gaps
 //   node tools/single-file.js /tmp/challenge.html challenge.html    the challenge questions
 //   node tools/single-file.js /tmp/exam.html exam.html              the monthly test. For looking only: open it with ?sample. Next to index.html it is the test of the pretend child
 //   node tools/single-file.js /tmp/try/index.html index.html         the daily practice, with the records of a pretend child
@@ -18,7 +18,7 @@ const types = { '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xm
 const data = f => `data:${types[path.extname(f)]};base64,${read(f).toString('base64')}`;
 const [out, page = 'pictures.html'] = process.argv.slice(2);
 if (!out) throw new Error('Say where the file goes: node tools/single-file.js <file.html> [page]');
-const sample = !['pictures.html', 'clock.html', 'maths-2.html', 'maths-4.html', 'maths-5.html', 'challenge.html'].includes(page);
+const sample = !['pictures.html', 'clock.html', 'maths-2.html', 'maths-4.html', 'maths-more.html', 'challenge.html'].includes(page);
 let first = '';
 if (['index.html', 'exam.html'].includes(page)) first = `const ART = ${JSON.stringify(Object.fromEntries(fs.readdirSync(path.join(root, 'art')).filter(f => /\.(webp|svg)$/.test(f)).map(f => [path.parse(f).name, data(`art/${f}`)])))};\n`;
 if (sample) first += `if (!localStorage.getItem('ai-tutor')) localStorage.setItem('ai-tutor', ${JSON.stringify(JSON.stringify(pretendChild()))});\n`;
