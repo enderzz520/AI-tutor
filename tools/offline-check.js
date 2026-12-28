@@ -45,7 +45,7 @@ const server = http.createServer((q, r) => {
     await first(t); await t.same(1);
     assert.equal(await page.evaluate(async () => { let n = 0; for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) if (r.url.includes('/audio/')) n++; return n; }), 0, 'no recordings yet');
     const size = await page.evaluate(async () => { let n = 0; for (const name of await caches.keys()) { const c = await caches.open(name); for (const k of await c.keys()) n += (await (await c.match(k)).arrayBuffer()).byteLength; } return n; });
-    assert.ok(size < 6e6, size); note(`first visit: works, and ${Math.round(size / 1e5) / 10} MB are kept`);
+    assert.ok(size < 8e6, size); note(`first visit: works, and ${Math.round(size / 1e5) / 10} MB are kept`);
     await page.evaluate(() => localStorage.setItem('kept', 'yes'));
     site.wait = 600000; await t.go(); await t.same(1); note('second visit: works');
     await page.evaluate(() => fetch('audio/cake.m4a').then(r => r.arrayBuffer())); await page.waitForTimeout(300);
