@@ -648,7 +648,7 @@ async function progress(browser, engine, size, base) {
   assert.match(await page.innerText('.first'), /这周练得怎样[^]*4 天，做完 4 次[^]*现在最弱的一件事[^]*周末花 10 分钟这样帮/);
   assert.equal(await page.locator('.first section').count(), 3); assert.ok(await page.evaluate(() => { scrollTo(0, 0); return document.querySelector('.first').getBoundingClientRect().bottom <= innerHeight; }), 'the three answers fit on the first screen');
   assert.match(await page.innerText('.reading'), /短文\s*第一次就对\s*答错的问题/);
-  assert.deepEqual(await page.evaluate(() => ['lessons', 'spelling', 'writing'].map(b => document.querySelectorAll(`.block.${b} .all li`).length)), await page.evaluate(() => [LESSONS.length, LISTENING.length, WRITING_UNITS.length]), 'everything is listed, done or not');
+  assert.deepEqual(await page.evaluate(() => ['lessons', 'spelling', 'writing'].map(b => document.querySelectorAll(`.block.${b} .all li`).length)), await page.evaluate(() => [LESSONS.length, LISTENING.length, WRITING_UNITS.length + WRITE_BETTER.doneRows([]).length]), 'everything is listed, done or not');
   await shot('14-progress-parent-open');
   await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = false; }));
   await shot('14-progress-parent');

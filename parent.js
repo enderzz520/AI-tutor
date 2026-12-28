@@ -137,7 +137,7 @@ const lessonTable = () => Object.entries({ maths: '数学', english: '英文' })
 const writingList = () => [['opinion', '劝说文'], ['story', '故事']].map(([kind, name]) => {
   const all = WRITING_UNITS.filter(u => u.kind === kind), last = u => state.writing.findLast(p => p.unit === u.id && p.date);
   return `<h3>${name}：共 ${all.length} 篇，写完 ${all.filter(last).length} 篇</h3>${doneList(all.map(u => [`<span lang="en">${u.title ?? u.prompt}${u.stage === 3 && u.prompt.length < 30 ? ` (${u.id})` : ''}</span>`, last(u) ? `${dayOf(last(u).date)}写完` : state.writing.some(p => p.unit === u.id) ? '写到一半' : '']))}`;
-}).join('');
+}).join('') + `<h3>写完以后做的</h3>${doneList(WRITE_BETTER.doneRows(state.writing))}`;
 function soundText() {
   const { taught, built } = state.spell, all = Object.entries(SOUNDS), say = list => `<span lang="en">${list.map(([, g]) => safe(g.name)).join('; ')}</span>`, wrong = SOUND_WORDS.filter(w => built[w.word] && !built[w.word].right), tried = SOUND_WORDS.filter(w => built[w.word]).length;
   const row = (title, list) => { const known = list.filter(([id]) => taught[id]), left = list.filter(([id]) => !taught[id]); return `<li><b>${title}</b>：共 ${list.length} 组，教过 ${known.length} 组。${known.length ? `教过：${say(known)}。` : ''}${left.length ? `<small>还没教：${say(left)}。</small>` : ''}</li>`; };

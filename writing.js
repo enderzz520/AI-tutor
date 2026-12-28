@@ -147,7 +147,8 @@ const unpacked = ({ p, fix }) => ({ pts: Array.from({ length: p.length / 2 }, (_
 // The first time on a new iPad can be slow, and Safari can break off one save. So the page tries again by itself and says nothing.
 // It only warns when it really cannot save: three times in a row, or twice without any answer (about 25 seconds)
 async function saveInk() {
-  if (saving || inkRetry) return; // the one that is running, or that comes next, takes the newest page along
+  if (saving) return; // the one that is running takes the newest page along
+  clearTimeout(inkRetry); inkRetry = 0;
   saving = true;
   while (unsaved.size) {
     const [key, page] = unsaved.entries().next().value, { piece: { id, unit, topic }, name } = page;
@@ -155,7 +156,7 @@ async function saveInk() {
       await inkStore('readwrite', store => store.put({ piece: id, name, unit, topic, lines: page.strokes.map(s => ({ p: packed(s), fix: !!s.fix })) }, key));
     } catch (e) {
       if (++inkMisses >= (e?.message === 'no answer' ? 2 : 3)) { inkFailed = true; showInkWarning(); }
-      inkRetry = setTimeout(() => { inkRetry = 0; saveInk(); }, inkFailed ? 5000 : 1000);
+      inkRetry = setTimeout(saveInk, inkFailed ? 5000 : 1000);
       break;
     }
     inkMisses = 0;
@@ -215,7 +216,7 @@ function showPage(name) { pageAt = name; strokes = kept.pages[name] ?? []; past 
 function inkChanged() {
   kept.pages[pageAt] = strokes;
   unsaved.set(`${piece.id}/${pageAt}`, { piece, name: pageAt, strokes });
-  saveInk();
+  if (!inkRetry) saveInk(); // else the next try comes in a moment
   enough();
 }
 // The button works as soon as something is there, and "Write a bit more first" goes away when there is enough
@@ -257,7 +258,7 @@ const inkSvg = (strokes = [], [w, h, rows]) => `<svg class="ink" viewBox="0 0 ${
 // ---------- Screens ----------
 const INK_WARNING = 'Your writing is not being saved. Please get a grown-up. Do not close this page.';
 function showInkWarning() { const w = document.getElementById('ink-warning'); if (w) { w.hidden = !inkFailed; drawPad(); } }
-const writer = (kind, body, right = '') => `<div class="writer ${kind}"><header class="bar"><button data-do="home">Home</button><p>${WRITE_BETTER.isAgain() ? '<b>Make it better</b>' : drillOpen(piece) ? '<b>Warm up</b> 3 minutes' : `<b>Step ${piece.step} of 4</b> ${WRITE_STEPS[piece.step - 1]}`}${drillOpen(piece) || piece.more?.clock ? '' : ` <small>about ${WRITE_BETTER.nextWriting(state, today()).minutes} minutes</small>`}</p>${piece.more?.clock ? `<p class="time" id="time">${timeText(piece)}</p>` : ''}${voice() && writerHeard ? hearHtml(writerHeard) : ''}${right}</header>
+const writer = (kind, body, right = '') => `<div class="writer ${kind}"><header class="bar"><button data-do="home">Home</button><p>${WRITE_BETTER.isAgain() ? '<b>Make it better</b>' : drillOpen(piece) ? '<b>Warm up</b> 3 minutes' : `<b>Step ${piece.step} of 4</b> ${WRITE_STEPS[piece.step - 1]}`}${drillOpen(piece) || piece.more?.clock || piece.step === 4 && piece.at && !WRITE_BETTER.isAgain() ? '' : ` <small>about ${WRITE_BETTER.nextWriting(state, today()).minutes} minutes</small>`}</p>${WRITE_BETTER.toGo(piece)}${piece.more?.clock ? `<p class="time" id="time">${timeText(piece)}</p>` : ''}${voice() && writerHeard ? hearHtml(writerHeard) : ''}${right}</header>
   <div class="notes"><p class="warn" role="alert" id="ink-warning" ${inkFailed ? '' : 'hidden'}>${INK_WARNING}</p>${needsInk(piece) && kept?.lost.length ? '<p class="warn">Some of your writing is not on this iPad any more. Please tell a grown-up.</p>' : ''}</div>${body}</div>`;
 function writingView() {
   writerHeard = '';
@@ -309,6 +310,7 @@ const typeView = (p, panel) => writer(`paper-and-plan typing step-${p.step}`, `<
   <textarea id="typed" aria-label="Your writing" maxlength="15000" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Write here.">${p.more.text ?? ''}</textarea></section>`, p.step === 3 ? writtenButtons(p) : '');
 function lookPanel(p) {
   const { good, fix, again } = seenLook ??= { ...lookAt(p), again: false };
+  writerHeard = tidy(`${good ? `Good: ${good.say}` : ''} ${fix ? `Make this better: ${fix.say} ${again ? fix.help : ''}` : 'I can only find some mistakes. Read it aloud and listen.'}`);
   return `<div role="status" class="look-panel">${good ? `<p class="ask">Good:</p>${good.quote ? `<q>${good.quote}</q>` : ''}<p class="how">${good.say}</p>` : ''}
     ${fix ? `<p class="ask mend">Make this better:</p>${fix.quote ? `<q>${fix.quote}</q>` : ''}<p class="how"><b>${fix.say}</b>${again ? ` ${fix.help}` : ''}</p>` : '<p class="how"><b>I can only find some mistakes. Read it aloud and listen.</b></p>'}</div>
     ${fix ? `<button class="go" data-do="look">Look again</button>${again ? '<button data-do="leave">Leave it like this</button>' : ''}` : '<button class="go" data-do="forward">Go on</button>'}`;
@@ -384,6 +386,7 @@ const typePanel = writePanel;
 function checkPanel(p) {
   if (typing(p) && !p.at) return lookPanel(p);
   const first = finishedPieces()[0], u = unitOf(p);
+  writerHeard = 'You checked it all. Now show it to a grown-up.';
   return `<p class="ask">You checked it all.</p><div role="status"><p class="big">Now show it to a grown-up.</p></div>
     <button class="go" data-do="step">I am finished</button>${u.sample ? '<button data-do="openSample">See one way to do it</button>' : ''}${first ? '<button data-do="grow">See my first one</button>' : ''}<button class="grownups" data-hold="marks">Grown-ups: hold for 3 seconds</button>`;
 }

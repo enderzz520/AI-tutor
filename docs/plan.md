@@ -199,7 +199,7 @@
 - **打字的检查**：全是固定规则，不联网。最要紧的一条是不把对的说成错的，拿不准就不说。`test/writing-texts.js` 里 100 多篇作文，每篇写明允许说什么，多说一句就不过。`test/writing-mistakes.js` 里是必须查出来的错，和 170 句容易误报的对句子。
 - **不判作文**：只判排次序和挑理由，记在知识点「Planning ideas before writing」上，规则和别的题一样。小练习、提纲和正文不记进知识点。
 - **不影响别的门**：选每天的题时不看这个知识点（`core.js` 的 `DAILY_INDEX`），Today 和其他门出的题和以前一样。
-- **存在哪里**：点选的结果在 `ai-tutor` 的 `writing` 里，备份里有。打的字、对照表、小练习和计时也在里面（`more`），备份里都有。手写的笔画在 IndexedDB 的 `ai-tutor-writing` 里，一页一条，每写一笔就存，不上传，备份里没有。
+- **存在哪里**：点选的结果在 `ai-tutor` 的 `writing` 里，备份里有。打的字、对照表、小练习和计时也在里面（`more`），备份里都有。手写的笔画在 IndexedDB 的 `ai-tutor-writing` 里，一页一条，每写一笔就存，不上传。备份文件里可以带上，也带着孩子的记号（`stop`、`cap`、`part1` 到 `part3`、`old`、`olda`，按页）和改写的一句（`new`、`newa`）；加新的页名，要同时加进 `backup.js` 的 `unpackInk`。
 - **给 Today 用**：`WRITE_BETTER.nextWriting(state, today())` 返回 `{ id, say, minutes, doneToday }`。`id` 是 `look`、`plan`、`write`、`check`、`again` 之一，`say` 是给孩子看的一句，`minutes` 是大约几分钟，`doneToday` 是今天做过没有。按钮写 `data-do="write"`，点下去直接到这一步。做完回首页，记录里多一条 `door: 'write'`、`done: true`。
 - **不会悄悄丢，也不乱吓人**：第一次打开慢，或者保存被打断一下，网页自己再试，不出声。连着 3 次存不上，或者两次都没有回音（约 25 秒），才提示孩子叫大人；字留在打开的网页里，每 5 秒再试，存上了提示自己消失。读不出来，不给空白纸，免得盖掉旧的。记录里有而 iPad 上找不到的，写明找不到了。恢复旧备份以后，记录里没有的文章在家长页仍然能看。
 

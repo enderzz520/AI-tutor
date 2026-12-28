@@ -46,3 +46,6 @@
 .bar small { font-size: 17px; font-weight: 400; white-space: nowrap; }
 .bar .pause { margin-left: auto; }
 .bar .pause + .go { margin-left: 0; }
+
+/* How many parts are left: as in the practice */
+.bar .left { padding: 4px 12px; border-radius: 14px; background: #fffdf8; font-size: 20px; white-space: nowrap; }
