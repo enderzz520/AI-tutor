@@ -1,11 +1,14 @@
-// The sample page for language.js. Nothing is saved, and no other page links here.
+// The sample page for language.js and language-2.js. Nothing is saved, and no other page links here.
 const app = document.getElementById('app');
+const KINDS = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS];
 const LEVELS = ['Year 2 开头', 'Year 2 末', 'Year 3'];
 const HERO = '<img class="hero" src="art/hero-smarthog.webp" alt="" draggable="false">';
 // The small sample on each card
 const CARDS = {
   spfind: 'my <u>bloo</u> hat', spfix: '<s>frend</s> friend', verb: 'he <b>runs</b><br>he <b>ran</b>', end: '<b>. ? !</b>', cap: '<s>t</s> <b>T</b>om',
   class: 'a <b>tiny</b> frog', pron: '<b>she</b> or <b>her</b>', prep: 'wait <b>for</b> me',
+  apos: 'Tom<b>’</b>s hat', sent: 'I ran<b>.</b> <b>H</b>e hid<b>.</b>', list: 'a<b>,</b> b and c', speech: '<b>“</b>Hello<b>,”</b>', conj: '<b>but</b> or <b>so</b>',
+  art: '<b>an</b> egg', homo: '<b>hear</b><br><b>here</b>', comp: 'big<br>big<b>ger</b>', plural: 'one foot<br>two <b>feet</b>',
 };
 // stage: ask, then write and compare for spelling, then done
 let kind = null, level = 1, q = null, picked = null, stage = 'ask';
@@ -41,11 +44,11 @@ for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type,
 new ResizeObserver(drawPad).observe(app);
 
 // ---------- Screens ----------
-const levels = long => `<div class="levels" role="group" aria-label="难度">${LEVELS.map((name, i) => `<button data-level="${i + 1}" aria-pressed="${level === i + 1}" aria-label="第 ${i + 1} 档，${name}">${long ? `第 ${i + 1} 档<small>${name}</small>` : i + 1}</button>`).join('')}</div>`;
+const levels = long => `<div class="levels" role="group" aria-label="难度">${LEVELS.map((name, i) => `<button data-level="${i + 1}" aria-pressed="${level === i + 1}" aria-label="第 ${i + 1} 档，${name}" ${q && kind.levels && !kind.levels.includes(i + 1) ? 'disabled' : ''}>${long ? `第 ${i + 1} 档<small>${name}</small>` : i + 1}</button>`).join('')}</div>`;
 const menu = () => `<div class="menu">
   <header>${HERO}<div><h1>语言题</h1><p>先选难度，再点一类。</p></div></header>
   ${levels(true)}
-  <div class="kinds">${LANGUAGE.KINDS.map((k, i) => `<button data-kind="${i}"><span class="mini" lang="en-AU" aria-hidden="true">${CARDS[k.id]}</span>${k.name}</button>`).join('')}</div></div>`;
+  <div class="kinds">${KINDS.map((k, i) => `<button data-kind="${i}"><span class="mini" lang="en-AU" aria-hidden="true">${CARDS[k.id]}</span>${k.name}</button>`).join('')}</div></div>`;
 
 const right = () => picked === q.answer;
 const state = i => stage === 'ask' ? '' : i === q.answer ? 'right' : i === picked ? 'wrong' : '';
@@ -102,7 +105,7 @@ app.addEventListener('click', e => {
   const { level: l, kind: k, pick, pad, do: action } = b.dataset;
   if (pad) { if (pad === 'undo') strokes.pop(); else strokes = []; drawPad(); return; }
   if (l) { level = Number(l); if (q) another(); }
-  else if (k) { kind = LANGUAGE.KINDS[k]; another(); }
+  else if (k) { kind = KINDS[k]; if (kind.levels) level = Math.max(level, kind.levels[0]); another(); }
   else if (pick) picked = Number(pick);
   else if (action === 'check') stage = q.write ? 'write' : 'done';
   else if (action === 'show') stage = 'compare';
