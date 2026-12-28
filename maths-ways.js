@@ -212,7 +212,7 @@ const MATHS_WAYS = (() => {
       return told(k.make(rng, level));
     } };
   });
-  return { WAYS, TOPIC, wrap, told };
+  return { WAYS, TOPIC, wrap, told, says };
 })();
 
 if (typeof module !== 'undefined') module.exports = MATHS_WAYS;
