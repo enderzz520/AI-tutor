@@ -136,7 +136,7 @@ const READING_TEXTS_3 = [
       why: 'The words tell us what is on Table 4. To find it, you have to look at the map.' },
     { kind: 'craft', ask: 'The poster says, “We have asked.” What does this joke tell us?', right: 'Somebody wanted to swap one.', proof: ['Little brothers and sisters are welcome', 'We have asked'],
       wrong: [['Nobody knows the rules.', 'The rule is clear: you cannot swap them.'], ['You have to ask first.', 'It says “we”, not “you”. What did they ask?'], ['The rule may change soon.', 'It does not say that.']],
-      why: 'Why would you ask? Somebody wanted to swap a little brother or sister!' },
+      why: 'They only needed to ask because somebody wanted to swap a little brother or sister!' },
     { kind: 'main', topic: 'mt_aFvsj35QzC', ask: 'Which line would fit best at the top of this poster?', right: 'Old for Me, New for You', proof: ['Give your toy to Tom', 'take a new toy home'],
       wrong: [['Fix It, Do Not Throw It', 'You can only bring toys that still work.'], ['Small Price, Big Fun', 'You pay nothing at all.'], ['Give a Toy, Get a Book', 'You take a toy home, not a book.']],
       why: 'Everybody brings one toy and takes home one that somebody else has brought.' },
