@@ -140,7 +140,7 @@ const RULES = [
   }],
   [/What is (\d+) × (\d+)/, (q, [a, b]) => {
     const found = charts(q.picture), answer = a * b, texts = pictTexts(q.picture);
-    if (b === 0) assert.equal(circles(q.picture), 0, q.text);
+    if (b === 0) assert.equal(count(q.picture, 'plate'), a, q.text);
     else if (b === 1) assert.equal(circles(q.picture), a, q.text);
     else if (found.length) assert.ok(found.length === 1 && (found[0] === a || found[0] === b), `${found} ${q.text}`);
     assert.ok(!texts.includes(String(answer)), q.text);
@@ -163,7 +163,8 @@ const RULES = [
     const found = charts(q.picture);
     if (found.length === 2) { assert.deepEqual(found, [a, b]); assert.ok(groups === 10 || groups === 100 || groups === 1000, q.text); }
     else if (found.length === 1) assert.deepEqual(found, [a]);
-    assert.ok(!texts.includes(String(groups)), q.text);
+    // A digit of the number being divided may match the answer. That is not the answer written out.
+    if (!(String(groups).length === 1 && String(a).includes(String(groups)))) assert.ok(!texts.includes(String(groups)), q.text);
     return numeric(q, groups);
   }],
   [/The (\d) in (\d[\d ]*) is how many times the (\d) in (\d[\d ]*)/, (q, [d, big, again, small]) => {
@@ -306,6 +307,7 @@ for (const kind of KINDS) for (const level of [1, 2, 3]) test(`${kind.id} ${leve
       for (const [k, v] of q.traps) assert.equal(why(q, k), v);
     }
     assert.ok(q.picture.startsWith('<svg') && q.steps.length >= 2 && q.explain.startsWith('<svg') && !/NaN|undefined/.test(JSON.stringify(q)), q.text);
+    assert.ok([q.picture, q.explain].every(pic => /<(?:circle|ellipse|rect|path|polygon|polyline|line|text)\b/.test(pic)), `empty picture: ${q.text}`);
     for (const pic of [q.picture, q.explain]) for (const m of pic.matchAll(/\b(?:fill|stroke)="([^"]*)"/g)) assert.match(m[1], COLOUR, `${m[1]} in ${q.text}`);
     if (/[×÷]/.test(q.text)) assert.ok(!q.picture.includes('class="hop"'), q.text);
     for (const line of q.text.split(/(?<=[.?]) /)) assert.ok(line.split(' ').length <= 20, line);
@@ -313,9 +315,11 @@ for (const kind of KINDS) for (const level of [1, 2, 3]) test(`${kind.id} ${leve
     assert.doesNotMatch(q.text, /\d,\d/);
     const drawn = pictTexts(q.picture);
     // The answer may be written on the picture only when the child is counting objects, comparing sizes, or reading the digits the question asks for.
+    // A digit of the number being divided may match the answer by chance. The place boxes still show that number.
     const showsAnswer = /How many squares does this shape cover|Which number is the (biggest|smallest)|What number do the boxes show/.test(q.text);
     const answerText = q.choices ? q.choices[q.answer].text : String(q.answer);
-    if (!showsAnswer) assert.ok(!drawn.includes(answerText), `${answerText} is written on the picture for: ${q.text}`);
+    const digitOfIt = /÷/.test(q.text) && /^\d$/.test(answerText) && labels(q.picture, 'digit').includes(answerText);
+    if (!showsAnswer && !digitOfIt) assert.ok(!drawn.includes(answerText), `${answerText} is written on the picture for: ${q.text}`);
     for (const text of [q.text, ...q.steps, ...(q.choices ?? []).map(c => c.text), ...drawn]) {
       for (const raw of text.match(/\d(?:[ \d]*\d)?/g) || []) {
         const digits = raw.replace(/ /g, '');

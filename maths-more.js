@@ -199,9 +199,8 @@ const MATHS_MORE = (() => {
     const body = cols.map(([, a, b], i) => at(4 + i * W, 4, label(W / 2 - 2, b ? 14 : 22, a, size) + (b ? label(W / 2 - 2, 36, b, size) : '') + rect(4, 52, W - 12, 68, [PAPER, INK], 'stroke-width="3" rx="8"') + (hide ? '' : label(W / 2 - 2, 86, digits[i], 32, `data-worth="${cols[i][0]}" data-chart="${chart}" class="digit"`)))).join('');
     return pic(cols.length * W + 4, 136, body);
   }
-  // Place boxes when none of the digits is the answer. Otherwise a blank picture, so a single digit cannot be the answer written out.
+  // Place boxes of the number. A digit may match the answer by chance; the boxes stay.
   function numPic(n, answer, name) {
-    if (String(n).split('').includes(String(answer))) return draw(pic(240, 96, ''), name);
     return draw(placeBoxes(n), name);
   }
   function tens(rng, level) {
@@ -226,6 +225,10 @@ const MATHS_MORE = (() => {
   function dots(rows, cols) {
     const s = 28;
     return pic(cols * s + 8, rows * s + 8, range(rows, r => range(cols, c => circle(16 + c * s, 16 + r * s, 10, SUN, 'stroke-width="3"')).join('')).join(''));
+  }
+  function plates(n) {
+    const s = 40;
+    return pic(n * s + 8, s + 8, range(n, i => circle(s / 2 + 4 + i * s, s / 2 + 4, 14, [PAPER, INK], 'stroke-width="3" class="plate"')).join(''));
   }
   // ---------- Swap, regroup, or split a multiplication ----------
   function props(rng, level) {
@@ -271,8 +274,9 @@ const MATHS_MORE = (() => {
       const roll = rng();
       if (roll < .2) {
         const a = int(rng, 2, 9), zero = rng() < .5, factor = zero ? 0 : 1, answer = zero ? 0 : a;
-        return { topic: T.mental, text: `What is ${a} × ${factor}?`, picture: zero ? draw(pic(240, 96, ''), 'No groups') : draw(dots(1, a), 'One group'), ...asAnswer(rng, answer, zero ? [[a, 'You left the first number as it was. Groups of 0 are 0.'], [1, 'Multiplying by 0 is not 1.'], [a * 10, 'You put a zero on the end. × 0 means there are no groups.']] : [[1, 'You wrote the 1 and forgot the other factor.'], [a + 1, 'You added 1. × 1 leaves the number as it is.'], [a * 11, 'You wrote the digit twice. × 1 does not do that.']]),
-          steps: zero ? [`${a} groups of 0 is still nothing.`, `${a} × 0 = 0.`] : [`1 group of ${a} is ${a}.`, `${a} × 1 = ${a}.`], explain: zero ? draw(pic(240, 96, ''), 'No groups') : draw(dots(1, a), 'One group') };
+        const groups = zero ? draw(plates(a), 'Empty plates') : draw(dots(1, a), 'One group');
+        return { topic: T.mental, text: `What is ${a} × ${factor}?`, picture: groups, ...asAnswer(rng, answer, zero ? [[a, 'You left the first number as it was. Groups of 0 are 0.'], [1, 'Multiplying by 0 is not 1.'], [a * 10, 'You put a zero on the end. × 0 means there are no groups.']] : [[1, 'You wrote the 1 and forgot the other factor.'], [a + 1, 'You added 1. × 1 leaves the number as it is.'], [a * 11, 'You wrote the digit twice. × 1 does not do that.']]),
+          steps: zero ? [`${a} groups of 0 is still nothing.`, `${a} × 0 = 0.`] : [`1 group of ${a} is ${a}.`, `${a} × 1 = ${a}.`], explain: groups };
       }
       if (roll < .7) return timesTen(rng, int(rng, 2, 9), oneOf(rng, [20, 30, 40, 50]));
       const [n, d] = oneOf(rng, [[60, 3], [80, 4], [40, 2], [90, 3], [50, 5], [30, 3]]);
