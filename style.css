@@ -163,7 +163,7 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .made .show:has(+ .do [data-do=unsure]) .pad { min-height: 86px; }
 
 /* The Lessons door: one large card for each */
-.lessons { justify-content: flex-start; padding: 20px 24px; }
+.plain.lessons { justify-content: flex-start; padding: 20px 24px; }
 .lessons .card { width: 100%; max-width: 1040px; flex-direction: row; gap: 28px; padding: 12px 24px; text-align: left; }
 .lessons h1 { font-size: 40px; }
 .lesson-cards { width: 100%; max-width: 1040px; margin: auto 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 20px; }
