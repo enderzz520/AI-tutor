@@ -213,7 +213,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       const tap = sel => page.locator(sel).first().tap();
       if (q.has.includes('next')) return tap('[data-do=next]');
       const how = page.locator('[data-method]'); // after some mistakes: how to answer this kind of question, before the text
-      if (await how.count()) { if (await how.getAttribute('data-method') === 'check') await tap('[data-try="0"]'); return tap('[data-method]'); }
+      if (await how.count()) { if (await how.getAttribute('data-method') === 'check') { await tap('[data-try="0"]'); await page.evaluate(() => { renderedAt = 0; }); } return tap('[data-method]'); }
       if (q.kind === 'pick') return tap('[data-part=write]'); // reading aloud and reading words have their own check: read-aloud-check.js
       // Spelling and listening: with the pen, then the letters. Only the first try is wrong
       if (q.has.includes('penDone')) { await t.scribble(); return tap('[data-do=penDone]:not([disabled])'); }
@@ -1232,7 +1232,7 @@ async function doorToDoor(browser, engine, size, base) {
     const door = [...open_][n * 2 % open_.size];
     await press(`[data-door=${door}]`);
     if (left[door]) assert.equal(await where(), left[door], `${door} went on somewhere else`);
-    for (let i = 0; i < 3 && await page.evaluate(() => screen === 'work'); i++) await t.step(n % 3 > 0);
+    for (let i = 0; await page.evaluate(([i, d]) => screen === 'work' && (i < 3 || !halfDone(d)), [i, door]); i++) await t.step(n % 3 > 0); // three steps, or until something is answered
     if (await page.evaluate(() => screen === 'work')) {
       if (n % 4 === 1) { const at = await where(); await page.reload(); assert.match(await page.innerText(`[data-door=${door}]`), /Keep going/); await press(`[data-door=${door}]`); assert.equal(await where(), at); }
       left[door] = await where(); await press('[data-do=home]'); last = null; assert.match(await page.innerText(`[data-door=${door}]`), /Keep going/);
