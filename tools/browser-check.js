@@ -835,7 +835,7 @@ async function mistakeKinds(browser, engine, size, base, which) {
     const what = `${id} ${level}`, plain = x => x.replace(/\s+/g, ' ').trim();
     if (choices) await page.locator(`[data-pick="${given}"]`).first().tap(); else await t.type(given);
     await page.tap('[data-do=check]');
-    assert.ok(slip && plain(await page.innerText('.slip')) === plain(slip), what); await t.layout(what + ' wrong');
+    assert.ok(slip && plain(await page.locator('.slip').textContent()) === plain(slip), what); await t.layout(what + ' wrong');
     await page.evaluate(() => { renderedAt = 0; }); await page.tap('[data-do=next]');
     assert.equal(await page.innerText('.try'), 'Now try one like it.');
     assert.deepEqual(await page.evaluate(() => { const q = current(); return [q.id, q.level, q.again]; }), [id, level, true], what);
@@ -1480,7 +1480,7 @@ async function smallLesson(browser, engine, size, base) {
     const n = await t.solve();
     if (right) { await put(n, 'lesson-right'); assert.equal(await page.innerText('.verdict'), 'Yes, that is right.'); }
     else { // a hint and the line with only the first jump, then all three jumps and their sums
-      await put(n + 1, 'lesson-close'); assert.match(await hint(), new RegExp(`^You wrote ${n + 1}\\. You are very close`));
+      await put(n + 1, 'lesson-close'); assert.match(await hint(), /^You are very close\./); await page.tap('[data-show-me]'); assert.match(await hint(), new RegExp(`^You wrote ${n + 1}\\. You are very close`));
       assert.deepEqual([await count('.line .jump'), await count('.row'), await count('.keys')], [1, 0, 1]); assert.ok(!(await page.innerText('.sum')).includes(`= ${n}`));
       await layout('alone, hint'); await shot('lesson-alone-hint');
       await put(n + 1, 'lesson-alone-wrong'); assert.deepEqual([await count('.line .jump'), await count('.row'), await count('.keys')], [3, 3, 0]);
@@ -1540,7 +1540,7 @@ async function smallLesson(browser, engine, size, base) {
   await shot('lesson-2-together');
   const hidden = async to => { const text = await hint() + ' ' + await page.locator('.line').textContent(); assert.ok(!(text.replace(/− \d+/g, ' ').match(/\d+/g) || []).includes(String(to)), text); };
   let s = await step();
-  await put(s.from + 5, 'lesson-up'); assert.match(await hint(), new RegExp(`^You wrote ${s.from + 5}\\. That number went up`)); await hidden(s.to);
+  await put(s.from + 5, 'lesson-up'); assert.match(await hint(), /^Take away goes down\. Try again\./); await page.tap('[data-show-me]'); assert.match(await hint(), new RegExp(`^You wrote ${s.from + 5}\\. That number went up`)); await hidden(s.to);
   await shot('lesson-3-hint');
   await put(s.to - 1, 'lesson-line-tens'); await hidden(s.to); assert.ok((await page.locator('.line').textContent()).includes('?'));
   await put(s.to, 'lesson-step-1'); s = await step();
