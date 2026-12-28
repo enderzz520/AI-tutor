@@ -16,10 +16,15 @@ test('only tools/quiet.js opens Playwright itself, so every page of every check 
 
 test('the page speaks and plays in one place only, and not in a browser that a test drives', () => {
   const pages = fs.readdirSync(root).filter(f => /\.(js|html)$/.test(f)), sound = /speechSynthesis\.speak|\.play\(|new Audio|AudioContext|<audio/;
-  assert.deepEqual(pages.filter(f => sound.test(read(f))), ['app.js']);
+  assert.deepEqual(pages.filter(f => sound.test(read(f))), ['app.js', 'read-aloud-page.js']); // the second plays the child's own recordings
   const app = read('app.js');
   for (const [start, noise] of [['function say(', 'speechSynthesis.speak'], ['function readAloud(', 'player.play()']]) {
     const body = app.slice(app.indexOf(start), app.indexOf('\n}\n', app.indexOf(start))), at = body.indexOf('if (navigator.webdriver) return;');
     assert.ok(at > 0 && at < body.indexOf(noise), start); assert.equal(app.split(noise).length, 2, noise);
   }
+  const own = read('read-aloud-page.js'), play = own.slice(own.indexOf('function play('), own.indexOf('\n  }\n', own.indexOf('function play('))), guard = play.indexOf('if (navigator.webdriver) return;');
+  for (const noise of ['.play()', '.start(0,']) { assert.ok(guard > 0 && guard < play.indexOf(noise), noise); assert.equal(own.split(noise).length, 2, noise); }
+  // And no check ever listens to the room: the microphone is replaced as well
+  assert.match(read('tools/quiet.js'), /getUserMedia/);
+  assert.deepEqual(pages.filter(f => /getUserMedia\(/.test(read(f))), ['read-aloud-page.js']);
 });

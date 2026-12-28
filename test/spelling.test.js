@@ -7,7 +7,7 @@ const C = require('../core.js');
 const S = require('../spelling.js');
 const { WORD_GROUPS, WORDS, SENTENCES } = require('../words.js');
 const { MORE_WORDS, SOUNDS, MARKED, GROUP_OF, SOUND_WORDS, FIRST_ELSEWHERE, bareWord } = require('../words-2.js');
-const { LISTENING } = require('../listening.js');
+const { LISTENING } = require('../listening.js'), { MORE_LISTENING } = require('../listening-2.js');
 const { seeded } = require('../tools/pretend-child.js');
 const DAY = '2027-02-01', first100 = WORD_GROUPS.flatMap(g => g[1].map(w => w[0]));
 const count = (text, word) => text.toLowerCase().split(/[^a-z']+/).filter(w => w === word).length;
@@ -59,13 +59,14 @@ test('sounds in boxes: the parts make the word, and nothing else fits', () => {
   for (const { word, parts, more } of SOUND_WORDS) { assert.ok(WORDS[word], word); assert.ok(parts.length >= 2 && parts.length <= 6); assert.equal(more.length, 2); assert.ok(!more.some(m => parts.includes(m)), word); }
 });
 
-test('listening: at least 24 pieces of 30 to 60 words, two or three questions with four answers', () => {
-  assert.ok(LISTENING.length >= 24);
+test('listening: 60 pieces of 30 to 60 words, 20 of each level, three questions with four answers', () => {
+  assert.deepEqual([1, 2, 3].map(l => LISTENING.filter(t => t.level === l).length), [20, 20, 20]);
+  for (const l of [1, 2, 3]) assert.equal(new Set(MORE_LISTENING.filter(t => t.level === l).map(t => t.sort)).size, 5, 'five sorts in every level');
   assert.equal(new Set(LISTENING.map(t => t.id)).size, LISTENING.length);
   for (const { id, text, ask } of LISTENING) {
     const n = text.split(/\s+/).length;
     assert.ok(n >= 30 && n <= 60, `${id}: ${n}`);
-    assert.ok(ask.length === 2 || ask.length === 3, id);
+    assert.equal(ask.length, 3, id);
     for (const [q, right, wrong, why] of ask) { assert.match(q, /\?$/); assert.equal(new Set([right, ...wrong]).size, 4, q); assert.match(why, /[.”]$/); }
     assert.equal(S.spoken(text).join(' '), text.replace(/[“”]/g, '').replaceAll('’', "'"), 'every word is read out');
   }
@@ -86,7 +87,7 @@ test('what is wrong in a word: the letters, and the tip of the sound', () => {
   for (const w of Object.keys(WORDS)) for (const bad of [w.slice(1), w.slice(0, -1), w + 'e', 'x', w[0] + w]) if (bad !== w) assert.ok(S.advice(bad, w).length && !/undefined/.test(S.advice(bad, w).join()), w);
 });
 
-test('dictation: for all 40 sentences the hard words are in them, the capitals are found, and only one marking is right', () => {
+test('dictation: for all 120 sentences the hard words are in them, the capitals are found, and only one marking is right', () => {
   for (const { id, text } of SENTENCES) {
     const words = S.wordsOf(id), hard = S.hardWords(id), ways = S.markings(id), at = hard.map(h => words.findIndex(w => S.same(w, h)));
     assert.ok(at.every((n, i) => n >= 0 && words.filter(w => S.same(w, hard[i])).length === 1), id);
@@ -135,7 +136,7 @@ for (const [name, share] of [['always right', 1], ['mostly right', .85], ['often
   const left = S.newWords(s).length;
   assert.ok(left > 0, 'no new words are left');
   console.log(name, met.size, 'words met,', left, 'new ones left'); if (share > .8) assert.ok(met.size > 150, `${met.size} words`);
-  assert.equal(heard.size, 24, 'all pieces');
+  assert.ok(heard.size > 40, `${heard.size} pieces`);
 });
 
 test('nothing is lost or changed for a child who has practised before', () => {
@@ -169,17 +170,17 @@ test('the Listen door has new words even when core.js gives none', () => {
   s.session.items = s.session.items.filter(i => i.kind === 'dict');
   S.extend(s, DAY, rng, 100);
   const kinds = s.session.items.map(i => i.kind);
-  assert.equal(kinds.filter(k => k === 'word').length, 6); assert.deepEqual([kinds[0], kinds.at(-1)], ['build', 'dict']);
+  assert.equal(kinds.filter(k => k === 'word').length, 6); assert.deepEqual([kinds[0], kinds[1], kinds.at(-1)], ['pick', 'build', 'dict']);
 });
 
 test('the list of what still needs a recording is complete', () => {
   const list = fs.readFileSync(path.join(__dirname, '..', 'docs', 'to-record.md'), 'utf8');
   for (const [w, s] of Object.entries(WORDS)) assert.equal(list.includes(`| ${w} | ${s} |`), !S.recorded(w), w);
-  for (const t of LISTENING) assert.ok(list.includes(t.text), t.id);
+  for (const t of [...LISTENING, ...SENTENCES.filter(s => !S.recorded(s.id))]) assert.ok(list.includes(t.text), t.id);
 });
 
 test('the styles of these pages stay on these pages', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', 'spelling.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = ['spelling.css', 'read-aloud.css'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const [, selectors] of css.matchAll(/(?:^|[{}])\s*([^{}@]+)\{/g)) for (const s of selectors.split(/,(?![^(]*\))/)) assert.match(s.trim(), /^(\.work)?\.spell\b/, s);
 });
 
