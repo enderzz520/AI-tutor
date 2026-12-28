@@ -483,7 +483,7 @@ const READING_TEXTS_4 = [
     { kind: 'compare', ask: 'Why is it better to believe Ruby than the man?', right: 'She only tells what she saw, and her drawings fit.', proof: ['I only saw one person', 'On Thursday’s page, a small figure', 'His window looks out on the car park'],
       wrong: [['She lives closer to the park than he does.', 'Both of them are next to it. What did each of them really see?'], ['She knows who painted the elephant.', 'She says, “I don’t know who it was.”'], ['She watched for longer than he did.', 'We do not read that. What does she have in her book?']],
       why: 'Ruby says what she does not know, and she has a drawing. The man could not even see the elephant from his window.' },
-    { kind: 'infer', ask: 'The man was guessing about the paint. Tap the sentence that shows what he could not see.', tap: 'He said that it had been too dark',
+    { kind: 'infer', ask: 'The man says that there was paint in the buckets. Tap the sentence that shows that he was only guessing.', tap: 'He said that it had been too dark',
       why: 'If it was too dark to see the colour, he could not see that it was paint at all.' },
     { kind: 'word', ask: 'The man says, “I know that sort.” What does he mean?', right: 'Teenagers always make trouble.', proof: ['A gang of teenagers ran past', 'I know that sort', 'Who else would it be'],
       wrong: [['He was just like them when he was young.', 'He does not say that. Does he say anything nice about them?'], ['He knows what sort of paint it was.', 'He could not even see the colour.'], ['He can tell what is in the buckets.', 'He says that later, but “that sort” is about the teenagers.']],
