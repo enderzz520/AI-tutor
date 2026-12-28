@@ -208,4 +208,4 @@
 .writer .go[aria-disabled=true] { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49; }
 .writer .empty { box-shadow: 0 0 0 5px var(--again); border-radius: 8px; }
 .writer .empty.pad canvas { box-shadow: none; }
-@media (orientation: landscape) { .step-3 .small-plan .ink { width: 90%; } }
+@media (orientation: landscape) { .step-3 .small-plan .ink { width: 84%; } }

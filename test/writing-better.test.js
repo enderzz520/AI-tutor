@@ -49,9 +49,10 @@ test('a pair for every topic of every unit: one thing better, and both without m
 
 test('step 4: the marks one after the other, for the pen and the keyboard', () => {
   const drill = { drill: { id: 'join', from: 0, got: [], slips: 0, own: true, done: true } };
-  assert.deepEqual(B.stationsOf(piece('snail', { more: drill })), ['stop', 'part0', 'part1', 'cap', 'drill', 'pair']);
-  assert.deepEqual(B.stationsOf(piece('boot')), ['stop', 'part0', 'part1', 'part2', 'cap', 'pair'], 'an old text without a practice');
-  assert.deepEqual(B.stationsOf(piece('snail', { more: { ...drill, mode: 'type' } })), ['look', 'part0', 'part1', 'part2', 'topic', 'drill', 'pair']);
+  assert.deepEqual(B.stationsOf(piece('snail', { more: drill })), ['stop', 'part0', 'part1', 'cap', 'drill', 'pair', 'word']);
+  assert.deepEqual(B.stationsOf(piece('boot')), ['stop', 'part0', 'part1', 'part2', 'cap', 'pair', 'word'], 'an old text without a practice');
+  assert.deepEqual(B.stationsOf(piece('snail', { more: { ...drill, mode: 'type' } })), ['look', 'part0', 'part1', 'part2', 'topic', 'drill', 'pair', 'word']);
+  assert.equal(B.stationsOf(piece('snail', { more: { drill: { id: 'words' } } })).at(-1), 'pair', 'that practice asks for a stronger word already');
   assert.deepEqual(['snail', 'boot', 'cushions', 'cake', 'tree', 'season', 'film'].map(u => B.plannedOf(piece(u))), [4, 4, 5, 5, 6, 6, 6]);
 });
 test('counting circles: one for each, also when it took two lines', () => {
@@ -81,6 +82,10 @@ test('an old text made better: after every four, two weeks old, once each', () =
   old.more = { again: { n: 4, what: 'stop', date: null } }; assert.equal(B.dueAgain(four, '2026-09-20'), old, 'half done'); old.more.again.date = '2026-09-20'; assert.equal(B.dueAgain(four, '2026-12-01'), null);
   const eight = [...four, ...list(8).slice(4)]; assert.equal(B.dueAgain(eight.slice(0, 7), '2026-12-01'), null); assert.equal(B.dueAgain(eight, '2026-12-01').unit, ids[7]);
   assert.equal(B.againWhat(done('boot', DAY, { more: { count: { stop: 2 } } })), 'stop'); assert.equal(B.againWhat(done('boot', DAY)), 'end'); assert.equal(B.againWhat(done('snail', DAY)), 'detail');
+});
+test('a sentence that says why already is not asked for “because” again, also when it is spelled wrong', () => {
+  const p = piece('snail'); assert.match(B.nextStep(p, 'why', 0, 'I like it.'), /with “because”/); assert.match(B.nextStep(p, 'why', 0), /with “because”/);
+  assert.match(B.nextStep(p, 'why', 0, 'I like it becuase it is fun.'), /says why\. Mend “becuase”/); assert.match(B.nextStep(p, 'why', 0, 'I like it because it is fun.'), /says why\. Write it again and tell us more/);
 });
 test('for Today: the next small step, and how long it takes', () => {
   const s = C.newState(), next = () => B.nextWriting(s, DAY), p = piece('boot', { more: { drill: { id: 'detail', from: 0, got: [], slips: 0, own: false, done: false } } });

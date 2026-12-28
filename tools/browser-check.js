@@ -1888,7 +1888,7 @@ async function writingPlan(t) {
   assert.equal(await grey(), 'true');
   await t.write('eat inside', 'now');
   // The grey button shows which boxes are still empty. Writing in one takes its line away
-  assert.deepEqual(await empty(), []); await page.locator('[data-ready]').tap({ force: true }); assert.deepEqual(await empty(), ['plan-1', 'plan-2', 'plan-3']); assert.match(await page.innerText('.nudge'), /still empty/); await t.layout('plan, empty boxes'); await t.shot('writing-2-empty');
+  assert.deepEqual(await empty(), []); await page.evaluate(() => { renderedAt = 0; }); await page.locator('[data-ready]').tap({ force: true }); assert.deepEqual(await empty(), ['plan-1', 'plan-2', 'plan-3']); assert.match(await page.innerText('.nudge'), /still empty/); await t.layout('plan, empty boxes'); await t.shot('writing-2-empty');
   await t.draw('pen', [await across(page, '[data-box=plan-1]')]); assert.deepEqual(await empty(), ['plan-2', 'plan-3']); await press('[data-pad=undo]'); await t.later(2100); await t.draw('pen', [await across(page, '[data-box=plan-0]')]); await press('[data-pad=undo]'); await page.evaluate(() => { clock = performance.now(); });
   // A palm next to the pen does not open another box or leave a line. The pen goes on there without an extra tap.
   const lines = () => page.evaluate(() => [pageAt, strokes.length]), first = await lines();
@@ -1917,6 +1917,7 @@ async function teacher(t, name) {
     else if (await there('#better')) { await page.fill('#better', 'We could slide to the bakery on Main Street.'); await press('[data-do=wroteBetter]'); }
     else if (await there('[data-do=wroteBetter]')) { await t.write('we could slide', 'to the shops'); await press('[data-do=wroteBetter]'); await page.waitForSelector('.rewrite.both'); }
     else if (await there('[data-do=askGrownUp]')) { await press('[data-do=askGrownUp]'); await t.layout(`${name}, ask a grown-up`); await press('[data-do=forward]'); }
+    else if (await there('[data-do=swapped]')) { await press('[data-do=swapped]'); assert.match(await page.innerText('aside'), /Change one word first/); if (i % 2) await press('[data-do=forward]'); else { if (await there('#typed')) await page.fill('#typed', `${await page.inputValue('#typed')} It was tiny.`); else await t.draw('pen', [await across(page, '.pad canvas', 5)]); await press('[data-do=swapped]'); } }
     else await press('[data-do=forward]');
   }
 }
@@ -1964,7 +1965,7 @@ async function writingDoor(browser, engine, size, base) {
     assert.ok(await page.isDisabled('[data-do=found]')); await t.draw('pen', [await ring(1)]); await press('[data-do=found]');
     await press('[data-do=add]'); await t.layout('writing, no second reason'); await press('[data-do=added]'); assert.match(await page.innerText('aside'), /Write a bit more first/); await press('[data-do=leaveOut]');
     await teacher(t, 'writing'); await t.layout('writing, checked'); await written(page);
-    const store = await inStore(page); assert.deepEqual([store['page-0'], store['page-1'], store['plan-0'], store['warm-0']], [own['page-0'] + 1, own['page-1'], own['plan-0'], 4], 'the text has only the one green line more'); assert.equal(store['stop-0'], 4); assert.ok(store['part1-0'] && store['old-0'] && store['new-0']);
+    const store = await inStore(page), swapped = await page.evaluate(n => kept.pages['page-0'].length - n - 1, own['page-0']); assert.ok(swapped === 0 || swapped === 1, 'at most one more, for the plain word'); assert.deepEqual([store['page-0'], store['page-1'], store['plan-0'], store['warm-0']], [own['page-0'] + 1 + swapped, own['page-1'], own['plan-0'], 4], 'the text has only the green lines more'); assert.equal(store['stop-0'], 4); assert.ok(store['part1-0'] && store['old-0'] && store['new-0']);
     const m = (await t.saved()).writing[0].more; assert.equal(m.count.stop, 4); assert.deepEqual(m.parts.map(x => x.how), ['found', 'none']);
     await press('[data-do=step]'); await t.home('Your writing is finished!', ['write']);
     assert.equal(await others(page), before, 'nothing else in the records has changed');
@@ -2035,6 +2036,19 @@ async function writingTrouble(browser, engine, size, base) {
   await t.close();
 }
 // Every unit without a text to read, from the prompt to the end: with the pen or the keyboard, with the clock or without. Then the table of the grown-up, and first and newest side by side
+// A text like the test comes after three others: no practice, no plan, the clock, all in one go. And a backup without the handwriting never leaves a grey button
+async function writingQuick(browser, engine, size, base) {
+  const t = quick(await open(browser, engine, size, base)), { page, press } = t;
+  await page.evaluate(() => { state.writing = ['snail', 'boot', 'cushions'].map((u, i) => ({ ...newPiece(u, i + 1), date: today(), step: 4, topic: 0, side: 0, who: 0, where: 0 })); save(); render(); });
+  await openWritingDoor(t, '.prompt'); assert.deepEqual(await page.evaluate(() => [piece.unit, piece.more]), ['film', { quick: true }]); await t.layout('quick, prompt'); await t.shot('writing-9-quick');
+  await press('[data-do=quick]'); await page.waitForSelector('.mode'); await press('[data-n=pen]'); await t.layout('quick, write'); assert.equal(await page.locator('.small-plan, .plain-ink, .pause').count(), 0); assert.match(await page.innerText('.time'), /20 minutes left/);
+  await t.write('books are best', 'we can take', 'a book to bed'); await written(page); await page.reload(); await openWritingDoor(t, '.pad canvas'); assert.match(await page.innerText('#lines'), /You wrote 3 lines/);
+  await press('[data-do=step]'); await page.waitForSelector('.step-4'); await teacher(t, 'quick'); await press('[data-do=step]'); await t.home('Your writing is finished!');
+  // The sentence of the practice was written, but its handwriting is not on this iPad
+  await page.evaluate(() => { const p = newPiece('cake', 9e11); p.more = { drill: { id: 'detail', from: 0, got: [true, true, true, true], slips: 0, own: true, done: false } }; state.writing.push(p); save(); screen = 'start'; render(); });
+  await openWritingDoor(t, '.drill.own'); assert.equal(await page.locator('[data-do=wrote]').count(), 1, 'write it again'); await t.write('we eat cake'); await press('[data-do=wrote]'); await press('[data-do=warm]'); await page.waitForSelector('.look');
+  await t.close();
+}
 // The same topic written three times, one page each
 async function models(t, n) {
   const { page, press } = t; await press('[data-do=models]'); await page.waitForSelector('.models');
@@ -2061,7 +2075,8 @@ async function writingAlone(browser, engine, size, base) {
       await page.reload(); await openWritingDoor(t, '#typed'); assert.match(await page.inputValue('#typed'), n === 2 ? /‹b›Mum.*\n\nPlease/s : /Mum.*\n\nPlease/s);
     } else {
       await t.draw('pen', [await across(page, '.pad canvas')]); await press('[data-do=step]'); assert.match(await page.innerText('aside'), /Write a bit more first/); await t.layout(`${u.id}, more first`);
-      for (let i = 1; i < 11; i++) await t.draw('pen', [await across(page, '.pad canvas', i % 6)]); assert.ok(!/bit more/.test(await page.innerText('aside')));
+      for (let i = 1; i < 12; i++) await t.draw('pen', [await across(page, '.pad canvas', i % 6)]); assert.match(await page.innerText('aside'), /You wrote 0 lines\. Write a bit more first/, '12 strokes are not writing');
+      await t.write('we like it here', 'it is so hot', 'eat inside'); assert.match(await page.innerText('#lines'), /You wrote 3 lines/); assert.ok(!/bit more/.test(await page.innerText('aside')));
     }
     if (clock) { await page.evaluate(() => { piece.more.clock.write = 1801; }); await page.waitForFunction(() => /Time is up/.test(document.getElementById('time').textContent)); await t.layout(`${u.id}, time is up`); }
     await press('[data-do=step]'); if (await page.evaluate(() => /You need/.test(document.querySelector('aside')?.innerText))) { await t.layout(`${u.id}, fewer than planned`); await press('[data-do=step]'); } if (clock) await page.waitForSelector('.step-4'); else await openWritingDoor(t, '.step-4');
@@ -2095,7 +2110,7 @@ async function writingOld(browser, engine, size, base) {
   const ink = ['plan-0', 'plan-1', 'plan-2', 'plan-3', 'page-0'], done = { step: 4, at: 4, ink, date: '2026-10-01', picks: [0, 1] };
   const texts = [...['snail', 'cushions', 'tree'].map(u => old(u, 4, { ...done, topic: 0, side: 0 })), ...['boot', 'cake'].map(u => old(u, 4, { ...done, who: 0, where: 0, picks: [0] })), old('goat', 3, { who: 1, where: 1, picks: [1], ink })];
   await t.edit('s.writing = arg;', texts);
-  await page.evaluate(async () => { for (const p of state.writing) for (const name of p.ink) await inkStore('readwrite', s => s.put({ piece: p.id, name, unit: p.unit, topic: p.topic, lines: Array.from({ length: 12 }, (_, i) => ({ p: Float32Array.from([20 + i * 12, 40, 24 + i * 12, 60]), fix: false })) }, `${p.id}/${name}`)); });
+  await page.evaluate(async () => { for (const p of state.writing) for (const name of p.ink) await inkStore('readwrite', s => s.put({ piece: p.id, name, unit: p.unit, topic: p.topic, lines: Array.from({ length: 12 }, (_, i) => ({ p: Float32Array.from([20 + i % 4 * 60, 40 + (i >> 2) * 90, 24 + i % 4 * 60, 60 + (i >> 2) * 90, 28 + i % 4 * 60, 40 + (i >> 2) * 90]), fix: false })) }, `${p.id}/${name}`)); });
   assert.deepEqual((await t.saved()).writing, texts, 'nothing is added to old records');
   await openWritingDoor(t, '.sheet-side'); assert.deepEqual(await page.evaluate(() => [piece.unit, pageAt, strokes.length]), ['goat', 'page-0', 12]); await t.layout('old text, half done');
   await press('[data-do=step]'); await openWritingDoor(t, '.step-4'); await teacher(t, 'old text'); await written(page); await press('[data-do=step]'); await t.home('Your writing is finished!');
@@ -2319,7 +2334,7 @@ async function againNow(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // some parts: node tools/browser-check.js webkit portrait smallLesson,writingOld
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, readingHelp, languageDay, progress, fits, english, drawings, movingHands, mistakes, moreGaps, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, tallSteps, silent, writingDoor, writingUnits, writingAlone, writingOld, writingTrouble, writingFull].filter(f => !onlyPart || onlyPart.split(',').includes(f.name)).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, readingHelp, languageDay, progress, fits, english, drawings, movingHands, mistakes, moreGaps, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, tallSteps, silent, writingDoor, writingUnits, writingAlone, writingQuick, writingOld, writingTrouble, writingFull].filter(f => !onlyPart || onlyPart.split(',').includes(f.name)).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

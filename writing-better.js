@@ -8,8 +8,8 @@ const WRITE_BETTER = (() => {
   // The parts of step 4, one thing at a time. p.at is a place in this list. pen: marks on the paper. typed: taps on the sentences
   const isTyped = p => p.more?.mode === 'type', isStory = p => unitOf(p).kind === 'story';
   function stationsOf(p) {
-    const drill = drillOf(p) ? ['drill'] : [];
-    return isTyped(p) ? ['look', 'part0', 'part1', 'part2', 'topic', ...drill, 'pair'] : ['stop', 'part0', 'part1', ...(isStory(p) ? ['part2'] : []), 'cap', ...drill, 'pair'];
+    const drill = drillOf(p) ? ['drill'] : [], swap = p.more?.drill?.id === 'words' ? [] : ['word']; // the practice “words” asks for the same. New parts go last: p.at is in the records
+    return isTyped(p) ? ['look', 'part0', 'part1', 'part2', 'topic', ...drill, 'pair', ...swap] : ['stop', 'part0', 'part1', ...(isStory(p) ? ['part2'] : []), 'cap', ...drill, 'pair', ...swap];
   }
   // How many sentences the plan needs: one for every box, or as many as the unit asks for
   const plannedOf = p => Math.max(4, leastOf(p));
@@ -78,7 +78,11 @@ const WRITE_BETTER = (() => {
       story: ['Find your last sentence. Write it again and tell us how the story ends.', 'You think yours finishes the job, too. Find your last sentence and add a small surprise.'] },
     stop: 'Find a sentence with no capital letter or no stop. Write it again with both.',
   };
-  const nextStep = (p, what, like) => { const n = NEXT[what][unitOf(p).kind] ?? NEXT[what]; return typeof n === 'string' ? n : n[like]; };
+  // old: the sentence that the child picked. When it says why already, the page does not ask for “because” again
+  const nextStep = (p, what, like, old = '') => {
+    const why = what === 'why' && !like && saysWhy(old);
+    if (why) return why.toLowerCase() === 'because' ? 'This sentence says why. Write it again and tell us more.' : `This sentence says why. Mend “${why}”, then tell us more.`;
+    const n = NEXT[what][unitOf(p).kind] ?? NEXT[what]; return typeof n === 'string' ? n : n[like]; };
   // ---------- An old text, made better ----------
   // After every four finished texts: the newest one that is two weeks old or more, once each. n: how many texts were finished then
   const REST = 14, EVERY = 4;
@@ -103,10 +107,11 @@ const WRITE_BETTER = (() => {
     const doneToday = state.log.some(e => e.door === 'write' && e.done && e.date === today), step = (id, say, minutes) => ({ id, say, minutes, doneToday }), old = dueAgain(state.writing, today);
     if (old) return step('again', 'Make an old text better', 5);
     const p = state.writing.at(-1), open = p && !p.date && unitOf(p) ? p : null;
+    if (open ? open.step === 1 && open.more?.quick : isQuick(state.writing, nextUnit(state.writing))) return step('look', 'Write like in a test', 25);
     if (!open) return step('look', 'Start a new text', 7);
     if (open.step === 1) return step('look', 'Get ready to write', !open.more?.drill || open.more.drill.done ? 4 : 7);
     if (open.step === 2) return step('plan', 'Plan your writing', 7);
-    if (open.step === 3) return step('write', 'Write your text', open.more?.clock ? 30 : { 1: 8, 2: 10, 3: 15 }[unitOf(open).level]);
+    if (open.step === 3) return step('write', 'Write your text', open.more?.quick ? 20 : open.more?.clock ? 30 : { 1: 8, 2: 10, 3: 15 }[unitOf(open).level]);
     return step('check', 'Be the teacher', stationsOf(open).length - open.at > 2 ? 10 : 5);
   }
   // ---------- For grown-ups: three places to look at ----------
@@ -138,7 +143,7 @@ const WRITE_BETTER = (() => {
 
   // ---------- Step 4 on the screen ----------
   // sub: where the child is inside one part. It starts again after the page was closed; the marks and the words are kept
-  let sub = '', short = false, pick = null, before = 0, again = false; // short: "Write a bit more first". pick: the sentence that was tapped. before: green lines that were there already. again: this is an old text
+  let sub = '', short = false, pick = null, before = 0, was = '', again = false; // short: "Write a bit more first". pick: the sentence that was tapped. before: green lines that were there already. again: this is an old text
   const STOPS = { stop: ['stop', 'stops'], cap: ['capital letter', 'capital letters'] }, many = (n, [one, more]) => `${n} ${n === 1 ? one : more}`;
   const here = p => again ? 'pair' : stationsOf(p)[p.at], partAt = p => Number(here(p).slice(4)), partName = p => `part${partAt(p) + 1}`;
   const marksOf = kind => Object.keys(kept.pages).filter(n => n.startsWith(`${kind}-`) && hasInk(n)).sort();
@@ -154,7 +159,7 @@ const WRITE_BETTER = (() => {
     let at = here(p);
     if (at === 'topic' && !offTopic(p)) { p.at++; at = here(p); }
     if (at === 'look' || !at) { sub = ''; if (!isTyped(p)) paper('page-0'); return; }
-    if (at !== 'pair') { sub = at === 'topic' ? 'ask' : 'mark'; if (!isTyped(p)) paper(at === 'drill' ? 'page-0' : `${at.startsWith('part') ? partName(p) : at}-0`); return; }
+    if (at !== 'pair') { sub = at === 'topic' ? 'ask' : 'mark'; if (at === 'word') { was = p.more?.text ?? ''; if (!isTyped(p)) before = greens(); } if (!isTyped(p)) paper(['drill', 'word'].includes(at) ? 'page-0' : `${at.startsWith('part') ? partName(p) : at}-0`); return; }
     const r = recordOf(p), typed = isTyped(p);
     sub = !again && r.like === undefined ? 'pick' : (typed ? !r.old : !marksOf(OLD()).length) ? 'old' : 'new';
     if (!typed) paper(sub === 'new' ? NEW() : `${OLD()}-0`);
@@ -191,7 +196,7 @@ const WRITE_BETTER = (() => {
     if (sub === 'same') return says(progress(), 'Are these the same reason?', 'They use the same words.', go('forward', 'No, they are different'), plain('add', 'Yes. I will write a new one'));
     return says(progress(), `${typed ? 'Tap' : 'Draw a line under'} ${part.name}.`, short ? 'That was your first reason. Is there another one?' : part.how, go('found', typed ? 'This one' : 'I drew it', typed ? pick !== null : marksOf(partName(p)).length), plain('add', 'I cannot find it'));
   }
-  const nextLine = p => nextStep(p, whatOf(p), again ? 0 : recordOf(p).like);
+  const nextLine = p => nextStep(p, whatOf(p), again ? 0 : recordOf(p).like, sub === 'old' ? '' : recordOf(p).old);
   const oldPanel = p => says(progress(), nextLine(p), isTyped(p) ? 'Tap that sentence.' : 'Draw a line under that sentence.', go('chosen', 'This one', isTyped(p) ? pick !== null : marksOf(OLD()).length));
 
   // The writing with the marks of one kind on top. The writing itself cannot be changed here
@@ -236,6 +241,7 @@ const WRITE_BETTER = (() => {
     if (at === 'pair') return sub === 'pick' || sub === 'told' ? pairView(p) : sub === 'old' ? typed ? tapSheet(p, oldPanel(p)) : markPaper(p, oldPanel(p)) : rewriteView(p);
     if (at === 'topic') return typeView(p, sub === 'mend' ? says(progress(), 'Mend it now.', `Write about this: <i>${aboutOf(p).say}</i>`, go('forward', 'Go on')) : says(progress(), 'Is your text still about this?', `<i>${offTopic(p)}</i>`, go('forward', 'Yes, it is'), plain('mend', 'No. I will mend it')));
     if (at === 'drill') { const d = drillOf(p), panel = says(progress(), d.find, d.how, go('forward', 'I checked this')); return typed ? typeView(p, panel) : paperView(p, panel); }
+    if (at === 'word') { const panel = says(short ? 'Change one word first.' : '', 'Swap one plain word.', `Find a word like went, said, nice or big. ${typed ? 'Change it to a stronger one.' : 'Cross it out and write a stronger one.'} Ask:<br>${isStory(p) ? 'How did it move?<br>How did it sound?<br>How did it look or feel?' : 'What kind is it?<br>How big is it, or how many?<br>How does it look or feel?'}`, go('swapped', 'I swapped it'), plain('forward', 'Not now')); return typed ? typeView(p, panel) : paperView(p, panel); }
     if (at.startsWith('part')) return typed ? sub === 'add' ? typeView(p, partPanel(p)) : tapSheet(p, partPanel(p)) : paperOr(partPanel(p));
     return paperOr(countPanel(p, at));
   }
@@ -272,6 +278,7 @@ const WRITE_BETTER = (() => {
       if (isTyped(piece)) { sub = 'mark'; return; } // now it can be tapped
       keepPart('added'); forward(piece);
     },
+    swapped() { short = isTyped(piece) ? (piece.more.text ?? '').trim() === was.trim() : greens() <= before; if (!short) forward(piece); },
     leaveOut() { keepPart('none'); forward(piece); },
     like({ n }) { recordOf(piece).like = Number(n); sub = 'told'; },
     toOld() { enter(piece); },

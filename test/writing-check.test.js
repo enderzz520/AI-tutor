@@ -91,3 +91,23 @@ test('three whole texts for a story and for an opinion: each better than the one
     });
   }
 });
+
+test('mistakes that seven-year-olds make most: found, and every text of the website stays clean', () => {
+  const found = t => K.sureOf(t).map(f => f.key.split(':')[0]);
+  for (const [text, key] of [['I no the answer.', 'know'], ['I am glad because we no how to swim.', 'know'], ['There going to the park.', 'theyre'], ['I am happy because their going to win.', 'theyre'], ['He is better then me.', 'than'], ['Cats are better then dogs.', 'than'], ['My dog is faster then your dog.', 'than'],
+    ['She sleep in the tree.', 'agree'], ['It want food.', 'agree'], ['The cat are big.', 'agree'], ['The dogs was big.', 'agree'], ['My brother have a bike.', 'agree'], ['I were sad.', 'agree'], ['We was sad.', 'verb']]) assert.deepEqual(found(text), [key], text);
+  for (const text of ['There is no one at home.', 'I no longer like peas.', 'Is there going to be cake?', 'It was hot and then we swam.', 'I felt better then the bell rang.', 'He was faster then mum fell.', 'Did she sleep well?', 'I will help when he can and she run too.', 'Mum and the cat are asleep.', 'If I were a bird, I would fly.', 'One of the dogs was big.', 'The dog’s ears are soft.', 'We made it look new.', 'The children were loud.', 'Does your brother have a bike?', 'All but the frog were asleep.', 'Everyone but the girls was asleep.', 'Nobody but my friends was there.', 'All but I were asleep.', 'He need not go to bed yet.', 'It need not be big.', 'The Robots is my favourite film.', 'It was dark and there coming to meet us was Nan.', 'Their trying to help was very kind.', 'The noise is louder then stops.'])
+    assert.deepEqual(found(text), [], text);
+  // All texts and sentences for children in the repository. Left out: language-data*.js, where the wrong words stand next to the right one on purpose
+  const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '..'), seen = new Set();
+  const walk = x => { if (typeof x === 'string') { const t = x.replace(/\*|\[\w+\||\]/g, ''); if (/ .* /.test(t) && !/[\u4e00-\u9fff<]/.test(t)) seen.add(t); } else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
+  for (const f of fs.readdirSync(dir)) if (/^(?:reading-(?:data|more|nudges)|listening|read-aloud-data|dictation-2|words|writing-(?:data|drills|pairs|models)|language-(?:texts|more))[\w-]*\.js$/.test(f)) walk(require(path.join(dir, f)));
+  assert.ok(seen.size > 5000, String(seen.size));
+  for (const t of seen) assert.deepEqual(K.fixesOf(t, { least: 0 }).filter(f => /^(?:know|theyre|than|agree|read)/.test(f.key)).map(f => f.key), [], t);
+});
+test('letters without words: nothing is praised, and the child is asked to read it', () => {
+  const text = 'asdf jkl asdf jkl qwe rty uio asdf fgh jkl zxc vbn mnb lkj because asdf jkl';
+  assert.deepEqual(K.praisesOf(text), []); assert.match(K.fixesOf(text)[0].say, /Read them out loud/); assert.ok(!K.sureOf(text).some(f => f.key === 'read'), 'only a hint');
+  for (const t of [...RIGHT, ...[...TEXTS, ...WRONG].map(x => x[0]), 'I wos hapy wen my frend came to my hous.', 'Yesterday Olivia, Mia, Zara and Priya performed gymnastics.', 'My frend Tom liks dinosors and I like them to.']) assert.ok(!K.strangeWords(t), t);
+  assert.ok(!K.fixesOf('I like dogs becuase. They are fun. I am glad. We play. We run a lot.', { least: 0 }).some(f => f.key === 'join'), 'becuase is a joining word that is only spelled wrong');
+});

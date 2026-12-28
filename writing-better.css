@@ -39,7 +39,7 @@
 /* The end of step 4: what else there is to see */
 .writer aside .others { display: grid; gap: 12px; }
 .writer aside .others button { min-height: 52px; padding: 4px 10px; font-size: 19px; }
-.writer aside .others .grownups { font-size: 16px; }
+.writer aside .others .grownups { padding: 4px 6px; font-size: 15px; }
 
 /* What is surely wrong in a typed text: a number in the text and the same number in the list */
 .writer .typed mark { padding: 0 3px; border-radius: 6px; background: #fbdccf; color: inherit; }
