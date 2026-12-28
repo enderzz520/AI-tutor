@@ -1,6 +1,7 @@
 // Reads a typed text by fixed rules, on this iPad, without any AI. And the table that a grown-up fills in for a text. The screens are in writing.js.
 // The most important rule: never tell a child that something is wrong when it is right. When a rule cannot be sure, it says nothing.
 // test/writing-check.test.js runs it over more than 60 made-up texts. Add a text there before changing a rule here.
+if (typeof module !== 'undefined') for (const f of ['./writing-data.js', './writing-drills.js', './writing-pairs.js', './writing-models.js', './words.js', './words-2.js']) Object.assign(globalThis, require(f));
 const SPEECH_WORDS = 'said|asked|yelled|shouted|cried|whispered|called|replied|answered|laughed|screamed|roared|thought|wondered|muttered|sang|begged|growled|sighed|went|says|goes|squeaked|gasped|groaned|moaned|snapped|explained|added|told|exclaimed|giggled|hissed|barked|croaked|hooted|boomed|came';
 const SAYS = 'said|asked|yelled|shouted|cried|whispered|called|replied|answered|screamed|muttered|exclaimed|says';
 const TYPOS = Object.assign(Object.create(null), Object.fromEntries(`becuase because|becasue because|becouse because|becos because|becoz because|becaus because|beacause because|beacuse because|becase because|bcause because|wos was|wuz was|woz was|sed said|siad said|sayed said|whent went|wich which|wiht with|whith with|thay they|thier their|freind friend|frend friend|freinds friends|frends friends|peple people|peopel people|pepole people|poeple people|skool school|shcool school|scholl school|scool school|littel little|litle little|favrite favourite|favourit favourite|favorite favourite|faverite favourite|realy really|reely really|relly really|verry very|agen again|untill until|befor before|alot |shoud should|shud should|coud could|woud would|wud would|thort thought|thougt thought|brang brought|brort brought|cort caught|beutiful beautiful|beatiful beautiful|butiful beautiful|tommorow tomorrow|tomorow tomorrow|tommorrow tomorrow|yesturday yesterday|yestoday yesterday|suprise surprise|suprised surprised|diffrent different|difrent different|intresting interesting|intrested interested|animel animal|animels animals|evry every|evrybody everybody|evryone everyone|evrything everything|sumthing something|somthing something|sombody somebody|sumone someone|enuff enough|enuf enough|definately definitely|exited |exsited excited|exiting |docter doctor|teecher teacher|techer teacher|pepper |color colour|colors colours|coloring colouring|arnt aren’t|dont don’t|didnt didn’t|doesnt doesn’t|isnt isn’t|wasnt wasn’t|couldnt couldn’t|wouldnt wouldn’t|shouldnt shouldn’t|havent haven’t|hasnt hasn’t|hadnt hadn’t|werent weren’t|cant can’t|wont won’t|ive I’ve|im I’m|theyre they’re|youre you’re|thats that’s|scard scared|jumpt jumped|runing running|swiming swimming|comming coming|writting writing|stoped stopped|triped tripped|hoping |happend happened|cryed cried|tryed tried|eated ate|runned ran|goed went|catched caught|throwed threw|hungrey hungry|birday birthday|brithday birthday|chrismas Christmas|chrissmas Christmas|elefant elephant|libary library|libery library|sandwhich sandwich|allways always|awsome awesome|sudenly suddenly|suddenley suddenly|finaly finally|firends friends|firend friend|crums crumbs`.split('|').map(x => { const [bad, ...good] = x.split(' '); return [bad, good.join(' ')]; }).filter(([, good]) => good)));
@@ -48,17 +49,28 @@ const BEFORE = '(?:^|[,;] |\\b(?:and|because|so|when|then|if) )';
 const PERFECT = /\b(?:have|has|had|having|word|words)\b|[’'](?:ve|d)\b|n[’']t\b/i, HELPERS = /\b(?:do|does|did|will|would|can|could|should|shall|may|might|must|word|words)\b|n[’']t\b/i; // before “we seen” or “he have” these can make it right
 const PEOPLE = 'dog|cat|rabbit|bird|hamster|horse|mum|dad|brother|sister|friend|teacher|nan|pop|boy|girl|cousin|neighbour|dragon', BELONGS = 'tail|tails|collar|kennel|basket|birthday|bedroom|car|hat|ears|eyes|legs|teeth|whiskers|fur|tummy';
 const VERB = 'is|are|was|were|has|had|have|likes?|liked|loves?|loved|wants?|wanted|eats?|ate|runs?|ran|goes|went|got|gets?|plays?|played|jumps?|jumped|can|will|looks?|looked|sleeps?|slept|barks?|barked|makes?|made|took|fell|chases?|chased|lives?|lived|needs?|needed|swims?|swam|found|saw|cried|laughed|smells?|smelled|digs?|dug|came|comes?';
+const THINGS = 'dog|cat|rabbit|bird|hamster|horse|mum|dad|brother|sister|friend|teacher|nan|boy|girl|cousin|neighbour|dragon|baby|house|ball|car|tree|book|king|man|woman|monster|robot|snail|goat|frog', MANY = 'dogs|cats|rabbits|birds|horses|brothers|sisters|friends|teachers|boys|girls|kids|children|people|trees|books|monsters|robots|snails|goats|frogs|balls|cars|houses';
+const BASE = 'sleep|eat|run|play|jump|like|love|want|go|live|look|make|need|swim|bark|chase|say|take|get|give|sit|smell|help|walk|sing|cry|dig|climb|hide|know|think';
+const ALL_BUT = /\b(?:all|every\w*|no one|nobody|nothing|none|any\w*)\b.*\bbut $/i, HELP_BUT = new RegExp(`${HELPERS.source}|${ALL_BUT.source}`, 'i'); // “All but the frog were asleep.”
+const START = '(?:^|\\b(?:because|but|so|when) )', ownDoes = v => v === 'cry' ? 'cries' : v === 'go' ? 'goes' : v + 's';
 const PATTERNS = [
-  ['verb', new RegExp(`\\b(I|we|he|she|they) (seen|done)\\b`, 'i'), PERFECT, m => `Look at “${m[1]} ${m[2]}” again. In writing, we use a different word here.`, m => `Write “${m[1]} ${m[2].toLowerCase() === 'seen' ? 'saw' : 'did'}”.`],
-  ['verb', new RegExp(`${BEFORE}(we|they) was\\b`, 'i'), null, m => `Look at “${m[1]} was” again. In writing, we use a different word here.`, m => `Write “${m[1]} were”.`],
-  ['verb', new RegExp(`(?:^|\\b(?:because|when|if|so) )(you) was\\b`, 'i'), null, m => `Look at “${m[1]} was” again. In writing, we use a different word here.`, m => `Write “${m[1]} were”.`],
-  ['verb', new RegExp(`${BEFORE}(he|she) have\\b`, 'i'), HELPERS, m => `Look again. “${m[1]}” and “have” do not go together.`, m => `Write “${m[1]} has”.`],
-  ['verb', new RegExp(`(?:^|\\b(?:because|so|when|but) )(I|we|they) has\\b`, 'i'), HELPERS, m => `Look again. “${m[1]}” and “has” do not go together.`, m => `Write “${m[1]} have”.`],
-  ['were', /(?:^|\b(?:because|so) )(were) (?!(?:king|ring|string|thing|nothing|something|anything|everything|wing|spring|morning|evening)\b)([a-z]+ing)\b(?!.*\?)/i, null, m => `Look at “${m[1]}”. Do you mean “we are”?`, m => `The short way to write “we are” is ${m[1][0] === 'W' ? 'We' : 'we'}’re. The ’ is an apostrophe. Is it about the past? Then write ${m[1][0] === 'W' ? 'We' : 'we'} were.`],
-  ['its', /\b(its) (?:raining|snowing|pouring|getting|going|trying|coming|been|a|an|the|my|your|his|her|our|their|me|you|only a)\b/i, null, m => `Look at “${m[1]}”. Do you mean “it is”?`, m => `The short way to write “it is” is ${m[1][0] === 'I' ? 'It' : 'it'}’s. The ’ is an apostrophe.`],
-  ['its', /^(Its) (?:hot|cold|fun|good|great|big|nice|scary|yummy|funny|cool|sad|easy|hard|wet|dark)(?:[.!]|$| (?:today|outside|here|now|to|for|because|when)\b)/, null, () => 'Look at “Its”. Do you mean “it is”?', () => 'The short way to write “it is” is It’s. The ’ is an apostrophe.'],
-  ['itis', /\b(?:wagged|wags|lost|hurt|opened|shook|licked|chased|in|on|with|under|from|of|to|by|behind|over|into|inside) (it[’']s) (?:tail|tails|paws?|nose|mouth|ears?|eyes?|legs?|wings?|head|feet|teeth|claws|fur|beak|neck|back|tongue|owner|name|nest|bed|cage|bowl|own)\b/i, null, () => '“It’s” is short for “it is” or “it has”. Does that fit here?', () => 'When something belongs to it, write its, with no apostrophe.'],
-  ['owner', new RegExp(`(?<!\\b(?:gave|give|gives|giving|bought|buy|made|make|got|get|sewed|drew|draw|painted|sent|feed|fed) )\\b(?:my|his|her|our|your|their|the|a) (${PEOPLE})s (${BELONGS})\\b(?! (?:the|a|an|my|him|her|them|us|me|each|every|pool)\\b)`, 'i'), null, m => `Whose ${m[2]} ${/s$|teeth/.test(m[2]) ? 'are they' : 'is it'}? What is missing in “${m[1]}s”?`, m => `Write ${m[1]}’s, with an apostrophe.${/^(?:tail|collar|birthday|hat|tummy)$/.test(m[2]) ? '' : ` Is it more than one ${m[1]}? Then write ${m[1]}s’.`}`],
+  ['know', /(?<!\b(?:has|have|had|is|are|was|were|there[’']?s) )\b(I|we|they) no (that|how|what|why|where|who|it|him|her|you|the answer|the way)\b/i, null, m => `Look at “${m[1]} no”. No is the opposite of yes.`, m => `Write “${m[1]} know”.`, m => `no 是「不」，这里要说「知道」，写成 ${m[1]} know`],
+  ['theyre', /(?:^|\b(?:because|but|so|when|and) )(there|their) ((?:going|trying|coming) to)\b(?!.*\b(?:was|were|is|made)\b)/i, null, m => `Look at “${m[1]} ${m[2]}”. Do you mean “they are”?`, m => `Write “${/^T/.test(m[1]) ? 'They' : 'they'}’re ${m[2]}”.`, m => `${m[1]} 是${/^there$/i.test(m[1]) ? '「那里」' : '「他们的」'}，这里要说 they are，写成 ${/^T/.test(m[1]) ? 'They' : 'they'}’re ${m[2]}`],
+  ['than', /\b(?:is|are|was|were|am|it[’']s|[’']re|I[’']m) (?:much |a lot |even |way |far )?(better|worse|bigger|smaller|taller|shorter|faster|slower|older|younger|stronger|louder|quieter|funnier|happier|nicer|cooler|hotter|colder|heavier|longer|more \w+) (then) (?:me|him|them|us|mine|yours|ever|(?:(?:my|your|his|our|their|a|an|any|all|the) )(?!\w+(?:ed|ly)\b)(?!(?:end|day|next|other)\b)[a-z]+|(?!(?:was|is|this|always|has|does|its|yes|stops|slows|drops|starts|ends|goes|comes|falls|sometimes|perhaps|afterwards)\b)[a-z]+s)(?=[.!?]|$| because)/i, null, m => `Look at “${m[1]} then”. Then tells us when.`, m => `Write “${m[1]} than”. We use than to compare two things.`, m => `比较两样东西用 than，then 是「然后」，写成 ${m[1]} than`],
+  ['agree', new RegExp(`${START}(he|she|it) (${BASE})\\b(?![’'-]| not\\b)`, 'i'), HELP_BUT, m => `Look at “${m[1]} ${m[2]}”. We write a different word here.`, m => `Is it now? Write “${m[1]} ${ownDoes(m[2].toLowerCase())}”. Is it the past? Use the past word, like went or played.`, m => `说现在的事，${m[1].toLowerCase()} 后面的动词要加 s，写成 ${m[1]} ${ownDoes(m[2].toLowerCase())}（说过去的事要用过去式）`],
+  ['agree', new RegExp(`${START}((?:the|my|our|his|her|your|this|that) (?:${THINGS})) (are|were|have)\\b(?! been)`, 'i'), HELP_BUT, m => `Look at “${m[1]} ${m[2]}”. Is it one or more than one?`, m => `For one, write “${m[1]} ${({ are: 'is', were: 'was', have: 'has' })[m[2].toLowerCase()]}”.`, m => `只有一个，后面用 ${({ are: 'is', were: 'was', have: 'has' })[m[2].toLowerCase()]}，写成 ${m[1]} ${({ are: 'is', were: 'was', have: 'has' })[m[2].toLowerCase()]}`],
+  ['agree', new RegExp(`${START}((?:the|my|our|his|her|your|these|those) (?:${MANY})) (is|was|has)\\b`, 'i'), ALL_BUT, m => `Look at “${m[1]} ${m[2]}”. Is it one or more than one?`, m => `For more than one, write “${m[1]} ${({ is: 'are', was: 'were', has: 'have' })[m[2].toLowerCase()]}”.`, m => `不止一个，后面用 ${({ is: 'are', was: 'were', has: 'have' })[m[2].toLowerCase()]}，写成 ${m[1]} ${({ is: 'are', was: 'were', has: 'have' })[m[2].toLowerCase()]}`],
+  ['agree', new RegExp(`${START}(I|he|she|it) (were)\\b`, 'i'), ALL_BUT, m => `Look at “${m[1]} were”. We write a different word here.`, m => `Write “${m[1]} was”.`, m => `${m[1]} 后面用 was，不用 were，写成 ${m[1]} was`],
+  ['verb', new RegExp(`\\b(I|we|he|she|they) (seen|done)\\b`, 'i'), PERFECT, m => `Look at “${m[1]} ${m[2]}”. We write a different word here.`, m => `Write “${m[1]} ${m[2].toLowerCase() === 'seen' ? 'saw' : 'did'}”.`, m => `seen 和 done 不能单独说过去的事，写成 ${m[1]} ${m[2].toLowerCase() === 'seen' ? 'saw' : 'did'}`],
+  ['verb', new RegExp(`${BEFORE}(we|they) was\\b`, 'i'), null, m => `Look at “${m[1]} was”. We write a different word here.`, m => `Write “${m[1]} were”.`, m => `${m[1]} 后面用 were，不用 was，写成 ${m[1]} were`],
+  ['verb', new RegExp(`(?:^|\\b(?:because|when|if|so) )(you) was\\b`, 'i'), null, m => `Look at “${m[1]} was”. We write a different word here.`, m => `Write “${m[1]} were”.`, m => `${m[1]} 后面用 were，不用 was，写成 ${m[1]} were`],
+  ['verb', new RegExp(`${BEFORE}(he|she) have\\b`, 'i'), HELPERS, m => `Look again. “${m[1]}” and “have” do not go together.`, m => `Write “${m[1]} has”.`, m => `${m[1]} 后面用 has，不用 have，写成 ${m[1]} has`],
+  ['verb', new RegExp(`(?:^|\\b(?:because|so|when|but) )(I|we|they) has\\b`, 'i'), HELPERS, m => `Look again. “${m[1]}” and “has” do not go together.`, m => `Write “${m[1]} have”.`, m => `${m[1]} 后面用 have，不用 has，写成 ${m[1]} have`],
+  ['were', /(?:^|\b(?:because|so) )(were) (?!(?:king|ring|string|thing|nothing|something|anything|everything|wing|spring|morning|evening)\b)([a-z]+ing)\b(?!.*\?)/i, null, m => `Look at “${m[1]}”. Do you mean “we are” or “we were”?`, m => `Is it now? Write ${m[1][0] === 'W' ? 'We' : 'we'}’re. Is it the past? Write ${m[1][0] === 'W' ? 'We' : 'we'} were.`, m => `少了 we 或撇号：说现在写成 ${m[1][0] === 'W' ? 'We' : 'we'}’re，说过去写成 ${m[1][0] === 'W' ? 'We' : 'we'} were`],
+  ['its', /\b(its) (?:raining|snowing|pouring|getting|going|trying|coming|been|a|an|the|my|your|his|her|our|their|me|you|only a)\b/i, null, m => `Look at “${m[1]}”. Do you mean “it ${/been$/.test(m[0]) ? 'has' : 'is'}”?`, m => `Write ${m[1][0] === 'I' ? 'It' : 'it'}’s. The ’ is an apostrophe.`, m => `its 是「它的」，这里要说 it ${/been$/.test(m[0]) ? 'has' : 'is'}，写成 ${m[1][0] === 'I' ? 'It' : 'it'}’s`],
+  ['its', /^(Its) (?:hot|cold|fun|good|great|big|nice|scary|yummy|funny|cool|sad|easy|hard|wet|dark)(?:[.!]|$| (?:today|outside|here|now|to|for|because|when)\b)/, null, () => 'Look at “Its”. Do you mean “it is”?', () => 'Write It’s. The ’ is an apostrophe.', () => 'its 是「它的」，这里要说 it is，写成 It’s'],
+  ['itis', /\b(?:wagged|wags|lost|hurt|opened|shook|licked|chased|in|on|with|under|from|of|to|by|behind|over|into|inside) (it[’']s) (?:tail|tails|paws?|nose|mouth|ears?|eyes?|legs?|wings?|head|feet|teeth|claws|fur|beak|neck|back|tongue|owner|name|nest|bed|cage|bowl|own)\b/i, null, () => '“It’s” is short for “it is” or “it has”. Does that fit here?', () => 'When something belongs to it, write its, with no apostrophe.', () => 'it’s 是 it is 的缩写，这里要说「它的」，写成 its，不要撇号'],
+  ['owner', new RegExp(`(?<!\\b(?:gave|give|gives|giving|bought|buy|made|make|got|get|sewed|drew|draw|painted|sent|feed|fed) )\\b(?:my|his|her|our|your|their|the|a) (${PEOPLE})s (${BELONGS})\\b(?! (?:the|a|an|my|him|her|them|us|me|each|every|pool)\\b)`, 'i'), null, m => `Whose ${m[2]} ${/s$|teeth/.test(m[2]) ? 'are they' : 'is it'}? What is missing in “${m[1]}s”?`, m => `Write ${m[1]}’s, with an apostrophe.${/^(?:tail|collar|birthday|hat|tummy)$/.test(m[2]) ? '' : ` Are there two or more ${m[1]}s? Then write ${m[1]}s’.`}`, m => `说「谁的」要加撇号，写成 ${m[1]}’s ${m[2]}${/^(?:tail|collar|birthday|hat|tummy)$/.test(m[2]) ? '' : `（不止一个时写 ${m[1]}s’ ${m[2]}）`}`],
 ];
 // The end of one sentence and the start of the next with only a comma. A joining word before the second part: it says nothing
 const JOINERS = /\b(?:and|but|or|nor|so|yet|because|when|whenever|if|while|as|after|before|since|until|till|although|though|even|unless|that|which|who|whose|what|where|whether|why|how|once|than|like a|let)\b|[“”":;?()–—…]/i;
@@ -72,49 +84,61 @@ function splice(text) {
 // Many parts on one string of “and”
 const manyAnds = text => { const t = noTalk(text), n = (t.match(/\band\b/gi) ?? []).length; return !t.includes(':') && n >= 4 && (t.match(/\band (?:then |so )?(?:I|we|he|she|it|they|my|the|a|then)\b/gi) ?? []).length >= 3 ? n : 0; };
 
-// Everything that is surely wrong or surely worth a look, the most important first: { key, quote, say, help }. help: after the child looked and did not find it
+// Everything that is surely wrong or surely worth a look, the most important first: { key, quote, say, help }. say: two short sentences or fewer. help: behind the button Show me.
+// zh: one line for grown-ups, what is wrong, why and how to write it. Only what is surely wrong has one. places: [from, to] in the text, every time it is there
 function fixesOf(text, { least = 3, ask = '' } = {}) {
-  const all = sentencesOf(text), out = [], words = wordsOf(text), poem = isPoem(text), lastLine = textLines(text).at(-1) ?? '', add = (key, quote, say, help) => { if (!out.some(f => f.key === key)) out.push({ key: key.slice(0, 100), quote: shorten(quote), say, help }); };
+  const all = sentencesOf(text), out = [], words = wordsOf(text), poem = isPoem(text), lastLine = textLines(text).at(-1) ?? '', add = (key, quote, say, help, zh, from = -1, part = '') => {
+    key = key.slice(0, 100);
+    let f = out.find(f => f.key === key);
+    if (!f) out.push(f = { key, quote: shorten(quote), say, help, ...(zh && { zh, places: [] }) });
+    if (zh && from >= 0 && !f.places.some(x => x[0] === from)) f.places.push([from, from + part.length]);
+  };
+  let seen = 0; // where every sentence begins in the text. One that goes over two lines is not found
+  for (const s of all) { s.from = text.indexOf(s.text, seen); if (s.from >= 0) seen = s.from + s.text.length; }
+  const inside = (s, part) => s.from < 0 ? -1 : text.indexOf(part, s.from);
   if (!all.length) return out;
+  if (strangeWords(text)) add('read', '', 'I do not know many of these words. Read them out loud.', 'Are they names or special words? Then leave them. If not, check the spelling.');
   // Too little for what was asked
-  if (!poem && (text.match(/[.!?]+/g) ?? []).length + textLines(text).length - 1 < least && words.length < least * 5) add('short', '', `Can you tell us more? ${ask}`, 'What happened next? Or why do you think so? Tell us more.');
+  if (!poem && (text.match(/[.!?]+/g) ?? []).length + textLines(text).length - 1 < least && words.length < least * 5) add('short', '', `Can you tell us more? ${ask}`, 'What happened next? Or why do you think so?');
   // Two sentences or more without any mark
-  for (const s of all) { const n = wordsOf(noTalk(s.text)).length, ands = poem ? 0 : manyAnds(s.text); if (ands) add(`ands:${shorten(s.text, 40)}`, s.text, `You used “and” ${ands} times in one sentence. Read it out loud. Where can your voice stop?`, 'Take out one “and”. Put a full stop there, and begin the next word with a capital letter.'); else if (n > 45 && !poem && !s.text.includes(':')) add(`long:${shorten(s.text, 40)}`, s.text, `This part has ${n} words and no stop. Read it out loud. Where do you stop?`, 'Put a full stop there. Then begin the next word with a capital letter.'); }
-  if (!poem) for (const s of all) { const x = splice(s.text); if (x) add(`comma:${shorten(s.text, 40)}`, s.text, 'A comma by itself cannot hold two sentences together. Read it out loud. Where does your voice stop?', `Change the comma after “${x.before}” to a full stop. Then write ${x.next[0].toUpperCase()}${x.next.split(' ')[0].slice(1)} with a capital letter. Or keep the comma and put a joining word after it. Try and, but or so. Pick the one that makes sense.`); }
+  for (const s of all) { const n = wordsOf(noTalk(s.text)).length, ands = poem ? 0 : manyAnds(s.text); if (ands) add(`ands:${shorten(s.text, 40)}`, s.text, `You used “and” ${ands} times in one sentence. Where can your voice stop?`, 'Take out one “and” and put a full stop there. Begin the next word with a capital letter.'); else if (n > 45 && !poem && !s.text.includes(':')) add(`long:${shorten(s.text, 40)}`, s.text, `This part has ${n} words and no stop. Where does your voice stop?`, 'Put a full stop there. Then begin the next word with a capital letter.'); }
+  if (!poem) for (const s of all) {
+    const x = splice(s.text); if (!x) continue;
+    const next = x.next.split(' ')[0], big = next[0].toUpperCase() + next.slice(1);
+    add(`comma:${shorten(s.text, 40)}`, s.text, 'A comma cannot join two sentences. Where does your voice stop?', `Put a full stop after “${x.before}”. Then write “${big}”. Or keep the comma and add and, but or so.`, `逗号不能连接两个完整的句子，把 ${x.before} 后面的逗号改成句号，再写 ${big}`, inside(s, `${x.before}, ${x.next}`), `${x.before}, ${next}`);
+  }
   // A small letter at the beginning
   all.forEach((s, i) => {
     const first = wordsOf(s.text)[0], before = all[i - 1];
     if (!/^[a-z]/.test(s.text) || /^[a-z][A-Z]/.test(s.text) || before && (before.quoted || !before.text.endsWith('.') || /…$|\.\.$/.test(before.text) || wordsOf(before.text).length <= 2 || firstWord(before) === plainWord(first))) return;
-    add(`capital:${shorten(s.text, 40)}`, s.text, 'Look at the first letter of this sentence.', `A sentence begins with a capital letter: ${first[0].toUpperCase() + first.slice(1)}.`);
+    add(`capital:${shorten(s.text, 40)}`, s.text, 'Look at the first letter of this sentence.', `A sentence begins with a capital letter: ${first[0].toUpperCase() + first.slice(1)}.`, `句子的第一个字母要大写，写成 ${first[0].toUpperCase() + first.slice(1)}`, s.from, first);
   });
   const end = text.trim();
   const last = all.at(-1);
-  if (/[\p{L}\p{N},]$/u.test(end) && end.endsWith(last.text) && !poem && !/(?:the end|to be continued)$/i.test(end) && !SIGNED.test(lastLine) && !SIGNED.test(last.text) && !/^(?:\d+[.)]|[-•*])/.test(lastLine)) add('end', last.text.split(' ').slice(-8).join(' '), 'Look at the end of your last sentence.', 'It needs a mark: . or ? or !');
+  if (/[\p{L}\p{N},]$/u.test(end) && end.endsWith(last.text) && !poem && !/(?:the end|to be continued)$/i.test(end) && !SIGNED.test(lastLine) && !SIGNED.test(last.text) && !/^(?:\d+[.)]|[-•*])/.test(lastLine)) add('end', last.text.split(' ').slice(-8).join(' '), 'Look at the end of your last sentence.', 'It needs a mark: . or ? or !', '最后一句没有句末标点，在最后加上 . 或 ? 或 !', end.lastIndexOf(wordsOf(last.text).at(-1)) + text.indexOf(end), wordsOf(last.text).at(-1));
   // i for I
-  const small = /(?:^|[\s“"])(i[’'](?:m|ll|ve|d)|i(?= (?:am|like|love|have|had|was|went|can|will|want|think|thought|saw|got|do|did|don[’']?t|could|would|should|said|ran|made|found|play|played|know|feel|felt|need|hope|wish|woke|took|put|ate|asked|told|looked|never|always|just|really|also)\b))(?=\s)/u.exec(text);
-  if (small && !/^i\b/.test(text)) add('i', nearby(text, small.index + small[0].length - small[1].length), 'One small word needs a capital letter here.', `When you write about yourself, it is always a capital letter: ${'I' + small[1].slice(1)}.`);
+  for (const small of text.matchAll(/(?:^|[\s“"])(i[’'](?:m|ll|ve|d)|i(?= (?:am|like|love|have|had|was|went|can|will|want|think|thought|saw|got|do|did|don[’']?t|could|would|should|said|ran|made|found|play|played|know|feel|felt|need|hope|wish|woke|took|put|ate|asked|told|looked|never|always|just|really|also)\b))(?=\s)/gu)) if (!/^i\b/.test(text)) add('i', nearby(text, small.index + small[0].length - small[1].length), 'One small word needs a capital letter here.', `The word I always has a capital letter: ${'I' + small[1].slice(1)}.`, 'I（我）在哪里都要大写', small.index + small[0].length - small[1].length, small[1]);
   // Spelling. A word alone in marks is meant to look like that
   for (const m of text.matchAll(/[A-Za-z]+(?:[’'][A-Za-z]+)*/g)) {
     const w = m[0], low = w.toLowerCase(), alone = /[“"'‘]/.test(text[m.index - 1] ?? '') && /[”"'’]/.test(text[m.index + w.length] ?? '');
     if (alone) continue;
     if (w !== low && !(w === w[0].toUpperCase() + low.slice(1) && all.some(s => s.text.replace(/^[“"']/, '').startsWith(w)))) continue;
-    const american = ['color', 'colors', 'coloring', 'favorite'].includes(low);
-    if (TYPOS[low] && !(w !== low && ['im', 'ive'].includes(low))) add(`typo:${low}`, nearby(text, m.index), american ? `One word here has the American spelling: ${w}` : TYPOS[low].includes('’') ? `Something is missing in this word: ${w}` : `One word here is not spelled right yet: ${w}`, american ? `In Australia we write ${TYPOS[low]}.` : `Write it like this: ${w === low ? TYPOS[low] : TYPOS[low][0].toUpperCase() + TYPOS[low].slice(1)}.`);
-    if (Object.hasOwn(NAMES_OF_DAYS, w)) add(`name:${w}`, nearby(text, m.index), 'One name here needs a capital letter.', `Write it like this: ${NAMES_OF_DAYS[w]}.`);
+    const right = TYPOS[low] && (w === low ? TYPOS[low] : TYPOS[low][0].toUpperCase() + TYPOS[low].slice(1)), american = ['color', 'colors', 'coloring', 'favorite'].includes(low);
+    if (TYPOS[low] && !(w !== low && ['im', 'ive'].includes(low))) add(`typo:${low}`, nearby(text, m.index), american ? `One word here has the American spelling: ${w}` : TYPOS[low].includes('’') ? `Something is missing in this word: ${w}` : `One word here is not spelled right yet: ${w}`, american ? `In Australia we write ${TYPOS[low]}.` : `Write it like this: ${right}.`, american ? `这是美国的拼法，澳洲写成 ${right}` : low === 'alot' ? '这是两个词，写成 a lot' : TYPOS[low].includes('’') ? `缩写少了撇号，写成 ${right}` : `拼错了，写成 ${right}`, m.index, w);
+    if (Object.hasOwn(NAMES_OF_DAYS, w)) add(`name:${w}`, nearby(text, m.index), 'One name here needs a capital letter.', `Write it like this: ${NAMES_OF_DAYS[w]}.`, `星期、月份、节日和国家的名字要大写，写成 ${NAMES_OF_DAYS[w]}`, m.index, w);
   }
-  for (const m of text.matchAll(/\b(could|should|would|must) of (been|gone|done|had|made|won|got|seen|come|told|known|taken|eaten|said)\b/gi)) add(`of:${m[0].toLowerCase()}`, nearby(text, m.index), 'Read these words slowly. Which word is not right?', `We say “${m[1]} have ${m[2]}”.`);
-  for (const m of text.matchAll(/\btheir (is|are|was|were) (?:a|an|the|no|some|many|lots|two|three|so)\b/gi)) add(`their:${m[1]}`, nearby(text, m.index), 'Look at “their”. Does it mean “belongs to them” here?', `Write “there ${m[1]}”.`);
-  for (const m of text.matchAll(new RegExp(`(?<![\\p{L}’'-])a (${AFTER_A})(?![\\p{L}’'-])`, 'gu'))) add(`an:${m[1]}`, nearby(text, m.index), `Say “a ${m[1]}” out loud. Is it a or an?`, `Before a, e, i, o and u sounds we write an: an ${m[1]}.`);
-  for (const s of all) for (const [name, test, unless, say, help] of PATTERNS) {
+  for (const m of text.matchAll(/\b(could|should|would|must) of (been|gone|done|had|made|won|got|seen|come|told|known|taken|eaten|said)\b/gi)) add(`of:${m[0].toLowerCase()}`, nearby(text, m.index), 'Read these words slowly. Which word is not right?', `We say “${m[1]} have ${m[2]}”.`, `听起来像 of，其实是 have，写成 ${m[1]} have ${m[2]}`, m.index, m[0]);
+  for (const m of text.matchAll(/\btheir (is|are|was|were) (?:a|an|the|no|some|many|lots|two|three|so)\b/gi)) add(`their:${m[1]}`, nearby(text, m.index), 'Look at “their”. Does it mean “belongs to them” here?', `Write “there ${m[1]}”.`, `their 是「他们的」，这里要说「有」，写成 there ${m[1]}`, m.index, `their ${m[1]}`);
+  for (const m of text.matchAll(new RegExp(`(?<![\\p{L}’'-])a (${AFTER_A})(?![\\p{L}’'-])`, 'gu'))) add(`an:${m[1]}`, nearby(text, m.index), `Say “a ${m[1]}” out loud. Is it a or an?`, `Before a, e, i, o and u sounds we write an: an ${m[1]}.`, `${m[1]} 开头是元音，前面用 an，写成 an ${m[1]}`, m.index, m[0]);
+  for (const s of all) for (const [name, test, unless, say, help, zh] of PATTERNS) {
     const t = noTalk(s.text), m = test.exec(t);
-    if (m && !(unless?.test(t.slice(0, m.index + m[0].indexOf(m[1]))))) add(`${name}:${m.slice(1).join(' ').toLowerCase()}`, s.text, say(m), help(m));
+    if (m && !(name === 'agree' && / \p{Lu}/u.test(m[1])) && !(unless?.test(t.slice(0, m.index + m[0].indexOf(m[1]))))) add(`${name}:${m.slice(1).join(' ').toLowerCase()}`, s.text, say(m), help(m), zh(m), inside(s, m[0].trim()), m[0].trim());
   }
-  const twice = /(?<![\p{L}’'-])(the|a) \1(?![\p{L}’'-])/u.exec(text);
-  if (twice) add(`twice:${twice[1]}`, nearby(text, twice.index), 'Read this slowly. Is there one word too many?', `“${twice[1]}” is there two times. Take one away.`);
-  for (const s of all) if (/^(?:Do|Did|Are|Have) you\b|^Why (?:do|does|did|is|are|don’t|don't|can’t|can't)\b/.test(s.text) && !(/^Why/.test(s.text) && /\S+ \S+ (?:is|was) /.test(s.text.slice(8))) && /[^.]\.$/.test(s.text) && !/[“”":;]/.test(s.text)) add(`ask:${shorten(s.text, 40)}`, s.text, 'Is this a question? Look at the mark at the end.', 'A question ends with a question mark: ?');
+  for (const twice of text.matchAll(/(?<![\p{L}’'-])(the|a) \1(?![\p{L}’'-])/gu)) add(`twice:${twice[1]}`, nearby(text, twice.index), 'Read this slowly. Is there one word too many?', `“${twice[1]}” is there two times. Take one away.`, `${twice[1]} 多写了一个，去掉一个`, twice.index, twice[0]);
+  for (const s of all) if (/^(?:Do|Did|Are|Have) you\b|^Why (?:do|does|did|is|are|don’t|don't|can’t|can't)\b/.test(s.text) && !(/^Why/.test(s.text) && /\S+ \S+ (?:is|was) /.test(s.text.slice(8))) && /[^.]\.$/.test(s.text) && !/[“”":;]/.test(s.text)) add(`ask:${shorten(s.text, 40)}`, s.text, 'Is this a question? Look at the mark at the end.', 'A question ends with a question mark: ?', '这是问句，句号要改成问号 ?', s.from < 0 ? -1 : s.from + s.text.lastIndexOf(wordsOf(s.text).at(-1)), `${wordsOf(s.text).at(-1)}.`);
   // From here on nothing is wrong. It could be better.
   const real = all.filter(s => wordsOf(s.text).length > 2).length;
-  if (real >= 5 && words.length <= real * 7 && !/\b(because|but|so|when|if|while|until|although|after|before|since|as|that|which|who|then)\b/i.test(text)) add('join', '', 'I cannot find because, but, so or when in your writing.', 'Pick two short sentences and join them with one of these words.');
+  if (real >= 5 && words.length <= real * 7 && !saysWhy(text) && !/\b(because|but|so|when|if|while|until|although|after|before|since|as|that|which|who|then)\b/i.test(text)) add('join', '', 'I cannot find because, but, so or when in your writing.', 'Pick two short sentences and join them with one of these words.');
   const outside = all.map(s => ({ ...s, talk: /^[“"'‘]/.test(s.text) }));
   for (let i = 0; i + 2 < all.length; i++) {
     const three = outside.slice(i, i + 3), w = firstWord(three[0]);
@@ -125,6 +149,8 @@ function fixesOf(text, { least = 3, ask = '' } = {}) {
   if (words.length >= 80 && all.length >= 6 && !text.trim().includes('\n')) add('para', '', 'Your writing is all in one part.', 'Find a new time, a new place or a new reason. Press return two times before it.');
   return out;
 }
+// What is surely wrong, for the page of the grown-ups, in the order of the text
+const sureOf = text => fixesOf(text, { least: 0 }).filter(f => f.zh).sort((a, b) => (a.places[0]?.[0] ?? 1e9) - (b.places[0]?.[0] ?? 1e9));
 // A few words around a place in the text
 function nearby(text, at) {
   const line = text.slice(text.lastIndexOf('\n', at - 1) + 1).split('\n')[0], x = at - (text.lastIndexOf('\n', at - 1) + 1);
@@ -137,22 +163,35 @@ function nearby(text, at) {
 
 const STRONG_WORDS = 'crept|raced|whispered|tiptoed|leapt|grabbed|stomped|dashed|slithered|zoomed|crawled|gobbled|yelled|screamed|sprinted|galloped|wobbled|tumbled|splashed|crashed|exploded|sneaked|snuck|glared|giggled|roared|howled|squeaked|bounced|climbed|chased|shivered|trembled|gulped|swooped|scrambled|peeked|peered|rushed|smashed|sparkled|stumbled|vanished|whizzed|growled|groaned|gasped|scampered|squeezed|twirled|munched';
 // Is there anything in this sentence that the rules above can find? Then it is not held up as a good one
-const COULD_BE = /^(?:short|join|same|tired|para)/; // these say what could be better, not what is wrong
+const COULD_BE = /^(?:read|short|join|same|tired|para)/; // these say what could be better, not what is wrong
 const cleanSentence = s => s.closed && /^[“"'‘(]*(?:\p{Lu}|\d|i[A-Z])/u.test(s.text) && !/\bi\b/.test(s.text) && !fixesOf(s.text, { least: 0 }).some(f => !COULD_BE.test(f.key));
-// What was done well: [{ quote, say }]. Only a sentence without a mistake that we can find, and only for a reason or a clear detail.
-// Is there no such sentence, then it is one thing that was really done, without a quote
+// What was done well: [{ quote, say }]. Only a sentence without a mistake that we can find, and only for a reason, a joining word or a clear detail.
+// Is there no such sentence, then the list is empty and the page praises nothing
+const SEEN = 'red|blue|green|yellow|purple|orange|pink|golden|silver|tiny|enormous|huge|gigantic|squeaky|sticky|slimy|fluffy|furry|muddy|soggy|crunchy|spiky|shiny|smelly|wobbly|prickly|icy|dusty|rusty|stripy|spotty|bumpy|slippery|creaky|wooden';
+const WHO = 'I|we|he|she|it|they|you|the|my|our|his|her|their|there';
 function praisesOf(text) {
-  const all = sentencesOf(text), good = isPoem(text) ? [] : all.filter(s => wordsOf(s.text).length <= 30 && cleanSentence(s)), out = [];
+  const all = sentencesOf(text), good = isPoem(text) ? [] : all.filter(s => wordsOf(s.text).length <= 30 && (s.text.match(/\band\b/gi) ?? []).length < 3 && cleanSentence(s)), out = [];
   const find = (test, say) => { for (const s of good) { const m = test.exec(s.text); if (m && !out.some(p => p.quote === shorten(s.text))) { out.push({ quote: shorten(s.text), say: typeof say === 'function' ? say(m) : say }); return; } } };
-  if (!all.length) return out;
+  if (!all.length || strangeWords(text)) return out;
   find(/\bfor example\b.{8,}/i, 'You gave an example. That helps us believe you.');
   find(/\S+ \S+ because (?!of )\S+ \S+/i, 'You used “because” to tell us why.');
-  find(/\b(?:as (?:big|small|tall|loud|quiet|quick|fast|soft|hard|cold|hot|white|black|red|flat|slow|heavy|light|brave|shiny|bright|dark|round|thin|strong|tiny) as an? \w+)(?=[.,!?]|$| and | but )/i, m => `“${m[0]}” helps us see it.`);
-  find(new RegExp(`(?<!\\b(?:a|an|the|my|his|her|our|their|very|is|was|were|are|got) )(?<![\\p{L}’'-])(?:${STRONG_WORDS})\\b`, 'u'), m => `“${m[0]}” is a strong word. We can see it happen.`);
+  find(/\b(?:as (?:big|small|tall|loud|quiet|quick|fast|soft|hard|cold|hot|white|black|red|flat|slow|heavy|light|brave|shiny|bright|dark|round|thin|strong|tiny) as an? \w+)(?=[.,!?]|$| and | but )/i, m => `“${m[0]}” helps us imagine it.`);
+  find(new RegExp(`(?<!\\b(?:a|an|the|my|his|her|our|their|very|is|was|were|are|got) )(?<![\\p{L}’'-])(?:${STRONG_WORDS})\\b`, 'u'), m => `“${m[0]}” is a strong word. It helps us imagine what happened.`);
   find(new RegExp(`^(?!.*\\b(?:sign|book|film|movie|song|called|note|label|like)\\b).*(?:[“"][^”"]*[,.!?][”"].*\\b(?:${SAYS})\\b|\\b(?:${SAYS}), [“"])`), 'You told us the words that somebody said.');
-  if (out.length) return out;
-  const n = wordsOf(text).length, marks = all.length > 1 && all.every(s => s.closed) && !fixesOf(text, { least: 0 }).some(f => !COULD_BE.test(f.key));
-  return [{ quote: '', say: marks ? `You put a mark at the end of all ${all.length} sentences.` : `You wrote ${n} ${n === 1 ? 'word' : 'words'}.` }];
+  find(new RegExp(`^(?:When|If) (?:${WHO}) [^,?]+, .*[.!]$|\\S+ \\S+ (?:when|if) (?:${WHO}) \\S+.*[.!]$`), m => `You used “${/\bwhen\b/i.test(m[0]) ? 'when' : 'if'}” to join two ideas.`);
+  find(new RegExp(`\\S+ \\S+,? but (?:${WHO}) \\S+`), 'You used “but” to join two ideas.');
+  find(new RegExp(`\\S+ \\S+, so (?:${WHO}) \\S+`), 'You used “so” to join two ideas.');
+  find(new RegExp(`\\b(?:${SEEN}) (?!(?:and|or|but|so|to|in|on|at|for|when|because|with|like|then|than|now|too|one|ones)\\b)[a-z]{3,}\\b`), m => `“${m[0]}” helps us imagine it.`);
+  return out;
+}
+// “because”, also when it is spelled wrong
+const WHY_WORD = new RegExp(`\\b(?:because|${Object.keys(TYPOS).filter(w => TYPOS[w] === 'because').join('|')})\\b`, 'i'), saysWhy = text => WHY_WORD.exec(text)?.[0] ?? '';
+// More than half of the words are not in any text of this website, not even with another ending. Then it is most likely not writing
+let wordBook = null;
+function strangeWords(text) {
+  wordBook ??= new Set([...(JSON.stringify([WRITING_UNITS, DRILLS, WRITING_PAIRS, WRITING_MODELS, WORDS, SENTENCES, MORE_WORDS]) + ` ${SPEECH_WORDS} ${VERB} ${STRONG_WORDS} ${AFTER_A} ${PEOPLE} ${BELONGS} ${SEEN} ${THINGS} ${MANY}`).toLowerCase().matchAll(/[a-z]+/g)].map(m => m[0]).filter(w => w.length > 1).concat('a', 'i'));
+  const words = wordsOf(text).map((w, i) => i && /^\p{Lu}\p{Ll}/u.test(w) ? 'a' : plainWord(w).replace(/[’'].*$/, '')), known = w => wordBook.has(w) || Object.hasOwn(TYPOS, w) || /^\d+$/.test(w) || /(?:s|es|ed|ing|ly|er|est|y)$/.test(w) && ['s', 'es', 'ed', 'ing', 'ly', 'er', 'est', 'y'].some(e => w.endsWith(e) && [w.slice(0, -e.length), w.slice(0, -e.length) + 'e', w.slice(0, -e.length - 1)].some(x => x.length > 2 && wordBook.has(x)));
+  return words.length >= 7 && words.filter(w => !known(w)).length * 2 > words.length;
 }
 // Only a few words, or the same ones again and again. A child who really wrote something is never stopped
 const fewWords = text => new Set(wordsOf(text).map(plainWord)).size < 6;
@@ -186,4 +225,4 @@ function resultOf(marks, kind = 'opinion') {
   return { best, say: best && (top === 2 ? best.best : best.good), next, drill: next?.drill[kind] ?? null };
 }
 
-if (typeof module !== 'undefined') module.exports = { isPoem, COULD_BE, sentencesOf, wordsOf, fixesOf, praisesOf, fewWords, keepText, ASPECTS, TABLE_LEVELS, resultOf, TYPOS };
+if (typeof module !== 'undefined') module.exports = { isPoem, COULD_BE, sentencesOf, wordsOf, fixesOf, sureOf, praisesOf, fewWords, strangeWords, saysWhy, keepText, ASPECTS, TABLE_LEVELS, resultOf, TYPOS };

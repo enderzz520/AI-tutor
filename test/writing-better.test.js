@@ -49,10 +49,11 @@ test('a pair for every topic of every unit: one thing better, and both without m
 
 test('step 4: the marks one after the other, for the pen and the keyboard', () => {
   const drill = { drill: { id: 'join', from: 0, got: [], slips: 0, own: true, done: true } };
-  assert.deepEqual(B.stationsOf(piece('snail', { more: drill })), ['stop', 'part0', 'part1', 'cap', 'drill', 'pair']);
-  assert.deepEqual(B.stationsOf(piece('boot')), ['stop', 'part0', 'part1', 'part2', 'cap', 'pair'], 'an old text without a practice');
-  assert.deepEqual(B.stationsOf(piece('snail', { more: { ...drill, mode: 'type' } })), ['look', 'part0', 'part1', 'part2', 'topic', 'drill', 'pair']);
-  assert.deepEqual(['snail', 'boot', 'cushions', 'cake', 'tree', 'season', 'film'].map(u => B.plannedOf(piece(u))), [3, 4, 5, 5, 6, 6, 6]);
+  assert.deepEqual(B.stationsOf(piece('snail', { more: drill })), ['stop', 'part0', 'part1', 'cap', 'drill', 'pair', 'word']);
+  assert.deepEqual(B.stationsOf(piece('boot')), ['stop', 'part0', 'part1', 'part2', 'cap', 'pair', 'word'], 'an old text without a practice');
+  assert.deepEqual(B.stationsOf(piece('snail', { more: { ...drill, mode: 'type' } })), ['look', 'part0', 'part1', 'part2', 'topic', 'drill', 'pair', 'word']);
+  assert.equal(B.stationsOf(piece('snail', { more: { drill: { id: 'words' } } })).at(-1), 'pair', 'that practice asks for a stronger word already');
+  assert.deepEqual(['snail', 'boot', 'cushions', 'cake', 'tree', 'season', 'film'].map(u => B.plannedOf(piece(u))), [4, 4, 5, 5, 6, 6, 6]);
 });
 test('counting circles: one for each, also when it took two lines', () => {
   const ring = (x, y, r = 14) => ({ pts: Array.from({ length: 13 }, (_, i) => [x + r * Math.cos(i / 2), y + r * Math.sin(i / 2)]) }), half = (x, y, from) => ({ pts: Array.from({ length: 7 }, (_, i) => [x + 14 * Math.cos(from + i / 2), y + 14 * Math.sin(from + i / 2)]) });
@@ -81,6 +82,10 @@ test('an old text made better: after every four, two weeks old, once each', () =
   old.more = { again: { n: 4, what: 'stop', date: null } }; assert.equal(B.dueAgain(four, '2026-09-20'), old, 'half done'); old.more.again.date = '2026-09-20'; assert.equal(B.dueAgain(four, '2026-12-01'), null);
   const eight = [...four, ...list(8).slice(4)]; assert.equal(B.dueAgain(eight.slice(0, 7), '2026-12-01'), null); assert.equal(B.dueAgain(eight, '2026-12-01').unit, ids[7]);
   assert.equal(B.againWhat(done('boot', DAY, { more: { count: { stop: 2 } } })), 'stop'); assert.equal(B.againWhat(done('boot', DAY)), 'end'); assert.equal(B.againWhat(done('snail', DAY)), 'detail');
+});
+test('a sentence that says why already is not asked for “because” again, also when it is spelled wrong', () => {
+  const p = piece('snail'); assert.match(B.nextStep(p, 'why', 0, 'I like it.'), /with “because”/); assert.match(B.nextStep(p, 'why', 0), /with “because”/);
+  assert.match(B.nextStep(p, 'why', 0, 'I like it becuase it is fun.'), /says why\. Mend “becuase”/); assert.match(B.nextStep(p, 'why', 0, 'I like it because it is fun.'), /says why\. Write it again and tell us more/);
 });
 test('for Today: the next small step, and how long it takes', () => {
   const s = C.newState(), next = () => B.nextWriting(s, DAY), p = piece('boot', { more: { drill: { id: 'detail', from: 0, got: [], slips: 0, own: false, done: false } } });
@@ -112,4 +117,14 @@ test('the list on the parent page: what was done after the writing, and how ofte
   assert.deepEqual(B.doneRows([]).map(r => r[1]), ['', '', '', '', '']);
   const more = { count: { stop: 3 }, parts: [{ how: 'found' }], pair: { like: 0 }, again: { n: 4, what: 'stop', date: DAY }, three: { stops: 1 } };
   assert.deepEqual(B.doneRows([done('snail', DAY, { more }), done('boot', DAY, { more: { count: { stop: 1 } } }), done('cake', DAY)]).map(r => r[1]), ['2 篇', '1 篇', '1 篇', '1 篇', '1 篇']);
+});
+
+test('too few stops are never all right: none, or not even half of the plan', () => {
+  const p = (unit, count, more = {}) => ({ ...W.newPiece(unit, 1), step: 4, more: { mode: 'pen', count, ...more } });
+  for (const [unit, stops, few] of [['snail', 0, true], ['snail', 1, true], ['snail', 2, false], ['cushions', 2, true], ['cushions', 3, false], ['film', 2, true], ['film', 3, false]]) assert.equal(B.tooFew(p(unit), stops), few, `${unit} ${stops}`);
+  assert.equal(B.tooFew(p('snail'), undefined), false, 'an old text without marks'); assert.equal(B.tooFew({ unit: 'gone' }, 0), false);
+  assert.match(B.leftOver(p('snail', { stop: 0, cap: 0 })), /stops/); assert.match(B.leftOver(p('snail', { stop: 4, cap: 0 })), /capital/); assert.equal(B.leftOver(p('snail', { stop: 4, cap: 4 })), null);
+  assert.match(B.leftOver(p('snail', { stop: 4, cap: 4 }, { parts: [{ how: 'found' }, { how: 'none' }] })), /second reason/);
+  assert.match(B.leftOver({ ...p('snail'), more: { mode: 'type', text: 'I like it alot.' } }), /mend next/); assert.equal(B.leftOver({ ...p('snail'), more: { mode: 'type', text: 'I like it a lot.' } }), null);
+  assert.equal(B.doneRows([p('snail', { stop: 0, cap: 0 })])[0][1], '', 'nothing circled is nothing done');
 });

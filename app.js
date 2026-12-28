@@ -419,6 +419,7 @@ const actions = {
   write: openWriting,
   marks: openMarks, // the table for grown-ups about a text (writing.js)
   grow: openGrow,
+  models: openModels,
   ...examActions,
   ...spellActions,
   ...parentActions,
