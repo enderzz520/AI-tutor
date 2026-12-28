@@ -169,6 +169,11 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       const box = await page.locator('.pad canvas').boundingBox();
       await t.draw('pen', [0, 1, 2].map(n => Array.from({ length: 20 }, (_, i) => [box.x + 30 + i * 12, box.y + box.height * (n + 1) / 4 + (i % 2) * 20])));
     },
+    // The right words above, the child's own writing below, both whole on the screen
+    compare: async right => {
+      const above = await page.locator(right).last().boundingBox(), pad = await page.locator('.pad canvas.fixed').boundingBox(), { n } = await t.ink();
+      assert.ok(n > 300, `only ${n} ink`); assert.ok(above.y >= 0 && above.y + above.height <= pad.y + 1 && pad.height >= 100 && pad.y + pad.height <= SIZES[size].height, `${engine} ${size}: ${JSON.stringify([above, pad])}`);
+    },
     letters: async word => { for (const l of word) await page.tap(`[data-letter="${l}"]`); },
     type: async n => { for (const d of String(n)) await page.tap(`[data-key="${d}"]`); },
     // Works out a sum from the text on screen, not from the app's own answer.
@@ -183,11 +188,11 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
     // Answers the question on the screen, one step at a time, right or wrong. Goes on after an answer.
     step: async right => {
       const q = await page.evaluate(() => { renderedAt = 0; const { picture, explain, ...q } = current(), r = q.kind === 'read' && readQuestion(q);
-        return { ...q, has: ['next', 'cover', 'wrote', 'spellCheck', 'dictNext', 'dictDone', 'capsCheck', 'seen', 'buildCheck', 'ready', 'hearNext', 'hearDone'].filter(x => app.querySelector(`[data-do=${x}]`)), want: q.write || ['word', 'dict'].includes(q.kind) ? wanted(q) : '', caps: q.kind === 'dict' ? SPELLING.capitals(q.id) : [], parts: q.kind === 'build' ? partsOf(q) : [], ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
+        return { ...q, has: ['next', 'cover', 'penDone', 'spellCheck', 'dictNext', 'dictDone', 'capsCheck', 'seen', 'buildCheck', 'ready', 'hearNext', 'hearDone'].filter(x => app.querySelector(`[data-do=${x}]`)), want: q.write || ['word', 'dict'].includes(q.kind) ? wanted(q) : '', caps: q.kind === 'dict' ? SPELLING.capitals(q.id) : [], parts: q.kind === 'build' ? partsOf(q) : [], ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
       const tap = sel => page.locator(sel).first().tap();
       if (q.has.includes('next')) return tap('[data-do=next]');
       // Spelling and listening: with the pen, then the letters. Only the first try is wrong
-      if (q.has.includes('wrote')) { await t.scribble(); return tap('[data-do=wrote]:not([disabled])'); }
+      if (q.has.includes('penDone')) { await t.scribble(); return tap('[data-do=penDone]:not([disabled])'); }
       if (q.has.includes('spellCheck')) { await t.letters(right || q.tries?.length ? q.want : q.want + 'e'); return tap('[data-do=spellCheck]'); }
       if (q.has.includes('capsCheck')) { for (const i of right ? q.caps : [1]) await tap(`[data-cap="${i}"]`); return tap('[data-do=capsCheck]'); }
       if (q.has.includes('buildCheck')) {
@@ -431,8 +436,8 @@ async function languageDay(browser, engine, size, base) {
       assert.ok(!(await page.innerText('.work')).toLowerCase().includes(q.id), 'the word must stay hidden');
       await layout('word');
       if (!n) { await t.write(q.id); await t.shot('8-spelling'); }
-      else { assert.ok(await page.isDisabled('[data-do=wrote]'), 'nothing written: it does not go on'); await t.scribble(); }
-      await press('[data-do=wrote]:not([disabled])');
+      else { assert.ok(await page.isDisabled('[data-do=penDone]'), 'nothing written: it does not go on'); await t.scribble(); }
+      await press('[data-do=penDone]:not([disabled])');
       assert.ok(await page.isDisabled('[data-do=spellCheck]')); assert.ok(!(await page.innerText('.work')).toLowerCase().includes(q.id), 'still hidden');
       await layout('letters');
       await t.letters(n ? q.id : q.id + 'e'); if (!n) await t.shot('9-spelling-letters');
@@ -462,18 +467,19 @@ async function languageDay(browser, engine, size, base) {
       assert.equal(await page.evaluate(() => window.spoken.length), 0);
       await t.write('We had soup', 'for lunch.');
       await t.shot('10-sentence');
-      await press('[data-do=wrote]:not([disabled])');
+      await press('[data-do=penDone]:not([disabled])');
       for (const word of ['soup', 'lunch']) {
         assert.ok(!(await page.innerText('.gap')).includes(word)); await layout('sentence letters');
         await t.letters(word); await press('[data-do=spellCheck]'); await press('[data-do=dictNext]');
       }
       await page.tap('[data-cap="0"]'); await press('[data-do=capsCheck]'); assert.equal(await verdict(), 'Yes, that is right.');
-      await reload(); assert.equal(await verdict(), 'Yes, that is right.'); await press('[data-do=dictNext]');
+      await press('[data-do=home]'); await press('[data-do=start]'); assert.equal(await verdict(), 'Yes, that is right.'); await press('[data-do=dictNext]'); // the writing is still there
       await t.step(false); assert.equal(await verdict(), 'Not that one.'); await press('[data-do=dictNext]');
       assert.equal(await page.innerText('.whole'), 'We had soup for lunch.');
-      await t.shot('11-sentence-answer');
+      await t.compare('.whole'); await t.shot('11-sentence-answer');
       assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('.whole')).fontFamily), /Edu SA Beginner/);
       assert.deepEqual((await saved()).session.items.find(i => i.kind === 'dict').marks, [true, true, false]);
+      await reload(); assert.equal(await page.locator('.pad').count(), 0); assert.ok(!/your writing/.test(await page.innerText('.do')), 'after a refresh the writing is gone: the page must not say to look at it');
       await press('[data-do=dictDone]');
     },
   };
@@ -657,7 +663,7 @@ async function english(browser, engine, size, base) {
   for (const item of items) {
     const where = `${item.name} ${item.level}: ${item.sentence ?? item.text}`, given = (item.answer + 1) % item.choices.length;
     await show(item, where, { typed: String(given) });
-    if (item.write) { if (item.tap) await show(item, where + ' write', { given, ok: false }); await show(item, where + ' compare', { given, ok: false, shown: true }); } else await show(item, where + ' wrong', { given, ok: false });
+    if (item.write) { if (item.tap) await show(item, where + ' write', { given, ok: false }); await show(item, where + ' compare', { given, ok: false, shown: true, tries: [item.write] }); await t.compare('.show > .word'); await show(item, where + ' type', { given, shown: true }); await show(item, where + ' not yet', { given, ok: false, shown: true, tries: ['x'] }); } else await show(item, where + ' wrong', { given, ok: false });
   }
   // The questions of a text are many, so each size looks at its own share of the texts
   const mine = Object.keys(SIZES).indexOf(size) * 2 + (engine === 'webkit');
@@ -843,7 +849,7 @@ async function sound(browser, engine, size, base) {
   await t.type(13); await press('[data-do=check]');
   assert.ok(await tap('[data-do=next]')); assert.equal(await last(), 'ahead neighbour'); assert.equal(await quiet(), false);
   assert.ok(await tap('[data-do=again]')); assert.equal(await count(), 2); assert.equal(await last(), 'ahead neighbour');
-  await t.scribble(); await press('[data-do=wrote]:not([disabled])'); assert.equal(await quiet(), true);
+  await t.scribble(); await press('[data-do=penDone]:not([disabled])'); assert.equal(await quiet(), true);
   await t.letters('neighbour'); await press('[data-do=spellCheck]'); assert.ok(await tap('[data-do=next]')); assert.equal(await last(), 'ahead right');
 
   // Going to the background stops it. Coming back stays quiet.
@@ -880,7 +886,7 @@ async function sound(browser, engine, size, base) {
     assert.deepEqual(await spoken(), Array(2).fill('Come and look at this, said Emma.'));
     assert.equal(await page.locator('.warn').count(), 0);
   }
-  await reset('stuck', items.slice(3)); await press('[data-do=start]'); await t.scribble(); await press('[data-do=wrote]:not([disabled])');
+  await reset('stuck', items.slice(3)); await press('[data-do=start]'); await t.scribble(); await press('[data-do=penDone]:not([disabled])');
   await page.waitForTimeout(5200); assert.deepEqual(await spoken(), []);
 
   // Safari's engine can open every recording, straight from the server and downloaded ahead. Loaded only, never played.
@@ -954,7 +960,7 @@ async function writing(browser, engine, size, base) {
   }
 
   // Next to the answer, and fixed
-  await press('[data-do=wrote]:not([disabled])');
+  await press('[data-do=penDone]:not([disabled])');
   while (await page.evaluate(() => dictStep(current()) !== 'end')) await t.step(true);
   const [answer, mine] = [await page.locator('.whole').boundingBox(), await page.locator('.pad canvas').boundingBox()];
   assert.ok(answer.y >= 0 && answer.y + answer.height <= mine.y && mine.y + mine.height <= SIZES[size].height, 'answer above, writing below');

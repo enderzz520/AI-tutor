@@ -664,15 +664,15 @@ s-n-ai-l ay m|s-w-ee-t ea d|d-r-ea-m ee n|b-r-igh-t i d|g-oa-t ow c|t-oa-s-t ow 
 s-k-y igh g|b-l-ue oo p|ch-ew sh oo|t-r-ai-n ay m|f-l-oa-t ow d|s-t-r-ee-t ea d|g-r-ou-n-d ow t|c-r-ow-n ou m|th-ir-d ur f|w-i-n-t-er a d|m-ar-k-e-t or d|c-ar-p-e-t or b`
   .split(/[|\n]/).map(s => { const [parts, ...more] = s.split(' '); return { word: parts.replaceAll('-', ''), parts: parts.split('-'), more }; });
 
-const plainWord = marked => marked.replace(/[[\]]/g, '');
+const bareWord = marked => marked.replace(/[[\]]/g, '');
 const SOUNDS = {}; // what is taught together, by name: { name, year, title, looks, tip, asks, words }. Year 0: words of words.js only
 const MARKED = {}, GROUP_OF = {}; // word: with [ ] around the letters of its group, and the name of its group
 for (const [year, name, title, looks, tip, asks, list] of [
   ...Object.entries(FIRST_LOOKS).map(([name, [title, looks, tip, asks, marks]]) => [0, name, title, looks, tip, asks, marks.split(' ').map(m => [m])]),
   ...MORE_WORDS.map(g => [...g.slice(0, 6), [...(FIRST_ELSEWHERE[g[1]]?.split(' ') ?? []).map(m => [m]), ...g[6].trim().split('\n').map(l => l.split('|'))]]),
 ]) {
-  for (const [marked, sentence] of list) { const word = plainWord(marked); if (sentence) WORDS[word] = sentence; MARKED[word] = marked; GROUP_OF[word] = name; }
-  SOUNDS[name] = { name, year, title, looks, tip, asks: asks.map(a => { const [marked, ...wrong] = a.split(' '); return { word: plainWord(marked), marked, wrong }; }), words: list.map(l => plainWord(l[0])) };
+  for (const [marked, sentence] of list) { const word = bareWord(marked); if (sentence) WORDS[word] = sentence; MARKED[word] = marked; GROUP_OF[word] = name; }
+  SOUNDS[name] = { name, year, title, looks, tip, asks: asks.map(a => { const [marked, ...wrong] = a.split(' '); return { word: bareWord(marked), marked, wrong }; }), words: list.map(l => bareWord(l[0])) };
 }
 
-if (typeof module !== 'undefined') module.exports = { MORE_WORDS, FIRST_ELSEWHERE, SOUND_WORDS, SOUNDS, MARKED, GROUP_OF, plainWord };
+if (typeof module !== 'undefined') module.exports = { MORE_WORDS, FIRST_ELSEWHERE, SOUND_WORDS, SOUNDS, MARKED, GROUP_OF, bareWord };

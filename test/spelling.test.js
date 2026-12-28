@@ -6,7 +6,7 @@ const path = require('node:path');
 const C = require('../core.js');
 const S = require('../spelling.js');
 const { WORD_GROUPS, WORDS, SENTENCES } = require('../words.js');
-const { MORE_WORDS, SOUNDS, MARKED, GROUP_OF, SOUND_WORDS, FIRST_ELSEWHERE, plainWord } = require('../words-2.js');
+const { MORE_WORDS, SOUNDS, MARKED, GROUP_OF, SOUND_WORDS, FIRST_ELSEWHERE, bareWord } = require('../words-2.js');
 const { LISTENING } = require('../listening.js');
 const { seeded } = require('../tools/pretend-child.js');
 const DAY = '2027-02-01', first100 = WORD_GROUPS.flatMap(g => g[1].map(w => w[0]));
@@ -17,7 +17,7 @@ test('at least 520 words: the first 100 keep their place, no word comes twice, e
   assert.ok(all.length >= 520, all.length);
   assert.deepEqual(all.slice(0, 100), first100);
   assert.deepEqual([first100[0], first100[24], first100[99], C.WORD_IDS.length], ['cake', 'grew', 'special', all.length]);
-  const own = MORE_WORDS.flatMap(g => g[6].trim().split('\n').map(l => plainWord(l.split('|')[0])));
+  const own = MORE_WORDS.flatMap(g => g[6].trim().split('\n').map(l => bareWord(l.split('|')[0])));
   assert.equal(new Set([...own, ...first100]).size, own.length + 100, 'a word comes twice');
   assert.equal(own.length + 100, all.length);
   assert.equal(new Set(Object.values(WORDS)).size, all.length, 'a sentence comes twice');
@@ -43,14 +43,14 @@ test('groups: 5 to 8 new words, taught with three lines and two questions, easy 
       assert.equal(new Set([word, ...wrong.map(w => marked.replace(/\[.*\]/, w))]).size, 3);
     }
   }
-  for (const w of Object.keys(WORDS)) { assert.equal(plainWord(MARKED[w]), w); assert.match(MARKED[w], /\[|heart/, w); assert.ok(SOUNDS[GROUP_OF[w]].words.includes(w)); }
+  for (const w of Object.keys(WORDS)) { assert.equal(bareWord(MARKED[w]), w); assert.match(MARKED[w], /\[|heart/, w); assert.ok(SOUNDS[GROUP_OF[w]].words.includes(w)); }
 });
 
 test('the first 100 words: sounds that are not the same are not taught together', () => {
   const together = (...words) => new Set(words.map(w => GROUP_OF[w])).size === 1, apart = (...words) => new Set(words.map(w => GROUP_OF[w])).size === words.length;
   assert.ok(together('moon', 'spoon', 'zoo') && together('grew', 'blue') && together('book', 'foot') && together('cube', 'use'));
   assert.ok(apart('moon', 'book', 'cube') && apart('farm', 'storm') && apart('cloud', 'coin') && apart('eight', 'daughter', 'enough') && apart('station', 'picture') && apart('city', 'giant') && apart('catch', 'bridge'));
-  assert.equal(Object.values(FIRST_ELSEWHERE).flatMap(l => l.split(' ')).every(m => first100.includes(plainWord(m))), true);
+  assert.equal(Object.values(FIRST_ELSEWHERE).flatMap(l => l.split(' ')).every(m => first100.includes(bareWord(m))), true);
 });
 
 test('sounds in boxes: the parts make the word, and nothing else fits', () => {
@@ -181,4 +181,14 @@ test('the list of what still needs a recording is complete', () => {
 test('the styles of these pages stay on these pages', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', 'spelling.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const [, selectors] of css.matchAll(/(?:^|[{}])\s*([^{}@]+)\{/g)) for (const s of selectors.split(/,(?![^(]*\))/)) assert.match(s.trim(), /^(\.work)?\.spell\b/, s);
+});
+
+test('no two scripts of the page use the same name, and no two pages the same action', () => {
+  const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), files = [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
+  const names = files.flatMap(f => [...read(f).matchAll(/^(?:const|let|(?:async )?function) (\w+)/gm)].map(m => m[1]));
+  assert.ok(names.length > 300);
+  assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
+  const mine = [...read('spelling-page.js').split('const spellActions')[1].matchAll(/^  (\w+)\(.*\{/gm)].map(m => m[1]);
+  assert.ok(mine.length > 10);
+  for (const f of ['writing.js', 'exam-book.js', 'app.js']) for (const m of read(f).matchAll(/^  (\w+)(?:\(.*\) \{|:)/gm)) assert.ok(!mine.includes(m[1]), `${f}: ${m[1]}`);
 });

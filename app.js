@@ -340,6 +340,7 @@ function enterQuestion() {
   if (!state.session) { screen = 'start'; return; }
   screen = 'work';
   const q = current();
+  if (q.wrote) strokes = inkOf.get(q) ?? [];
   if (q.kind === 'read') freshPick(q);
   playFirst(q);
 }

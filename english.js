@@ -3,7 +3,7 @@
 
 // ---------- Questions about English ----------
 // ask, then for spelling: write, type and fix (see spelling-page.js), then done
-const languageStage = q => q.example || !q.write && q.ok !== undefined ? 'done' : !q.write || q.tap && q.given === undefined ? 'ask' : q.wrote || q.shown ? { type: 'type', fix: 'fix', ok: 'done' }[typing(q)] : 'write';
+const languageStage = q => q.example || !q.write && q.ok !== undefined ? 'done' : !q.write || q.tap && q.given === undefined ? 'ask' : q.wrote || q.shown ? { type: 'type', fix: 'fix', ok: 'done' }[spellStage(q)] : 'write';
 const exampleSays = '<p class="verdict">Look how this one is done.</p>';
 const nextButton = q => `<button class="go" data-do="next">${q.example ? 'My turn' : 'Next'}</button>`;
 const checkButton = ready => `<button class="go" data-do="check" ${ready ? '' : 'disabled'}>${checking() ? 'Next question' : 'Check'}</button>`;
@@ -13,11 +13,15 @@ function languageView(q) {
   const pick = (c, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${asking ? '' : 'disabled'} class="${asking ? '' : i === q.answer ? 'right' : i === given ? 'wrong' : ''}">${c.text}${c.name ? `<small>${c.name}</small>` : ''}</button>`;
   const why = `<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul>`, says = (good, text) => `<p class="verdict ${good ? '' : 'again'}">${text}</p>`;
   const named = c => c.name ? `the ${c.name}` : `“${c.text}”`;
-  if (stage === 'type') return typeView(q, 'Now type the right word.', languageSentence(q, 'write', given), false);
+  if (stage === 'type') return lettersView(q, 'Now type the right word.', languageSentence(q, 'write', given), false);
   if (stage === 'fix') return fixView(q);
   let ask = q.text, act, more = '';
   if (asking) act = `${q.tap || lines ? `<div class="tip">${art('hero-' + hero, 'class="hero"')}<p>${q.tap ? 'Tap a word.' : 'Tap a sentence.'}</p></div>` : `<div class="options">${q.choices.map(pick).join('')}</div>`}${checkButton(typed)}${dontKnow()}`;
-  else if (stage === 'done' && q.write && !q.example) act = `<div role="status">${says(q.ok, q.ok ? 'Yes, that is right.' : 'Now you have it.')}${why}</div>${nextButton(q)}`;
+  else if (stage === 'done' && q.write && !q.example) {
+    if (strokes.length) ask = 'Look at your word. Is it the same?';
+    more = `<p class="word">${q.write}</p>${pad(1, true)}`;
+    act = `<div role="status">${says(q.ok, q.ok ? 'Yes, that is right.' : 'Now you have it.')}${why}</div>${nextButton(q)}`;
+  }
   else if (stage === 'done') act = `<div role="status">${q.example ? exampleSays : right ? says(true, 'Yes, that is right.') : lines ? says(false, 'Not that one.') + `<p class="slip">${q.choices[given].slip}</p>`
     : says(false, `You chose ${named(q.choices[given])}. The answer is ${named(q.choices[q.answer])}.`) + (q.choices[given].slip ? `<p class="slip">${q.choices[given].slip}</p>` : '')}${why}</div>${nextButton(q)}`;
   else {
