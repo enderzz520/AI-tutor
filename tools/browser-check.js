@@ -34,6 +34,7 @@ const LETTERS = {
   i: '.2,1 .2,0|.2,1.4 .22,1.45', k: '.1,2 .1,1 .1,0|.7,1 .15,.5 .75,0', l: '.2,2 .2,.5 .4,0', m: '.05,1 .05,0|.05,.6 .35,1 .5,.7 .5,0|.5,.6 .8,1 .98,.7 .98,0', n: '.1,1 .1,0|.1,.6 .5,1 .8,.7 .8,0',
   o: '.5,1 .1,.8 .1,.2 .5,0 .85,.3 .8,.8 .45,1', p: '.1,1 .1,0 .1,-.9|.1,.6 .5,1 .85,.6 .6,.05 .1,.1', r: '.1,1 .1,0|.1,.6 .4,1 .7,.9', s: '.75,.85 .4,1 .15,.75 .7,.35 .5,0 .1,.1', t: '.3,1.6 .3,.3 .6,0|.05,1 .6,1',
   u: '.1,1 .1,.3 .4,0 .8,.4|.8,1 .8,.4 .85,0', v: '.05,1 .4,0 .4,0 .8,1', w: '.02,1 .25,0 .25,0 .5,.8 .5,.8 .75,0 .75,0 .98,1', y: '.1,1 .15,.4 .5,.2 .8,.5|.8,1 .75,-.6 .3,-.9', H: '.1,2 .1,1 .1,0|.85,2 .85,1 .85,0|.1,1 .85,1',
+  E: '.1,2 .1,1 .1,0|.1,2 .8,2|.1,1 .7,1|.1,0 .8,0', T: '.45,2 .45,1 .45,0|0,2 .9,2',
   W: '0,2 .25,0 .25,0 .5,1.5 .5,1.5 .75,0 .75,0 1,2', '.': '.1,.02 .14,.04', ',': '.2,.1 .1,-.3', '?': '.1,1.6 .4,2 .75,1.6 .4,1 .4,.6|.4,.02 .43,.05',
   0: '.5,2 .1,1.4 .1,.5 .5,0 .85,.6 .85,1.4 .5,2', 1: '.4,2 .4,1 .4,0', 2: '.1,1.6 .5,2 .8,1.5 .1,0 .1,0 .85,0', 3: '.1,1.8 .6,2 .7,1.3 .3,1 .85,.7 .6,0 .1,.2', 4: '.6,2 .1,.7 .1,.7 .9,.7|.65,1.2 .65,0', 5: '.8,2 .2,2 .2,2 .15,1.1 .7,1.2 .8,.4 .4,0 .1,.2',
   6: '.7,2 .2,1.2 .1,.4 .5,0 .8,.5 .5,1 .15,.6', 7: '.1,2 .85,2 .85,2 .35,0', 8: '.5,1 .15,1.5 .5,2 .8,1.5 .2,.6 .5,0 .85,.5 .5,1', 9: '.8,1.6 .4,2 .1,1.4 .5,1 .8,1.6 .7,0', '+': '.1,1 .9,1|.5,1.5 .5,.5', '×': '.1,1.4 .8,.6|.8,1.4 .1,.6', '−': '.1,1 .9,1', '=': '.1,1.2 .9,1.2|.1,.7 .9,.7',
@@ -553,8 +554,9 @@ async function languageDay(browser, engine, size, base) {
       await layout('letters');
       await t.letters(n ? q.id : q.id + 'e'); if (!n) await t.shot('9-spelling-letters');
       await press('[data-do=spellCheck]');
-      assert.equal(await verdict(), n ? 'Yes, that is right.' : 'Not yet.');
-      if (!n) {
+      if (n) { assert.ok(await page.evaluate(id => !state.session || current().id !== id, q.id), 'right the first time: straight to the next one'); assert.equal((await saved()).words[q.id]?.stage > 0, true); return; }
+      assert.equal(await verdict(), 'Not yet.');
+      {
         assert.deepEqual([await page.locator('.off').innerText(), await page.locator('.pair .word').nth(1).innerText()], ['e', q.id]);
         await t.shot('9-spelling-answer'); await reload(); assert.equal(await verdict(), 'Not yet.');
         assert.deepEqual([(await saved()).words[q.id].stage, (await saved()).session.items.find(i => i.id === q.id).ok], [0, false]);
@@ -572,23 +574,24 @@ async function languageDay(browser, engine, size, base) {
       assert.ok((await page.innerText('.heard')).includes(text.slice(0, 25))); await t.step(true); await layout('tell it'); await t.step(true);
     },
     // Whole sentence
-    async dict() {
+    async dict(q) { // the easy one was right before: one of the next level
+      const { text, caps } = await page.evaluate(id => ({ text: SPELLING.textOf(id), caps: SPELLING.capitals(id) }), q.id); assert.match(q.id, /^b/);
       await press('[data-do=again]');
-      assert.deepEqual((await t.heard()).slice(-2), ['ahead a2', 'ahead a2']);
+      assert.deepEqual((await t.heard()).slice(-2), ['ahead ' + q.id, 'ahead ' + q.id]);
       assert.equal(await page.evaluate(() => window.spoken.length), 0);
-      await t.write('We had soup', 'for lunch.');
+      await t.write(text.slice(0, 16), text.slice(16));
       await t.shot('10-sentence');
       await press('[data-do=penDone]:not([disabled])');
-      for (const word of ['soup', 'lunch']) {
+      for (const word of await page.evaluate(() => current().hard)) {
         assert.ok(!(await page.innerText('.gap')).includes(word)); await layout('sentence letters');
         await t.letters(word); await press('[data-do=spellCheck]'); await press('[data-do=dictNext]');
       }
-      await page.tap('[data-cap="0"]'); await press('[data-do=capsCheck]'); assert.equal(await verdict(), 'Yes, that is right.');
+      for (const n of caps) await page.tap(`[data-cap="${n}"]`); await press('[data-do=capsCheck]'); assert.equal(await verdict(), 'Yes, that is right.');
       await press('[data-do=home]'); await press('[data-do=start]'); assert.equal(await verdict(), 'Yes, that is right.'); await press('[data-do=dictNext]'); // the writing is still there
       await t.step(false); assert.equal(await verdict(), 'Not that one.'); await press('[data-do=dictNext]');
-      await t.ticks('We had soup for lunch.', 2); await t.shot('11-sentence-answer');
+      await t.ticks(text, 2); await t.shot('11-sentence-answer');
       assert.deepEqual((await saved()).session.items.find(i => i.kind === 'dict').marks, [true, true, false]);
-      await reload(); assert.equal(await page.locator('.pad').count(), 0); assert.equal(await page.innerText('.whole'), 'We had soup for lunch.'); assert.ok(!/your writing/i.test(await page.innerText('.work')), 'after a refresh the writing is gone: the page must not say to look at it');
+      await reload(); assert.equal(await page.locator('.pad').count(), 0); assert.equal(await page.innerText('.whole'), text); assert.ok(!/your writing/i.test(await page.innerText('.work')), 'after a refresh the writing is gone: the page must not say to look at it');
       await press('[data-do=dictDone]');
     },
   };
@@ -636,7 +639,7 @@ async function languageDay(browser, engine, size, base) {
   // and on the language day after it: a challenge question, because the thinking question takes turns with it, the sum, the English question and the sentence
   await t.edit("s.session = null; s.log.at(-1).done = true;"); await press('[data-do=start]');
   const third = (await saved()).session.items;
-  assert.ok(third.some(i => i.kind === 'challenge') && third.every(i => i.kind !== 'think')); assert.ok(third.some(i => i.id === 'times5and10')); assert.ok(third.some(i => i.id === wrong[0])); assert.equal(third.at(-1).id, 'a2');
+  assert.ok(third.some(i => i.kind === 'challenge') && third.every(i => i.kind !== 'think')); assert.ok(third.some(i => i.id === 'times5and10')); assert.ok(third.some(i => i.id === wrong[0])); assert.equal(third.at(-1).id, asked.at(-1).id, 'the sentence that was wrong');
 
   // 15 minutes are up: this question can be finished, then it ends
   await press('[data-do=home]'); await press('[data-do=start]'); while (await page.evaluate(() => current().example)) await t.step(true);
