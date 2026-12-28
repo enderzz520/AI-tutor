@@ -1,4 +1,6 @@
-// Short texts with questions. The texts and answers are in reading-data.js and reading-data-2.js, the drawings in reading-art.js and reading-art-2.js.
+// Short texts with questions. The texts and answers are in reading-data.js, -2 and -3, the drawings in reading-art.js and reading-art-2.js.
+// The drawings for reading-data-3.js and reading-data-exam.js are files, art/read-<id>.svg, and a page gets one only when it shows it.
+// EXAM has the texts for the monthly check. make() and TEXTS leave them out; ask() and one() know them.
 // The daily practice uses one(), reading.html uses ask().
 //
 // READING.make(rng, level) picks a text and gives its first question. level: 1 = 60 to 100 words, 2 = 100 to 180, 3 = 180 to 280.
@@ -14,7 +16,8 @@
 //   then      the other questions about the same text, to be asked one after the other
 //   topic     the knowledge point (mt_…) in github.com/withmarbleapp/os-taxonomy, commit d0e6832, data/topics.json
 const READING = (() => {
-  const data = typeof module !== 'undefined' ? [...require('./reading-data.js'), ...require('./reading-data-2.js')] : [...READING_TEXTS, ...(typeof READING_TEXTS_2 === 'undefined' ? [] : READING_TEXTS_2)];
+  const data = typeof module !== 'undefined' ? [...require('./reading-data.js'), ...require('./reading-data-2.js'), ...require('./reading-data-3.js')] : [...READING_TEXTS, ...(typeof READING_TEXTS_2 === 'undefined' ? [] : READING_TEXTS_2), ...(typeof READING_TEXTS_3 === 'undefined' ? [] : READING_TEXTS_3)];
+  const exam = typeof module !== 'undefined' ? require('./reading-data-exam.js') : typeof READING_TEXTS_EXAM === 'undefined' ? [] : READING_TEXTS_EXAM;
   const art = typeof module !== 'undefined' ? { ...require('./reading-art.js'), ...require('./reading-art-2.js') } : { ...READING_ART, ...(typeof READING_ART_2 === 'undefined' ? {} : READING_ART_2) };
   const range = n => Array.from({ length: n }, (_, i) => i);
   function shuffle(rng, list) {
@@ -24,7 +27,8 @@ const READING = (() => {
   }
 
   const TOPICS = { find: 'mt_E5KC4AnRLW', infer: 'mt_E5KC4AnRLW', feel: 'mt_ukLvUD8DFA', word: 'mt_WZnwITSWr8', order: 'mt_zlSoIKPyId', orderFacts: 'mt_w4wKFP3jud', struct: 'mt_ZhUuT__i2H', craft: 'mt_QB4qIGJIIj', compare: 'mt_JcLwbDGGvJ' };
-  const TEXTS = data.map(({ ask, ...t }) => ({ ...t, title: t.body.find(([as]) => as === 'title')[1], picture: art[t.id] }));
+  const passages = list => list.map(({ ask, ...t }) => ({ ...t, title: t.body.find(([as]) => as === 'title')[1], picture: art[t.id] ?? `<img src="art/read-${t.id}.svg" alt="${t.alt}" width="600" height="300" loading="lazy" draggable="false">` }));
+  const TEXTS = passages(data), EXAM = passages(exam), source = id => [...data, ...exam].find(t => t.id === id);
   const sentences = passage => passage.body.flatMap(([, ...s]) => s);
 
   function question(passage, q, rng) {
@@ -40,14 +44,13 @@ const READING = (() => {
     return { ...base, choices, answer: choices.findIndex(c => c.text === q.right) };
   }
   function ask(passage, rng) {
-    const [first, ...then] = data.find(t => t.id === passage.id).ask.map(q => question(passage, q, rng));
+    const [first, ...then] = source(passage.id).ask.map(q => question(passage, q, rng));
     return { ...first, then };
   }
   // One question about one text, for the daily practice. n: which one.
   function one(id, n, rng) {
-    const source = id === 'start' ? { ...START_TEXT, title: START_TEXT.body[0][1], picture: START_ART } : data.find(t => t.id === id);
-    const { ask, ...passage } = source;
-    return question(id === 'start' ? passage : TEXTS.find(t => t.id === id), ask[n], rng);
+    const { ask, ...passage } = id === 'start' ? { ...START_TEXT, title: START_TEXT.body[0][1], picture: START_ART } : source(id);
+    return question(id === 'start' ? passage : [...TEXTS, ...EXAM].find(t => t.id === id), ask[n], rng);
   }
   function make(rng, level) {
     const some = TEXTS.filter(t => t.level === level);
@@ -80,7 +83,7 @@ const READING = (() => {
 
   // One kind, in the same shape as the kinds in the maths files. codes: the Australian Curriculum (version 9).
   const KINDS = [{ id: 'reading', name: '阅读', codes: ['AC9E2LY05', 'AC9E3LY05', 'AC9E2LY03', 'AC9E3LY03', 'AC9E2LE03', 'AC9E3LA10', 'AC9E2LA03', 'AC9E3LA04', 'AC9E3LE04', 'AC9E2LY01'], topics: [...new Set([...Object.values(TOPICS), ...data.flatMap(t => t.ask.map(q => q.topic).filter(Boolean))])], make }];
-  return { TEXTS, KINDS, make, ask, one, right, hint, page, sentences };
+  return { TEXTS, EXAM, KINDS, make, ask, one, right, hint, page, sentences };
 })();
 
 if (typeof module !== 'undefined') module.exports = READING;

@@ -16,7 +16,10 @@ const copy = structuredClone;
 test('the light list in topics.js is the same as the real questions and texts', () => {
   const plain = kinds => kinds.map(k => [k.id, k.name, [...k.topics].sort()]);
   assert.deepEqual(plain(T.LANGUAGE_KINDS), plain(LANGUAGE.KINDS));
-  assert.deepEqual(T.TEXTS, Object.fromEntries(READING.TEXTS.map(t => [t.id, [t.level, READING.ask(t, seeded(1)).then.length + 1, t.title]])));
+  // The texts of reading-data-3.js wait: they are in the list all together or not at all.
+  const waiting = require('../reading-data-3.js').map(t => t.id).filter(id => !(id in T.TEXTS));
+  assert.ok([0, 9].includes(waiting.length), waiting.join());
+  assert.deepEqual(T.TEXTS, Object.fromEntries(READING.TEXTS.filter(t => !waiting.includes(t.id)).map(t => [t.id, [t.level, READING.ask(t, seeded(1)).then.length + 1, t.title]])));
   assert.deepEqual([...T.READING_TOPICS].sort(), [...READING.KINDS[0].topics].sort());
   for (const id of [...T.LANGUAGE_TOPICS, ...T.READING_TOPICS]) assert.equal(T.COVERED.has(id), topicIds.has(id), id);
 });

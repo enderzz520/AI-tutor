@@ -3,20 +3,22 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const READING = require('../reading.js');
+const { TEXTS } = require('../topics.js');
 const FIRST = require('../reading-data.js');
-const DATA = [...FIRST, ...require('../reading-data-2.js')];
+const EXAM = require('../reading-data-exam.js');
+const DATA = [...FIRST, ...require('../reading-data-2.js'), ...require('../reading-data-3.js'), ...EXAM], ALL = [...READING.TEXTS, ...READING.EXAM];
 
 function seeded(a) {
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 const words = passage => READING.sentences(passage).join(' ').split(/\s+/).filter(w => /\w/.test(w)).length;
-const each = f => READING.TEXTS.forEach((t, i) => { const first = READING.ask(t, seeded(i + 1)); [first, ...first.then].forEach((q, n) => f(q, t, DATA[i].ask[n])); });
+const each = f => ALL.forEach((t, i) => { const first = READING.ask(t, seeded(i + 1)); [first, ...first.then].forEach((q, n) => f(q, t, DATA[i].ask[n])); });
 const KINDS = ['find', 'infer', 'order', 'feel', 'word', 'main', 'struct', 'craft', 'compare'];
 
-test('twenty-four texts: 8, 9 and 7 for the levels, with the right number of words', () => {
-  assert.deepEqual([1, 2, 3].map(l => READING.TEXTS.filter(t => t.level === l).length), [8, 9, 7]);
+test('thirty-three texts: 10, 12 and 11 for the levels, with the right number of words', () => {
+  assert.deepEqual([1, 2, 3].map(l => READING.TEXTS.filter(t => t.level === l).length), [10, 12, 11]);
   const LIMITS = { 1: [60, 100], 2: [100, 180], 3: [180, 280] };
-  for (const t of READING.TEXTS) { const n = words(t), [lo, hi] = LIMITS[t.level]; assert.ok(n >= lo && n <= hi, `${t.id}: ${n} words`); }
+  for (const t of ALL) { const n = words(t), [lo, hi] = LIMITS[t.level]; assert.ok(n >= lo && n <= hi, `${t.id}: ${n} words`); }
   for (const type of ['story', 'facts', 'recipe', 'poster', 'letter', 'notice', 'news', 'poem', 'program', 'signs', 'opinion', 'cycle', 'two', 'tale', 'interview']) assert.ok(READING.TEXTS.some(t => t.type === type), type);
 });
 
@@ -40,7 +42,7 @@ test('every proof is in one sentence of the text, and only one', () => {
 
 test('the right choice is there once, no choice comes twice, and every wrong choice has a reason', () => {
   each((q, t, source) => {
-    assert.ok(q.text && q.steps[0] && q.picture.startsWith('<svg'));
+    assert.ok(q.text && q.steps[0] && /^<(svg|img) /.test(q.picture));
     if (q.choices) {
       assert.equal(q.choices.length, 4, q.text);
       assert.equal(new Set(q.choices.map(c => c.text.toLowerCase())).size, 4, q.text);
@@ -74,16 +76,40 @@ test('make() gives a text of the level, its questions together, and the right ch
     seen.add(q.passage.id);
     for (const x of [q, ...q.then]) { assert.equal(x.passage, q.passage); assert.ok(READING.KINDS[0].topics.includes(x.topic)); if (x.choices) places[x.answer]++; }
   }
-  assert.equal(seen.size, 24);
+  assert.equal(seen.size, 33);
+  assert.ok(READING.EXAM.every(t => !seen.has(t.id)), 'the texts for the monthly check stay out');
   for (const n of places) assert.ok(n / places.reduce((a, b) => a + b) > .2);
   assert.deepEqual(READING.make(seeded(5), 2), READING.make(seeded(5), 2));
 });
 
 test('the page shows every sentence once, in order', () => {
-  for (const t of READING.TEXTS) {
+  for (const t of ALL) {
     const shown = [...READING.page(t).matchAll(/data-s="(\d+)">(.*?)<\/span>/g)];
     assert.deepEqual(shown.map(m => Number(m[1])), READING.sentences(t).map((_, i) => i));
     assert.deepEqual(shown.map(m => m[2].replace(/<\/?b>/g, '')), READING.sentences(t));
+  }
+});
+
+// The three sets for the monthly check are equally hard: at each level the same type of text, the same questions in the same order, and nearly the same number of words.
+test('monthly check: three sets that match, one text for each level, and none of them in the practice', () => {
+  assert.deepEqual(EXAM.map(t => [t.exam, t.level]), [1, 2, 3].flatMap(set => [1, 2, 3].map(level => [set, level])));
+  assert.equal(new Set([...DATA].map(t => t.id)).size, 42);
+  assert.ok(EXAM.every(t => !(t.id in TEXTS)));
+  for (const level of [1, 2, 3]) {
+    const three = EXAM.filter(t => t.level === level), plan = t => [t.type, t.ask.map(q => [q.kind, q.topic, q.tap ? 'tap' : q.order ? 'order' : 'choose'])];
+    for (const t of three) assert.deepEqual(plan(t), plan(three[0]), t.id);
+    const n = three.map(words);
+    assert.ok(Math.max(...n) - Math.min(...n) <= 10, `level ${level}: ${n}`);
+  }
+  assert.equal(READING.one('moon', 0, seeded(1)).passage.exam, 2);
+});
+
+test('the drawings that are files: each one is there, says what it shows, and waits until it is needed', () => {
+  const root = path.join(__dirname, '..'), files = ALL.filter(t => t.picture.startsWith('<img'));
+  assert.equal(files.length, 18);
+  for (const { id, picture, alt } of files) {
+    assert.ok(alt.length > 20 && picture.includes(`src="art/read-${id}.svg" alt="${alt}"`) && picture.includes('loading="lazy"'), id);
+    assert.ok(fs.readFileSync(path.join(root, `art/read-${id}.svg`), 'utf8').startsWith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300"'), id);
   }
 });
 

@@ -1,7 +1,10 @@
 // The sample page for reading.js. Nothing is saved, and no other page links here.
+// reading.html?exam shows the texts for the monthly check in place of the others.
 const app = document.getElementById('app');
 const LEVELS = ['60–100 词', '100–180 词', '180–280 词'];
 const KIND = { story: '故事', facts: '小知识', recipe: '做法', notice: '告示', postcard: '明信片', poster: '海报', letter: '信', news: '新闻', poem: '诗', program: '节目单', signs: '告示牌', opinion: '劝人的短文', cycle: '过程说明', two: '两篇对照', tale: '老故事', interview: '访谈' };
+const EXAM = new URLSearchParams(location.search).has('exam'), TEXTS = EXAM ? READING.EXAM : READING.TEXTS;
+const GROUPS = EXAM ? [1, 2, 3].map(n => [`第 ${n} 套`, '第 1、2、3 档各一篇', t => t.exam === n]) : LEVELS.map((words, i) => [`第 ${i + 1} 档`, words, t => t.level === i + 1]);
 let queue = [], q = null, picked = null, tries = 0, done = false; // picked: a choice, a sentence, or the list of places tapped so far
 
 const ready = () => q.order ? picked.length === q.order.length : picked !== null;
@@ -11,12 +14,12 @@ const stop = s => /[.!?]$/.test(s) ? s : s + '.';
 
 function menu() {
   q = null;
-  app.innerHTML = `<div class="menu"><header><img class="hero" src="art/hero-smarthog.webp" alt="" draggable="false"><div><h1>阅读</h1><p>点一篇，读完答题。</p></div></header>
-    ${LEVELS.map((words, i) => `<h2>第 ${i + 1} 档 <small>${words}</small></h2><div class="texts">${READING.TEXTS.filter(t => t.level === i + 1).map(t => `<button data-text="${t.id}"><span aria-hidden="true">${t.picture}</span><b lang="en-AU">${t.title}</b><small>${KIND[t.type]}</small></button>`).join('')}</div>`).join('')}</div>`;
+  app.innerHTML = `<div class="menu"><header><img class="hero" src="art/hero-smarthog.webp" alt="" draggable="false"><div><h1>${EXAM ? '阅读：小考用' : '阅读'}</h1><p>${EXAM ? '孩子平时看不到这些短文。' : '点一篇，读完答题。'}</p></div></header>
+    ${GROUPS.map(([name, words, own]) => `<h2>${name} <small>${words}</small></h2><div class="texts">${TEXTS.filter(own).map(t => `<button data-text="${t.id}"><span aria-hidden="true">${t.picture}</span><b lang="en-AU">${t.title}</b><small>${KIND[t.type]}</small></button>`).join('')}</div>`).join('')}</div>`;
   scrollTo(0, 0);
 }
 function open(id) {
-  const first = READING.ask(READING.TEXTS.find(t => t.id === id), Math.random);
+  const first = READING.ask(TEXTS.find(t => t.id === id), Math.random);
   queue = [first, ...first.then];
   app.innerHTML = `<div class="read"><nav><button data-do="menu">返回</button><span class="part" lang="en-AU"></span></nav>
     <div class="paper"><div class="pane" tabindex="0" role="region" aria-label="The text">${READING.page(first.passage)}</div><button class="more" data-do="more" lang="en-AU">More ↓</button></div>

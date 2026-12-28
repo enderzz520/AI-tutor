@@ -1,7 +1,7 @@
 /* Short texts: in the daily practice and on reading.html. The colours and buttons come from style.css. */
 .menu, .read { --line: #d8c7a6; --panel: #f8f0de; background: #fffdf8; font-family: system-ui, "PingFang SC", sans-serif; }
 .menu button, .read button { border-radius: 20px 15px 22px 14px / 15px 21px 14px 19px; }
-.read svg, .menu svg { display: block; width: 100%; height: auto; }
+.read svg, .menu svg, .art img, .texts img { display: block; width: 100%; height: auto; }
 
 .menu { min-height: 100dvh; padding: 20px 32px 40px; }
 .menu > * { max-width: 960px; margin: 0 auto; }
@@ -12,7 +12,7 @@
 .menu h2 small { margin-left: 8px; font-size: 18px; font-weight: 400; color: var(--soft); }
 .texts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
 .texts button { padding: 8px 8px 10px; display: flex; flex-direction: column; gap: 4px; align-items: stretch; line-height: 1.25; }
-.texts svg { border-radius: 12px 9px 13px 8px / 9px 12px 8px 11px; }
+.texts svg, .texts img { border-radius: 12px 9px 13px 8px / 9px 12px 8px 11px; }
 .texts b { margin-top: 4px; font-size: 20px; }
 .texts small { font-size: 16px; font-weight: 400; color: var(--soft); }
 
@@ -59,7 +59,7 @@
 .text p { margin: 0 0 14px; }
 .text ul, .text ol { margin: 6px 0 14px; padding-left: 1.4em; }
 .text .art { margin: 0 0 16px; }
-.art svg { border-radius: 10px; }
+.art svg, .art img { border-radius: 10px; }
 .s { border-radius: 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .read .tapping .s { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: #fdeeb5; }
 .read .tapping .s:focus-visible { outline: 3px solid #6aa7c4; }
@@ -81,8 +81,9 @@
 /* A recipe card */
 .recipe { border: 3px solid #bd4326; border-radius: 18px; padding: 0 0 20px; overflow: hidden; }
 .recipe h1 { margin: 0; padding: 14px 26px; background: #f2705a; background: #c8452f; color: #fff; text-align: center; }
-.recipe .art svg { border-radius: 0; }
+.recipe .art svg, .recipe .art img { border-radius: 0; }
 .recipe h2 { margin: 16px 26px 6px; color: #a5331d; }
+.recipe > p { margin: 0 26px; }
 .recipe ul { margin: 6px 26px 14px; padding: 12px 16px 12px 42px; background: #fff2c9; border: 2px dashed #d9a93a; border-radius: 12px; }
 .recipe ol { margin: 8px 26px 0; padding: 0; list-style: none; counter-reset: step; }
 .recipe ol li { position: relative; padding: 8px 0 10px 56px; border-top: 2px solid #f1e2c4; counter-increment: step; }
@@ -100,7 +101,7 @@
 .postcard { display: flow-root; }
 .postcard h1 { margin: 0; padding: 14px 24px; background: #ff9f4f; color: #1d2f3f; text-align: center; }
 .postcard .art { margin-bottom: 18px; }
-.postcard .art svg { border-radius: 0; }
+.postcard .art svg, .postcard .art img { border-radius: 0; }
 .postcard .art::after { content: ""; float: right; width: 92px; height: 104px; margin: 18px 22px 8px 16px; border: 5px dotted #fff; outline: 2px solid #d8c7a6; background: #9bd3ee url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 92 104'%3E%3Ccircle cx='66' cy='26' r='11' fill='%23ffd65c'/%3E%3Cpath d='M0 74Q24 58 48 72T92 68V104H0Z' fill='%23f3dca6'/%3E%3Cpath d='M30 74V40M30 40Q14 34 10 46M30 40Q18 24 28 24M30 40Q46 28 50 42M30 40Q38 24 46 28' fill='none' stroke='%234a8229' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center / cover; }
 .postcard > p { padding: 0 24px; margin-bottom: 10px; }
 .sign { text-align: right; }
@@ -111,13 +112,13 @@
 .letter h1 { line-height: 44px; margin-bottom: 0; }
 .letter p { margin: 0 0 44px; }
 .letter .art { margin: 12px 0 32px; }
-.letter .art svg { border: 6px solid #fff; box-shadow: 0 2px 8px #1d2f3f40; transform: rotate(-1deg); }
+.letter .art svg, .letter .art img { border: 6px solid #fff; box-shadow: 0 2px 8px #1d2f3f40; transform: rotate(-1deg); }
 
 /* A poster */
 .poster { padding: 0 0 24px; border: 8px solid #c8452f; background: #fff2c9; }
 .poster h1 { margin: 0; padding: 18px 20px 14px; background: #c8452f; color: #fff; font-size: 44px; font-weight: 800; text-align: center; }
 .poster .art { margin: 0; }
-.poster .art svg { border-radius: 0; }
+.poster .art svg, .poster .art img { border-radius: 0; }
 .poster .tag { margin: 0 0 16px; padding: 10px; background: #1d5f73; color: #fff; font: 800 32px/1.3 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; text-align: center; }
 .poster .when { margin: 0 26px 4px; font-weight: 600; font-size: 26px; }
 .poster .when b { display: inline-block; min-width: 3.9em; color: #a5331d; }
@@ -129,7 +130,7 @@
 .news { font-family: Georgia, "Times New Roman", serif; background: #fbf8f0; }
 .news .mast { margin: 0 0 14px; padding-bottom: 8px; border-bottom: 6px double var(--ink); font-size: 34px; font-weight: 700; line-height: 1.2; text-align: center; }
 .news h1 { font: 700 44px/1.1 Georgia, "Times New Roman", serif; }
-.news .art svg { border: 2px solid var(--ink); border-radius: 0; }
+.news .art svg, .news .art img { border: 2px solid var(--ink); border-radius: 0; }
 
 /* A poem: every line on its own */
 .poem { text-align: center; border: 3px solid #9bc7dd; border-radius: 18px; background: #f4fafc; }
@@ -140,7 +141,7 @@
 /* A program: the time, then what happens */
 .program { padding: 0 0 24px; border: 8px solid #3b5f9f; }
 .program h1 { margin: 0; padding: 16px 20px; background: #3b5f9f; color: #fff; font-size: 42px; text-align: center; }
-.program .art svg { border-radius: 0; }
+.program .art svg, .program .art img { border-radius: 0; }
 .program > p, .program h2 { margin-left: 28px; margin-right: 28px; }
 .program h2 { color: #2f4f8a; }
 .program .timed { margin-bottom: 0; padding: 8px 0 8px 4.2em; border-top: 2px solid #d5deee; text-indent: -4.2em; }
@@ -160,6 +161,7 @@
 .two section + section { background-color: #eef7ee; }
 .two section h2 { margin: 0 0 8px; }
 .two section p { margin: 0; }
+.two section p + p { margin-top: 14px; }
 
 /* A text that wants to change your mind */
 .opinion { border-left: 14px solid #e0a91b; }
@@ -202,7 +204,7 @@
   .text h2 { font-size: 22px; }
   .recipe, .poster, .postcard, .program { padding: 0 0 16px; }
   .recipe h1, .postcard h1 { padding: 10px 14px; }
-  .recipe h2, .recipe ul, .recipe ol, .poster h2, .poster .when, .poster > p:not([class]), .poster ul { margin-left: 14px; margin-right: 14px; }
+  .recipe h2, .recipe > p, .recipe ul, .recipe ol, .poster h2, .poster .when, .poster > p:not([class]), .poster ul { margin-left: 14px; margin-right: 14px; }
   .poster .tag { font-size: 25px; }
   .poster .when { font-size: 20px; }
   .poster .when b { min-width: 0; }

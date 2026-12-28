@@ -1,4 +1,4 @@
-// Opens the one-file sample page for reading in WebKit and Chromium. Every text is done twice: all right, then all wrong.
+// Opens the one-file sample page for reading in WebKit and Chromium. Every text, also the ones for the monthly check, is done twice: all right, then all wrong.
 // It has no sound. Playwright is not part of this repo. Run one part, or up to three at the same time:
 //   NODE_PATH=<folder>/node_modules node tools/reading-check.js <webkit|chromium> <landscape|portrait|phone> [folder for screenshots]
 const assert = require('node:assert/strict');
@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const playwright = require('playwright');
-const { TEXTS } = require('../reading.js');
+const { TEXTS, EXAM } = require('../reading.js');
 
 const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 }, phone: { width: 390, height: 700 } };
 const [name = 'webkit', size = 'landscape', folder = path.join(os.tmpdir(), 'reading')] = process.argv.slice(2);
@@ -22,6 +22,7 @@ function faults() {
     if (r.height < 40) bad.push(`a button is only ${r.height} high: ${b.textContent}`);
     if (b.scrollWidth > b.clientWidth + 1) bad.push(`words do not fit in a button: ${b.textContent}`);
   }
+  for (const i of document.querySelectorAll('.art img')) if (!i.complete || !i.naturalWidth || Math.abs(i.clientWidth / i.clientHeight - 2) > .1) bad.push(`the drawing is not right: ${i.alt}`);
   if (!pane) return bad;
   if (page.scrollHeight > innerHeight + 1) bad.push('the whole page scrolls');
   if (pane.scrollWidth > pane.clientWidth + 1) bad.push('the text is too wide');
@@ -44,15 +45,15 @@ function litInView() {
   let count = 0;
   execFileSync(process.execPath, [path.join(__dirname, 'reading-single.js'), file]);
   const browser = await playwright[name].launch(name === 'chromium' ? { args: ['--mute-audio'] } : {});
-  const work = async list => {
+  const work = async (list, all, more = '') => {
     const page = await browser.newPage({ viewport: SIZES[size], hasTouch: true, reducedMotion: 'reduce' });
-    page.on('request', r => { if (!r.url().startsWith('data:') && r.url() !== 'file://' + file) asked.push(r.url()); });
+    page.on('request', r => { if (!r.url().startsWith('data:') && r.url().split('?')[0] !== 'file://' + file) asked.push(r.url()); });
     page.on('pageerror', e => problems.push(e.message));
     page.on('console', m => { if (m.type() === 'error') problems.push(m.text()); });
-    await page.goto('file://' + file);
+    await page.goto('file://' + file + more);
     const shot = what => page.screenshot({ path: path.join(folder, `${name}-${size}-${what}.png`) });
     for (const { id } of list) for (const correct of [true, false]) {
-      if (id === TEXTS[0].id && correct) { assert.equal(await page.locator('[data-text]').count(), TEXTS.length); problems.push(...(await page.evaluate(faults)).map(f => `menu: ${f}`)); await page.screenshot({ path: path.join(folder, `${name}-${size}-menu.png`), fullPage: true }); }
+      if (id === all[0].id && correct) { assert.equal(await page.locator('[data-text]').count(), all.length); problems.push(...(await page.evaluate(faults)).map(f => `menu: ${f}`)); await page.screenshot({ path: path.join(folder, `${name}-${size}-menu${more.replace('?', '-')}.png`), fullPage: true }); }
       await page.locator(`[data-text="${id}"]`).tap();
       const total = await page.evaluate(() => queue.length);
       const look = async (what, shoot) => { problems.push(...(await page.evaluate(faults)).map(f => `${id} ${what}: ${f}`)); if (shoot) await shot(`${id}-${what}`); };
@@ -95,11 +96,11 @@ function litInView() {
         await page.locator('[data-do=next]').tap();
         count++;
       }
-      assert.equal(await page.locator('[data-text]').count(), TEXTS.length, 'back at the list');
+      assert.equal(await page.locator('[data-text]').count(), all.length, 'back at the list');
     }
     await page.close();
   };
-  await Promise.all([0, 1, 2, 3].map(k => work(TEXTS.filter((_, i) => i % 4 === k))));
+  await Promise.all([...[0, 1, 2, 3].map(k => work(TEXTS.filter((_, i) => i % 4 === k), TEXTS)), work(EXAM, EXAM, '?exam')]);
   await browser.close();
   assert.deepEqual(asked, [], 'the one-file page asks for nothing else');
   if (problems.length) throw new Error([...new Set(problems)].join('\n'));
