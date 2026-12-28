@@ -101,7 +101,7 @@ const AROUND = (() => {
   const opposite = p => write('around-step-opposite', p.sides[0], [[p.sides[1], 'around-err-other-side']], 'around-err-opposite', { help: 'around-help-opposite', told: 'around-told-opposite', unit: ' cm', look: (help, done) => draw(shape(pts(p), [cm(p.sides[0]), cm(p.sides[1]), done ? cm(p.sides[2]) : '?', ''], help ? [0, 2] : [2]), 'A rectangle with one side to find') });
   const count = p => write('around-step-square', 4, [[1, 'around-err-only-shown'], [2, 'around-err-only-shown']], 'around-err-square', { help: 'around-help-square', told: 'around-told-square', unit: ' sides', look: help => picture(p, help, help ? [0, 1, 2, 3] : []) });
   const NAME = { rectangle: 'This is a rectangle.', square: 'This is a square.', triangle: '', four: '' };
-  const mine = (say, p) => ({ ...p, step: () => alone(say, `${NAME[p.kind]} How far is it all the way around?`.trim(), total(p), slips(p), 'around-err-all', { ...ALL, look: help => picture(p, help), explain: [`It has ${p.sides.length} sides.`, `${eq(adding(p))}, so it is ${total(p)}\u00a0cm.`] }) });
+  const mine = (say, p) => ({ ...p, step: () => alone(say, `${NAME[p.kind]} How far is it all the way around?`.trim(), total(p), slips(p), 'around-err-all', { ...ALL, noPad: true, look: help => picture(p, help), explain: [`It has ${p.sides.length} sides.`, `${eq(adding(p))}, so it is ${total(p)}\u00a0cm.`] }) });
   const TITLE = 'How far is it all the way around?';
   return lesson({
     id: 'around', name: 'All the way around', zh: '周长：一圈有多长', helps: ['mt_wE7-Gs9ENL', 'mt_iQYPw8bMfN'],
