@@ -10,7 +10,7 @@
 //   Or show a button that goes straight to it:   <button data-do="readOut" data-part="${t.part}">
 //   Call it once a day. By the dates in the records it gives a child who is not sure of the sounds yet: each of the three in turn, so every one at least twice in 7 days.
 //   Everybody else: 3 stories, 3 times reading aloud, and once reading words. Days without practice do not break it.
-//   When Today does this, the end of extend() in spelling.js (a story when 110 seconds are left) can go.
+//   Today does this: quietPart() in core.js. In there the item also has calm: true.
 if (typeof module !== 'undefined') { Object.assign(globalThis, require('./words.js')); Object.assign(globalThis, require('./words-2.js'), require('./listening.js'), require('./read-aloud-data.js')); }
 const READ_OUT = (() => {
   const SECONDS = { hear: 110, aloud: 300, decode: 120 };
@@ -25,12 +25,12 @@ const READ_OUT = (() => {
     const all = Object.values(state.spell.decode), right = all.reduce((n, r) => n + r.right, 0), of = all.reduce((n, r) => n + r.of, 0);
     return state.placement.group < 8 && !(of >= 24 && right / of > .9) || of >= 8 && right / of < .75;
   }
-  function forToday(state, today) {
+  function forToday(state, today, rng = Math.random) {
     const { spell } = state, last = { decode: latest(spell.decode), hear: latest(spell.heard), aloud: latest(spell.read) };
     if (!state.placement.done || Object.values(last).includes(today)) return null;
     const often = unsure(state) ? { decode: 1, hear: 1, aloud: 1 } : { hear: 3, aloud: 3, decode: 1 };
     const part = Object.keys(often).map(p => [last[p] ? Math.min(days(last[p], today), 30) * often[p] : 100, p]).reduce((a, b) => b[0] > a[0] ? b : a)[1];
-    return { part, minutes: Math.round(SECONDS[part] / 60), seconds: SECONDS[part], item: item(part, state) };
+    return { part, minutes: Math.round(SECONDS[part] / 60), seconds: SECONDS[part], item: item(part, state, rng) };
   }
   const item = (part, state, rng = Math.random) => ({ hear: hearItem, aloud: aloudItem, decode: decodeItem })[part](state, rng);
   // Into the practice of the Listen door. A practice that has just been made is only this one thing. One that was begun goes on afterwards.
