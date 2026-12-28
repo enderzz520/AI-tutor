@@ -1237,8 +1237,8 @@ const PICTURES = (() => {
   const say = (q, x) => q.choices ? q.choices[x].pic ? letter(x) : inside(q.choices[x].text) : q.unit === '$' ? `$${x}` : x;
   const answerIs = q => `The answer is ${String(say(q, q.answer)).replace(/\.$/, '')}.`;
   const verdict = (q, given) => isRight(q, given) ? 'Yes, that is right.' : `You ${q.choices ? 'chose' : 'wrote'} ${say(q, given)}. ${answerIs(q)}`;
-  // For challenge.js, which draws with the same tools.
-  const TOOLS = { int, oneOf, range, sum, shuffle, some, NAMES, many, INK, PAPER, AGAIN, SKY, LEAF, SUN, CORAL, PLUM, TEAL, PINK, WOOD, BRIGHT, pic, svg, at, beside, below, rect, circle, line, path, poly, label, badge, TICK };
+  // For challenge.js, estimate.js and maths-4.js, which draw with the same tools.
+  const TOOLS = { numberLine, texts, pics, bars, clock, heap, titled, int, oneOf, range, sum, shuffle, some, NAMES, many, INK, PAPER, AGAIN, SKY, LEAF, SUN, CORAL, PLUM, TEAL, PINK, WOOD, BRIGHT, pic, svg, at, beside, below, rect, circle, line, path, poly, label, badge, TICK };
   return { KINDS, TOOLS, letter, isRight, verdict, answerIs };
 })();
 

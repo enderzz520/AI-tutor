@@ -1,13 +1,14 @@
 // Opens the one-file sample page in WebKit and Chromium, answers every kind at every level, and saves screenshots outside the repo.
 // It has no sound. Playwright is not part of this repo. Run one part, or several at the same time:
 //   NODE_PATH=<folder>/node_modules node tools/pictures-check.js <webkit|chromium> <landscape|portrait|phone> [folder for screenshots]
+// PAGE=maths-4.html looks at the questions of maths-4.js instead.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const playwright = require('playwright');
-const { KINDS } = require('../pictures.js');
+const PAGE = process.env.PAGE ?? 'pictures.html', { KINDS } = require(PAGE === 'maths-4.html' ? '../maths-4.js' : '../pictures.js');
 
 const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 }, phone: { width: 390, height: 700 } };
 const [name = 'webkit', size = 'landscape', folder = path.join(os.tmpdir(), 'picture-questions')] = process.argv.slice(2);
@@ -39,8 +40,8 @@ function faults() {
 
 (async () => {
   fs.mkdirSync(folder, { recursive: true });
-  const file = path.join(folder, `pictures-${name}-${size}.html`), problems = [], asked = [];
-  execFileSync(process.execPath, [path.join(__dirname, 'single-file.js'), file]);
+  const file = path.join(folder, `${PAGE.slice(0, -5)}-${name}-${size}.html`), problems = [], asked = [];
+  execFileSync(process.execPath, [path.join(__dirname, 'single-file.js'), file, PAGE]);
   const browser = await playwright[name].launch(name === 'chromium' ? { args: ['--mute-audio'] } : {});
   const work = async (kind, k) => {
     const page = await browser.newPage({ viewport: SIZES[size], hasTouch: true });
