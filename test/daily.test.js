@@ -6,7 +6,7 @@ const M = require('../map-rules.js');
 const MAP = require('../data/map.js');
 const { SKILLS, THINK } = require('../questions.js');
 const { WORD_GROUPS, SENTENCES } = require('../words.js');
-const { pretendChild, seeded } = require('../tools/pretend-child.js');
+const { pretendChild, live, seeded } = require('../tools/pretend-child.js');
 
 const START = '2027-02-01';
 const topicIds = new Set(MAP.topics.map(t => t.id));
@@ -122,4 +122,21 @@ test('parent page: new this week needs a second right answer this week. Stuck me
   s.log = [-9, -4, -1].map(n => ({ date: on(n), seconds: 1, done: true, kind: 'practice', wrong: n === -9 ? [c] : [c, d] }));
   const sum = C.summary(s, today);
   assert.deepEqual([sum.mastered, sum.stuck, sum.next.length], [[a], [c], 3]);
+});
+
+test('the first two weeks bring opposites, clues in a story and words that mean the same, and new points of English take turns', () => {
+  for (const level of [0, 3]) for (const seed of [3, 4, 5]) { // from the beginning, and everything right in "where to start"
+    const s = C.newState(), rng = seeded(seed), first = {}, turns = [];
+    for (let d = 1; d <= 40; d++) {
+      const before = new Set(Object.keys(s.topics)), { items } = live(s, C.addDays(START, d - 1), item => s.placement.done ? rng() < 0.9 : level === 3, rng);
+      for (const i of items) if (i.kind === 'language') first[i.name] ??= d;
+      if (s.placement.done) turns.push(...Object.keys(s.topics).filter(id => !before.has(id) && T.ABOUT_WORDS.includes(id)).map(() => d));
+      for (const i of items) if (i.id === 'mt_own_nearest') { first.nearest ??= d; assert.ok(s.topics.mt_9L3NQqgqRd, 'the number line comes first'); }
+    }
+    for (const kind of ['opposite', 'context', 'same']) assert.ok(first[kind] <= 14, `${kind}: day ${first[kind]}`);
+    assert.ok(first.opposite < first.same, 'opposites first');
+    assert.ok(first.nearest <= 40, `nearest ten: day ${first.nearest}`);
+    assert.equal(new Set(turns).size, turns.length, 'one new point about words in a day at most');
+  }
+  assert.deepEqual([...T.ABOUT_WORDS].sort(), [...new Set(T.LANGUAGE_KINDS.filter(k => ['same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc'].includes(k.id)).flatMap(k => k.topics))].sort());
 });

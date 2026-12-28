@@ -38,11 +38,17 @@ const LANGUAGE_3 = (() => {
   }
 
   // ---------- Two words in one ----------
+  // Words in the tapping sentences that begin with a smaller word
+  const ENDS = 'land+ed jump+er live+s follow+ed wood+en step+s open+ed get+s penguin+s teach+er grow+s flower+s'.split(' '), HALVES = 'win+dow rock+et kit+chen mud+dy pup+py hung+ry drop+ped'.split(' ');
+  function oneWord(w) {
+    const split = [...ENDS, ...HALVES].find(x => x.replace('+', '') === w.toLowerCase()), [a, b] = split?.split('+') ?? [];
+    return split ? `${quote(cap(a))} is a word, but ${quote(b)} is ${ENDS.includes(split) ? 'only an ending' : 'not a word'}.` : `${quote(cap(w))} is just one word. You cannot split it into two real words.`;
+  }
   function compound(rng, level) {
     const line = oneOf(rng, D.compound[level - 1]), topic = 'mt_70Ys4i1AB1', sum = (a, b) => `${quote(cap(a))} and ${quote(b)} make ${quote(a + b)}.`;
     if (line.includes('*')) { // tap it in the sentence
       const [, a, b] = line.match(/\*(\w+)\+(\w+)/), words = line.replace('+', '').split(' ');
-      return { topic, text: 'Tap the word that is made of two smaller words.', picture: '', sentence: bare(words.join(' ')), choices: words.map(w => ({ text: w.replace(/^\*|[.,?!]+$/g, '') })), answer: words.findIndex(w => w[0] === '*'), tap: true, keys: [bare(words.join(' '))], steps: [sum(a, b), 'Both of the smaller words are real words.'] };
+      return { topic, text: 'Tap the word that is made of two smaller words.', picture: '', sentence: bare(words.join(' ')), choices: words.map(w => { const text = w.replace(/^\*|[.,?!]+$/g, ''); return w[0] === '*' ? { text } : { text, slip: oneWord(text) }; }), answer: words.findIndex(w => w[0] === '*'), tap: true, keys: [bare(words.join(' '))], steps: [sum(a, b), 'Both of the smaller words are real words.'] };
     }
     const [sentence, choices] = parts(line), [right, ...wrong] = list(choices);
     if (level === 1) {
@@ -69,11 +75,11 @@ const LANGUAGE_3 = (() => {
   }
 
   // ---------- Weak and strong words ----------
-  const SHADE = { w: 'is too weak here', s: 'is too strong here', o: 'goes the other way', b: 'belongs before these words', a: 'belongs after these words', t: 'is about something else' };
+  const SHADE = { w: 'is not enough here', s: 'is too much here', o: 'goes the other way', b: 'belongs before these words', a: 'belongs after these words', t: 'is about something else' };
   function shades(rng, level) {
-    const [sentence, choices, clue] = parts(oneOf(rng, D.shades[level - 1])), [right, ...wrong] = list(choices), row = sentence.includes(', ___, ');
-    return question(rng, 'mt_VLu59hpQ4T', row ? 'These go from weakest to strongest. Which one goes in the gap?' : 'Which word fits best?', sentence, right, coded(wrong, (c, w) => `${quote(cap(w))} ${SHADE[c]}.`),
-      row ? [`These words tell us ${clue}.`, `From weakest to strongest: ${sentence.replace('___', right)}.`] : [`The clue is ${quote(clue)}.`, `${quote(cap(right))} fits that best.`]);
+    const [sentence, choices, clue, order] = parts(oneOf(rng, D.shades[level - 1])), [right, ...wrong] = list(choices), row = !!order; // order: from what to what
+    return question(rng, 'mt_VLu59hpQ4T', row ? `These go from ${order}. Which one goes in the gap?` : 'Which word fits best?', sentence, right, coded(wrong, (c, w) => `${quote(cap(w))} ${SHADE[c]}.`),
+      row ? [`These words tell us ${clue}.`, `From ${order}: ${sentence.replace('___', right)}.`] : [`The clue is ${quote(clue)}.`, `${quote(cap(right))} fits that best.`]);
   }
 
   // ---------- ABC order ----------
@@ -87,7 +93,8 @@ const LANGUAGE_3 = (() => {
       return question(rng, null, `These ${theme} are in ABC order. Which one goes in the gap?`, `${before}, ___, ${after}`, right, wrong, [`They all start with ${right[0]}, so look at the second letter.`, `In the alphabet, ${right[1]} comes after ${before[1]} and before ${after[1]}.`], key);
     }
     const four = level === 3 ? all.filter((_, i) => i !== 2) : all, first = rng() < .5, right = first ? four[0] : four.at(-1), mixed = () => { const w = shuffle(rng, four); return w.join() === four.join() ? mixed() : w; }, words = mixed(); // never in order already
-    return { topic: null, text: `Put these ${theme} in ABC order. Tap the one that comes ${first ? 'first' : 'last'}.`, picture: '', sentence: words.join(' '), choices: words.map(text => ({ text })), answer: words.indexOf(right), tap: true, keys: [key],
+    const slip = w => { const [a, b] = first ? [right, w] : [w, right], n = +(a[0] === b[0]); return `${quote(cap(w))} is not ${first ? 'first' : 'last'}. Look at the ${n ? 'second' : 'first'} letters: ${a[n]} comes before ${b[n]}.`; };
+    return { topic: null, text: `Put these ${theme} in ABC order. Tap the one that comes ${first ? 'first' : 'last'}.`, picture: '', sentence: words.join(' '), choices: words.map(text => text === right ? { text } : { text, slip: slip(text) }), answer: words.indexOf(right), tap: true, keys: [key],
       steps: [first ? how(four[0], four[1]) : how(four.at(-2), four.at(-1)), `ABC order: ${and(four)}.`] };
   }
 

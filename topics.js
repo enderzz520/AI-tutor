@@ -98,6 +98,9 @@ const OFF_MAP = {
 const ALSO_FIRST = Object.fromEntries(['mt_IntmJBg4VQ', 'mt_mKAZTqItRG', 'mt_HdI1y5KsBl'].map(id => [id, ['mt_QEr24lqzvH', 'mt_uM6q_KBWKy']]));
 // Year 4 in the Australian Curriculum, though Year 3 papers ask it. Only when most of the other picture questions are past level 1.
 const LATE = ['mt_61Pa4Eksva', 'mt_hR2Y7NhMSY'];
+// What helps reading most is started first, in this order, as soon as it is open. Then the nearest ten. New points of English take turns: one about words, one about grammar.
+const EARLY = [SAME, 'mt_oL9s_bufDp', 'mt_6-MYToNZ39', 'mt_aw0PldeT_L', 'mt_HrgDjxcWvf', NEAREST];
+const ABOUT_WORDS = LANGUAGE_KINDS.slice(LANGUAGE_KINDS.findIndex(k => k.id === 'same')).flatMap(k => k.topics); // the kinds of language-3.js
 
 // ---------- Everything else ----------
 const SKILL_TOPIC = {
@@ -171,4 +174,4 @@ function makeLanguage(topic, level, rng, banned, spoken = []) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { LANGUAGE_KINDS, LANGUAGE_TOPICS, CHALLENGES, ALSO_FIRST, TEXTS, READING_TOPICS, makeLanguage, MAKERS, OFF_MAP, LATE, SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, PLANNING, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };
+if (typeof module !== 'undefined') module.exports = { LANGUAGE_KINDS, LANGUAGE_TOPICS, CHALLENGES, ALSO_FIRST, TEXTS, READING_TOPICS, makeLanguage, MAKERS, OFF_MAP, LATE, EARLY, ABOUT_WORDS, SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, PLANNING, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };

@@ -258,7 +258,7 @@ function plan({ ...state }, today, rng, some) {
   };
   // The easiest kind of thinking question is always open, so there is always one. Change from a note needs groups first.
   const thinkOpen = ids => { const open = unseen('think', ids, think); return ids.filter(id => !think[id] && (id === THINK_IDS[0] || open.includes(id) && (id !== 'change' || think.groupsPlus?.stage >= MASTERED))); };
-  const order = recommend(DAILY_INDEX, progress, Infinity).map(x => x.id), rank = id => (order.indexOf(id) + 1 || order.length + 1);
+  const order = recommend(DAILY_INDEX, progress, Infinity).map(x => x.id), rank = id => EARLY.includes(id) ? EARLY.indexOf(id) - EARLY.length : order.indexOf(id) + 1 || order.length + 1;
   const sure = id => known.has(id) || isMastered(progress, id);
   const others = Object.entries(state.topics).filter(([id]) => ON_MAP.has(id) && MADE.includes(id)), past = others.filter(([, r]) => r.level > 1).length;
   const ready = i => sure(i) || state.topics[i] && state.topics[i].stage >= MASTERED;
@@ -267,12 +267,13 @@ function plan({ ...state }, today, rng, some) {
   const made = MADE.filter(id => !state.topics[id] && open(id));
   const language = LANGUAGE_TOPICS.filter(id => !state.topics[id] && open(id));
   const newest = list => list.filter(id => !sure(id)).sort((a, b) => !progress[a] - !progress[b] || rank(a) - rank(b));
+  const words = id => ABOUT_WORDS.includes(id), last = Object.keys(state.topics).filter(id => LANGUAGE_TOPICS.includes(id)).at(-1), turn = !(last && words(last)); // records stay in the order they were started
   const { level, records } = state.dict, later = SENTENCES.filter(s => !records[s.id]);
   const sentences = [...later.filter(s => s.level >= level), ...later.filter(s => s.level < level)]; // the ones skipped on the way up come last
   const lists = {
     think: thinkOpen([...THINK_IDS.slice(from), ...THINK_IDS.slice(0, from)]),
     dict: sentences.filter(s => SENTENCE_TOPIC[s.id] ? isOpen(DAILY_INDEX, progress, SENTENCE_TOPIC[s.id], known) : s.level <= level || later.every(x => x.level >= s.level)).map(s => s.id),
-    language: newest(language),
+    language: newest(language).sort((a, b) => (words(b) === turn) - (words(a) === turn)),
     word: unseen('word', WORD_IDS, state.words),
     made: newest(made),
     math: unseen('math', SKILL_IDS, state.math),
@@ -283,14 +284,14 @@ function plan({ ...state }, today, rng, some) {
     ...Object.entries(p.lines).flatMap(([id, l]) => [...START_LINES[id].rungs.slice(0, l.level).flat(), ...START_LINES[id].topics])]);
   const isNew = topic => topic && !progress[topic] && !known.has(topic) && !met.has(topic);
   // Which points may start today: first for a kind of question that has nothing else to ask, then the ones that lead to the most.
-  const empty = { think: !Object.keys(think).length, dict: !Object.keys(state.dict.records).length, language: !language.some(sure) && !LANGUAGE_TOPICS.some(id => state.topics[id]), word: !Object.keys(state.words).length, made: !made.some(sure) && !Object.keys(state.topics).length, math: !Object.keys(state.math).length };
+  const empty = { think: !Object.keys(think).length, dict: lists.dict.every(id => isNew(topicOf({ kind: 'dict', id }))), language: !language.some(sure) && !LANGUAGE_TOPICS.some(id => state.topics[id]), word: !Object.keys(state.words).length, made: !made.some(sure) && !Object.keys(state.topics).length, math: !Object.keys(state.math).length };
   const first = Object.keys(lists).filter(kind => lists[kind].length).map(kind => ({ must: empty[kind], topic: topicOf({ kind, id: lists[kind][0] }) })).filter(x => isNew(x.topic));
   const start = [...new Set(first.sort((a, b) => b.must - a.must || (a.must ? 0 : rank(a.topic) - rank(b.topic))).map(x => x.topic))].slice(0, NEW_TOPICS);
   const may = kind => id => { const topic = topicOf({ kind, id }); return !isNew(topic) || start.includes(topic); };
   const mix = list => list.map(id => [rng(), id]).sort((a, b) => a[0] - b[0]).map(x => x[1]), hard = list => mix(list.slice(0, 5));
   return {
     math: pick(SKILL_IDS, state.math, { fresh: lists.math.filter(may('math')).slice(0, 1), size: size.math, mix: hard }, today),
-    language: pick(LANGUAGE_TOPICS, state.topics, { fresh: lists.language.filter(may('language')).slice(0, 2), confirm: language.filter(sure).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level), size: size.language, mix }, today),
+    language: pick(LANGUAGE_TOPICS, state.topics, { fresh: lists.language.filter(may('language')).slice(0, 1), confirm: language.filter(sure).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level), size: size.language, mix }, today),
     made: pick(MADE, state.topics, { fresh: lists.made.filter(may('made')).slice(0, Math.max(1, size.made - 3)), confirm: made.filter(sure).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level), size: size.made, mix }, today),
     word: pick(WORD_IDS, state.words, { fresh: lists.word.filter(may('word')).slice(0, Math.max(2, size.word)), size: size.word, mix: hard }, today),
     think: pick(THINK_IDS, think, { fresh: lists.think.filter(may('think')), size: size.think, mix: list => mix(list).sort((a, b) => !think[a].stage - !think[b].stage) }, today), // the ones that wait for a week come last

@@ -10,7 +10,7 @@ const LANGUAGE_DATA_3 = (() => {
       The *big dog slept on my bed. :: large | small/o | brown/t | old/t
       Ben was *glad to see his cat. :: happy | sad/o | late/t | first/t
       Please *shut the gate behind you. :: close | open/o | paint/t | climb/t
-      The bus was *fast on the long road. :: quick | slow/o | full/t | noisy/t
+      Max is a *fast swimmer. :: quick | slow/o | brave/t | new/t
       Mum gave me a *little cup of milk. :: small | big/o | cold/t | red/t
       We *begin our swimming lessons today. :: start | finish/o | like/t | watch/t
       Emma can *leap over the puddle. :: jump | look/t | step/t | ride/t
@@ -34,7 +34,7 @@ const LANGUAGE_DATA_3 = (() => {
       The old shed is *filthy inside. :: dirty | clean/o | dark/t | cold/t
       Sam *discovered a lizard behind the bin. :: found | lost/o | fed/t | drew/t
       The *wealthy king owned ten castles. :: rich | poor/o | kind/t | lonely/t
-      Please *reply when I call your name. :: answer | listen/t | smile/t | sit/t
+      Grandma will *reply when she reads my letter. :: answer | smile/t | laugh/t | cry/t
       The farmer *gathered the eggs this morning. :: collected | dropped/t | cooked/t | counted/t
       It is *dangerous to swim near the boats. :: unsafe | safe/o | fun/t | tiring/t
       The wind was so *powerful that my hat flew off. :: strong | weak/o | cold/t | noisy/t
@@ -57,7 +57,7 @@ const LANGUAGE_DATA_3 = (() => {
       The police officer *assisted the lost child. :: helped | ignored/o | spotted/t | followed/t
       Water is *essential for plants. :: necessary | useless/o | heavy/t | cheap/t
       The rabbit *vanished behind the curtain. :: disappeared | appeared/o | slept/t | wriggled/t
-      We had *ample food for the picnic. :: plenty of | too little/o | warm/t | fresh/t
+      Emma’s story was very *amusing. :: funny | boring/o | long/t | sad/t
       The *weary travellers sat under a tree. :: tired | lively/o | lost/t | noisy/t
       Max *purchased a ticket at the gate. :: bought | sold/o | found/t | dropped/t
       Sam’s answer about the broken cup was *honest. :: truthful | false/o | short/t | clever/t
@@ -179,7 +179,7 @@ const LANGUAGE_DATA_3 = (() => {
       One letter was missing, so the word was ___. :: misspelt | respelt/re- | speller/-er :: mis- :: spelt wrongly
       The twins *disobeyed the pool rules. :: did not follow them | followed them well/b | followed them again/re- | read them before/pre- :: dis-
       Grandpa waited *patiently for the bus. :: in a patient way | not in a patient way/un- | patient once again/re- | with no time to wait/-less :: -ly
-      Dad *prepaid for our lunch. :: paid before | paid again/re- | paid the wrong amount/mis- | did not pay/un- :: pre-
+      Our zoo tickets were *prepaid, so we walked straight in. :: paid ahead of time | paid again/re- | paid the wrong amount/mis- | not paid yet/un- :: pre-
       Do not *mistreat the library books. :: treat them badly | treat them well/b | treat them again/re- | treat them early/pre- :: mis-
       The puppy looked at my toast *hopefully. :: in a way that shows hope | without any hope/-less | hoping once again/re- | a person who hopes/-er :: -ly
       Sam *misheard me and got a pear, not a chair. :: heard the wrong thing | heard it again/re- | heard it clearly/b | heard it before/pre- :: mis-
@@ -208,9 +208,9 @@ const LANGUAGE_DATA_3 = (() => {
       The box by the gate for letters is a ___. :: letter+box | lunchbox | matchbox
       A storm with thunder is a ___. :: thunder+storm | sandstorm | snowstorm
       Work from school that you do at home is ___. :: home+work | homesick | teamwork
-      A seat with wheels for a person who cannot walk is a ___. :: wheel+chair | armchair | wheelbarrow`), lines(`
+      A chair with wheels that helps a person get around is a ___. :: wheel+chair | armchair | wheelbarrow`), lines(`
       We kicked the foot___ over the fence. :: ball | path | print | step
-      A tall sun___ grew by the back fence. :: flower | light | set | hat
+      A tall sun___ grew by the back fence. :: flower | light | set | rise
       A cold rain___ landed on my nose. :: drop | bow | coat
       Ruby hung her wet rain___ on the hook. :: coat | bow | drop | fall
       The post___ gave Mum a big parcel. :: man | card | code
@@ -228,8 +228,8 @@ const LANGUAGE_DATA_3 = (() => {
       A yellow butter___ sat on the daisy. :: fly | milk | cup
       The fire___ climbed the long ladder. :: fighter | place | wood`), lines(`
       Grace did a hand___ against the wall. :: stand | shake | bag | made
-      The tall light___ warned the ships about the rocks. :: house | weight | bulb
-      Each person on the boat wore a life___. :: jacket | guard | time | boat
+      A black___ sang in the tall tree. :: bird | berry | board
+      We got wet under the tall water___. :: fall | melon | colour | proof
       It is mid___, so everybody is asleep. :: night | day | week | way
       My grand___ have a farm near the river. :: parents | child | stand | father
       Put a book___ on your page so you do not lose it. :: mark | shelf | worm | case
@@ -242,7 +242,7 @@ const LANGUAGE_DATA_3 = (() => {
       The monster in my story has purple *eye+brows.
       Dad dropped his *key+board on the wooden steps.
       The clever puppy opened the *cup+board.
-      Every child gets a *paint+brush and some paper.
+      Every child gets a *paint+brush and thick paper.
       The little truck was stuck on the muddy *drive+way.
       Seven penguins slid over the icy *ship+wreck.
       Our teacher grows purple flowers in a *green+house.
@@ -352,27 +352,27 @@ const LANGUAGE_DATA_3 = (() => {
       The bus was leaving, so Max had to ___. :: run | stroll/w | crawl/w | wander/w :: The bus was leaving
       We had lots of time, so we took a slow ___ by the river. :: stroll | sprint/s | dash/s | race/s :: lots of time
       The mouse made one small sound. It was a ___. :: squeak | roar/s | crash/s | boom/s :: one small sound`), lines(`
-      warm, ___, boiling :: hot | cold/b | freezing/b | wet/t :: how hot something is
-      cool, ___, freezing :: cold | hot/b | warm/b | dry/t :: how cold something is
-      big, ___, gigantic :: huge | small/b | tiny/b | old/t :: how big something is
-      damp, ___, soaked :: wet | dry/b | hot/t | clean/t :: how wet something is
-      whisper, ___, shout :: talk | scream/a | jump/t | smile/t :: how loud a voice is
-      stroll, ___, sprint :: jog | crawl/b | sing/t | sleep/t :: how fast someone goes
-      peckish, ___, starving :: hungry | full/b | thirsty/t | sleepy/t :: how hungry someone is
-      annoyed, ___, furious :: angry | calm/b | sleepy/t | hungry/t :: how angry someone is
-      pleased, ___, overjoyed :: very happy | sad/b | miserable/b | very tired/t :: how happy someone is
-      old, ___, ancient :: very old | new/b | young/b | very tall/t :: how old something is
-      drizzle, ___, downpour :: steady rain | no rain/b | bright sun/t | thick fog/t :: how heavy the rain is
-      breeze, ___, cyclone :: strong wind | no wind/b | light rain/t | thick fog/t :: how strong the wind is
-      smile, ___, roar with laughter :: giggle | frown/b | sneeze/t | whisper/t :: how funny something is
-      good, ___, amazing :: great | bad/b | awful/b | slow/t :: how good something is
-      sad, ___, heartbroken :: very sad | cheerful/b | happy/b | hungry/t :: how sad someone is
-      clean, ___, filthy :: dirty | spotless/b | tall/t | quiet/t :: how dirty something is
-      dim, ___, dazzling :: bright | dark/b | loud/t | heavy/t :: how much light there is`), lines(`
+      warm, ___, boiling :: hot | cold/b | freezing/b | wet/t :: how hot something is :: coolest to hottest
+      cool, ___, freezing :: cold | hot/b | warm/b | dry/t :: how cold something is :: warmest to coldest
+      big, ___, gigantic :: huge | small/b | tiny/b | old/t :: how big something is :: smallest to biggest
+      damp, ___, soaked :: wet | dry/b | hot/t | clean/t :: how wet something is :: driest to wettest
+      whisper, ___, shout :: talk | scream/a | jump/t | smile/t :: how loud a voice is :: quietest to loudest
+      stroll, ___, sprint :: jog | crawl/b | sing/t | sleep/t :: how fast someone goes :: slowest to fastest
+      peckish, ___, starving :: hungry | full/b | thirsty/t | sleepy/t :: how hungry someone is :: least hungry to hungriest
+      annoyed, ___, furious :: angry | calm/b | sleepy/t | hungry/t :: how angry someone is :: least angry to angriest
+      pleased, ___, overjoyed :: very happy | sad/b | miserable/b | very tired/t :: how happy someone is :: least happy to happiest
+      old, ___, ancient :: very old | new/b | young/b | very tall/t :: how old something is :: newest to oldest
+      drizzle, ___, downpour :: steady rain | no rain/b | bright sun/t | thick fog/t :: how heavy the rain is :: lightest to heaviest
+      breeze, ___, cyclone :: strong wind | no wind/b | light rain/t | thick fog/t :: how strong the wind is :: gentlest to strongest
+      giggle, ___, roar with laughter :: laugh out loud | smile/b | sneeze/t | yawn/t :: how loud a laugh is :: quietest to loudest
+      good, ___, amazing :: great | bad/b | awful/b | slow/t :: how good something is :: least good to best
+      sad, ___, heartbroken :: very sad | cheerful/b | happy/b | hungry/t :: how sad someone is :: least sad to saddest
+      dusty, ___, filthy :: dirty | spotless/b | tall/t | quiet/t :: how dirty something is :: cleanest to dirtiest
+      dim, ___, dazzling :: bright | dark/b | loud/t | heavy/t :: how much light there is :: darkest to brightest`), lines(`
       Mum was a little cross, but she was still smiling. She was ___. :: annoyed | furious/s | enraged/s | delighted/o :: a little cross
       The king screamed and threw his crown at the wall. He was ___. :: furious | annoyed/w | grumpy/w | calm/o :: screamed and threw his crown
       The fox made no sound at all. It ___ towards the hen. :: crept | stomped/s | galloped/s | crashed/s :: no sound at all
-      The soldiers all moved in step: left, right, left, right. They ___. :: marched | wandered/w | crept/w | sprinted/s :: all moved in step
+      The soldiers all moved in step: left, right, left, right. They ___. :: marched | wandered/t | crept/t | sprinted/t :: all moved in step
       It rained so hard that we could not see the road. It was a ___. :: downpour | shower/w | drizzle/w | sprinkle/w :: so hard that we could not see the road
       A few soft drops fell. It was only a ___. :: drizzle | downpour/s | flood/s | thunderstorm/s :: A few soft drops
       The night was so black that I could not see my hand. It was ___. :: pitch-black | dim/w | shady/w | glowing/o :: could not see my hand
@@ -394,17 +394,17 @@ const LANGUAGE_DATA_3 = (() => {
       foods: apple bread jam soup
       colours: blue green red yellow
       clothes: hat jacket socks vest
-      things in the sky: cloud kite moon star
+      sky words: cloud kite moon star
       toys: ball doll kite robot
-      parts of the body: arm ear knee nose
+      body words: arm ear knee nose
       sea animals: crab fish octopus whale
-      things in a pencil case: eraser glue pencil ruler
+      pencil-case words: eraser glue pencil ruler
       fruits: banana grape mango plum
-      things in the garden: ant bee flower worm
+      garden words: ant bee flower worm
       action words: hop jump run swim
       weather words: fog hail sun wind
-      places to live: cave house nest tent
-      things that go: bus car tractor van
+      home words: cave house nest tent
+      vehicles: bus car tractor van
       beach words: bucket sand towel umbrella`), lines(`
       animals: bear bird snail swan
       foods: beans bread pasta plum
@@ -415,7 +415,7 @@ const LANGUAGE_DATA_3 = (() => {
       action words: climb crawl skip swim
       toys: ball blocks teddy train
       classroom words: chair clock paint pencil
-      parts of the body: hand head thumb toe
+      body words: hand head thumb toe
       farm words: goat grass hay horse
       camping words: fire fog tent torch
       party words: cake cup game gift
@@ -437,10 +437,10 @@ const LANGUAGE_DATA_3 = (() => {
       beach words: sand seaweed shell surf swim
       classroom words: page pencil picture poster project
       toys: tambourine teddy top train tugboat
-      words on the wall: family feather fish flower frog
-      words on the wall: happy help hide home hungry
-      words on the wall: water week window work wrong
-      words on the wall: day desk dinner door dream`)],
+      words: family feather fish flower frog
+      words: happy help hide home hungry
+      words: water week window work wrong
+      words: day desk dinner door dream`)],
   };
 })();
 

@@ -34,7 +34,7 @@ for (const kind of KINDS) for (const level of LEVELS) test(`${kind.id} level ${l
     assert.ok(kind.topics.includes(q.topic), q.topic);
     assert.equal(q.keys.length, 1);
     assert.equal((q.sentence.match(/___/g) ?? []).length + (q.sentence.match(/\*/g) ?? []).length + (q.tap ? 1 : 0), 1, all);
-    if (!q.tap) q.choices.forEach((c, n) => assert.equal(!c.slip, n === q.answer, all));
+    q.choices.forEach((c, n) => assert.equal(!c.slip, n === q.answer, all));
     if (kind.id !== 'abc') {
       const line = lines.find(l => plain(l) === q.sentence.replace('*', ''));
       assert.ok(line, `not from the list: ${q.sentence}`);
@@ -68,6 +68,23 @@ test('two words in one: the halves are the word, and a tapped sentence has only 
   for (const line of D.compound[2].filter(l => l.includes('*'))) { assert.equal(line.split('+').length, 2); assert.doesNotMatch(line, /\b(into|today|inside|outside|without|upon|cannot|maybe|became|before|behind|another|some\w+|every\w+|any\w+|nobody|nothing|nowhere|grand\w+)\b/, line); }
 });
 
+test('a wrong word that was tapped is told what is wrong with it', () => {
+  const rng = seeded(5);
+  for (const level of LEVELS) for (let i = 0; i < 200; i++) {
+    const q = kindOf('abc').make(rng, level), right = q.choices[q.answer].text;
+    if (q.tap) for (const { text, slip } of q.choices) if (text !== right) {
+      const [, which, a, b] = slip.match(/the (first|second) letters: (\w) comes before (\w)\.$/), n = which === 'first' ? 0 : 1, pair = /first\.$/.test(q.text) ? [right, text] : [text, right];
+      assert.deepEqual([a, b], pair.map(w => w[n]), slip); assert.ok(a < b && (n === 0 || text[0] === right[0]), slip);
+    }
+  }
+  for (let i = 0; i < 200; i++) { const q = kindOf('compound').make(rng, 3); if (q.tap) for (const { text, slip } of q.choices) if (slip) { const [, a, , b] = slip.match(/^“(\w+)” is (a word, but “(\w+)”|just one word)/); assert.equal((a + (b ?? '')).toLowerCase(), text.toLowerCase()); } }
+});
+
+test('words in a row: every row says from what to what, and the question does too', () => {
+  for (const line of D.shades[1]) assert.match(line.split(' :: ')[3], /^[a-z ]+ to [a-z]+$/, line);
+  for (const level of D.shades) for (const line of level) assert.equal(line.includes(', ___, '), line.split(' :: ').length === 4, line);
+});
+
 test('beginnings and endings: the word has the part, and no wrong choice names the part that is right', () => {
   for (const line of D.parts.flat()) {
     const [sentence, choices, part] = line.split(' :: '), [right, ...wrong] = choices.split(' | '), word = sentence.includes('___') ? right : sentence.match(/\*(\w+)/)[1], bit = part.replace('-', '');
@@ -77,7 +94,7 @@ test('beginnings and endings: the word has the part, and no wrong choice names t
 });
 
 test('clues are in the story word for word, and the asked word is not in the answer', () => {
-  for (const line of [...D.context.flat(), ...D.shades.flat().filter(l => !l.includes(', ___, ')), ...rowsOf('meanings').flat()]) { const f = line.split(' :: '); assert.ok(f[0].replace('*', '').includes(f.at(-1)), line); }
+  for (const line of [...D.context.flat(), ...D.shades.flat().filter(l => l.split(' :: ').length === 3), ...rowsOf('meanings').flat()]) { const f = line.split(' :: '); assert.ok(f[0].replace('*', '').includes(f.at(-1)), line); }
   for (const line of [...D.context, ...D.same, ...D.opposite].flat()) assert.ok(!line.split(' :: ')[1].split(' | ').some(c => c.split('/')[0] === line.match(/\*(\w+)/)[1]), line);
 });
 
