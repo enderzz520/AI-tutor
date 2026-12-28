@@ -55,7 +55,8 @@
 - `exam.html`、`exam-page.js`、`exam.css`：考试的页面，从首页的卡片进。加 `?sample` 是给大人看样子的，记录单独存
 - `exam-book.js`、`exam-home.css`：小考什么时候来、错的题怎么进练习、首页的卡片、家长页的「小考」
 - `lessons.js`：Lessons 门：卡片页、各节小课共用的界面、什么时候显示「This one can help you.」。加一节课：写一个文件，里面用 `registerLesson` 登记一条，再在 `index.html` 里载入。要填什么写在文件开头
-- `lesson.js`、`lesson-bar.js`、`lesson-share.js`：三节小课「两位数减法（退位）」「两步应用题画图」「一堆东西的几分之一」，各自包括老师说的每一句话、规则和界面。`lesson-common.js` 是编故事用的名字，`lessons.css` 是后两节的样式
+- `lesson.js`、`lesson-bar.js`、`lesson-share.js`：三节小课「两位数减法（退位）」「两步应用题画图」「一堆东西的几分之一」，各自包括老师说的每一句话、规则和界面。`lesson-common.js` 是编故事用的名字，`lessons.css` 是除第一节外的样式
+- `lesson-steps.js`、`lesson-place.js`、`lesson-times.js`、`lesson-pay.js`：后加的三节小课「位值：百、十、一」「乘法是什么」「付钱和找零」。怎么一步一步走、错了怎么办、怎么拖和点都在 `lesson-steps.js`，后三个文件只写自己的话、步骤和图。大纲见 [docs/lessons.md](docs/lessons.md)
 - `app.js`、`style.css`、`index.html`：界面
 - `reading-data.js`、`reading-data-2.js`、`reading-data-3.js`、`reading-data-4.js`：阅读短文 61 篇和 395 道题（四个文件各 12 篇 70 题、12 篇 73 题、9 篇 56 题、28 篇 196 题），分 4 档，每题写着正确答案、证据句和每个错项错在哪。它们都在每天的练习里，`topics.js` 的 `TEXTS` 列着每篇的档、题数和标题
 - `reading-data-exam.js`：只给小考用的 18 篇短文，分六套（`exam: 1` 到 `6`），每套第 1、2、3 档各一篇，六套一样难。它们不在练习里，也不在 `reading.html` 的普通列表里，要看就打开 `reading.html?exam`
@@ -74,7 +75,7 @@
 
 录音放不出来时，网页会改用 iPad 自带的声音。
 
-改了 `words.js` 里的词或句子，或 `lesson.js` 里老师说的话，要重新生成对应的录音，不然 `node --test` 会失败。需要 Apple 芯片的 Mac，安装方法写在脚本开头：
+改了 `words.js` 里的词或句子，或小课里老师说的话，要重新生成对应的录音，不然 `node --test` 会失败。需要 Apple 芯片的 Mac，安装方法写在脚本开头：
 
 ```sh
 python tools/make-audio.py          # 只补缺的和改过的

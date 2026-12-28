@@ -1513,6 +1513,7 @@ async function stepLessons(browser, engine, size, base, voices = AU) {
   const doors = async id => { await press('[data-door=lessons]'); await press(`[data-lesson=${id}]`); };
   const onePage = async right => {
     const at = await now();
+    if (right && ['place-step-digits', 'times-step-top', 'pay-step-dollars'].includes(at.say)) await t.shot(`lesson-${at.say}`);
     if (await count('[data-do=next]')) return tap('[data-do=next]');
     if (!at.hand) await write(right ? at.want : String(at.want).length === 3 ? 999 : 1); else if (right) await hands[at.say](at); else await slip();
     await tap('[data-do=check]');
