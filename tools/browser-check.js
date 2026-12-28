@@ -209,12 +209,14 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
     // Answers the question on the screen, one step at a time, right or wrong. Goes on after an answer.
     step: async right => {
       const q = await page.evaluate(() => { renderedAt = 0; const { picture, explain, ...q } = current(), r = q.kind === 'read' && readQuestion(q);
-        return { ...q, has: ['next', 'cover', 'penDone', 'spellCheck', 'dictNext', 'dictDone', 'capsCheck', 'seen', 'buildCheck', 'ready', 'hearNext', 'hearDone'].filter(x => app.querySelector(`[data-do=${x}]`)), want: q.write || ['word', 'dict'].includes(q.kind) ? wanted(q) : '', caps: q.kind === 'dict' ? SPELLING.capitals(q.id) : [], parts: q.kind === 'build' ? partsOf(q) : [], ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
+        return { ...q, has: ['next', 'cover', 'penDone', 'spellCheck', 'dictNext', 'dictDone', 'capsCheck', 'seen', 'buildCheck', 'ready', 'hearNext', 'hearDone', 'tellDone'].filter(x => app.querySelector(`[data-do=${x}]`)), want: q.write || ['word', 'dict'].includes(q.kind) ? wanted(q) : '', caps: q.kind === 'dict' ? SPELLING.capitals(q.id) : [], parts: q.kind === 'build' ? partsOf(q) : [], ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
       const tap = sel => page.locator(sel).first().tap();
       if (q.has.includes('next')) return tap('[data-do=next]');
       if (q.kind === 'pick') return tap('[data-part=write]'); // reading aloud and reading words have their own check: read-aloud-check.js
       // Spelling and listening: with the pen, then the letters. Only the first try is wrong
       if (q.has.includes('penDone')) { await t.scribble(); return tap('[data-do=penDone]:not([disabled])'); }
+      const written = q.kind === 'hear' && q.ready && !q.told && q.given === undefined && await page.evaluate(() => { const q = current(), [, right, , , form] = LISTENING.find(t => t.id === q.id).ask[q.got.length]; return form && [form, right]; });
+      if (written) { if (written[0] === 'word') await t.letters(right ? written[1] : 'x'); else await t.type(right ? written[1] : 7); return tap(written[0] === 'word' ? '[data-do=spellCheck]' : '[data-do=check]'); }
       if (q.has.includes('spellCheck')) { await t.letters(right || q.tries?.length ? q.want : q.want + 'e'); return tap('[data-do=spellCheck]'); }
       if (q.has.includes('capsCheck')) { for (const i of right ? q.caps : [1]) await tap(`[data-cap="${i}"]`); return tap('[data-do=capsCheck]'); }
       if (q.has.includes('buildCheck')) {
@@ -222,7 +224,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
         for (const i of right ? put : [...put.slice(0, -1), free[0]]) await tap(`[data-tile="${i}"]`);
         return tap('[data-do=buildCheck]');
       }
-      for (const x of ['cover', 'dictNext', 'dictDone', 'seen', 'ready', 'hearNext', 'hearDone']) if (q.has.includes(x)) return tap(`[data-do=${x}]`);
+      for (const x of ['cover', 'dictNext', 'dictDone', 'seen', 'ready', 'hearNext', 'hearDone', 'tellDone']) if (q.has.includes(x)) return tap(`[data-do=${x}]`);
       const order = q.kind === 'hear' ? q.orders[q.got.length] : ['dict', 'which'].includes(q.kind) ? q.order : null;
       if (order) { await tap(`[data-pick="${order.findIndex(w => (w === 0) === right)}"]`); return tap('[data-do=check]'); }
       if (q.read) {
@@ -565,7 +567,7 @@ async function languageDay(browser, engine, size, base) {
       const text = await page.evaluate(id => LISTENING.find(l => l.id === id).text, q.id), hidden = async () => assert.ok(!(await page.innerText('.work')).includes(text.slice(0, 25)), 'the story stays hidden');
       await hidden(); await t.shot('listen-story'); await t.step(true); await hidden(); await layout('story question');
       while (await page.evaluate(() => !current().told)) { await t.step(true); await layout('story'); }
-      assert.ok((await page.innerText('.heard')).includes(text.slice(0, 25))); await t.step(true);
+      assert.ok((await page.innerText('.heard')).includes(text.slice(0, 25))); await t.step(true); await layout('tell it'); await t.step(true);
     },
     // Whole sentence
     async dict() {
@@ -723,7 +725,7 @@ async function fits(browser, engine, size, base) {
   for (const { id, ask } of await page.evaluate(() => LISTENING)) {
     const base = { kind: 'hear', id, plays: 1, orders: ask.map(() => [0, 1, 2, 3]) };
     await show({ ...base, got: [] }, id); for (const n of ask.keys()) { await show({ ...base, ready: true, got: Array(n).fill(true) }, `${id} ask ${n}`); await show({ ...base, ready: true, got: Array(n + 1).fill(false), given: 1 }, `${id} why ${n}`); }
-    await show({ ...base, ready: true, told: true, got: ask.map(() => false) }, id + ' told');
+    await show({ ...base, ready: true, told: true, got: ask.map(() => false) }, id + ' told'); await show({ ...base, ready: true, told: true, tell: 'tell', got: ask.map(() => false), ok: false }, id + ' tell');
   }
   // What the system voice reads aloud has no speech marks
   const spoken = await page.evaluate(() => { window.spoken.length = 0; SENTENCE_IDS.forEach(id => readBySystem({ kind: 'dict', id })); return window.spoken; });

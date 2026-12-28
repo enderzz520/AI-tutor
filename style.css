@@ -91,6 +91,10 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .road .monster { height: calc(var(--high) - 42px); }
 .road .aside { transform: translate(14px, -24px) scale(.8); }
 .road:has(.left) { --from-left: 262px; }
+/* Behind the Listen door: Pick another, next to Home and the number (read-aloud-page.js) */
+.work button.leave.another { left: 266px; }
+.another ~ .road:has(.left) { --from-left: 424px; }
+.another ~ .road .monster { display: none; }
 .road .left { position: absolute; left: 120px; top: 13px; padding: 4px 12px; border-radius: 14px; background: #fffdf8f2; font-size: 20px; line-height: 1.5; }
 @media (max-height: 1040px) and (orientation: portrait), (max-height: 720px) { .road { --high: 82px; } }
 @media (prefers-reduced-motion: no-preference) {

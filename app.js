@@ -266,7 +266,7 @@ function roadView() {
   const hop = moved && !check && items[step - 1]?.ok;
   const monster = (name, n) => art(name, `class="monster ${step >= n ? 'aside' : ''} ${moved && step >= n && before < n ? 'moving' : ''}" style="--at:${at(n + .5)}"`);
   // How many are left. For the check-up a plan that is the same for every child, for the same reason.
-  const left = (check ? CHECK_PLAN : items.length + READ_OUT.extra(state.session)) - step, says = left > (check ? 2 : 1) ? `${check ? 'About ' : ''}${left} to go` : left > 0 ? check ? 'Nearly done' : 'Last one' : check ? 'Nearly done' : 'Done';
+  const left = (check ? CHECK_PLAN : items.length + READ_OUT.extra(state.session)) - step, says = READ_OUT.says(state.session) ?? (left > (check ? 2 : 1) ? `${check ? 'About ' : ''}${left} to go` : left > 0 ? check ? 'Nearly done' : 'Last one' : check ? 'Nearly done' : 'Done');
   return `<div class="road" aria-hidden="true" ${scene()}><b class="left">${says}</b>${monster('monster-t1', 3)}${monster('monster-t3', 7)}${art('buddy-pebble', 'class="pebble"')}
     ${art('hero-' + hero, `class="hero ${moved ? 'walk' : ''} ${hop ? 'hop' : ''}" style="--at:${at(step)};--from:${at(before)}"`)}</div>`;
 }
@@ -287,7 +287,7 @@ function render() {
 }
 function workView() {
   const q = current();
-  let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, ...spellViews, language: languageView, read: readView, lesson: lessonFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button><div class="road"');
+  let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, ...spellViews, language: languageView, read: readView, lesson: lessonFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button>' + pickButton() + '<div class="road"');
   if (checking() && state.session.pos === 0) html = html.replace(/<section class="(?:show|ask)">/, '$&<p class="start-note">We are finding your starting place. We do not say right or wrong yet.</p>');
   if (q.kind !== 'read') {
     const said = hearLine(q);
@@ -381,6 +381,7 @@ function advance() {
   const { door, day } = entryOf(state);
   const items = state.session?.items, kind = state.session?.kind;
   hush();
+  if (READ_OUT.another(state.session)) entryOf(state).done = true; // behind the Listen door: this part is done, another one waits
   const before = current(), wrong = before.ok === false && !before.again && MATHS_AGAIN.KINDS.has(before.kind);
   next(state, today());
   // core.js puts in a question of the same kind. The closest one is better: the same words with new numbers

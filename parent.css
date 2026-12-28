@@ -61,4 +61,10 @@
 .parent .skills.all li:not(.done) span { font-weight: 500; color: var(--soft); }
 .parent .skills.all span span { white-space: normal; font-weight: inherit; }
 .parent .sounds small { display: block; }
+/* The parent page: once a week a grown-up listens */
+.parent .check-piece { padding: 8px 18px; background: #fff; border: 2px solid var(--line); border-radius: 14px; }
+.parent .check-words { padding: 0; list-style: none; }
+.parent .check-words li { display: grid; grid-template-columns: 190px 1fr; align-items: center; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.parent .check-words button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 4px 14px; }
+.parent .check-words i { flex: none; width: 30px; height: 30px; border: 2px solid var(--soft); border-radius: 8px; background: #fff; font: 700 22px/27px system-ui, sans-serif; text-align: center; }
 @media (max-width: 700px) { .parent .first { grid-template-columns: 1fr; } .parent .areas li { grid-template-columns: 1fr; gap: 2px; } }
