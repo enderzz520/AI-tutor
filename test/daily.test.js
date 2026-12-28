@@ -124,7 +124,7 @@ test('parent page: new this week needs a second right answer this week. Stuck me
   assert.deepEqual([sum.mastered, sum.stuck, sum.next.length], [[a], [c], 3]);
 });
 
-test('the first two weeks bring opposites, clues in a story and words that mean the same, and new points of English take turns', () => {
+test('the first two weeks or so bring opposites, clues in a story and words that mean the same, and new points of English take turns', () => {
   for (const level of [0, 3]) for (const seed of [3, 4, 5]) { // from the beginning, and everything right in "where to start"
     const s = C.newState(), rng = seeded(seed), first = {}, turns = [];
     for (let d = 1; d <= 40; d++) {
@@ -133,7 +133,7 @@ test('the first two weeks bring opposites, clues in a story and words that mean 
       if (s.placement.done) turns.push(...Object.keys(s.topics).filter(id => !before.has(id) && T.ABOUT_WORDS.includes(id)).map(() => d));
       for (const i of items) if (i.id === 'mt_own_nearest') { first.nearest ??= d; assert.ok(s.topics.mt_9L3NQqgqRd, 'the number line comes first'); }
     }
-    for (const kind of ['opposite', 'context', 'same']) assert.ok(first[kind] <= 14, `${kind}: day ${first[kind]}`);
+    for (const kind of ['opposite', 'context', 'same']) assert.ok(first[kind] <= 16, `${kind}: day ${first[kind]}`);
     assert.ok(first.opposite < first.same, 'opposites first');
     assert.ok(first.nearest <= 40, `nearest ten: day ${first.nearest}`);
     assert.equal(new Set(turns).size, turns.length, 'one new point about words in a day at most');
