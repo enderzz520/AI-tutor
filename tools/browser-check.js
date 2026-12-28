@@ -288,7 +288,7 @@ async function findStart(browser, engine, size, base) {
   assert.ok(Object.keys(s.topics).length > 8 && Object.keys(s.math).length > 3 && s.reading.level === 2);
   assert.ok(!(await page.evaluate(() => window.spoken.length)), 'nothing is read out on its own');
   await t.openParent();
-  assert.match(await page.innerText('.start'), /位值：从第 3 档开始，先看一道做好的/);
+  assert.match(await page.innerText('.start'), /位值：从第 2 档开始，先看一道做好的/);
 
   // Again: cancel, then agree. A copy is kept, and another site's key must survive.
   await page.evaluate(() => localStorage.setItem('other-site', 'keep me'));
