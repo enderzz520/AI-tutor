@@ -649,15 +649,15 @@ async function movingHands(browser, engine, size, base) {
   await t.close();
 }
 
-// The kinds of maths-2.js, at every level: a mistake with an explanation of its own, one more like it, and the answer to that one.
-async function mistakes(browser, engine, size, base) {
+// The kinds of maths-2.js and maths-5.js, at every level: a mistake with an explanation of its own, one more like it, and the answer to that one.
+async function mistakeKinds(browser, engine, size, base, which) {
   const t = await open(browser, engine, size, base), { page } = t;
-  for (const [k, level] of await page.evaluate(() => MATHS_2.KINDS.flatMap((_, k) => [1, 2, 3].map(level => [k, level])))) {
-    const { id, given, slip, choices } = await page.evaluate(([k, level]) => {
-      const q = MATHS_2.KINDS[k].make(Math.random, level), given = q.choices ? (q.answer + 1) % 4 : q.traps[0][0];
+  for (const [k, level] of await page.evaluate(which => (which === 'MATHS_5' ? MATHS_5 : MATHS_2).KINDS.flatMap((_, k) => [1, 2, 3].map(level => [k, level])), which)) {
+    const { id, given, slip, choices } = await page.evaluate(([k, level, which]) => {
+      const q = (which === 'MATHS_5' ? MATHS_5 : MATHS_2).KINDS[k].make(Math.random, level), given = q.choices ? (q.answer + 1) % 4 : q.traps[0][0];
       state.session = { date: today(), door: 'maths', at: 0, kind: 'practice', pos: 0, items: [{ kind: 'made', id: q.topic, level, ...q }] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice', door: 'maths' }]; screen = 'work'; typed = ''; strokes = []; stepShown = null; save(); render(); renderedAt = 0;
       return { id: q.topic, given, slip: MATHS_3.why(q, given), choices: !!q.choices };
-    }, [k, level]);
+    }, [k, level, which]);
     const what = `${id} ${level}`, plain = x => x.replace(/\s+/g, ' ').trim();
     if (choices) await page.locator(`[data-pick="${given}"]`).first().tap(); else await t.type(given);
     await page.tap('[data-do=check]');
@@ -670,6 +670,8 @@ async function mistakes(browser, engine, size, base) {
   }
   await t.close();
 }
+async function mistakes(browser, engine, size, base) { await mistakeKinds(browser, engine, size, base, 'MATHS_2'); }
+async function moreGaps(browser, engine, size, base) { await mistakeKinds(browser, engine, size, base, 'MATHS_5'); }
 
 // Every kind of question with a drawing, at every level: the longest words, the longest steps and a few by chance, asked and answered wrong.
 async function drawings(browser, engine, size, base) {
@@ -1882,7 +1884,7 @@ async function againNow(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait smallLesson
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, languageDay, progress, fits, english, drawings, movingHands, mistakes, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, languageDay, progress, fits, english, drawings, movingHands, mistakes, moreGaps, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

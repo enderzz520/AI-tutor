@@ -74,6 +74,7 @@ CHANGES = [
     ('add', 'mt_AvJMWQbDsr', 'mt__MDiDU9Vck', '原来没有必须先会的；先有几个事实，才谈得上分段。', 'Grouping information into paragraphs requires having written some facts'),  # Writing to inform -> Organising Writing into Paragraphs
     ('soft', 'mt_9P9o6d0Qm3', 'mt_o8ciHks8t2', '会列想法就行，不必先懂 plan、draft 这些词。'),  # Writing Process Vocabulary -> Planning Ideas Before Writing
     # Year 4
+    ('drop', 'mt_JwP9QFv6gQ', 'mt_QqG6IdmTSE', '往左一位大 10 倍只有 AC9M4 的编号，按 Year 4 开；不该挡住 Year 3 的一百万以内的数。'),  # Each place is ten times bigger -> Numbers to one million
     ('add', 'mt_TqDq6jyOmL', 'mt_YzM5goBctT', '先懂十分之一，才能把 3/10 写成 0.3。', 'Writing 3/10 as 0.3 requires knowing tenths'),  # Tenths -> Decimal equivalents
     ('drop', 'mt_o_p-3tCxiM', 'mt_w1_advfract', '会互相换就行，不必先学那些术语。'),  # Advanced Fraction Terminology -> Mixed numbers
     ('drop', 'mt_NM5I3yN-Q6', 'mt_hR2Y7NhMSY', '补画对称图形的另一半，不是看转动的必要条件。'),  # Lines of symmetry -> Rotational symmetry
