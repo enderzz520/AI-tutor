@@ -2,7 +2,7 @@
 const SUBJECTS = { maths: { name: '数学', side: -1, colour: [158, 211, 255], tints: [[158, 211, 255], [136, 226, 234], [184, 194, 255]] }, english: { name: '英文', side: 1, colour: [255, 197, 136], tints: [[255, 197, 136], [255, 172, 152], [244, 218, 146]] } };
 // The child opens the map from the home page and sees it in English, with few words. Grown-ups come from the parent page, see app.js.
 const child = (() => { try { return !sessionStorage.getItem('ai-tutor-grownup'); } catch { return true; } })(), say = (zh, en) => child ? en : zh;
-const YEARS = ['Foundation', 'Year 1', 'Year 2', 'Year 3'];
+const YEARS = ['Foundation', 'Year 1', 'Year 2', 'Year 3', 'Year 4'], TOP = { maths: 5, english: 4 }; // how many years each subject has
 const DOMAINS = {
   'Counting & Cardinality': '数数', 'Number Representation & Place Value': '认数和数位', 'Addition & Subtraction': '加法和减法', 'Multiplication & Division': '乘法和除法',
   Fractions: '分数', Algebra: '规律', Measurement: '测量、时间和钱', Geometry: '图形和位置', 'Data & Statistics': '数据和图表', Probability: '可能性', 'Mathematical Thinking': '用数学想问题',
@@ -34,12 +34,14 @@ const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 
 // ---------- Where the stars are ----------
 // Each subject grows like a tree: narrow at Foundation, wider and turned a little more with every year.
 // Inside a year a star is always above the ones it needs. Topics of one kind stay together.
-const LOBE = 1.5, YEAR_HEIGHT = .84, GIRTH = [.66, .86, 1.08, 1.3];
+const LOBE = 1.5, YEAR_HEIGHT = .84, GIRTH = [.66, .86, 1.08, 1.3, 1.3], MIDDLE = 2.5;
 function placeStars(index) {
+  // Year 4 came later. It is placed after the others, with numbers of its own, so that no older star moves.
+  const later = seeded(12), slots = {}, bundle = index.topics.filter(t => t.level === 4);
   const rng = seeded(11), stars = [], steps = {};
   const depth = t => steps[t.id] ??= Math.max(0, ...index.before[t.id].filter(l => l.strength === 'hard' && index.byId[l.from].level === t.level).map(l => depth(index.byId[l.from]) + 1));
   for (const [subject, { side, tints }] of Object.entries(SUBJECTS)) {
-    const own = index.topics.filter(t => t.subject === subject);
+    const own = index.topics.filter(t => t.subject === subject && t.level < 4);
     const names = Object.keys(DOMAINS).filter(d => own.some(t => t.domain === d));
     const share = names.map(d => Math.sqrt(own.filter(t => t.domain === d).length)), all = share.reduce((a, b) => a + b);
     const high = {}; // 0 to 1 inside the year
@@ -47,23 +49,34 @@ function placeStars(index) {
     let from = side < 0 ? .4 : 2.2;
     names.forEach((domain, n) => {
       const width = share[n] / all * Math.PI * 2;
+      slots[domain] = { from, width, tint: tints[n % 3] };
       for (const t of own.filter(t => t.domain === domain)) {
         const angle = from + width * (.12 + .76 * rng()) + side * (t.level + high[t.id]) * .3, r = (GIRTH[t.level] + high[t.id] * .2) * (.5 + .5 * Math.sqrt(rng()));
         const x = Math.cos(angle) * r, z = Math.sin(angle) * r;
-        stars.push({ ...t, x, z, hx: x, hz: z, y: (t.level - 2 + .04 + .92 * high[t.id]) * YEAR_HEIGHT, phase: rng() * 7, tint: tints[n % 3] });
+        stars.push({ ...t, x, z, hx: x, hz: z, y: (t.level - MIDDLE + .04 + .92 * high[t.id]) * YEAR_HEIGHT, phase: rng() * 7, tint: tints[n % 3] });
       }
       from += width;
     });
   }
-  for (let round = 0; round < 60; round++) for (const a of stars) {
-    for (const b of stars) {
+  spread(stars, stars);
+  const added = bundle.map(t => [depth(t) + later() * .9, t]).sort((a, b) => a[0] - b[0]).map(([, t], n) => {
+    const { from, width, tint } = slots[t.domain], { side } = SUBJECTS[t.subject], high = (n + .5) / bundle.length;
+    const angle = from + width * (.12 + .76 * later()) + side * (t.level + high) * .3, r = (GIRTH[4] + high * .2) * (.5 + .5 * Math.sqrt(later())), x = Math.cos(angle) * r, z = Math.sin(angle) * r;
+    return { ...t, x, z, hx: x, hz: z, y: (t.level - MIDDLE + .04 + .92 * high) * YEAR_HEIGHT, phase: later() * 7, tint };
+  });
+  spread(added, [...stars, ...added]);
+  return [...stars, ...added];
+}
+// Pushes the first ones away from all others that are too close
+function spread(moving, all) {
+  for (let round = 0; round < 60; round++) for (const a of moving) {
+    for (const b of all) {
       if (a === b || a.subject !== b.subject) continue;
       const dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z, d = Math.hypot(dx, dy, dz) || .01;
       if (d < .24) { const push = (.24 - d) * .2 / d; a.x += dx * push; a.z += dz * push; }
     }
     a.x += (a.hx - a.x) * .04; a.z += (a.hz - a.z) * .04;
   }
-  return stars;
 }
 
 // ---------- What a star looks like ----------
@@ -115,7 +128,7 @@ const icon = (state, colour) => { const c = stateCanvas(state, colour, 78); c.ar
 
 // Which questions of ours are about this point
 const questionsFor = id => [
-  ...SKILLS.filter(s => SKILL_TOPIC[s.id] === id).map(s => `算术「${s.name}」`), ...THINK.filter(t => THINK_TOPIC[t.id] === id).map(t => `思考题「${t.name}」`),
+  ...SKILLS.filter(s => SKILL_TOPIC[s.id] === id || SKILL_ALSO[s.id]?.includes(id)).map(s => `算术「${s.name}」`), ...THINK.filter(t => THINK_TOPIC[t.id] === id).map(t => `思考题「${t.name}」`),
   ...makersOf(id).map(k => `带图题「${k.name}」`), ...LANGUAGE_KINDS.filter(k => k.topics.includes(id)).map(k => `语言题「${k.name}」`), ...(READING_TOPICS.includes(id) ? ['阅读短文'] : []), ...Object.keys(GROUP_TOPIC).filter(g => GROUP_TOPIC[g] === id).map(g => `拼写「${g}」`),
   ...(Object.values(SENTENCE_TOPIC).includes(id) ? ['听写整句'] : []), ...(id === PLANNING ? ['写作的前两步'] : []),
 ];
@@ -156,7 +169,7 @@ function start(saved) {
   let cosY, sinY, cosP, sinP, unit, broad, cx, cy;
   const aim = () => {
     cosY = Math.cos(cam.yaw); sinY = Math.sin(cam.yaw); cosP = Math.cos(cam.pitch); sinP = Math.sin(cam.pitch);
-    const across = area.w * .97 / cam.wide, up = area.h * .97 / 3.6;
+    const across = area.w * .97 / cam.wide, up = area.h * .97 / 4.4;
     unit = Math.min(across, up); broad = clamp(across / unit, 1, 1.55); unit *= cam.zoom; // wide screens get wider trees
     cx = area.x + area.w / 2 + cam.x; cy = area.y + area.h / 2 + cam.y;
   };
@@ -245,11 +258,11 @@ function start(saved) {
       f.addColorStop(0, rgb(s, .13)); f.addColorStop(.5, rgb(s, .045)); f.addColorStop(1, rgb(s, 0));
       c.globalAlpha = skyAlpha; c.fillStyle = f; c.fillRect(p.x - r, p.y - r, r * 2, r * 2);
       // One thin ring under each year
-      for (let y = 0; y < 4; y++) for (const half of [0, 1]) {
+      for (let y = 0; y < TOP[s]; y++) for (const half of [0, 1]) {
         const r1 = GIRTH[y] + .12;
         c.beginPath();
         for (let i = 0; i <= 24; i++) {
-          const a = -cam.yaw + (half + i / 24) * Math.PI, q = project(s, Math.cos(a) * r1, (y - 2) * YEAR_HEIGHT, Math.sin(a) * r1);
+          const a = -cam.yaw + (half + i / 24) * Math.PI, q = project(s, Math.cos(a) * r1, (y - MIDDLE) * YEAR_HEIGHT, Math.sin(a) * r1);
           i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y);
         }
         c.globalAlpha = skyAlpha * (half ? .1 : .24); c.strokeStyle = rgb(s, 1); c.lineWidth = 1; c.stroke();
@@ -318,8 +331,8 @@ function start(saved) {
 
     if (dim < 1) {
       const a = 1 - dim, serif = 'ui-serif, "Songti SC", "Noto Serif CJK SC", serif', sans = 'system-ui, "PingFang SC", sans-serif';
-      for (let y = 0; y < 4; y++) {
-        const p = project('maths', -SUBJECTS.maths.side * LOBE * cam.apart, (y - 1.5) * YEAR_HEIGHT, 0);
+      if (!child) for (let y = 0; y < YEARS.length; y++) { // children never see a year
+        const p = project('maths', -SUBJECTS.maths.side * LOBE * cam.apart, (y - MIDDLE + .5) * YEAR_HEIGHT, 0);
         words('year' + y, YEARS[y], W < 640 ? 12 : 28, p.y + 5, `500 ${W < 640 ? 14 : 17}px ${serif}`, '#f3efe6', .85 * a, 'left', 17);
       }
       const name = (s, colour, strong) => { const p = places[s.id]; words(s.id, s.name, p.x, p.y - p.size * .34 - 5, `${strong ? 600 : 400} ${W < 640 ? 13 : 14}px ${sans}`, colour, a * (strong ? 1 : .4 + .6 * s.near)); };
@@ -338,8 +351,8 @@ function start(saved) {
 
   // The name of each group floats among its stars
   const kinds = Object.keys(DOMAINS).map(d => {
-    const own = stars.filter(s => s.domain === d), mean = k => own.reduce((a, s) => a + s[k], 0) / own.length;
-    const x = mean('x'), z = mean('z'), y = mean('y'), r = 1.15 * GIRTH[clamp(Math.round(y / YEAR_HEIGHT + 1.5), 0, 3)] / Math.hypot(x, z);
+    const own = stars.filter(s => s.domain === d && s.level < 4), mean = k => own.reduce((a, s) => a + s[k], 0) / own.length;
+    const x = mean('x'), z = mean('z'), y = mean('y'), r = 1.15 * GIRTH[clamp(Math.round(y / YEAR_HEIGHT + MIDDLE - .5), 0, 3)] / Math.hypot(x, z);
     return { name: DOMAINS[d], subject: own[0].subject, tint: own[0].tint, x: x * r, z: z * r, y };
   });
 
@@ -514,7 +527,7 @@ function start(saved) {
     const hard = before.filter(l => l.strength === 'hard'), helpful = before.filter(l => l.strength === 'soft');
     const missing = needs(index, id).filter(i => !isMastered(progress, i) && !known.has(i)).length, asked = questionsFor(id);
     const about = { locked: `还差 ${missing} 个必须先会的。`, learning: soft.length ? '' : STATES.learning[1] }[s] ?? STATES[s][1];
-    const where = t.year !== null ? `澳洲课纲 ${YEARS[t.year]}` : t.codes.length ? '澳洲课纲到 Year 4 以后才写到，这里是为了后面先学' : '澳洲课纲没有直接对应';
+    const where = t.year !== null ? `澳洲课纲 ${YEARS[t.year]}` : t.codes.length ? '澳洲课纲到更后面的年级才写到，这里是为了接着往上学' : '澳洲课纲没有直接对应';
     const list = (title, links, other, why) => links.length ? [el('h3', { textContent: title }), el('ul', {}, ...links.map(l => item(l, l[other], why(l))))] : [];
     const late = l => topic(l.from).level > t.level ? '（课纲里排得比这个晚）' : '';
     panel.className = t.subject; panel.hidden = false;
@@ -531,7 +544,7 @@ function start(saved) {
       ...(before.length ? [] : [el('h3', { textContent: '之前学了什么' }), el('p', { textContent: '不用先学别的，可以直接开始。' })]),
       ...list('学会后能开', after.filter(l => l.strength === 'hard'), 'to', l => l.zh),
       ...list('也会帮到', after.filter(l => l.strength === 'soft'), 'to', l => l.zh),
-      ...(after.length ? [] : [el('h3', { textContent: '学会后能开' }), el('p', { textContent: '到 Year 3 为止，后面没有接着它的。' })]),
+      ...(after.length ? [] : [el('h3', { textContent: '学会后能开' }), el('p', { textContent: `${t.subject === 'maths' ? '数学到 Year 4' : '英文到 Year 3'} 为止，后面没有接着它的。` })]),
       el('p', { className: 'more', textContent: t.codes.length ? `课纲编号 ${t.codes.join('、')}。` : '' }),
     );
     panel.scrollTop = 0; panel.focus({ preventScroll: true });
@@ -581,7 +594,7 @@ if (child) {
   $('next-title').textContent = 'You can start these'; $('fold').textContent = 'Just the stars'; $('home').textContent = '← Back to the stars';
   document.querySelector('.lines .solid').textContent = 'must come first'; document.querySelector('.lines .dashed').textContent = 'helps';
   document.querySelector('.source').firstChild.textContent = 'From: Marble Skill Taxonomy (v1), changed. '; document.querySelector('[data-credits]').textContent = 'About the map';
-  $('sky').setAttribute('aria-label', 'My map: Foundation at the bottom, Year 3 at the top');
+  $('sky').setAttribute('aria-label', 'My map: the first things at the bottom, the later ones at the top');
 }
 const shut = text => { document.body.className = 'shut'; $('now').textContent = text; };
 try {

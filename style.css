@@ -231,6 +231,7 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .parent h2 { margin: 0; font-size: 22px; }
 .week h2 { margin: 14px 0 8px; }
 .parent h3 { margin: 18px 0 4px; font-size: 18px; }
+.week .year { margin-bottom: 12px; }
 .week .now { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .week .now section { padding: 12px 16px 14px; background: #e4f3e6; border-radius: 18px 13px 20px 12px / 13px 19px 12px 17px; }
 .week .now section:nth-child(2) { background: #fdf3cf; }

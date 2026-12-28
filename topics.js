@@ -1,11 +1,11 @@
 // Which knowledge point (mt_…, see data/map.js) every kind of question belongs to. This is the only place that says so.
 // One main knowledge point each. null: nothing on the map fits, so it is practised in list order and does not show on the map.
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), ESTIMATE: require('./estimate.js') });
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), ESTIMATE: require('./estimate.js'), MATHS_4: require('./maths-4.js') });
 
 // ---------- Question makers that carry their own knowledge points ----------
 // Each entry is { id, name, topics, make(rng, level) } and each question says its own topic, as in pictures.js.
 // To add more: load the file in index.html and map.html, require it above, and add its KINDS here.
-const MAKERS = [...PICTURES.KINDS, ...ESTIMATE.KINDS];
+const MAKERS = [...PICTURES.KINDS, ...ESTIMATE.KINDS, ...MATHS_4.KINDS];
 // The English questions of language.js, language-2.js and language-3.js, the challenge questions and the short texts of reading.js load after the start page, so what the rules need to know about them
 // is written here too (test/practice.test.js compares the two).
 const [SPEECH, COMPARING, SAME, ABC, NEAREST] = ['mt_own_speech', 'mt_own_comparing', 'mt_own_same', 'mt_own_abc', 'mt_own_nearest']; // not on the map, so they have an id of our own. In language-2.js and language-3.js their topic is null
@@ -112,10 +112,13 @@ const SKILL_TOPIC = {
   place3: 'mt_aPBzD28_mT', // hundreds, tens and ones
   add3: 'mt_HFRYjTb-Z5', sub3: 'mt_HFRYjTb-Z5', // within 1000
   times3and4: 'mt_wQ89AEXhz3', divide: 'mt_wQ89AEXhz3', // 3, 4 and 8 times tables, with the division facts
-  times6to9: null, // the full tables are Year 4
+  times6to9: 'mt_K5jM7vlVhA', // the full tables. Year 4, so they wait like every point of that year
   times2d1d: 'mt_DyGBW3ZHh3', // written multiplication
   fractions: 'mt_cFltwUQi-d', // fractions of amounts
 };
+// Points that the same sums practise too. They go up and down with those sums, and need no questions of their own.
+const ALSO_PRACTISES = ['mt_s2mfRBoTal', 'mt__t4afSyZRm']; // number bonds to 20, and adding and subtracting within 20 fluently
+const SKILL_ALSO = { add20: ALSO_PRACTISES, sub20: ALSO_PRACTISES };
 const THINK_TOPIC = {
   gainLose: 'mt_yTWxkzzoOZ', moreThan: 'mt_yTWxkzzoOZ', // two-step word problems, adding and taking away
   groupsPlus: 'mt_Zdv-b-iW5K', shareRest: 'mt_Zdv-b-iW5K', // word problems with equal groups and sharing
@@ -148,7 +151,7 @@ const ON_MAP = new Set(MAP.topics.map(t => t.id));
 const makersOf = topic => MAKERS.filter(k => k.topics.includes(topic));
 const MADE = [...new Set(MAKERS.flatMap(k => k.topics))]; // points with questions from MAKERS, on the map or not
 const PLANNING = 'mt_9P9o6d0Qm3'; // the Writing door: putting a text in order and picking what fits. The text itself is never marked, so no other point of writing moves
-const COVERED = new Set([PLANNING, ...MADE, ...LANGUAGE_TOPICS, ...READING_TOPICS, ...[SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC].flatMap(Object.values)].filter(id => ON_MAP.has(id))); // points on the map with questions
+const COVERED = new Set([PLANNING, ...MADE, ...LANGUAGE_TOPICS, ...READING_TOPICS, ...ALSO_PRACTISES, ...[SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC].flatMap(Object.values)].filter(id => ON_MAP.has(id))); // points on the map with questions
 
 const topicOf = ({ kind, id, topic }) => kind === 'challenge' ? null : kind === 'made' || kind === 'language' ? id : kind === 'read' ? topic : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind][id];
 
@@ -174,4 +177,4 @@ function makeLanguage(topic, level, rng, banned, spoken = []) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { LANGUAGE_KINDS, LANGUAGE_TOPICS, CHALLENGES, ALSO_FIRST, TEXTS, READING_TOPICS, makeLanguage, MAKERS, OFF_MAP, LATE, EARLY, ABOUT_WORDS, SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, PLANNING, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };
+if (typeof module !== 'undefined') module.exports = { LANGUAGE_KINDS, LANGUAGE_TOPICS, CHALLENGES, ALSO_FIRST, TEXTS, READING_TOPICS, makeLanguage, MAKERS, OFF_MAP, LATE, EARLY, ABOUT_WORDS, SKILL_TOPIC, SKILL_ALSO, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, PLANNING, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };

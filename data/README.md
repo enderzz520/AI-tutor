@@ -1,6 +1,6 @@
 # 知识点星图的数据
 
-- `map.js`：310 个知识点（数学和英文，Foundation 到 Year 3）和 558 条先后关系。由 `tools/make-map.py` 生成，不要手改。
+- `map.js`：347 个知识点（数学 Foundation 到 Year 4，英文 Foundation 到 Year 3）和 631 条先后关系。由 `tools/make-map.py` 生成，不要手改。
 - `map-zh.json`：中文说明、「怎样算会了」和每条关系的中文原因，按知识点编号对应。手写，可以直接改，改完重新运行脚本。
 
 ## 出处
@@ -12,6 +12,7 @@ Marble Skill Taxonomy (v1) · © Generative Spark, Inc. (Marble) · https://with
 ## 我们改了什么
 
 - 只留下对得上澳洲课纲第 9 版 Foundation 到 Year 3 的数学和英文知识点，再加上它们必须先会、而课纲没有直接对应的。
+- 数学再加上对得上 Year 4（AC9M4…）的 35 个，和它们必须先会的 2 个，都放在 Year 4 这一层。原来 310 个点和 558 条关系一条没动；让前面年级等 Year 4 的关系不收。网页早就在练、有自己先后的 3 个 Year 4 的点不收。
 - 删掉、新加或改了一些先后关系。每一条和原因都写在 `tools/make-map.py` 的 `CHANGES` 里。
 - 名字和用词改成澳洲的说法和拼法，区分了重名的知识点。
 - 加了中文。

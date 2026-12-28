@@ -129,6 +129,7 @@ const CHILDREN = {
 
 // Checks one practice against the records from just before it
 function checkDay(old, s, today) {
+  const pace = C.newTopics(old), more = Math.max(0, pace - 2), harder = id => C.INDEX.byId[id]?.level === 4;
   const { items } = s.session, { day } = s.log.at(-1), real = items.filter(i => !i.example), of = k => real.filter(i => i.kind === k), ids = k => [...new Set(of(k).map(i => i.id))];
   assert.ok(C.estimate(items) <= C.LIMIT_SECONDS, `${C.estimate(items)} seconds on a ${day} day`);
   // One challenge question, of a level that is open and not too soon after the last one. The thinking question comes every other day, or when no challenge question is ready.
@@ -145,14 +146,17 @@ function checkDay(old, s, today) {
   // Shown before it is asked
   for (const i of real) if (['made', 'language'].includes(i.kind) && !old.topics[i.id]) { const first = items.find(x => x.id === i.id); assert.ok(first.example && items[items.indexOf(first) + 1].id === i.id, `${i.id} was not shown first`); }
   if (day === 'reading') {
-    assert.deepEqual([of('made').length, of('math').length, of('language').length, of('dict').length, ids('read').length], [2, 0, 0, 0, 1]);
+    assert.deepEqual([of('math').length, of('language').length, of('dict').length, ids('read').length], [0, 0, 0, 1]);
+    assert.ok(of('made').length >= 2 && of('made').length <= 2 + more, `${of('made').length} pictures`);
     assert.ok(of('word').length <= 2);
     const [id] = ids('read');
     if (!old.reading.now) assert.deepEqual(of('read').map(i => i.n), Array.from({ length: T.TEXTS[id][1] }, (_, n) => n), 'the whole text');
     if (Object.keys(old.reading.texts).length < 33) assert.ok(!old.reading.texts[id], `${id} came twice`);
     else assert.ok(Object.values(old.reading.texts).every(t => t.date >= old.reading.texts[id].date), 'the one from longest ago');
   } else {
-    assert.ok(of('language').length === 4 && of('dict').length === 1 && [0, 2].includes(of('math').length) && [2, 3].includes(of('made').length), JSON.stringify(ids('math')));
+    // More pictures only when more points may begin, and then up to 2 English questions about known things make room
+    const pictures = of('made').length, spared = 4 - of('language').length;
+    assert.ok(spared >= 0 && spared <= (pictures > 2 && more ? 2 : 0) && of('dict').length === 1 && [0, 2].includes(of('math').length) && pictures >= 2 && pictures <= 3 + more, `${pictures} ${spared} ${ids('math')}`);
     assert.equal(of('word').length, 2);
     // No sentence twice in a day, not in the dictation either
     const dictated = [SENTENCES.find(x => x.id === of('dict')[0].id).text, ...of('word').map(w => WORDS[w.id])];
@@ -170,7 +174,12 @@ function checkDay(old, s, today) {
   for (const i of of('language')) if (!old.topics[i.id]) for (const x of T.ALSO_FIRST[i.id] ?? []) assert.ok(good(x) || sure.has(x), `${i.id} came before ${x}`);
   const p = old.placement, met = new Set([...p.groupsNotYet.map(g => T.GROUP_TOPIC[WORD_GROUPS[g][0]]), ...p.notYet.map(id => T.SKILL_TOPIC[id]),
     ...Object.entries(p.lines).flatMap(([id, l]) => [...START_LINES[id].rungs.slice(0, l.level).flat(), ...START_LINES[id].topics])]);
-  assert.ok(topics.filter(id => !progress[id] && !old.topics[id] && !sure.has(id) && !met.has(id)).length <= 2, 'more than 2 new points in a day');
+  assert.ok(topics.filter(id => !progress[id] && !old.topics[id] && !sure.has(id) && !met.has(id)).length <= pace, `more than ${pace} new points in a practice`);
+  // Year 4: one new point a day, a third of the questions at most, and only after everything before it was really done and right again later
+  const opened = new Set([...topics, ...old.log.filter(e => e.date === today).flatMap(e => e.opened ?? [])].filter(id => harder(id) && !progress[id]));
+  assert.ok(opened.size <= 1, `${opened.size} new Year 4 points`);
+  assert.ok(real.filter(i => harder(T.topicOf(i))).length <= real.length / 3, 'too much Year 4');
+  for (const id of topics.filter(id => harder(id) && !progress[id])) for (const i of needed(id)) assert.ok(good(i) && !progress[i].guess, `${id} came before ${i} was sure`);
   // Wrong last time: comes first, as many as there is room for
   for (const [k, records, list] of [['math', old.math, C.SKILL_IDS], ['word', old.words, C.WORD_IDS], ['made', old.topics, T.MADE], ['language', old.topics, T.LANGUAGE_TOPICS]]) {
     const wrong = list.filter(id => records[id]?.stage === 0 && records[id].due <= today), back = wrong.filter(id => ids(k).includes(id));

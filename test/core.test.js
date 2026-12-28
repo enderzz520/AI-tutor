@@ -255,7 +255,7 @@ test('thinking: a new kind each time, wrong repeats, 3 wrong in a row waits a we
   assert.ok(!later.slice(0, 5).includes('moreThan') && later.includes('moreThan')); // back after a week
   assert.deepEqual(s.think.help, []);
   const all = new Set(later);
-  for (let i = 0; i < 40; i++) all.add(go(true));
+  for (let i = 0; i < 50; i++) all.add(go(true));
   assert.equal(all.size, 12);
 });
 

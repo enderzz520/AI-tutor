@@ -1,4 +1,4 @@
-"""Makes data/map.js, the Australian knowledge map (maths and English, Foundation to Year 3).
+"""Makes data/map.js, the Australian knowledge map (maths and English, Foundation to Year 3, and maths of Year 4).
 
     python3 tools/make-map.py            # download the pinned source, check, write data/map.js
     python3 tools/make-map.py --report   # also print the review lists (Markdown)
@@ -20,7 +20,11 @@ SHA256 = {
 }
 SUBJECTS = {'Mathematics': 'maths', 'English': 'english'}
 YEARS = {'F': 0, '1': 1, '2': 2, '3': 3}
-YEAR_NAMES = ['Foundation', 'Year 1', 'Year 2', 'Year 3']
+YEAR_NAMES = ['Foundation', 'Year 1', 'Year 2', 'Year 3', 'Year 4']
+# Year 4 is maths only, chosen by its codes (AC9M4…). It is put on top of the rest: nothing of Foundation to Year 3 moves.
+NEXT = 4
+# Year 4 in the curriculum, but practised since before there was a Year 4 here, in an order of their own (OFF_MAP in topics.js)
+LEFT_OUT = {'mt_hR2Y7NhMSY', 'mt_hRZyKvz1KN', 'mt_IL86kadLSS'}  # Lines of symmetry, 2-D shapes (age 8+), Finding start or finish times
 CODE = re.compile(r'acara-v9:(AC9[EM](F|\d)\w+)')
 
 # ---------- Our changes to the links ----------
@@ -69,6 +73,26 @@ CHANGES = [
     ('soft', 'mt_pis4novXWQ', 'mt_nYU6x2E2T8', '发表作品和打字，不是独立改文章的必要条件。'),  # Sharing and Publishing Your Writing -> Independent Revising and Editing
     ('add', 'mt_AvJMWQbDsr', 'mt__MDiDU9Vck', '原来没有必须先会的；先有几个事实，才谈得上分段。', 'Grouping information into paragraphs requires having written some facts'),  # Writing to inform -> Organising Writing into Paragraphs
     ('soft', 'mt_9P9o6d0Qm3', 'mt_o8ciHks8t2', '会列想法就行，不必先懂 plan、draft 这些词。'),  # Writing Process Vocabulary -> Planning Ideas Before Writing
+    # Year 4
+    ('add', 'mt_TqDq6jyOmL', 'mt_YzM5goBctT', '先懂十分之一，才能把 3/10 写成 0.3。', 'Writing 3/10 as 0.3 requires knowing tenths'),  # Tenths -> Decimal equivalents
+    ('drop', 'mt_o_p-3tCxiM', 'mt_w1_advfract', '会互相换就行，不必先学那些术语。'),  # Advanced Fraction Terminology -> Mixed numbers
+    ('drop', 'mt_NM5I3yN-Q6', 'mt_hR2Y7NhMSY', '补画对称图形的另一半，不是看转动的必要条件。'),  # Lines of symmetry -> Rotational symmetry
+    ('drop', 'mt_LBT-9jz7kR', 'mt_qUGMyMYn9m', '用“度”来量是 Year 5 的内容，和直角比就够了。'),  # Degrees and turns -> Straight, reflex and revolution angles
+    ('add', 'mt_y1n0Zwhoca', 'mt_GRWwTDZ3wD', '原来没有必须先会的；格子一行一行数，用的就是排成行列的想法。', 'Counting unit squares in rows builds on arrays'),  # Arrays -> Area (age 8+)
+    ('add', 'mt_y1n0Zwhoca', 'mt_gtTl3R5buH', '每行一样多，要会用几组几个来算。', 'Finding how many squares are in equal rows uses the meaning of multiplication'),  # What Multiplication Means -> Area (age 8+)
+    ('hard', 'mt_wE7-Gs9ENL', 'mt_6oxQPNLHNv', '一圈有多长，就是把几个长度加起来，要先会用长度计算。'),  # Calculating with measurements -> Measuring Perimeters
+    ('add', 'mt_4m8BimI4G5', 'mt_4emC463IyW', '要算从上午到下午过了多久，先会算同一段时间里过了多久。', 'Working out time across noon builds on elapsed time within the morning or afternoon'),  # Calculating elapsed duration -> a.m. and p.m. times
+    ('drop', 'mt_mFJ-2ZF6Tk', 'mt_6_O6THdEDK', '换成星图上已有的找零。'),  # Giving Change -> Estimating, comparing and calculating measures
+    ('add', 'mt_mFJ-2ZF6Tk', 'mt_AF2BeFQwfX', '换成星图上已有的找零。', 'Calculating with money requires adding prices and giving change'),  # Adding money and giving change -> the same
+    ('drop', 'mt_eiB3-6pu6a', 'mt_GzcJEVkNRn', '用乘法算面积在澳洲课纲里是 Year 6；数方格就够开始。'),  # Area of rectangles by multiplication -> Area and perimeter of rectangles
+    ('add', 'mt_eiB3-6pu6a', 'mt_y1n0Zwhoca', '换成数方格求面积。', 'Comparing areas requires knowing that area is a number of unit squares'),  # Area (age 8+) -> Area and perimeter of rectangles
+    ('drop', 'mt_MCu_SNg_OW', 'mt_GDG9_SZmsO', '这个说法在澳洲课纲里是 Year 5；会口诀就能开始。'),  # Division as Unknown Factor -> Short division with remainders
+    ('add', 'mt_MCu_SNg_OW', 'mt_iNdrM2-oJf', '先明白除法是平均分，才谈得上剩下几个。', 'A remainder only makes sense once division as equal groups is understood'),  # What Division Means -> Short division with remainders
+    ('drop', 'mt_p-nbe0w_lf', 'mt_q9EaJc2FP8', '两位数乘两位数是 Year 5 的内容。'),  # Long multiplication -> Multi-step word problems
+    ('drop', 'mt_oxfxzbat3k', 'mt_0u4KLbvBa1', '换成星图上已有的点。'),  # Odd and even numbers -> Odd and even number rules
+    ('add', 'mt_oxfxzbat3k', 'mt_nvdpxAJTBG', '两个两个数，才看得出单数和双数。', 'Seeing odd and even relies on counting in 2s'),  # Counting in 2s -> Odd and even number rules
+    ('drop', 'mt_sHJqh6UUya', 'mt_Zt30Gxi-qp', '算概率是以后的内容；先记下试出来的次数。'),  # Calculating Simple Probability -> Experimental probability
+    ('drop', 'mt_sHJqh6UUya', 'mt_t0g2SlP404', '0 到 1 的概率是 Year 6 的内容。'),  # The 0-to-1 Probability Scale -> Experimental probability
 ]
 
 # ---------- Australian wording ----------
@@ -169,6 +193,26 @@ NAMES = {
     'mt_WKxX-b86Vr': 'Structured opinion writing',  # Structured Opinion Writing
     'mt_v5DyOEpbbr': 'Choosing form and tone',  # Choosing Form and Tone for Your Audience
     'mt_pis4novXWQ': 'Editing on your own',  # Independent Revising and Editing
+    # Year 4
+    'mt_mpS-JK_p_m': 'Written adding and subtracting to 4 digits',  # Adding and subtracting (age 8+)
+    'mt_ChjMU2GDJa': 'Column graphs and time graphs',  # Bar graphs
+    'mt_TqDq6jyOmL': 'Tenths and hundredths as decimals',  # Decimal equivalents of tenths and hundredths
+    'mt_W17Kbwm0-u': 'Reading and writing decimals',  # Decimal Notation
+    'mt_Ep7TDFuYUa': 'Equivalent fractions',  # Equivalent fractions on a number line
+    'mt_ebPelt-qAl': 'Making equivalent fractions',  # Equivalent fractions (age 9+)
+    'mt_DRlbMok2lT': 'Halves and quarters as decimals',  # Fraction-Decimal Equivalents
+    'mt_LBT-9jz7kR': 'Straight, reflex and full-turn angles',  # Straight, reflex and revolution angles
+    'mt_8xVHooT4aI': 'Using maths in real problems',  # Real-World Maths Modelling
+    'mt_y1n0Zwhoca': 'Area in squares',  # Area (age 8+)
+    'mt_wE7-Gs9ENL': 'Measuring perimeter',  # Measuring Perimeters
+    'mt_WtcFrxGOgw': 'Perimeter problems',  # Perimeters of polygons
+    'mt_4m8BimI4G5': 'Times with am and pm',  # a.m. and p.m. times
+    'mt_d8al9JcajP': 'Changing units',  # Converting whole-number metric and time units
+    'mt_mFJ-2ZF6Tk': 'Working with measures and money',  # Estimating, comparing and calculating measures and money
+    'mt_K5jM7vlVhA': 'Times tables to 10 × 10',  # All times tables to 12×12
+    'mt_18fK9sQdIz': 'Multiplying by a one-digit number',  # Written Multiplication
+    'mt_MCu_SNg_OW': 'Division with remainders',  # Short division with remainders
+    'mt_p-nbe0w_lf': 'Multi-step word problems',  # Multi-step four-operation word problems (with remainders)
 }
 KEEP_CAPITALS = {'I', '3-D', '2-D', 'English'}
 
@@ -188,6 +232,11 @@ TEXTS = [
     ('mt_37QCuGOxFe', ' across Year 3–4 pairs', ''),
     ('mt_37QCuGOxFe', ' and Year 5–6 pairs', ', and pairs'),
     ('mt_tHtjfjjFrl', 'Year 3–4 productive', 'productive'),
+    ('mt_K5jM7vlVhA', 'up to 12 × 12', 'up to 10 × 10'),
+    ('mt_mFJ-2ZF6Tk', 'pounds and pence', 'dollars and cents'),
+    ('mt_y1n0Zwhoca', ' (square cm, square m, square in, square ft)', ' (square centimetres, square metres)'),
+    ('mt_4m8BimI4G5', '. Roman-numeral clock faces and the 24-hour clock are covered in Roman numeral and 24-hour clocks', ''),
+    ('mt_ChjMU2GDJa', 'bar charts', 'column graphs'),
 ]
 # English reasons that were missing, or that talk about the source's own editing
 REASONS = {
@@ -311,7 +360,13 @@ def main():
     while new:
         new = {b for (t, b), d in links.items() if t in new and d['strength'] == 'hard' and topics[b]['subject'] in SUBJECTS} - chosen
         chosen |= new
-    links = {k: d for k, d in links.items() if k[0] in chosen and k[1] in chosen}
+    first = set(chosen)  # Foundation to Year 3, and what it needs
+    year.update({i: NEXT for i, t in topics.items() if t['subject'] == 'Mathematics' and i not in first | LEFT_OUT and min((int(m[2]) for m in codes[i] if m[2] != 'F'), default=0) == NEXT})
+    new = set(year) - first
+    while new - chosen:
+        chosen |= new
+        new = {b for (t, b), d in links.items() if t in new and d['strength'] == 'hard' and topics[b]['subject'] in SUBJECTS} - chosen
+    links = {k: d for k, d in links.items() if k[0] in chosen and k[1] in chosen and (k[0] not in first or k[1] in first)}  # Year 4 never stands in front of an earlier year
 
     both = {i: {b for (t, b) in links if t == i} for i in chosen}
     order(chosen, both)  # soft links may not make a cycle either
@@ -319,7 +374,7 @@ def main():
     sequence = order(chosen, hard)
 
     # Height on the map. Outside topics go by age, but never below what they need or above what needs them.
-    level = dict(year)
+    level = {i: NEXT for i in chosen - first} | year
     for i in sequence:
         if i not in level:
             low = max((level[b] for b in hard[i]), default=0)
@@ -369,7 +424,7 @@ def main():
         sys.exit('\n'.join(problems))
 
     head = {
-        'title': 'Knowledge map: maths and English, Foundation to Year 3 (Australian Curriculum v9)',
+        'title': 'Knowledge map: maths and English, Foundation to Year 3, and maths of Year 4 (Australian Curriculum v9)',
         'source': f'https://github.com/withmarbleapp/os-taxonomy/tree/{COMMIT}',
         'attribution': 'Marble Skill Taxonomy (v1) · © Generative Spark, Inc. (Marble) · https://withmarble.com · licensed under ODbL 1.0 (database) and CC BY-SA 4.0 (content).',
         'modified': 'Modified: chosen for Australia, some links changed, wording changed, Chinese added. See data/README.md.',
@@ -401,18 +456,18 @@ def report(topics, source_links, links, changed, year, level, codes, names, fold
     print(f'## 重数\n\n- 范围内知识点 {len(year)}：数学 {sum(topics[i]["subject"] == "Mathematics" for i in year)}，英文 {sum(topics[i]["subject"] == "English" for i in year)}')
     print(f'- 两科内部的关系 {len(same)} 条；范围外的前置知识点 {len(outside)} 个')
     extra = sorted(set(names) - set(year), key=name)
-    print(f'- 收进来的范围外知识点 {len(extra)} 个：' + '、'.join(name(i) + ('（课纲 Year 4 以后才有）' if codes[i] else '') for i in extra))
+    print(f'- 收进来的范围外知识点 {len(extra)} 个：' + '、'.join(name(i) + ('（课纲里更晚才有）' if codes[i] else '') for i in extra))
 
     print('\n## 没有任何知识点的课纲条目\n')
     used, total = {m[1] for i in year for m in codes[i]}, 0
     curricula = load('curriculum-standards.json', folder)['curricula']
     for s in next(c for c in curricula if c['slug'] == 'acara-v9')['topics']:
         m = CODE.fullmatch(s['key'])
-        if m and m[2] in YEARS:
+        if m and (m[2] in YEARS or m[1].startswith(f'AC9M{NEXT}')):
             total += 1
             if m[1] not in used:
                 print(f'- {m[1]}：{s["data"]["description"]}')
-    print(f'\n（共 {total} 条课纲条目，{total - len(used & {c for c in used if c[4] in YEARS})} 条没有对应）')
+    print(f'\n（共 {total} 条课纲条目，{total - len(used & {c for c in used if c[4] in YEARS or c.startswith(f'AC9M{NEXT}')})} 条没有对应）')
 
     for title, table in (('原数据里', source_links), ('改完以后', links)):
         print(f'\n## 后面年级排在前面的关系（{title}）\n')

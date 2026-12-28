@@ -627,7 +627,7 @@ async function drawings(browser, engine, size, base) {
     await t.layout(where).catch(e => bad.push(e.message.split('\n')[0] + JSON.stringify(e.actual)));
     // The drawing is there, large enough, and inside its box
     const [n, low, room] = await page.evaluate(() => { const all = [...document.querySelectorAll('.picture > svg, .tiles svg')].map(x => x.getBoundingClientRect()); const pad = document.querySelector('.pad'); return [all.length, Math.min(...all.map(r => r.height)), pad ? pad.clientHeight : null]; });
-    if (!n || low < 50) bad.push(`${where}: drawing ${low} high`);
+    if (n ? low < 50 : item.picture) bad.push(`${where}: drawing ${low} high`); // some questions are only numbers to choose from
     if (!done && room < 85) bad.push(`${where}: only ${room} to write on`);
     if (/[一-鿿]/.test(await page.innerText('#app'))) bad.push(`${where}: Chinese words`);
   }
