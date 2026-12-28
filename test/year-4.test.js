@@ -51,10 +51,11 @@ test('a guess is a guess until it was right in a check, in new records and in ol
 
 // ---------- 60 days ----------
 const runs = Object.fromEntries(Object.entries(CHILDREN).map(([name, right]) => [name, SEEDS.map(seed => sixtyDays(path.join(__dirname, '..'), right, seed))]));
-// Before, up to 5 points of Year 2 and 17 of Year 3 were still closed on day 60. Year 2 now goes first, so the same 22 are all of Year 3. The last ones open on day 84.
-test('60 days: always right gets to Year 4, often wrong never does', () => {
-  for (const r of runs['全对']) { assert.ok(r.last[4] > 14, `day ${r.last[4]}`); assert.ok(r.left[2] === 0 && r.left[3] <= 22, `left to open: ${JSON.stringify(r.left)}`); }
-  const { left } = sixtyDays(path.join(__dirname, '..'), CHILDREN['全对'], 1, 84); assert.deepEqual([left[2], left[3]], [0, 0], 'all open on day 84');
+const longer = SEEDS.map(seed => sixtyDays(path.join(__dirname, '..'), CHILDREN['全对'], seed, 84)); // Year 4 begins on day 62
+// Before, up to 5 points of Year 2 and 17 of Year 3 were still closed on day 60. Now all of Year 2 has begun, and 19 of Year 3 are closed. The last ones open by day 84.
+test('always right: Year 2 has begun by day 60, Year 4 begins by day 62 and all of Year 3 by day 84. Often wrong never gets to Year 4', () => {
+  for (const r of runs['全对']) assert.ok(r.left[2] === 0 && r.left[3] <= 19, `left to open: ${JSON.stringify(r.left)}`);
+  for (const { left, last } of longer) { assert.ok(last[4] > 14 && last[4] <= 62, `day ${last[4]}`); assert.deepEqual([left[2], left[3]], [0, 0], 'all open on day 84'); }
   for (const r of runs['常错']) assert.ok(!r.last[4] && !YEAR_4.some(id => r.state.topics[id]) && !r.state.math.times6to9);
 });
 test('60 days, 80 % right: the ten Year 2 points that the most others build on have all begun', () => {
@@ -87,7 +88,7 @@ test('about every third new point is the one that has waited longest, the lower 
   assert.deepEqual([begins(3), begins(4)], [[useful], [small]]);
 });
 test('60 days: one new Year 4 point a day, never more than a third of the questions, and the log says what began', () => {
-  for (const list of Object.values(runs)) for (const { perDay, state } of list) {
+  for (const list of [...Object.values(runs), longer]) for (const { perDay, state } of list) {
     for (const d of perDay) assert.ok(d.opened4 <= 1 && d.year4 <= d.asked / 3, JSON.stringify(d));
     const opened = state.log.flatMap(e => e.opened ?? []);
     assert.ok(opened.length && opened.every(id => state.topics[id] || C.progressOf(state)[id]));
@@ -215,8 +216,7 @@ test('new points: as long as both subjects have some, neither takes more than fo
 // ---------- For the grown-ups, and not for the child ----------
 test('the parent page says which year, what moved up and what opens next', () => {
   assert.equal(C.mathsYear(C.newState(), START), null);
-  const { state } = runs['全对'][0], y = C.mathsYear(state, on(60));
-  // Year 2 points opened near day 60 are still being learnt, so that can be the main year. A Year 4 point has begun.
+  const { state } = longer[0], y = C.mathsYear(state, on(84));
   assert.ok([2, 3, 4].includes(y.main) && y.up.length && y.up.every(id => YEAR_4.includes(id)));
   const often = C.mathsYear(runs['常错'][0].state, on(60));
   assert.ok(often.main < 4 && !often.up.length && level(often.next) < 4);

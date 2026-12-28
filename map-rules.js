@@ -67,8 +67,13 @@ function states(index, progress) {
 const stepUp = (a, b) => (a.level === STEP_UP) - (b.level === STEP_UP); // Year 4 comes after what is still open below it
 // A topic that one of a lower year waits for counts as that lower year, if that one has questions.
 const yearFor = (index, id) => Math.min(...[id, ...Object.keys(chain(index, id, 'after')).filter(i => index.covered.has(i))].map(i => index.byId[i].level));
-// All topics, the most useful first: how many later topics build on it, plus a tenth of how often tests ask it, plus 3 up to Year 2. Year 4 comes last.
-const useful = index => index.order ??= index.topics.map(({ id, level }) => ({ id, level, use: Object.keys(chain(index, id, 'after')).length + (index.tests[id] ?? 0) / 10 + (yearFor(index, id) <= 2 ? 3 : 0) }))
+// Place value carries the sums, times tables and decimals after it, so its points of Year 2 and 3 with three or more behind them get 6 extra, and the easier ones that they need get 4.
+function placeValue(index, id) {
+  const inIt = i => index.byId[i].domain === 'Number Representation & Place Value', after = i => Object.keys(chain(index, i, 'after')), main = i => inIt(i) && [2, 3].includes(index.byId[i].level) && after(i).length >= 3;
+  return main(id) ? 6 : inIt(id) && index.byId[id].level < 2 && after(id).some(i => index.covered.has(i) && main(i)) ? 4 : 0;
+}
+// All topics, the most useful first: how many later topics build on it, plus a tenth of how often tests ask it, plus 3 up to Year 2, plus the extra for place value. Year 4 comes last.
+const useful = index => index.order ??= index.topics.map(({ id, level }) => ({ id, level, use: Object.keys(chain(index, id, 'after')).length + (index.tests[id] ?? 0) / 10 + (yearFor(index, id) <= 2 ? 3 : 0) + placeValue(index, id) }))
   .sort((a, b) => stepUp(a, b) || b.use - a.use || a.level - b.level || (a.id < b.id ? -1 : 1)).map(t => t.id);
 
 // What to learn next, at most `max`, in the order above, both subjects if possible.

@@ -88,6 +88,13 @@ test('the most useful first: what builds on it, a tenth of what tests ask, and 3
   assert.deepEqual(M.recommend(index, {}).map(x => x.id), ['a', 'm', 't'], 'a leads to four; m is of Year 3, but a point of Year 1 waits for it');
   assert.deepEqual(M.useful(index), ['a', 'm', 't', 'n', 's', 'b', 'c', 'd', 'e', 'z']);
 });
+test('place value goes sooner: 6 extra with three or more behind it, 4 for the easier ones it needs', () => {
+  const pv = (id, level) => ({ ...topic(id, 'maths', level), domain: 'Number Representation & Place Value' }), more = [...'uvw'].map(id => topic(id, 'maths', 3));
+  const index = M.indexMap({ topics: [pv('p', 3), pv('q', 1), pv('o', 3), pv('r', 1), topic('k', 'maths', 3), ...more, ...[...'123456'].map(id => topic(id, 'maths', 3))],
+    links: [link('q', 'p'), ...more.map(t => link('p', t.id)), ...[...'123456'].map(id => link('k', id))] });
+  assert.deepEqual(M.useful(index).slice(0, 4), ['q', 'p', 'k', 'r'], 'q 4+3+4, p 3+6, k 6, r 3');
+  assert.ok(M.useful(index).indexOf('o') > 3, 'nothing builds on o');
+});
 test('suggest: a known topic before it comes first, then the start of a road, then the ones with nothing before them to go by', () => {
   const index = M.indexMap({
     topics: [...'abcnmsz'].map(id => topic(id)).concat(topic('q', 'english'), topic('r', 'english')),

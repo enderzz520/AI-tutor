@@ -233,62 +233,59 @@
 | 孩子 |  | 第 30 天 | 第 60 天 | 第 110 天 | Year 2 开完 | 第一个 Year 4 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 八成对 | 改前 | 32 / 26 / 11 / 0 | 34 / 37 / 19 / 0 | 38 / 52 / 29 / 1 | 110 天内没有 | 第 88 天 |
-| 八成对 | 上一版 | 38 / 23 / 9 / 0 | 38 / 38 / 12 / 0 | 38 / 53 / 25 / 0 | 第 93 天 | 110 天内没有 |
-| 八成对 | 这一版 | 34 / 26 / 10 / 0 | 38 / 37 / 16 / 0 | 38 / 53 / 27 / 0 | 第 109 天 | 110 天内没有 |
+| 八成对 | 这一版 | 34 / 25 / 13 / 0 | 38 / 38 / 18 / 0 | 38 / 53 / 27 / 0 | 第 109 天 | 110 天内没有 |
 | 九成对 | 改前 | 32 / 31 / 16 / 0 | 37 / 42 / 28 / 0 | 38 / 53 / 46 / 6 | 第 80 天 | 第 70 天 |
-| 九成对 | 上一版 | 38 / 30 / 11 / 0 | 38 / 47 / 17 / 0 | 38 / 53 / 46 / 4 | 第 70 天 | 第 84 天 |
-| 九成对 | 这一版 | 37 / 30 / 13 / 0 | 38 / 45 / 21 / 0 | 38 / 53 / 46 / 3 | 第 78 天 | 第 82 天 |
+| 九成对 | 这一版 | 37 / 28 / 14 / 0 | 38 / 46 / 21 / 0 | 38 / 53 / 46 / 4 | 第 76 天 | 第 82 天 |
 | 全对 | 改前 | 34 / 35 / 19 / 0 | 38 / 49 / 29 / 1 | 38 / 53 / 46 / 11 | 第 64 天 | 第 54 天 |
-| 全对 | 上一版 | 38 / 37 / 13 / 0 | 38 / 53 / 24 / 1 | 38 / 53 / 46 / 11 | 第 52 天 | 第 56 天 |
-| 全对 | 这一版 | 38 / 34 / 14 / 0 | 38 / 53 / 24 / 1 | 38 / 53 / 46 / 10 | 第 56 天 | 第 58 天 |
+| 全对 | 这一版 | 38 / 32 / 15 / 0 | 38 / 53 / 27 / 0 | 38 / 53 / 46 / 11 | 第 58 天 | 第 62 天 |
 
-各类在第几天开。每格是改前 / 上一版 / 这一版，「没开」是 110 天内没有：
+各类在第几天开。每格是改前 → 这一版，「没开」是 110 天内没有：
 
 | 类 | 知识点（年级） | 八成对的目标 | 八成对 | 九成对 | 全对 |
 | --- | --- | --- | --- | --- | --- |
-| 乘法基础 | Multiplication as repeated addition（F） |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |
-| 乘法基础 | 2, 5 and 10 times tables（2） |  | 2 / 2 / 2 | 2 / 2 / 2 | 2 / 2 / 2 |
-| 乘法基础 | Arrays for multiplication（2） | 24，到了 | 24 / 34 / 21 | 1 / 1 / 1 | 1 / 1 / 1 |
-| 乘法基础 | What multiplication means（3） | 44，没到 | 44 / 97 / 45 | 1 / 1 / 1 | 1 / 1 / 1 |
-| 位值 | Hundreds, tens and ones（2） |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |
-| 位值 | Ordering numbers to 1000（2） |  | 22 / 30 / 10 | 12 / 24 / 14 | 10 / 22 / 10 |
-| 位值 | Representing numbers to 1000（2） |  | 23 / 47 / 57 | 17 / 31 / 57 | 14 / 27 / 54 |
-| 位值 | Place value to 4 digits（3） | 35，没到 | 30 / 95 / 53 | 22 / 72 / 46 | 21 / 56 / 48 |
-| 钱 | Dollars and cents（3） | 30，到了 | 74 / 10 / 24 | 56 / 10 / 24 | 48 / 10 / 21 |
-| 钱 | Adding prices and giving change（1） | 30，没到 | 80 / 23 / 41 | 64 / 19 / 32 | 56 / 16 / 27 |
-| 钱 | Money, length and time problems（2） |  | 61 / 50 / 56 | 46 / 36 / 39 | 36 / 30 / 29 |
-| 时间 | Telling time: hours and half hours（2） |  | 31 / 48 / 53 | 25 / 35 / 38 | 22 / 29 / 28 |
-| 时间 | Telling time to 5 minutes（2） |  | 90 / 65 / 81 | 60 / 48 / 74 | 49 / 38 / 55 |
-| 时间 | Time units and calendar facts（2） |  | 57 / 58 / 70 | 38 / 42 / 47 | 34 / 32 / 35 |
-| 时间 | Using a calendar（2） |  | 108 / 92 / 88 | 74 / 69 / 61 | 64 / 51 / 46 |
-| 时间 | Time to the nearest minute（3） |  | 没开 / 没开 / 没开 | 93 / 97 / 94 | 78 / 78 / 69 |
-| 分数 | What is a half?（2） | 7，到了 | 3 / 25 / 3 | 3 / 23 / 3 | 3 / 20 / 3 |
-| 分数 | Halves and quarters（2） | 12，到了 | 7 / 32 / 8 | 7 / 28 / 8 | 7 / 24 / 8 |
-| 分数 | Splitting shapes into equal shares（2） |  | 24 / 37 / 15 | 20 / 34 / 12 | 16 / 28 / 12 |
-| 分数 | More shares, smaller shares（2） |  | 103 / 83 / 101 | 74 / 66 / 65 | 63 / 50 / 48 |
-| 分数 | Fractions of amounts（3） | 20，没到 | 11 / 86 / 22 | 13 / 60 / 14 | 14 / 46 / 12 |
-| 分数 | Fractions of a whole（3） | 55，到了 | 51 / 98 / 38 | 36 / 71 / 30 | 29 / 54 / 28 |
-| 应用题 | Word problems within 20（1） |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |
-| 应用题 | Two-step word problems（2） |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |
-| 应用题 | Two-step problems, four operations（3） |  | 2 / 2 / 2 | 2 / 2 / 2 | 2 / 2 / 2 |
-| 应用题 | Missing number problems（3） |  | 84 / 86 / 74 | 56 / 70 / 62 | 52 / 54 / 54 |
-| 应用题 | Multiply and add problems（3） |  | 没开 / 没开 / 没开 | 85 / 91 / 104 | 71 / 77 / 78 |
-| 图形 | Drawing shapes by their features（2） |  | 没开 / 69 / 95 | 80 / 50 / 74 | 64 / 43 / 56 |
-| 图形 | Parallel and perpendicular lines（2） |  | 108 / 93 / 107 | 79 / 70 / 74 | 64 / 52 / 50 |
+| 乘法基础 | Multiplication as repeated addition（F） |  | 1 → 1 | 1 → 1 | 1 → 1 |
+| 乘法基础 | 2, 5 and 10 times tables（2） |  | 2 → 2 | 2 → 2 | 2 → 2 |
+| 乘法基础 | Arrays for multiplication（2） | 24，没到 | 24 → 36 | 1 → 1 | 1 → 1 |
+| 乘法基础 | What multiplication means（3） | 44，没到 | 44 → 59 | 1 → 1 | 1 → 1 |
+| 位值 | Hundreds, tens and ones（2） |  | 1 → 1 | 1 → 1 | 1 → 1 |
+| 位值 | Ordering numbers to 1000（2） |  | 22 → 12 | 12 → 12 | 10 → 10 |
+| 位值 | Representing numbers to 1000（2） | 30，没到 | 23 → 32 | 17 → 26 | 14 → 14 |
+| 位值 | Place value to 4 digits（3） | 40，到了 | 30 → 6 | 22 → 8 | 21 → 8 |
+| 钱 | Dollars and cents（3） | 30，到了 | 74 → 27 | 56 → 23 | 48 → 21 |
+| 钱 | Adding prices and giving change（1） | 30，没到 | 80 → 47 | 64 → 33 | 56 → 28 |
+| 钱 | Money, length and time problems（2） |  | 61 → 56 | 46 → 41 | 36 → 33 |
+| 时间 | Telling time: hours and half hours（2） |  | 31 → 52 | 25 → 40 | 22 → 32 |
+| 时间 | Telling time to 5 minutes（2） |  | 90 → 84 | 60 → 62 | 49 → 54 |
+| 时间 | Time units and calendar facts（2） |  | 57 → 69 | 38 → 50 | 34 → 38 |
+| 时间 | Using a calendar（2） |  | 108 → 99 | 74 → 61 | 64 → 48 |
+| 时间 | Time to the nearest minute（3） |  | 没开 → 没开 | 93 → 92 | 78 → 74 |
+| 分数 | What is a half?（2） | 7，到了 | 3 → 3 | 3 → 3 | 3 → 3 |
+| 分数 | Halves and quarters（2） | 12，到了 | 7 → 8 | 7 → 8 | 7 → 8 |
+| 分数 | Splitting shapes into equal shares（2） |  | 24 → 16 | 20 → 12 | 16 → 12 |
+| 分数 | More shares, smaller shares（2） |  | 103 → 100 | 74 → 67 | 63 → 52 |
+| 分数 | Fractions of amounts（3） | 20，没到 | 11 → 26 | 13 → 14 | 14 → 12 |
+| 分数 | Fractions of a whole（3） | 55，到了 | 51 → 51 | 36 → 40 | 29 → 26 |
+| 应用题 | Word problems within 20（1） |  | 1 → 1 | 1 → 1 | 1 → 1 |
+| 应用题 | Two-step word problems（2） |  | 1 → 1 | 1 → 1 | 1 → 1 |
+| 应用题 | Two-step problems, four operations（3） |  | 2 → 2 | 2 → 2 | 2 → 2 |
+| 应用题 | Missing number problems（3） |  | 84 → 72 | 56 → 76 | 52 → 54 |
+| 应用题 | Multiply and add problems（3） |  | 没开 → 没开 | 85 → 99 | 71 → 80 |
+| 图形 | Drawing shapes by their features（2） |  | 没开 → 100 | 80 → 69 | 64 → 58 |
+| 图形 | Parallel and perpendicular lines（2） |  | 108 → 108 | 79 → 74 | 64 → 54 |
 
-八成对的孩子没到的，和互相顶住的两条：
+「没到」的，都是抢同一批数学位置。八成对的孩子一天大约只开 0.5 个数学点，顶住时位值优先：
 
-- **Year 3 的基础早开，和 Year 2 第 95 天前开完**（第 109 天；第 95 天时还剩 4 个，都是后面没有点靠它的）。抢的是同一批数学位置，八成对的孩子一天大约只开 0.45 个数学点。试过不给 Year 2 加分：Place value to 4 digits 提早到第 42 天，Fractions of amounts 第 14 天，What multiplication means 第 22 天，可是 Year 2 到第 110 天也开不完，全对的孩子也要到第 63 天。严格按年级则相反：Year 2 第 93 天开完，Place value to 4 digits 到第 95 天。
-- **第一个 Year 4 不晚于第 98 天，和它要等 Year 2 开完**：Year 2 到第 109 天才开完，Year 4 只能更晚。以前的第 88 天，5 次里有 4 次是 Year 2 没开完就先开的。
-- **Place value to 4 digits（第 53 天，目标 35），和后面靠它更多的先**：后面有 7 个点靠它，加上考过的次数和 Year 2 的加分，仍排在好几个 Year 2 和以下的点后面。Fractions of amounts（22，目标 20）和 What multiplication means（45，目标 44）只差一两天。
-- **找零（第 41 天，目标 30），和等得最久的先**：它要先会「Dollars and cents」（第 24 天），开始等得晚，排在别的 Year 1 点后面。
+- **位值**：以前 Representing numbers to 1000 在第 23、17、14 天开（八成对、九成对、全对），没加分时晚到第 57、57、54 天，现在是第 32、26、14 天。八成对的差 2 天到目标，因为它要先会 Year 1 的「Representing numbers to 120」。试过再多加分，跑 15 次可以到第 24 天，可是 Fractions of a whole 会晚到第 72 天，丢掉第 55 天的目标。
+- **让位的**：八成对的孩子，和没给位值加分时比，晚了 10 天以上的有 6 个：Arrays for multiplication 21 → 36，What multiplication means 45 → 59，Fractions of a whole 38 → 51，Words with several meanings 40 → 54，Reading ×, ÷, and = symbols 39 → 50，Using a calendar 88 → 99。九成对和全对的孩子，乘法这两个点照旧第 1 天开；晚了 10 天以上的分别有 4 个和 3 个，最多晚 17 天，比如 Measuring mass（九成对 24 → 41）和 Measuring capacity（全对 14 → 30）。
+- **Year 2 开完和第一个 Year 4**：Year 4 要等 Year 2 的数学开完，八成对的孩子 Year 2 到第 109 天才开完，所以 110 天内开不到 Year 4。
+- **找零**：要先会「Dollars and cents」，开始等得晚，排在别的 Year 1 点后面。
 
 另外：
 
-- 开 3、4 个新点的日子，每次练习都会轮 1 个等得最久的，所以全对的孩子轮得比 3 个里 1 个更勤。这样他们才在第 60 天前开完 Year 2。
-- 全对的孩子第 60 天还有 22 个 Year 3 点没开，以前是 17 个。以前那天另外还有 4、5 个 Year 2 点没开，合起来一样多。第 83 天全部开完，以前是第 84 天。
-- 有几个点比改前晚：Representing numbers to 1000 八成对的从第 23 天到第 57 天，Telling time: hours and half hours 从第 31 天到第 53 天。
-- 每天几题、几分钟、几个新点都和以前差不多（八成对的 13.0 题、9.7 分钟、0.68 个，三样都没变）。前 60 天新点的英文比数学，5 次合计：八成对的 94 : 123 → 84 : 132，九成对的 100 : 186 → 100 : 167，全对的 100 : 228 → 100 : 225。
+- 5 次的中间值跳得厉害：八成对的孩子跑 15 次时，Arrays 和 What multiplication means 的中间值都是第 1 天，因为多半第 1 天就开了，或推算应该会了。分值是跑 15 次挑的，再用 5 次核对。
+- 开 3、4 个新点的日子，每次练习都会轮 1 个等得最久的，所以全对的孩子轮得比 3 个里 1 个更勤。
+- 全对的孩子第 60 天还有 19 个 Year 3 点没开，以前是 17 个，另外还有 4、5 个 Year 2 点没开。Year 3 第 81 天全部开完，以前是第 84 天。
+- 每天几题、几分钟、几个新点都和以前差不多（八成对的 13.0 → 13.0 题，9.7 → 9.7 分钟，0.68 → 0.69 个）。前 60 天新点的英文比数学，5 次合计：八成对的 94 : 123 → 88 : 138，九成对的 100 : 186 → 98 : 178，全对的 100 : 228 → 100 : 235。
 
 ## 四、英文 Year 4：先列出来，还没有出题
 
