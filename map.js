@@ -18,9 +18,16 @@ const STATES = {
   none: ['网页还没有这类题', '看不出会不会，也不会挡住后面的。'],
 };
 if (child) {
-  for (const d in DOMAINS) DOMAINS[d] = d;
+  const plain = {
+    'Counting & Cardinality': 'Counting', 'Number Representation & Place Value': 'Numbers', 'Addition & Subtraction': 'Adding',
+    'Multiplication & Division': 'Times', Fractions: 'Fractions', Algebra: 'Patterns', Measurement: 'Measuring', Geometry: 'Shapes',
+    'Data & Statistics': 'Charts', Probability: 'Chance', 'Mathematical Thinking': 'Thinking', 'Phonics & Word Reading': 'Reading words',
+    'Spelling & Word Study': 'Spelling', 'Handwriting & Transcription': 'Handwriting', Vocabulary: 'Word meanings', 'Grammar & Punctuation': 'Sentences',
+    'Reading Comprehension': 'Understanding', 'Writing Composition': 'Writing', 'Speaking & Listening': 'Talking',
+  };
+  for (const d in DOMAINS) DOMAINS[d] = plain[d] || d;
   SUBJECTS.maths.name = 'Maths'; SUBJECTS.english.name = 'English';
-  Object.assign(STATES, { mastered: ['Got it', 'You got it right again some days later.'], learning: ['Growing', 'You have started this one.'], assumed: ['I think you know it', 'You can do harder ones.'], next: ['Next', 'You can start this one now.'], locked: ['Later', 'Some other stars come first.'], none: ['Not here yet', 'There are no questions for this one yet.'] });
+  Object.assign(STATES, { mastered: ['Got it', 'You got it right again some days later.'], learning: ['Learning', 'You have started this one.'], assumed: ['I think you know it', 'You can do harder ones.'], next: ['Ready', 'Go home and tap Today or Picture maths.'], locked: ['Not yet', 'Some other stars come first.'], none: ['Not here yet', 'There are no questions for this one yet.'] });
 }
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
@@ -335,7 +342,7 @@ function start(saved) {
         const p = project('maths', -SUBJECTS.maths.side * LOBE * cam.apart, (y - MIDDLE + .5) * YEAR_HEIGHT, 0);
         words('year' + y, YEARS[y], W < 640 ? 12 : 28, p.y + 5, `500 ${W < 640 ? 14 : 17}px ${serif}`, '#f3efe6', .85 * a, 'left', 17);
       }
-      const name = (s, colour, strong) => { const p = places[s.id]; words(s.id, s.name, p.x, p.y - p.size * .34 - 5, `${strong ? 600 : 400} ${W < 640 ? 13 : 14}px ${sans}`, colour, a * (strong ? 1 : .4 + .6 * s.near)); };
+      const name = (s, colour, strong) => { const p = places[s.id]; words(s.id, child ? childName(s) : s.name, p.x, p.y - p.size * .34 - 5, `${strong ? 600 : 400} ${W < 640 ? 13 : 14}px ${sans}`, colour, a * (strong ? 1 : .4 + .6 * s.near)); };
       if (hover && places[hover]) name(star[hover], '#fff', true);
       for (const id of picks) if (places[id]) name(star[id], '#fff', true);
       for (const d of kinds) if (!subject || d.subject === subject) {
@@ -435,7 +442,7 @@ function start(saved) {
     box.replaceChildren(); box.classList.remove('shown');
     const put = (e, x) => { e.style.left = `${x}px`; e.style.width = `${width}px`; box.append(e); return e; };
     const stop = (i, x, kind) => {
-      const e = el('button', { type: 'button', className: `stop ${topic(i).subject} ${kind}` }, english('b', topic(i).name), el('small', { textContent: STATES[state[i]][0] }));
+      const e = el('button', { type: 'button', className: `stop ${topic(i).subject} ${kind}` }, english('b', child ? childName(topic(i)) : topic(i).name), el('small', { textContent: STATES[state[i]][0] }));
       if (kind !== 'self') e.onclick = () => open(i);
       e.dataset.id = i;
       return put(e, x);
@@ -510,7 +517,7 @@ function start(saved) {
 
   // ---------- Words beside the road ----------
   function item(l, id, why) {
-    const e = el('button', { type: 'button', className: 'item' }, english('b', topic(id).name), el('small', { textContent: STATES[state[id]][0] }), el('span', { textContent: why }));
+    const e = el('button', { type: 'button', className: 'item' }, english('b', child ? childName(topic(id)) : topic(id).name), el('small', { textContent: STATES[state[id]][0] }), el('span', { textContent: why }));
     e.onclick = () => open(id);
     return el('li', {}, e);
   }
@@ -519,7 +526,7 @@ function start(saved) {
     if (child) {
       const all = (title, links, other) => links.length ? [el('h3', { textContent: title }), el('ul', {}, ...links.map(l => item(l, l[other], '')))] : [];
       panel.className = t.subject; panel.hidden = false;
-      panel.replaceChildren(english('h2', t.name), el('p', { className: 'state' }, icon(s, colour), STATES[s][0]), el('p', { textContent: STATES[s][1] }), ...all('Comes first', index.before[id], 'from'), ...all('Opens next', index.after[id], 'to'));
+      panel.replaceChildren(english('h2', childName(t)), el('p', { className: 'state' }, icon(s, colour), STATES[s][0]), el('p', { textContent: STATES[s][1] }), ...all('Do these first', index.before[id], 'from'), ...all('Comes after this', index.after[id], 'to'));
       panel.scrollTop = 0; panel.focus({ preventScroll: true });
       return;
     }
@@ -555,25 +562,29 @@ function start(saved) {
     const own = index.topics.filter(t => !subject || t.subject === subject), count = s => own.filter(t => state[t.id] === s).length;
     const learning = own.filter(t => state[t.id] === 'learning');
     const some = [...learning].sort((a, b) => progress[b.id].stage - progress[a.id].stage).slice(0, W < 800 ? 0 : W < 1200 ? 1 : 2);
-    if (child) $('now').textContent = tested ? `You have got ${count('mastered')} ${count('mastered') === 1 ? 'star' : 'stars'}. ${learning.length} more ${learning.length === 1 ? 'is' : 'are'} growing.` : 'Every star is something to learn. Do some questions and they light up.';
+    if (child) {
+      const stars = count('mastered'), left = learning.length;
+      const growing = left === 0 ? '' : left === 1 ? ' 1 more thing is still growing.' : ` ${left} more things are still growing.`;
+      $('now').textContent = tested ? `You have got ${stars} ${stars === 1 ? 'star' : 'stars'}.${growing}` : 'Every star is something to learn. Do some questions and they light up.';
+    }
     else if (!tested) $('now').textContent = '还没有记录。先让孩子做几题，这里才有进度。';
     else $('now').replaceChildren(`已掌握 ${count('mastered')} 个，`, ...(learning.length ? ['正在学 ', ...some.flatMap((t, n) => [n ? '、' : '', english('span', t.name)]), some.length === learning.length ? '。' : `${some.length ? ' 等 ' : ''}${learning.length} 个。`] : ['现在没有正在学的。']));
     const list = tested ? suggest(index, progress, 3, subject || null) : [];
     picks = list.map(x => x.id);
     $('cards').replaceChildren(...list.map(x => {
       const t = topic(x.id), why = child ? '' : el('span', {}, ...x.why.map(w => w.id ? el('i', { lang: 'en', textContent: topic(w.id).name }) : w.text));
-      const card = el('button', { type: 'button', className: `card ${t.subject}` }, icon('next', SUBJECTS[t.subject].colour), english('b', t.name), why, el('span', { textContent: x.leadsTo ? say(`后面有 ${x.leadsTo} 个要用到它`, `Opens the way to ${x.leadsTo} more`) : '' }));
+      const card = el('button', { type: 'button', className: `card ${t.subject}` }, icon('next', SUBJECTS[t.subject].colour), english('b', child ? childName(t) : t.name), why, el('span', { textContent: x.leadsTo ? say(`后面有 ${x.leadsTo} 个要用到它`, `${x.leadsTo} more come after this`) : '' }));
       card.dataset.id = x.id; card.onclick = () => open(x.id);
       return card;
     }));
-    if (!list.length) $('cards').append(el('p', { className: 'none', textContent: tested ? say('现在没有新的可以开。先把正在学的学会。', 'Nothing new right now. Keep going with the ones that are growing.') : say('回到孩子的首页，点 Today 或任何一个门。做过题再打开星图，就能看到会了什么、下一步学什么。', 'Go back and pick Today or a door.') }));
+    if (!list.length) $('cards').append(el('p', { className: 'none', textContent: tested ? say('现在没有新的可以开。先把正在学的学会。', 'Nothing new right now. Keep going with the ones you are learning.') : say('回到孩子的首页，点 Today 或任何一个门。做过题再打开星图，就能看到会了什么、下一步学什么。', 'Go back and tap Today, or a picture like Picture maths.') }));
     $('legend').replaceChildren(...legendStates(child, Object.keys(STATES)).map(s => el('li', {}, icon(s, subject ? SUBJECTS[subject].colour : [225, 232, 245]), `${STATES[s][0]} ${count(s)}`)));
     document.querySelectorAll('.filter button').forEach(b => b.ariaPressed = b.dataset.subject === subject);
   }
 
   document.querySelectorAll('.filter button').forEach(b => b.onclick = () => { subject = b.dataset.subject; seen.clear(); showHome(); setArea(); fly({ ...home(), yaw: cam.yaw }); });
   $('home').onclick = close;
-  $('fold').onclick = () => { const quiet = document.body.classList.toggle('quiet'); $('fold').textContent = quiet ? say('下一步学什么', 'What comes next') : say('只看星空', 'Just the stars'); $('fold').ariaExpanded = !quiet; setArea(); };
+  $('fold').onclick = () => { const quiet = document.body.classList.toggle('quiet'); $('fold').textContent = quiet ? say('下一步学什么', 'Show the list') : say('只看星空', 'Hide the list'); $('fold').ariaExpanded = !quiet; setArea(); };
   document.querySelector('[data-credits]').onclick = () => $('credits').showModal();
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('credits').open) close(); });
   addEventListener('resize', () => { measure(); showHome(); setArea(); if (chosen) { road = { ...road, ...layRoad(chosen), from: {}, jump: true, t0: -1e6, wait: 0 }; } else cam = { ...home(), yaw: cam.yaw }; });
@@ -591,9 +602,9 @@ if (child) {
   document.documentElement.lang = 'en-AU'; document.title = 'My map';
   const leave = document.querySelector('.leave'); leave.textContent = '← Home'; leave.href = 'index.html';
   document.querySelectorAll('.filter button').forEach((b, i) => { b.textContent = ['All', 'Maths', 'English'][i]; });
-  $('next-title').textContent = 'You can start these'; $('fold').textContent = 'Just the stars'; $('home').textContent = '← Back to the stars';
+  $('next-title').textContent = 'Tap one to read it'; $('fold').textContent = 'Hide the list'; $('home').textContent = '← Back to the stars';
   document.querySelector('.lines .solid').textContent = 'must come first'; document.querySelector('.lines .dashed').textContent = 'helps';
-  document.querySelector('.source').firstChild.textContent = 'From: Marble Skill Taxonomy (v1), changed. '; document.querySelector('[data-credits]').textContent = 'About the map';
+  document.querySelector('.source').firstChild.textContent = ''; document.querySelector('[data-credits]').textContent = 'About the map';
   $('sky').setAttribute('aria-label', 'My map: the first things at the bottom, the later ones at the top');
 }
 const shut = text => { document.body.className = 'shut'; $('now').textContent = text; };

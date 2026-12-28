@@ -51,7 +51,7 @@ h1 span { white-space: nowrap; }
 #legend canvas, .state canvas { position: static; width: 26px; height: 26px; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 6px; }
 .source { font-size: 12px; color: #a5b0c3; }
-.link { min-height: 32px; padding: 0 6px; text-decoration: underline; text-underline-offset: 3px; }
+.link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; text-decoration: underline; text-underline-offset: 3px; }
 .quiet #cards, .quiet #next-title { display: none; }
 .quiet .next-head { justify-content: flex-end; }
 
