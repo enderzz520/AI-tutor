@@ -75,7 +75,7 @@ function parentView() {
       <h3>挑战题</h3>${challengeText()}
       <h3>带图题</h3>${kinds(MAKERS)}`)}
     ${block('lessons', '小课', state.lessons.length ? `上过 ${new Set(state.lessons.map(l => l.id)).size} 节，共 ${LESSONS.length} 节` : '还没有上过', lessonsParent(table))}
-    ${block('language', '语言', '找错词、动词、标点、连词、引号等 17 类', kinds(LANGUAGE_KINDS))}
+    ${block('language', '语言', '找错词、动词、标点、连词、引号等 25 类', kinds(LANGUAGE_KINDS))}
     ${block('reading', '阅读', texts.length ? `读过 ${texts.length} 篇，共 ${Object.keys(TEXTS).length} 篇` : '还没有读过', `
       <p>现在读第 ${reading.level} 档，共 3 档。只数第一次就答对的。</p>
       ${reading.now ? `<p>还没读完：<b lang="en">${TEXTS[reading.now.id][2]}</b>，下次接着做第 ${reading.now.got.length + (reading.now.missed === undefined ? 1 : 0)} 题。</p>` : ''}

@@ -281,7 +281,7 @@ function plan({ ...state }, today, rng, some) {
   };
   // The easiest kind of thinking question is always open, so there is always one. Change from a note needs groups first.
   const thinkOpen = ids => { const open = unseen('think', ids, think); return ids.filter(id => !think[id] && (id === THINK_IDS[0] || open.includes(id) && (id !== 'change' || think.groupsPlus?.stage >= MASTERED))); };
-  const order = recommend(DAILY_INDEX, progress, Infinity).map(x => x.id), rank = id => (order.indexOf(id) + 1 || order.length + 1);
+  const order = recommend(DAILY_INDEX, progress, Infinity).map(x => x.id), rank = id => EARLY.includes(id) ? EARLY.indexOf(id) - EARLY.length : order.indexOf(id) + 1 || order.length + 1;
   const sure = id => known.has(id) || isMastered(progress, id);
   const others = Object.entries(state.topics).filter(([id]) => ON_MAP.has(id) && MADE.includes(id)), past = others.filter(([, r]) => r.level > 1).length;
   const ready = i => sure(i) || state.topics[i] && state.topics[i].stage >= MASTERED;
@@ -290,13 +290,14 @@ function plan({ ...state }, today, rng, some) {
   const made = MADE.filter(id => !state.topics[id] && open(id));
   const language = LANGUAGE_TOPICS.filter(id => !state.topics[id] && open(id));
   const newest = list => list.filter(id => !sure(id)).sort((a, b) => !progress[a] - !progress[b] || rank(a) - rank(b));
+  const words = id => ABOUT_WORDS.includes(id), last = Object.keys(state.topics).filter(id => LANGUAGE_TOPICS.includes(id)).at(-1), turn = !(last && words(last)); // records stay in the order they were started
   const { level, records } = state.dict, later = SENTENCES.filter(s => !records[s.id]);
   const sentences = [...later.filter(s => s.level >= level), ...later.filter(s => s.level < level)]; // the ones skipped on the way up come last
   const met4 = state.log.some(e => e.date === today && e.opened?.some(isHarder)), wait = id => met4 && isHarder(id) && !progress[id]; // one new Year 4 point a day
   const lists = {
     think: thinkOpen([...THINK_IDS.slice(from), ...THINK_IDS.slice(0, from)]),
     dict: sentences.filter(s => SENTENCE_TOPIC[s.id] ? isOpen(DAILY_INDEX, progress, SENTENCE_TOPIC[s.id], known) : s.level <= level || later.every(x => x.level >= s.level)).map(s => s.id),
-    language: newest(language),
+    language: newest(language).sort((a, b) => (words(b) === turn) - (words(a) === turn)),
     word: unseen('word', WORD_IDS, state.words),
     made: newest(made).filter(id => !wait(id)),
     math: unseen('math', SKILL_IDS, state.math).filter(id => !wait(SKILL_TOPIC[id])),
@@ -307,11 +308,14 @@ function plan({ ...state }, today, rng, some) {
     ...Object.entries(p.lines).flatMap(([id, l]) => [...START_LINES[id].rungs.slice(0, l.level).flat(), ...START_LINES[id].topics])]);
   const isNew = topic => topic && !progress[topic] && !known.has(topic) && !met.has(topic);
   // Which points may start today: first for a kind of question that has nothing else to ask, then the ones that lead to the most.
-  const empty = { think: !Object.keys(think).length, dict: !Object.keys(state.dict.records).length, language: !language.some(sure) && !LANGUAGE_TOPICS.some(id => state.topics[id]), word: !Object.keys(state.words).length, made: !made.some(sure) && !Object.keys(state.topics).length, math: !Object.keys(state.math).length };
+  const amount = newTopics(state);
+  const empty = { think: !Object.keys(think).length, dict: lists.dict.every(id => isNew(topicOf({ kind: 'dict', id }))), language: !language.some(sure) && !LANGUAGE_TOPICS.some(id => state.topics[id]), word: !Object.keys(state.words).length, made: !made.some(sure) && !Object.keys(state.topics).length, math: !Object.keys(state.math).length };
+  // One of a kind, and when more may begin a second: English takes one about words and one about grammar.
+  const few = (kind, list) => amount < 3 || !['made', 'language'].includes(kind) ? list.slice(0, 1) : kind === 'made' ? list.slice(0, amount - 1) : [list[0], list.find(id => words(id) !== words(list[0]))].filter(Boolean);
   // Both subjects when there are two or more. When there is only one, the subjects take turns.
-  const amount = newTopics(state), room = { made: Math.max(1, size.made - 3, amount - 1), language: Math.max(2, amount) }, before = state.log.findLast(e => e.opened)?.opened.map(subjectOf) ?? [];
-  const first = Object.keys(lists).flatMap(kind => lists[kind].slice(0, ['made', 'language'].includes(kind) ? Math.max(1, amount - 1) : 1).map((id, i) => ({ must: empty[kind] && !i, topic: topicOf({ kind, id }) }))).filter(x => isNew(x.topic)).map(x => ({ ...x, subject: subjectOf(x.topic) }));
-  first.sort((a, b) => b.must - a.must || (a.must ? 0 : before.every(s => s === a.subject) - before.every(s => s === b.subject) || rank(a.topic) - rank(b.topic)));
+  const before = state.log.findLast(e => e.opened)?.opened.map(subjectOf) ?? [];
+  const first = Object.keys(lists).flatMap(kind => few(kind, lists[kind]).map((id, i) => ({ must: empty[kind] && !i, topic: topicOf({ kind, id }) }))).filter(x => isNew(x.topic)).map(x => ({ ...x, subject: subjectOf(x.topic) }));
+  first.sort((a, b) => b.must - a.must || (a.must ? 0 : amount === 1 && before.every(s => s === a.subject) - before.every(s => s === b.subject) || rank(a.topic) - rank(b.topic)));
   const single = first.filter((x, i) => first.findIndex(y => y.topic === x.topic) === i), step = single.find(x => isHarder(x.topic));
   const start = bothSubjects(single.filter(x => x === step || !isHarder(x.topic)), amount).map(x => x.topic);
   // More new points need more picture questions, as long as there are pictures left to open. The time stays the same: see startSession
@@ -325,8 +329,8 @@ function plan({ ...state }, today, rng, some) {
     back: SKILL_IDS.filter(id => back.includes(SKILL_TOPIC[id]) && state.math[id] && state.math[id] === ownRecord(state, SKILL_TOPIC[id])), few: id => isHarder(SKILL_TOPIC[id]), max: Math.floor(harder / 2) }, today);
   return {
     math, more, isNew: topic => isNew(topic) && !state.topics[topic],
-    language: pick(LANGUAGE_TOPICS, state.topics, { fresh: lists.language.filter(may('language')).slice(0, room.language), confirm: language.filter(sure).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level), size: size.language, mix }, today),
-    made: pick(MADE.filter(id => ready4(id, state.topics[id])), state.topics, { back: MADE.filter(id => back.includes(id) && state.topics[id]), few: isHarder, max: harder - 2 * math.filter(x => isHarder(SKILL_TOPIC[x.id])).length, fresh: lists.made.filter(may('made')).slice(0, room.made), confirm: made.filter(sure).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level), size: size.made + more, mix }, today),
+    language: pick(LANGUAGE_TOPICS, state.topics, { fresh: few('language', lists.language.filter(may('language'))), confirm: language.filter(sure).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level), size: size.language, mix }, today),
+    made: pick(MADE.filter(id => ready4(id, state.topics[id])), state.topics, { back: MADE.filter(id => back.includes(id) && state.topics[id]), few: isHarder, max: harder - 2 * math.filter(x => isHarder(SKILL_TOPIC[x.id])).length, fresh: lists.made.filter(may('made')).slice(0, Math.max(1, size.made - 3, amount - 1)), confirm: made.filter(sure).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level), size: size.made + more, mix }, today),
     word: pick(WORD_IDS, state.words, { fresh: lists.word.filter(may('word')).slice(0, Math.max(2, size.word)), size: size.word, mix: hard }, today),
     think: pick(THINK_IDS, think, { fresh: lists.think.filter(may('think')), size: size.think, mix: list => mix(list).sort((a, b) => !think[a].stage - !think[b].stage) }, today), // the ones that wait for a week come last
     dict: size.dict ? pickSentence(state, lists.dict.filter(may('dict')), today) : null,

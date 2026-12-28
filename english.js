@@ -16,7 +16,7 @@ function languageView(q) {
   let ask = q.text, act, more = '';
   if (asking) act = `${q.tap || lines ? `<div class="tip">${art('hero-' + hero, 'class="hero"')}<p>${q.tap ? 'Tap a word.' : 'Tap a sentence.'}</p></div>` : `<div class="options">${q.choices.map(pick).join('')}</div>`}${checkButton(typed)}${dontKnow()}`;
   else if (stage === 'done') act = `<div role="status">${q.example ? exampleSays : right ? says(true, 'Yes, that is right.') : lines ? says(false, 'Not that one.') + `<p class="slip">${q.choices[given].slip}</p>`
-    : says(false, `You chose ${named(q.choices[given])}. The answer is ${named(q.choices[q.answer])}.`)}${why}</div>${nextButton(q)}`;
+    : says(false, `You chose ${named(q.choices[given])}. The answer is ${named(q.choices[q.answer])}.`) + (q.choices[given].slip ? `<p class="slip">${q.choices[given].slip}</p>` : '')}${why}</div>${nextButton(q)}`;
   else if (stage === 'write') {
     const found = !q.tap || checking() ? '' : right ? says(true, 'Yes, you found it.') : says(false, `“${q.choices[given].text}” is right. The wrong word is “${q.choices[q.answer].text}”.`);
     if (q.tap) ask = 'Now write the right word.';

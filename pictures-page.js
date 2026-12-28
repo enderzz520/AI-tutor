@@ -1,6 +1,6 @@
-// The sample page for pictures.js, and for maths-4.js when that one is loaded. Nothing is saved, and no other page links here.
+// The sample page for pictures.js and estimate.js, and for maths-4.js when that one is loaded. Nothing is saved, and no other page links here.
 const app = document.getElementById('app');
-const NEXT = typeof MATHS_4 !== 'undefined', KINDS = NEXT ? MATHS_4.KINDS : PICTURES.KINDS;
+const NEXT = typeof MATHS_4 !== 'undefined', KINDS = NEXT ? MATHS_4.KINDS : [...PICTURES.KINDS, ...ESTIMATE.KINDS];
 const LEVELS = NEXT ? ['开始', '再难一点', '最难'] : ['Year 2 开头', 'Year 2 末', 'Year 3'];
 const HERO = '<img class="hero" src="art/hero-smarthog.webp" alt="" draggable="false">';
 let kind = null, level = 1, q = null, typed = '', picked = null, done = false, queue = [];

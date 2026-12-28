@@ -373,7 +373,7 @@ let starting = null; // the door
 document.addEventListener('DOMContentLoaded', () => { if (starting) { const door = starting; starting = null; actions.start({ door }); save(); render(); } });
 const actions = {
   start({ door }) {
-    if (typeof LANGUAGE_2 === 'undefined' || typeof CHALLENGE === 'undefined' || typeof READING === 'undefined') {
+    if (typeof LANGUAGE_3 === 'undefined' || typeof CHALLENGE === 'undefined' || typeof READING === 'undefined') {
       if (document.readyState === 'complete') location.reload(); // one of them did not arrive
       else starting = door;
       return;

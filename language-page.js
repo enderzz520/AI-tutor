@@ -1,6 +1,6 @@
-// The sample page for language.js and language-2.js. Nothing is saved, and no other page links here.
+// The sample page for language.js, language-2.js and language-3.js. Nothing is saved, and no other page links here.
 const app = document.getElementById('app');
-const KINDS = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS];
+const KINDS = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS];
 const LEVELS = ['Year 2 开头', 'Year 2 末', 'Year 3'];
 const HERO = '<img class="hero" src="art/hero-smarthog.webp" alt="" draggable="false">';
 // The small sample on each card
@@ -9,6 +9,7 @@ const CARDS = {
   class: 'a <b>tiny</b> frog', pron: '<b>she</b> or <b>her</b>', prep: 'wait <b>for</b> me',
   apos: 'Tom<b>’</b>s hat', sent: 'I ran<b>.</b> <b>H</b>e hid<b>.</b>', list: 'a<b>,</b> b and c', speech: '<b>“</b>Hello<b>,”</b>', conj: '<b>but</b> or <b>so</b>',
   art: '<b>an</b> egg', homo: '<b>hear</b><br><b>here</b>', comp: 'big<br>big<b>ger</b>', plural: 'one foot<br>two <b>feet</b>',
+  same: 'big<br><b>large</b>', opposite: 'hot<br><b>cold</b>', parts: '<b>un</b>zip', compound: 'rain<b>+</b>coat', meanings: '<b>bat</b><br>and <b>bat</b>', context: 'What is a <b>vessel</b>?', shades: 'warm<br>hot<br><b>boiling</b>', abc: '<b>a</b>nt <b>b</b>ee <b>c</b>at',
 };
 // stage: ask, then write and compare for spelling, then done
 let kind = null, level = 1, q = null, picked = null, stage = 'ask';
@@ -71,7 +72,7 @@ function verdict() {
   const mine = q.choices[picked], answer = q.choices[q.answer], name = c => c.name ? `the ${c.name}` : `“${c.text}”`;
   if (right()) return say(true, 'Yes, that is right.');
   if (!q.sentence) return say(false, 'Not that one.') + `<p class="slip">${mine.slip}</p>`;
-  return say(false, `You chose ${name(mine)}. The answer is ${name(answer)}.`);
+  return say(false, `You chose ${name(mine)}. The answer is ${name(answer)}.`) + (mine.slip ? `<p class="slip">${mine.slip}</p>` : '');
 }
 const why = () => `<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul>`;
 function question() {

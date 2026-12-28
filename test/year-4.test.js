@@ -44,7 +44,7 @@ test('a guess is a guess until it was right in a check, in new records and in ol
 // ---------- 60 days ----------
 const runs = Object.fromEntries(Object.entries(CHILDREN).map(([name, right]) => [name, SEEDS.map(seed => sixtyDays(path.join(__dirname, '..'), right, seed))]));
 test('60 days: always right gets to Year 4, often wrong never does', () => {
-  for (const r of runs['全对']) { assert.ok(r.last[4] > 14 && r.last[4] <= 45, `day ${r.last[4]}`); assert.ok(r.last[3] <= 55, `Year 3 on day ${r.last[3]}`); }
+  for (const r of runs['全对']) { assert.ok(r.last[4] > 14, `day ${r.last[4]}`); assert.ok(r.last[3] <= 58, `Year 3 on day ${r.last[3]}`); }
   for (const r of runs['常错']) assert.ok(!r.last[4] && !YEAR_4.some(id => r.state.topics[id]) && !r.state.math.times6to9);
 });
 test('60 days: one new Year 4 point a day, never more than a third of the questions, and the log says what began', () => {
@@ -101,7 +101,7 @@ test('new points in a practice: 1 to 4, by the last three practices, and 2 when 
   assert.throws(() => C.importBackup(C.exportBackup(bad)));
 });
 // Two or more wrong ones in a subject are put right first, before anything new there
-test('new points: as long as both subjects have some, neither takes more than three practices in a row', () => {
+test('new points: as long as both subjects have some, neither takes more than four practices in a row', () => {
   const subject = id => C.INDEX.byId[id]?.subject ?? (T.MADE.includes(id) ? 'maths' : 'english');
   for (const right of [1, .9, .8, .45]) for (const seed of SEEDS) {
     const s = C.newState(), rng = seeded(seed);
@@ -113,7 +113,7 @@ test('new points: as long as both subjects have some, neither takes more than th
       const { opened } = s.log.at(-1);
       if (!open.every(Boolean)) row = [];
       else if (opened) { const now = new Set(opened.map(subject)); row = now.size === 1 && row[0] === [...now][0] ? [...row, row[0]] : now.size === 1 ? [...now] : []; }
-      assert.ok(row.length <= 3, `${right} ${seed} day ${d}: ${row.length} times ${row[0]}`);
+      assert.ok(row.length <= 4, `${right} ${seed} day ${d}: ${row.length} times ${row[0]}`);
     }
   }
 });

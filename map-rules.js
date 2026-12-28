@@ -62,6 +62,7 @@ function states(index, progress) {
 }
 
 const stepUp = (a, b) => (a.level === STEP_UP) - (b.level === STEP_UP); // Year 4 comes after what is still open below it
+const reach = (index, id) => Object.keys(chain(index, id, 'after')).filter(i => index.byId[i].level !== STEP_UP).length; // for the order only topics below Year 4 count, so that it stays as it was
 
 // What to learn next, at most `max`: the ones that lead to the most later topics, both subjects if possible.
 // `subject` keeps it to maths or English. Each comes with `because`, the required topics already known, and `leadsTo`, how many topics lie beyond it.
@@ -71,7 +72,7 @@ function recommend(index, progress, max = 3, subject = null) {
     id: t.id, subject: t.subject, level: t.level,
     because: needs(index, t.id),
     leadsTo: Object.keys(chain(index, t.id, 'after')).length,
-  })).sort((a, b) => stepUp(a, b) || b.leadsTo - a.leadsTo || a.level - b.level || (a.id < b.id ? -1 : 1));
+  })).sort((a, b) => stepUp(a, b) || reach(index, b.id) - reach(index, a.id) || a.level - b.level || (a.id < b.id ? -1 : 1));
   return bothSubjects(list, max);
 }
 function bothSubjects(list, max) {
@@ -84,7 +85,7 @@ function bothSubjects(list, max) {
 // `why` is the reason in Chinese, a list of words and topic ids: [{ text }, { id }, …].
 function suggest(index, progress, max = 3, subject = null) {
   const known = assumed(index, progress);
-  const list = recommend(index, progress, Infinity, subject).sort((a, b) => stepUp(a, b) || b.leadsTo - a.leadsTo || a.level - b.level || (a.id < b.id ? -1 : 1)).map(x => {
+  const list = recommend(index, progress, Infinity, subject).sort((a, b) => stepUp(a, b) || reach(index, b.id) - reach(index, a.id) || a.level - b.level || (a.id < b.id ? -1 : 1)).map(x => {
     const before = required(index.before[x.id]).map(l => l.from), near = [...new Set([...before, ...x.because])];
     const done = near.filter(i => isMastered(progress, i)), sure = near.filter(i => known.has(i));
     const names = ids => ids.slice(0, 2).flatMap((id, n) => n ? [{ text: ' 和 ' }, { id }] : [{ id }]).concat(ids.length > 2 ? { text: ` 等 ${ids.length} 个` } : []);
