@@ -46,7 +46,7 @@ const newState = () => ({
   dict: { level: 1, streak: 0, records: {} },
   challenge: { level: 1, run: [], kinds: {} }, // kinds: { date, how: alone, help or not }. run: the kinds of this level that were right one after the other
   topics: {}, // questions from MAKERS, English questions and reading, by knowledge point: { stage, due, level, run }
-  reading: { level: 1, good: 0, texts: {}, now: null }, // texts: { date, right, of, missed }. now: the text that is not finished, { id, seed, got, missed }
+  reading: { level: 1, good: 0, texts: {}, now: null }, // texts: { date, right, of, missed }. now: the text that is not finished, { id, seed, got, missed }. Later also taught, the kinds that were shown how: { kind: { date, times } }, and recent, how the last texts went
   said: [], // the last sentences of the English questions
   echo: [], // of those, the ones from the question after a mistake. Today's draw skips them, so the questions already chosen stay put
   log: [],
@@ -748,7 +748,11 @@ function importBackup(text) {
   const reading = r => {
     const now = r.now === null ? null : obj(r.now);
     if (now) { id(now.id, TEXT_IDS); need(Array.isArray(now.got) && now.got.length < TEXTS[now.id][1] && (now.missed === undefined || now.got.at(-1) === false)); }
-    return { level: int(r.level, 1, 4), good: int(r.good, 0, 1),
+    // Newer, and a help only: what is wrong in these two is left out, and the rest of the backup still counts.
+    const isDate = x => { try { return Boolean(date(x)); } catch { return false; } }, some = {};
+    if (isObj(r.taught)) some.taught = Object.fromEntries(Object.entries(r.taught).filter(([k, x]) => /^[a-z]{1,10}$/.test(k) && isObj(x) && isDate(x.date) && Number.isInteger(x.times) && x.times > 0 && x.times < 1000).slice(0, 20).map(([k, x]) => [k, { date: x.date, times: x.times }]));
+    if (Array.isArray(r.recent) && r.recent.length <= 4 && r.recent.every(x => [0, 1, 2].includes(x))) some.recent = [...r.recent];
+    return { level: int(r.level, 1, 4), good: int(r.good, 0, 1), ...some,
       texts: table(r.texts, TEXT_IDS, t => ({ date: date(t.date), right: place(t.right), of: place(t.of), missed: list(t.missed, x => { need(typeof x === 'string' && /^[a-z]{1,10}$/.test(x)); return x; }) })),
       now: now && { id: now.id, seed: int(now.seed, 0, 1e9), got: list(now.got, bool), ...(now.missed === undefined ? {} : { missed: Array.isArray(now.missed) ? list(now.missed, place) : place(now.missed) }) } };
   };

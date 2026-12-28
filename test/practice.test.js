@@ -298,6 +298,23 @@ test('reading: closing the page in the middle goes on at the same question, on t
   }
 });
 
+test('reading: what was taught and how the last texts went are the same after a save, a backup and a restore', () => {
+  const s = reader(3), again = x => C.importBackup(C.exportBackup(x));
+  assert.deepEqual(again(s), s); // an older backup has neither
+  Object.assign(s.reading, { taught: { infer: { date: START, times: 2 }, main: { date: '2027-01-20', times: 1 } }, recent: [2, 0, 1, 2] });
+  assert.deepEqual(again(s), s);
+  assert.deepEqual(again(again(s)), s);
+  // What is broken there is left out, and nothing else is lost
+  const broken = copy(s);
+  Object.assign(broken.reading.taught, { 'no kind': { date: START, times: 1 }, waytoolongkind: { date: START, times: 1 }, feel: { date: 'soon', times: 1 }, craft: { date: START, times: '1' }, word: null, order: { date: START, times: 1, more: '<b>' } });
+  broken.reading.recent = [2, 7];
+  const { recent, ...rest } = s.reading;
+  assert.deepEqual(again(broken), { ...s, reading: { ...rest, taught: { ...s.reading.taught, order: { date: START, times: 1 } } } });
+  for (const bad of ['x', 5, null, [1]]) { const b = copy(s); Object.assign(b.reading, { taught: bad, recent: { a: 1 } }); const { taught, recent, ...old } = s.reading; assert.deepEqual(again(b), { ...s, reading: old }); }
+  const many = copy(s); many.reading.taught = Object.fromEntries(Array.from({ length: 500 }, (_, i) => ['k' + String.fromCharCode(97 + i % 26, 97 + (i / 26 | 0)), { date: START, times: 1 }])); many.reading.recent = Array(500).fill(2);
+  assert.equal(Object.keys(again(many).reading.taught).length, 20); assert.ok(!('recent' in again(many).reading));
+});
+
 test('reading: at 15 minutes the text is finished, then it stops', () => {
   const s = reader(1);
   C.startSession(s, START, seeded(3));
