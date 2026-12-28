@@ -11,7 +11,7 @@ const { pretendChild } = require('./pretend-child.js');
 
 const root = path.join(__dirname, '..'), shots = path.join(root, 'docs', 'screenshots');
 const RECORDINGS = fs.readdirSync(path.join(root, 'audio')).filter(f => f.endsWith('.m4a')).map(f => path.join(root, 'audio', f));
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.m4a': 'audio/mp4' };
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.m4a': 'audio/mp4' };
 const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 }, // room left for Safari's bars
   'landscape-full': { width: 1080, height: 810 }, 'portrait-full': { width: 810, height: 1080 } };
 

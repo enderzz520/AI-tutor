@@ -8,16 +8,16 @@ const path = require('node:path');
 const { pretendChild } = require('./pretend-child.js');
 
 const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f)), LIMIT = { 'pictures.html': 480 * 1024 };
-const types = { '.ttf': 'font/ttf', '.webp': 'image/webp' };
+const types = { '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 const data = f => `data:${types[path.extname(f)]};base64,${read(f).toString('base64')}`;
 const [out, page = 'pictures.html'] = process.argv.slice(2);
 if (!out) throw new Error('Say where the file goes: node tools/single-file.js <file.html> [page]');
 const sample = page !== 'pictures.html';
 let first = '';
-if (page === 'index.html') first = `const ART = ${JSON.stringify(Object.fromEntries(fs.readdirSync(path.join(root, 'art')).filter(f => f.endsWith('.webp')).map(f => [f.slice(0, -5), data(`art/${f}`)])))};\n`;
+if (page === 'index.html') first = `const ART = ${JSON.stringify(Object.fromEntries(fs.readdirSync(path.join(root, 'art')).filter(f => /\.(webp|svg)$/.test(f)).map(f => [path.parse(f).name, data(`art/${f}`)])))};\n`;
 if (sample) first += `if (!localStorage.getItem('ai-tutor')) localStorage.setItem('ai-tutor', ${JSON.stringify(JSON.stringify(pretendChild()))});\n`;
 const inline = text => (sample ? text.replaceAll("'ai-tutor", "'ai-tutor-sample") : text)
-  .replaceAll('art/${name}.webp', '${ART[name]}').replaceAll('art/bg-${island()}.webp', "${ART['bg-' + island()]}")
+  .replaceAll('art/${name}.webp', '${ART[name]}').replaceAll('art/bg-${island()}.webp', "${ART['bg-' + island()]}").replaceAll('art/read-${t.id}.svg', "${ART['read-' + t.id]}")
   .replace(/(?:fonts|art)\/[\w-]+\.(?:ttf|webp)/g, data);
 const html = read(page).toString()
   .replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, f) => `<style>\n${inline(read(f).toString())}</style>`)

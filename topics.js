@@ -44,6 +44,15 @@ const TEXTS = { // id: [level, questions, title]
   penguin: [3, 7, 'Ask a Penguin Keeper'],
   mango: [3, 7, 'Who Took the Big Mango?'],
   runner: [3, 7, 'The Long Road to Melbourne'],
+  hiccups: [1, 5, 'Hic!'],
+  phone: [1, 5, 'Make a String Phone'],
+  tent: [2, 6, 'A Night in the Tent'],
+  bigme: [2, 6, 'Do Not Open Until You Are Thirty'],
+  swap: [2, 6, 'The Great Toy Swap'],
+  lake: [3, 7, 'The Lake That Looked Like a Milkshake'],
+  bins: [3, 7, 'The Red Bin Run'],
+  dogday: [3, 7, 'Should a Dog Come to School?'],
+  iceblock: [3, 7, 'The Boy Who Forgot His Drink'],
 };
 const READING_TOPICS = ['mt_E5KC4AnRLW', 'mt_ukLvUD8DFA', 'mt_WZnwITSWr8', 'mt_zlSoIKPyId', 'mt_w4wKFP3jud', 'mt_ZhUuT__i2H', 'mt_QB4qIGJIIj', 'mt_JcLwbDGGvJ', 'mt_aFvsj35QzC', 'mt_OltpfaX7l6', 'mt_sMAcZW6vWM'];
 // Points of the picture questions that are not on the map (test/daily.test.js finds any that are missing here). They are practised, but the map

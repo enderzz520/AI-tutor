@@ -1,6 +1,8 @@
 // "Where to start", the reading and language days, and 60 days of practice for very different children.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const C = require('../core.js');
 const T = require('../topics.js');
 const { START_TEXT, START_LINES, START_ORDER } = require('../start.js');
@@ -16,10 +18,7 @@ const copy = structuredClone;
 test('the light list in topics.js is the same as the real questions and texts', () => {
   const plain = kinds => kinds.map(k => [k.id, k.name, [...k.topics].sort()]);
   assert.deepEqual(plain(T.LANGUAGE_KINDS), plain(LANGUAGE.KINDS));
-  // The texts of reading-data-3.js wait: they are in the list all together or not at all.
-  const waiting = require('../reading-data-3.js').map(t => t.id).filter(id => !(id in T.TEXTS));
-  assert.ok([0, 9].includes(waiting.length), waiting.join());
-  assert.deepEqual(T.TEXTS, Object.fromEntries(READING.TEXTS.filter(t => !waiting.includes(t.id)).map(t => [t.id, [t.level, READING.ask(t, seeded(1)).then.length + 1, t.title]])));
+  assert.deepEqual(T.TEXTS, Object.fromEntries(READING.TEXTS.map(t => [t.id, [t.level, READING.ask(t, seeded(1)).then.length + 1, t.title]])));
   assert.deepEqual([...T.READING_TOPICS].sort(), [...READING.KINDS[0].topics].sort());
   for (const id of [...T.LANGUAGE_TOPICS, ...T.READING_TOPICS]) assert.equal(T.COVERED.has(id), topicIds.has(id), id);
 });
@@ -143,7 +142,7 @@ function checkDay(old, s, today) {
     assert.ok(of('word').length <= 2);
     const [id] = ids('read');
     if (!old.reading.now) assert.deepEqual(of('read').map(i => i.n), Array.from({ length: T.TEXTS[id][1] }, (_, n) => n), 'the whole text');
-    if (Object.keys(old.reading.texts).length < 24) assert.ok(!old.reading.texts[id], `${id} came twice`);
+    if (Object.keys(old.reading.texts).length < 33) assert.ok(!old.reading.texts[id], `${id} came twice`);
     else assert.ok(Object.values(old.reading.texts).every(t => t.date >= old.reading.texts[id].date), 'the one from longest ago');
   } else {
     assert.ok(of('language').length === 4 && of('dict').length === 1 && [0, 2].includes(of('math').length) && [2, 3].includes(of('made').length), JSON.stringify(ids('math')));
@@ -197,7 +196,7 @@ for (const [name, isRight] of Object.entries(CHILDREN)) test(`60 days, ${name}: 
   for (let seed = 1; seed <= 6; seed++) {
     const { s, seen, today } = sixty(isRight, seed), sum = C.summary(s, today);
     assert.ok(Math.abs(seen.reading - seen.language) <= 1, 'the days take turns');
-    if (name === 'all right') assert.ok(mastered(s) >= 60 && Object.keys(s.reading.texts).length === 24 && s.reading.level === 3, `${mastered(s)}`);
+    if (name === 'all right') assert.ok(mastered(s) >= 60 && Object.keys(s.reading.texts).length >= 24 && s.reading.level === 3, `${mastered(s)}`);
     if (name === 'all wrong') { assert.deepEqual([sum.mastered, s.reading.level], [[], 1]); assert.ok(sum.stuck.length); assert.ok(Object.values(s.topics).every(r => r.stage === 0 && r.level === 1)); }
     if (name.startsWith('strong')) {
       const maths = MAP.topics.filter(x => x.subject === 'maths').map(x => x.id), p = C.progressOf(s), n = [0, 0];
@@ -219,10 +218,26 @@ test('60 days with two doors before every practice: the same rules hold for ever
 test('150 days, everything right: every point with questions gets its turn, and the texts start again with the oldest', () => {
   const { s } = sixty(() => true, 1, { days: 150 });
   assert.deepEqual([...T.MADE, ...T.LANGUAGE_TOPICS].filter(id => !s.topics[id]), []);
-  assert.equal(Object.keys(s.reading.texts).length, 24);
+  assert.equal(Object.keys(s.reading.texts).length, 33);
 });
 
 // ---------- Reading ----------
+test('a child who has read the 24 texts from before gets the 9 new ones first, and never one of the monthly check', () => {
+  const fresh = require('../reading-data-3.js').map(t => t.id), exam = READING.EXAM.map(t => t.id);
+  assert.ok(!fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').includes('reading-data-exam'), 'the page does not even load them');
+  for (const level of [1, 2, 3]) for (let seed = 1; seed <= 5; seed++) {
+    const s = C.newState(), rng = seeded(seed), read = [];
+    s.placement.done = true; s.reading.level = level;
+    for (const id of Object.keys(T.TEXTS)) if (!fresh.includes(id)) s.reading.texts[id] = { date: '2027-01-01', right: 4, of: T.TEXTS[id][1], missed: [] };
+    assert.equal(Object.keys(s.reading.texts).length, 24);
+    const old = C.importBackup(C.exportBackup(s));
+    for (let d = 0; read.length < 12; d++) read.push(...new Set(live(old, C.addDays(START, d), () => rng() < .8, rng).items.filter(i => i.kind === 'read').map(i => i.id)));
+    assert.equal(T.TEXTS[read[0]][0], level, 'the first one is of the level of the child');
+    assert.deepEqual(read.slice(0, 9).sort(), [...fresh].sort());
+    assert.ok(!read.some(id => exam.includes(id)));
+  }
+});
+
 const reader = level => { const s = C.newState(); s.placement.done = true; s.reading.level = level; return s; };
 test('reading: 2 good texts in a row are a level up, a hard one is a level down', () => {
   const s = reader(2), read = share => { // one text with this share right on the first try
