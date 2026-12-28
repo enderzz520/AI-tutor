@@ -336,6 +336,19 @@ for (const kind of KINDS) for (const level of [1, 2, 3]) test(`${kind.id} ${leve
   assert.equal(asked[kind.topics[0]], 200);
 });
 
+test('level 2 number names stay short in the first step', () => {
+  const kind = KINDS.find(k => k.id === 'big'), rng = seeded(77);
+  let seen = 0;
+  for (let i = 0; i < 4000 && seen < 80; i++) {
+    const q = kind.make(rng, 2), say = q.text.match(/^Which number is (?!10 times )(.+)\?$/);
+    if (!say || say[1] === 'one million') continue;
+    seen++;
+    // "seven hundred and seventy-seven thousand." is the longest thousands line. The old line repeated the whole name and wrapped onto a fifth line.
+    assert.ok(q.steps[0].length <= 41, q.steps[0]);
+  }
+  assert.ok(seen >= 80);
+});
+
 test('levels do not share a question, and most kinds have 30 or more', () => {
   const counts = {};
   for (const kind of KINDS) {

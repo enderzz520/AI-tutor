@@ -589,7 +589,7 @@ const MATHS_MORE = (() => {
       const say = words(n);
       const pairs = n === 1000000 ? [[100000, 'A hundred thousand has five zeros. A million has six.'], [10000, 'Ten thousand is much smaller than a million.'], [999999, 'That is one less than a million.'], [1000, 'A thousand has three zeros. A million has six.']] : bigWrongs(n);
       return { topic: T.big, text: `Which number is ${say}?`, picture: draw(placeBoxes(n, 0, true), 'Empty place boxes'), ...choose4(rng, grouped(n), pairs.map(([v, why]) => [grouped(v), why])),
-        steps: n === 1000000 ? ['One million is a 1 followed by six zeros.', grouped(n) + '.'] : [`${say} is ${n >= 1000 ? chunk(Math.floor(n / 1000)) + ' thousand' : say}.`, n % 1000 ? `The rest is ${chunk(n % 1000)}. Keep the zeros in the empty places.` : 'There is nothing after the thousands, so the other places are 0.', grouped(n) + '.'], explain: draw(placeBoxes(n), 'Each digit in its place') };
+        steps: n === 1000000 ? ['One million is a 1 followed by six zeros.', grouped(n) + '.'] : [level === 2 ? `${chunk(Math.floor(n / 1000))} thousand.` : `${say} is ${n >= 1000 ? chunk(Math.floor(n / 1000)) + ' thousand' : say}.`, n % 1000 ? `The rest is ${chunk(n % 1000)}. Keep the zeros in the empty places.` : 'There is nothing after the thousands, so the other places are 0.', grouped(n) + '.'], explain: draw(placeBoxes(n), 'Each digit in its place') };
     }
     if (level < 3) {
       const digits = level === 1 ? 4 : 5 + int(rng, 0, 1);
