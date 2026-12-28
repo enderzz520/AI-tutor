@@ -57,7 +57,7 @@ function hearLine(q) {
   if (q.form) return formSay(q);
   if (q.fix) return tidy(q.text);
   if (q.kind === 'math' || q.kind === 'word' || q.kind === 'dict' || q.kind === 'read' || q.kind === 'sound' || q.kind === 'which' || q.kind === 'build' || q.kind === 'hear') return '';
-  if (q.ok === false && !q.example) {
+  if (q.ok === false && !q.example && !q.trying) {
     const bits = [];
     if (q.kind === 'think') bits.push('You wrote ' + q.given + '. The answer is ' + q.answer + '.');
     if (Array.isArray(q.steps) && q.steps.length) bits.push(...q.steps);
