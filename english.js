@@ -67,8 +67,9 @@ const cap = s => s[0].toUpperCase() + s.slice(1), stop = s => /[.!?]$/.test(s) ?
 function readView(q) {
   const method = methodNow(q);
   if (method) return methodView(method);
+  const held = state.session.items.filter(i => i.kind === 'read' && i.id === q.id && !readDone(i)).map(i => readQuestion(i).word).filter(Boolean); // no meaning yet for a word that a question still asks about
   return `<div class="work read">${roadView()}
-    <div class="paper"><div class="listen" role="group" aria-label="Reading aloud"></div><div class="pane" tabindex="0" role="region" aria-label="The text" data-text="${q.id}">${READING.page(readQuestion(q).passage, !checking())}</div><div class="meaning" role="status" hidden></div><button class="more" data-more>More ↓</button></div>
+    <div class="paper"><div class="listen" role="group" aria-label="Reading aloud"></div><div class="pane" tabindex="0" role="region" aria-label="The text" data-text="${q.id}">${READING.page(readQuestion(q).passage, !checking(), held)}</div><div class="meaning" role="status" hidden></div><button class="more" data-more>More ↓</button></div>
     <div class="side">${askView(q)}</div></div>`;
 }
 function askView(item) {
@@ -81,9 +82,9 @@ function askView(item) {
   else if (!done) { const s = picked === null ? '' : READING.sentences(q.passage)[picked]; give = `<p class="tapped ${s ? '' : 'empty'}">${!s ? 'Tap a sentence in the text.' : /[“”]/.test(s) ? s : `“${s}”`}</p>`; }
   const says = right ? '<p class="verdict">Yes, that is right.</p>'
     : again ? `<p class="verdict again">Not yet.</p><p class="look">${READING.nudge(q, missed, missedAgain !== undefined)}</p>`
-    : !done ? '' : q.choices ? `<p class="verdict again">The answer is: ${stop(cap(q.choices[q.answer].text))}</p><p><span class="yours">You chose “${stop(cap(q.choices[given].text))}”</span> ${q.choices[given].why}</p>`
+    : !done ? '' : q.choices ? `<p class="verdict again">The answer is: ${stop(cap(q.choices[q.answer].text))}</p><p><span class="yours">You chose “${stop(cap(q.choices[given].text))}”</span> ${READING.told(q, given)}</p>`
     : `<p class="verdict again">${q.tap ? 'The answer is the yellow sentence.' : 'Here is the right order.'}</p>`;
-  return `<section class="ask">${checking() ? '' : `<p class="part">Question ${item.n + 1} of ${TEXTS[item.id][1]}</p>`}<p class="question">${q.text}</p>
+  return `<section class="ask">${checking() ? '' : `<p class="part">Question ${(item.at ?? item.n) + 1} of ${item.of ?? textSize(item.id)}</p>`}<p class="question">${q.text}</p>
     ${again ? `<div role="status" class="note">${says}</div>` : ''}${give}
     ${done ? `<div role="status" class="note">${says}<p>${q.steps.join(' ')}</p></div>` : ''}</section><button class="more" data-more="ask" hidden></button><div class="foot">${done ? '<button class="go" data-do="next">Next</button>' : checkButton(ready) + dontKnow()}</div>`;
 }

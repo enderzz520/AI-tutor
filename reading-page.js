@@ -43,7 +43,7 @@ const quote = s => /[“”]/.test(s) ? s : `“${s}”`;
 function verdict() {
   if (right()) return `<p class="verdict">Yes, that is right.</p>`;
   if (!done) return `<p class="verdict again">Not yet.</p><p class="look">${READING.nudge(q, q.missed[0], tries === 2)}</p>`;
-  if (q.choices) return `<p class="verdict again">The answer is: ${stop(cap(q.choices[q.answer].text))}</p><p><span class="yours">You chose “${stop(cap(q.choices[picked].text))}”</span> ${q.choices[picked].why}</p>`;
+  if (q.choices) return `<p class="verdict again">The answer is: ${stop(cap(q.choices[q.answer].text))}</p><p><span class="yours">You chose “${stop(cap(q.choices[picked].text))}”</span> ${READING.told(q, picked)}</p>`;
   return `<p class="verdict again">${q.tap ? 'The answer is the yellow sentence.' : 'Here is the right order.'}</p>`;
 }
 function draw() {
