@@ -107,3 +107,16 @@ test('level 4: exactly the points that have it, up with two right, down with two
     answer(false); assert.equal(answer(false), T.topLevel(id) - 1);
   }
 });
+
+test('a backup: level 4 and a half-done text come back the same, an old backup too, and a level that a point does not have is refused as before', () => {
+  const s = C.newState(), four = T.LEVEL_4.verb[0], three = 'mt_own_fixing', q = KINDS.find(k => k.id === 'fix').make(seeded(3), 2);
+  s.topics[four] = { stage: 1, due: '2027-02-01', level: 4, run: 1 }; s.topics[three] = { stage: 0, due: '2027-02-01', level: 3, run: -1 };
+  assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
+  const edit = f => { const o = JSON.parse(C.exportBackup(s)); f(o); return C.importBackup(JSON.stringify(o)); };
+  assert.throws(() => edit(o => { o.topics[three].level = 4; }));
+  assert.equal(edit(o => { o.topics[four].level = 3; }).topics[four].level, 3);
+  assert.throws(() => edit(o => { o.topics[four].level = 5; }));
+  s.log.push({ date: '2027-02-01', seconds: 0, done: false, kind: 'practice' });
+  s.session = { date: '2027-02-01', door: 'language', kind: 'practice', pos: 0, items: [{ kind: 'language', id: three, ...q, level: 2, found: [0], slips: 1 }], at: 0 };
+  assert.deepEqual(C.importBackup(C.exportBackup(s)).topics, s.topics, 'with a practice half done');
+});
