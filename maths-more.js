@@ -599,13 +599,13 @@ const MATHS_MORE = (() => {
         steps: ['Read the places from the left. A 0 still takes a place.', `The boxes show ${words(n)}: ${grouped(n)}.`] , explain: draw(placeBoxes(n), 'The same places') };
     }
     const list = closeFour(rng), show = n => grouped(n);
-    const cardsOf = nums => pic(560, 100, nums.map((n, i) => at(8 + i * 138, 16, rect(0, 0, 128, 68, COLOURS[i], 'stroke-width="3" rx="10"') + label(64, 34, show(n), show(n).length > 7 ? 16 : 20, 'class="n"'))).join(''));
+    const cardsOf = nums => pic(nums.length * 138 + 8, 100, nums.map((n, i) => at(8 + i * 138, 16, rect(0, 0, 128, 68, COLOURS[i], 'stroke-width="3" rx="10"') + label(64, 34, show(n), show(n).length > 7 ? 16 : 20, 'class="n"'))).join(''));
     if (rng() < .5) {
-      const up = rng() < .5, order = [...list].sort((a, b) => up ? a - b : b - a), line = xs => xs.map(show).join(', ');
+      const three = list.slice(0, 3), up = rng() < .5, order = [...three].sort((a, b) => up ? a - b : b - a), line = xs => xs.map(show).join(', ');
       const swap = (xs, i, j) => { const c = xs.slice(); [c[i], c[j]] = [c[j], c[i]]; return c; };
       const why = 'Compare from the left. A digit is out of order.';
-      return { topic: T.big, text: `Which list goes from ${up ? 'smallest to biggest' : 'biggest to smallest'}?`, picture: draw(cardsOf(shuffle(rng, list)), 'Four numbers'), ...choose4(rng, line(order), [[line(swap(order, 0, 1)), why], [line(swap(order, 2, 3)), why], [line(swap(order, 1, 2)), why], [line([...order].reverse()), why], [line(swap(order, 0, 3)), why]]),
-        steps: ['These numbers have the same number of digits and start the same way.', 'Compare the next digits from the left.', line(order) + '.'], explain: draw(cardsOf(order), 'The numbers in order') };
+      return { topic: T.big, text: `Which list goes from ${up ? 'smallest to biggest' : 'biggest to smallest'}?`, picture: draw(cardsOf(shuffle(rng, three)), 'Three numbers'), ...choose4(rng, line(order), [[line(swap(order, 0, 1)), why], [line(swap(order, 1, 2)), why], [line([...order].reverse()), why]]),
+        steps: ['Compare the digits from the left.', line(order) + '.'], explain: draw(cardsOf(order), 'The numbers in order') };
     }
     const biggest = rng() < .5, best = (biggest ? Math.max : Math.min)(...list), cards = cardsOf(list);
     return { topic: T.big, text: `Which number is the ${biggest ? 'biggest' : 'smallest'}?`, picture: draw(cards, 'Four numbers'), ...choose4(rng, show(best), list.filter(n => n !== best).map(n => [show(n), orderWhy(n, best)])),

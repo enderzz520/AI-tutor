@@ -258,6 +258,10 @@ const RULES = [
   }],
   [/Which list goes from (smallest to biggest|biggest to smallest)/, (q, [way]) => {
     const nums = labels(q.picture, 'n').map(plain);
+    assert.equal(nums.length, 3, q.text);
+    assert.ok(q.choices.every(c => c.text.split(', ').length === 3), q.text);
+    assert.equal(q.steps.length, 2, q.text);
+    assert.ok(q.steps[1].split(', ').length === 3, q.text);
     assert.equal(new Set(nums.map(n => String(n).length)).size, 1, q.text);
     assert.ok(nums.map(String).every(s => s[0] === String(nums[0])[0]), q.text);
     const sorted = nums.slice().sort((a, b) => way.startsWith('smallest') ? a - b : b - a);
