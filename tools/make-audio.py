@@ -1,4 +1,4 @@
-"""Makes the audio files for the spelling words and dictation sentences in words.js, and for what the teacher says in lesson.js.
+"""Makes the audio files for the spelling words and dictation sentences in words.js, and for what the teacher says in the lessons (LESSONS below).
 
   python tools/make-audio.py             only what is missing, or whose text has changed
   python tools/make-audio.py --all       everything again
@@ -37,13 +37,19 @@ PACE, SLOWEST = 3.54, .72
 FASTEST = PACE * 1.15
 
 
+# The start of the name of a line, and where the lines are. A file whose line is not in one of these is deleted.
+LESSONS = dict(lesson=('lesson.js', 'LESSON_LINES'), bar=('lesson-bar.js', 'BAR_LINES'), share=('lesson-share.js', 'SHARE_LINES'),
+               place=('lesson-place.js', 'PLACE_LINES'), times=('lesson-times.js', 'TIMES_LINES'), pay=('lesson-pay.js', 'PAY_LINES'))
+
+SMALLER = 'place-', 'times-', 'pay-' # 48 kbit/s, so that all recordings together stay below 16 MB
+
 # ---------- Listening ----------
 g2p = en.G2P(trf=False, british=True, fallback=None)
 whisper = {}
 
 def sounds(text):
     """How the text sounds, so that right and write count as the same."""
-    text = re.sub(r'[“”".,!?]', ' ', text.replace('’', "'")).lower()
+    text = re.sub(r'[“”".,:!?]', ' ', text.replace('’', "'")).lower()
     text = ' '.join(text.split())
     said = g2p(text)[0]
     return re.sub(r'[ˈˌ\s]', '', text if '❓' in said else said)
@@ -176,7 +182,7 @@ def even(a):
 
 def once(name):
     """What the teacher says in the lesson is read once. Dictation is read twice."""
-    return name.startswith('lesson-')
+    return name.startswith(tuple(f'{key}-' for key in LESSONS))
 
 def build(name, text, files):
     """word, 0.8 s, sentence, 0.8 s, word   or   slow sentence, 2 s, the same again   or   slow sentence once"""
@@ -192,7 +198,7 @@ def build(name, text, files):
     for i, p in enumerate(order): out += [np.zeros(int(SR * gap))] * bool(i) + [p]
     sf.write(WORK / 'whole.wav', np.concatenate(out), SR)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', WORK / 'whole.wav', '-af', 'alimiter=limit=0.84:level=false', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags', '+bitexact',
-                    '-ac', '1', '-c:a', 'aac', '-b:a', '64k', '-movflags', '+faststart', AUDIO / f'{name}.m4a'], check=True)
+                    '-ac', '1', '-c:a', 'aac', '-b:a', '48k' if name.startswith(SMALLER) else '64k', '-movflags', '+faststart', AUDIO / f'{name}.m4a'], check=True)
 
 def finished(name, text):
     """The finished file. Of a sentence only the first reading: Whisper writes a repeated sentence only once."""
@@ -208,9 +214,10 @@ def recheck(name, text):
 
 def main():
     args = sys.argv[1:]
-    WORDS, SENTENCES, LINES = json.loads(subprocess.check_output(['node', '-p', 'const w = require("./words.js"); JSON.stringify([w.WORDS, w.SENTENCES, require("./lesson.js").LESSON_LINES])'], cwd=ROOT))
+    lines = ', '.join(f'...require("./{file}").{name}' for file, name in LESSONS.values())
+    WORDS, SENTENCES, LINES = json.loads(subprocess.check_output(['node', '-p', f'const w = require("./words.js"); JSON.stringify([w.WORDS, w.SENTENCES, {{ {lines} }}])'], cwd=ROOT))
     texts = {**{w: [w, s] for w, s in WORDS.items()}, **{s['id']: s['text'] for s in SENTENCES}, **LINES}
-    if unknown := set(args) - {'--all', *texts}: sys.exit(f'Not in words.js or lesson.js: {", ".join(unknown)}')
+    if unknown := set(args) - {'--all', *texts}: sys.exit(f'Not in words.js or a lesson: {", ".join(unknown)}')
     old = json.loads(LIST.read_text()) if LIST.exists() else {}
     if old.get('voice') != VOICE: old = {}
     if '--all' in args: shutil.rmtree(WORK, ignore_errors=True); old = {}

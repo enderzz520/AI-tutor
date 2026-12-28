@@ -1,4 +1,4 @@
-// The extra question stays out of the monthly test and out of the three lessons.
+// The extra question stays out of the monthly test and out of the lessons.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -11,6 +11,7 @@ const { SKILLS } = require('../questions.js');
 const { LESSON_LINES, newLesson, lessonCheck, lessonNext } = require('../lesson.js');
 const B = require('../lesson-bar.js');
 const S = require('../lesson-share.js');
+for (const f of ['place', 'times', 'pay']) require(`../lesson-${f}.js`);
 const { LESSONS } = require('../lessons.js');
 
 const DAY = '2027-03-02';
@@ -76,12 +77,12 @@ test('the monthly test never shows one more like it and its score stays put', ()
 });
 
 test('a mistake inside a lesson stays inside that lesson', () => {
-  for (const f of ['lesson.js', 'lesson-bar.js', 'lesson-share.js']) {
+  for (const f of ['lesson.js', 'lesson-bar.js', 'lesson-share.js', 'lesson-steps.js', 'lesson-place.js', 'lesson-times.js', 'lesson-pay.js']) {
     const src = read(f);
     noPhrase(src, f);
     assert.ok(!src.includes('tryLike') && !src.includes('likeIt'), f);
   }
-  assert.deepEqual(LESSONS.map(l => l.id), ['sub2d', 'bar', 'share']);
+  assert.deepEqual(LESSONS.map(l => l.id), ['sub2d', 'bar', 'share', 'place', 'times', 'pay']);
   for (const lesson of LESSONS) {
     lesson.start();
     assert.equal(lesson.result(), null, lesson.id);

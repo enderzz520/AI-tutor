@@ -1449,7 +1449,7 @@ async function lessonsDoor(browser, engine, size, base) {
   const whole = () => page.evaluate(() => { const bad = [...document.querySelectorAll('.lessons button, .lessons h1')].filter(b => { const r = b.getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth; }); return bad.map(b => b.textContent); });
   const slips = [-3, -1].map(n => ({ date: day(n), seconds: 300, done: true, kind: 'practice', day: 'language', sums: ['sub2d2dBorrow'] }));
   await t.home('Hello!', []); assert.equal(await badge(), 0);
-  await press('[data-door=lessons]'); assert.deepEqual([(await cards()).length, await said(), await whole()], [3, [], []]); await shot('lessons-1-cards');
+  await press('[data-door=lessons]'); assert.deepEqual([(await cards()).length, await said(), await whole()], [6, [], []]); await shot('lessons-1-cards');
   await page.evaluate(() => { window.two = LESSONS.splice(1); render(); }); assert.deepEqual([(await cards()).length, await whole()], [1, []]); await shot('lessons-2-only-one');
   await page.evaluate(() => { LESSONS.push(...two); });
   await press('[data-do=home]'); await t.home('Hello!', []);
@@ -1476,7 +1476,7 @@ async function lessonsDoor(browser, engine, size, base) {
   const after = await t.saved(); assert.deepEqual(after.lessons, [{ id: 'sub2d', date: day(0), right: 2, of: 2 }]); assert.equal(JSON.stringify(after.log), log);
   await press('[data-door=lessons]'); assert.deepEqual([await said(), await page.locator('.lesson-cards i').count()], [[], 1]); await shot('lessons-5-done');
   await press('[data-lesson=sub2d]'); assert.equal(await page.evaluate(() => lesson.part), 'watch'); await press('[data-do=home]');
-  await t.openParent(); assert.match(await page.innerText('.block.lessons'), /上过 1 节，共 3 节[^]*两位数减法（退位）\s*2 \/ 2 题[^]*问孩子/); assert.ok(!/小课/.test(await page.innerText('.block.maths')));
+  await t.openParent(); assert.match(await page.innerText('.block.lessons'), /上过 1 节，共 6 节[^]*两位数减法（退位）\s*2 \/ 2 题[^]*问孩子/); assert.ok(!/小课/.test(await page.innerText('.block.maths')));
   assert.equal(await page.evaluate(() => new Set([...document.querySelectorAll('.block > summary')].map(x => x.getBoundingClientRect().left)).size), 1, 'all folds line up');
   await layout('parent page with a lesson');
   await page.locator('.block.lessons').scrollIntoViewIfNeeded(); await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = d.dataset.block === 'lessons'; })); await shot('lessons-6-parent');
@@ -1489,6 +1489,67 @@ async function lessonsDoor(browser, engine, size, base) {
 }
 
 // The lessons with things to move: every step right, then every step wrong three times. What is on the screen is all this check goes by.
+// The lessons made of steps: all right, wrong three times at every step, left half way, by hand, and without a voice
+async function stepLessons(browser, engine, size, base, voices = AU) {
+  const t = await open(browser, engine, size, base, voices), { page, press } = t, bad = [], today = C.dateStr(new Date());
+  const tap = async sel => { await page.evaluate(() => { renderedAt = 0; }); await page.locator(sel).first().tap(); }, count = sel => page.locator(sel).count();
+  const look = async where => t.layout(where).catch(e => bad.push(`${where} ${JSON.stringify(e.actual ?? e.message)}`));
+  const now = () => page.evaluate(() => { const l = taught.now(), step = stepOf(taught, l); return { part: l.part, say: l.say, done: l.done, alone: l.alone.length, hand: step?.hand, want: step?.want, p: questionOf(l), work: l.work }; });
+  const write = async n => { if (await count('[data-digit]')) for (const d of String(n)) await tap(`[data-digit="${d}"]`); else await t.type(n); };
+  // What the child does with its hands at each step
+  const hands = {
+    'place-step-build': async ({ p }) => { for (const k of ['h', 't', 'o']) for (let i = 0; i < p[k]; i++) await tap(`[data-take=${k}]`); },
+    'place-step-ones': async () => { for (let i = 0; i < 10; i++) await tap(`[data-cell="${i}"]`); },
+    'place-step-digits': async ({ p }) => { for (const [d, k] of [[p.h + 1, 'h'], [0, 't'], [p.o, 'o']]) { await tap(`[data-take="${d}"]`); await tap(`[data-drop=${k}]`); } },
+    'times-step-build': ({ p }) => tap(`[data-cell="${p.r - 1},${p.c - 1}"]`),
+    'times-step-cut': () => tap('[data-cell="5"]'),
+    'pay-step-exact': ({ p }) => coins(p.price, [200, 100, 50, 20, 10]),
+    'pay-step-cents': ({ p }) => coins(100 - p.price % 100, [50, 20, 10]),
+    'pay-step-dollars': ({ p }) => coins(p.paid - Math.ceil(p.price / 100) * 100, [500, 200, 100]),
+  };
+  hands['place-step-tens'] = hands['place-step-ones']; hands['pay-step-next'] = hands['pay-step-cents'];
+  const coins = async (left, kinds) => { for (const k of kinds) for (; left >= k; left -= k) await tap(`[data-take="${k}"]`); };
+  const slip = async () => { if (await count('[data-do=check]:disabled')) await tap(await count('[data-cell]') ? '[data-cell]' : '[data-take]'); if (await count('[data-do=check]:disabled')) await tap('[data-drop=t]'); };
+  const doors = async id => { await press('[data-door=lessons]'); await press(`[data-lesson=${id}]`); };
+  const onePage = async right => {
+    const at = await now();
+    if (await count('[data-do=next]')) return tap('[data-do=next]');
+    if (!at.hand) await write(right ? at.want : String(at.want).length === 3 ? 999 : 1); else if (right) await hands[at.say](at); else await slip();
+    await tap('[data-do=check]');
+  };
+  for (const id of ['place', 'times', 'pay']) for (const right of voices.length ? [true, false] : [false]) {
+    await doors(id);
+    for (let n = 0; !await count('.end'); n++) { assert.ok(n < 90, `${id} never ends`); await look(`${id} ${right ? 'right' : 'wrong'} ${(await now()).say}`); await onePage(right); }
+    await look(`${id} end`); const of = (await now()).alone;
+    assert.deepEqual((await t.saved()).lessons.at(-1), { id, date: today, right: right ? of : 0, of }, id);
+    await press('[data-do=home]'); await t.home('Well done!', ['lessons']);
+  }
+  if (!voices.length) { assert.deepEqual(bad.slice(0, 12), [], `${bad.length}`); return t.close(); }
+  await stepLessons(browser, engine, size, base, []);
+  const kept = (await t.saved()).lessons.length;
+  // Left half way, by Stop and by closing the page: nothing is kept, and it starts again
+  for (const id of ['place', 'times', 'pay']) for (const leave of [() => press('[data-do=home]'), () => page.reload()]) {
+    await doors(id); while ((await now()).part !== 'alone') await onePage(true);
+    await leave(); assert.equal((await t.saved()).lessons.length, kept); await doors(id); assert.equal((await now()).part, 'watch'); await press('[data-do=home]');
+  }
+  // With a finger, a pen and a mouse: dragged to its place, and slid over the dots
+  const middle = async sel => { const b = await page.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const start = async id => { await doors(id); while ((await now()).part === 'watch') await tap('[data-do=next]'); };
+  for (const how of ['touch', 'pen', 'mouse']) {
+    await start('place'); const from = await middle('[data-take=h]'), to = await middle('[data-drop=t]'); // it goes to its own place
+    await t.draw(how, [[from, [from[0] - 30, from[1] + 20], to]]);
+    await page.waitForFunction(() => taught.now().work.h === 1, null, { timeout: 5000 }); assert.equal(await count('.drag-ghost'), 0); await press('[data-do=home]');
+    await start('times'); await t.draw(how, [[await middle('[data-cell="0,0"]'), await middle('[data-cell="1,1"]'), await middle('[data-cell="2,3"]')]]);
+    await page.waitForFunction(() => document.querySelectorAll('[data-cell].on').length === 12, null, { timeout: 5000 }); await press('[data-do=home]');
+    await start('pay'); await t.draw(how, [[await middle('[data-take="50"]'), await middle('.pay-counter')]]);
+    await page.waitForFunction(() => taught.now().work.on.join() === '50', null, { timeout: 5000 });
+    await page.waitForTimeout(100); // a click right after dragging belongs to the dragging
+    await tap('.pay-counter [data-drop="0"]'); assert.deepEqual((await now()).work.on, []); await press('[data-do=home]');
+  }
+  assert.deepEqual(bad.slice(0, 12), [], `${bad.length}`);
+  await t.close();
+}
+
 async function movingLessons(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press } = t, bad = [];
   const tap = async sel => { await page.evaluate(() => { renderedAt = 0; }); await page.locator(sel).first().tap(); }, count = sel => page.locator(sel).count();
@@ -1884,7 +1945,7 @@ async function againNow(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait smallLesson
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, languageDay, progress, fits, english, drawings, movingHands, mistakes, moreGaps, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, languageDay, progress, fits, english, drawings, movingHands, mistakes, moreGaps, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

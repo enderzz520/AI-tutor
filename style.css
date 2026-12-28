@@ -181,6 +181,10 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .lesson-cards button { position: relative; flex: 1 1 226px; max-width: 420px; padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; border-width: 3px; line-height: 1.25; }
 .lesson-cards svg { width: 100%; max-height: 32vh; margin-bottom: 6px; }
 .lesson-cards b { font-size: 28px; }
+.lesson-cards:has(> :nth-child(4)) { gap: 14px; }
+.lesson-cards:has(> :nth-child(4)) button { flex-basis: 30%; padding: 12px; gap: 4px; }
+.lesson-cards:has(> :nth-child(4)) svg { max-height: 15vh; margin: 0; }
+.lesson-cards:has(> :nth-child(4)) b { font-size: 25px; }
 .lesson-cards span { font-size: 21px; font-weight: 500; color: var(--soft); }
 .lesson-cards em { margin-top: auto; padding: 6px 16px; border-radius: 16px; background: #b34d14; color: #fff; font-style: normal; font-size: 21px; }
 .lesson-cards i { position: absolute; top: 10px; right: 10px; width: 48px; border-radius: 50%; background: var(--go); color: #fff; font-style: normal; font-size: 28px; line-height: 48px; }

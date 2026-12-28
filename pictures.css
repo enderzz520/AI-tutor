@@ -1,6 +1,6 @@
 /* Questions with a drawing: in the daily practice (.made) and on pictures.html. The colours, buttons and number keys come from style.css. */
 .menu svg, .sheet svg { display: block; width: 100%; height: auto; margin: auto; fill: var(--ink); }
-.menu svg text, .sheet svg text { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; font-weight: 700; text-anchor: middle; }
+.menu svg text, .sheet svg text, .lesson-teach svg text, .drag-ghost svg text { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; font-weight: 700; text-anchor: middle; }
 .menu svg .halo, .sheet svg .halo { paint-order: stroke; stroke: #fffdf8; stroke-width: 5px; stroke-linejoin: round; }
 
 .menu { --line: #d8c7a6; --panel: #f8f0de; min-height: 100dvh; padding: 20px 32px 32px; background: #fffdf8; font-family: system-ui, "PingFang SC", sans-serif; }
