@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { LESSON_LINES, LESSON_EXAMPLE, LESSON_SUMS, lessonSteps, lessonMistake, newLesson, lessonCheck, lessonNext } = require('../lesson.js');
+const { LESSON_LINES, LESSON_EXAMPLE, LESSON_SUMS, lessonSteps, lessonMistake, newLesson, lessonCheck, lessonNext, aloneOver } = require('../lesson.js');
 
 // Plays a lesson. alone: for each sum done alone, right or wrong. Returns the parts in order, one for every sum.
 function play(alone, giveStep = (l, s) => s.to) {
@@ -13,7 +13,7 @@ function play(alone, giveStep = (l, s) => s.to) {
       lessonCheck(l, giveStep(l, step));
       if (l.misses === 3 && l.step < 2) lessonNext(l);
     }
-    else lessonCheck(l, l.sum.answer + (answers.shift() ? 0 : 1));
+    else { const good = answers.shift(); while (!aloneOver(l)) lessonCheck(l, l.sum.answer + (good ? 0 : 1)); }
     assert.ok(LESSON_LINES[l.say], l.say);
     lessonNext(l);
     assert.ok(LESSON_LINES[l.say], l.say);
@@ -74,6 +74,21 @@ test('first mistake a hint, second the line, third the answer, then on to the ne
     assert.notEqual(l.sum, first);
     assert.deepEqual([l.part, l.step, l.misses], ['together', 0, 0]);
   }
+});
+
+test('alone: the first mistake gets a hint and another try, the second one the line. Only the first try counts', () => {
+  const start = () => { const l = newLesson(); for (let n = 0; n < 5; n++) lessonNext(l); while (l.part !== 'alone') { l.step = 3; lessonNext(l); } return l; };
+  for (const [slip, say] of [[1, 'lesson-close'], [10, 'lesson-other'], [100, 'lesson-up']]) {
+    const l = start(); lessonCheck(l, l.sum.answer + slip);
+    assert.deepEqual([aloneOver(l), l.say, l.right, l.wrong, l.of], [false, say, 0, 1, 1]);
+    const fixed = structuredClone(l); lessonCheck(fixed, fixed.sum.answer);
+    assert.deepEqual([aloneOver(fixed), fixed.say, fixed.right, fixed.wrong, fixed.of], [true, 'lesson-right', 0, 1, 1]);
+    lessonCheck(l, l.sum.answer + slip);
+    assert.deepEqual([aloneOver(l), l.say, l.right, l.wrong, l.of], [true, 'lesson-alone-wrong', 0, 1, 1]);
+    lessonNext(l); assert.deepEqual([aloneOver(l), l.misses], [false, 0]);
+  }
+  const kept = start(); Object.assign(kept, { given: 1, ok: false, wrong: 1, of: 1 }); // answered before this change
+  assert.equal(aloneOver(kept), true);
 });
 
 test('the way through: both right ends it, a mistake gives one more round, never a third', () => {
