@@ -1,6 +1,6 @@
 // Check-up, review rules and backup. No DOM here, so Node can test it. See docs/plan.md for the rules.
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), require('./topics.js'), require('./map-rules.js'), require('./start.js'));
-if (typeof module !== 'undefined') Object.assign(globalThis, { READING: require('./reading.js'), CHALLENGE: require('./challenge.js'), EXAM: require('./exam.js') }); // reading.js needs start.js
+if (typeof module !== 'undefined') Object.assign(globalThis, { READING: require('./reading.js'), CHALLENGE: require('./challenge.js'), EXAM: require('./exam.js'), SPELLING: require('./spelling.js') }); // reading.js needs start.js
 
 const INDEX = indexMap(MAP, COVERED, TESTS);
 const DAILY_INDEX = indexMap(MAP, new Set([...COVERED].filter(id => id !== PLANNING)), TESTS); // for choosing the questions of the day: the Writing door must not change them
@@ -54,6 +54,7 @@ const newState = () => ({
   parked: {}, // the ones that were left for another door, by door
   lessons: [], // the small lessons that were finished: { id, date, right, of }. right and of: only what was done alone. See lessons.js
   writing: [], // the child's texts, one after the other. Only what was tapped; the handwriting is in IndexedDB. See newPiece in writing.js
+  spell: SPELLING.fresh(), // sounds that were taught, words missed twice, pieces that were listened to, see spelling.js
   exam: { tests: [], open: false, later: null }, // the monthly tests, see exam.js. open: a grown-up said now. later: not before this day
 });
 const entryOf = state => state.log[state.session.at];
@@ -710,7 +711,7 @@ function mathsYear(state, today) {
 }
 
 // Look for the start again. Practice history, sentences, pictures, challenge questions, English questions and the texts stay.
-const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, challenge: state.challenge, reading: state.reading, said: state.said, echo: state.echo, lessons: state.lessons, writing: state.writing, exam: state.exam, log: state.log });
+const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, challenge: state.challenge, reading: state.reading, said: state.said, echo: state.echo, lessons: state.lessons, writing: state.writing, spell: state.spell, exam: state.exam, log: state.log });
 
 // ---------- Backup ----------
 const exportBackup = ({ session, parked, ...rest }) => JSON.stringify(rest);
@@ -786,6 +787,7 @@ function importBackup(text) {
     echo: list(raw.echo ?? [], x => { need(typeof x === 'string' && x.length < 200 && !/[<>&]/.test(x)); return x; }), // newer: sentences of the question after a mistake
     lessons: list(raw.lessons ?? [], l => ({ id: match(obj(l).id, /^[a-z0-9-]{1,20}$/), date: date(l.date), right: place(l.right), of: place(l.of) })), // newer
     writing: list(raw.writing ?? [], piece), // newer
+    spell: SPELLING.clean(raw.spell), // newer. What it does not know is left out, the rest still comes back
     exam: raw.exam === undefined ? newState().exam : EXAM.clean(raw.exam, { need, obj, int, bool, date, list }), // newer
     log: list(raw.log, e => {
       need(isObj(e) && Number.isFinite(e.seconds) && e.seconds >= 0);
