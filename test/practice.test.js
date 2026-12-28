@@ -169,7 +169,7 @@ function checkDay(old, s, today) {
     // More pictures only when more points may begin, and then up to 2 English questions about known things make room. A text with mistakes takes the time of two others as well
     const pictures = of('made').length, spared = 4 - of('language').length;
     assert.ok(spared >= 0 && spared <= 2 && of('dict').length === 1 && [0, 2].includes(of('math').length) && pictures >= 2 && pictures <= 3 + more, `${pictures} ${spared} ${ids('math')}`);
-    assert.equal(of('word').length, 2);
+    assert.ok(of('word').length === 2 || of('word').length === 1 && C.estimate(items) + C.SECONDS.word > C.LIMIT_SECONDS, `${of('word').length} words`); // one only when two do not fit
     // No sentence twice in a day, not in the dictation either
     const dictated = [SENTENCES.find(x => x.id === of('dict')[0].id).text, ...of('word').map(w => WORDS[w.id])];
     const keys = items.filter(i => i.kind === 'language').flatMap(i => [...new Set(i.keys)]);

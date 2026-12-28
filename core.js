@@ -639,6 +639,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   drop(i => i.kind === 'think');
   for (const known of spare.slice(1)) drop(i => known.includes(i));
   drop(i => i.kind === 'math');
+  if (!lesson && estimate(items) > LIMIT_SECONDS) items.splice(items.findLastIndex(i => i.kind === 'word'), 1); // much to write by hand: one word less
   const opened = [...new Set(items.filter(i => !['read', 'challenge', 'lesson'].includes(i.kind)).map(topicOf).filter(chosen.isNew))];
   if (opened.length) entryOf(state).opened = opened;
   LANGUAGE_TYPE.writeSome(items); // two English questions with something to write, not only to choose
