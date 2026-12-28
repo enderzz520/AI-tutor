@@ -4,7 +4,7 @@
 // Language kinds whose whole sentence was checked and does not give the answer away.
 // A kind that is not in this list, including any kind added later, is read as the instruction only.
 const ALOUD = new Set(['verb', 'class', 'pron', 'prep', 'conj', 'art', 'comp', 'plural', 'same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc']);
-const LEAVES = new Set(['next', 'right', 'wrong', 'marked', 'step', 'toOrder', 'choose', 'checked']);
+const LEAVES = new Set(['next', 'right', 'wrong', 'marked', 'step', 'toOrder', 'choose', 'checked', 'redo']);
 const SUM_SAY = {
   within10: 'add and take away small numbers',
   add20: 'add by making 10',
@@ -32,8 +32,29 @@ function tidy(text) {
 
 // The words for the speaker. A sum is silent. Spelling and listening already have their own button, and it says the word, not a choice.
 // A language kind that is not on the checked list speaks only the instruction, until it is wrong.
+// A new way of answering (pick, order, table, the wrong step, a passage to fix) never reads the answer.
+// It reads the question, and the words on the cards. A card that states the answer is left out.
+function formSay(q) {
+  const bits = [];
+  if (q.text) bits.push(q.text);
+  if (q.form === 'slip') {
+    for (const t of q.lines || []) bits.push(t);
+    for (const t of q.whys || []) bits.push(t);
+  } else {
+    for (const c of q.cards || []) if (c && c.t) bits.push(c.t);
+    for (const s of q.slots || []) if (s && s.name) bits.push(s.name);
+    for (const h of q.head || []) if (h) bits.push(h);
+    for (const row of q.rows || []) for (const cell of row || []) if (typeof cell === 'string' && cell) bits.push(cell);
+  }
+  const hidden = q.form === 'slip' ? tidy(q.right) : '';
+  const kept = hidden ? bits.filter(t => tidy(t) !== hidden) : bits;
+  return tidy(kept.join(' '));
+}
 function hearLine(q) {
-  if (!q || q.kind === 'math' || q.kind === 'word' || q.kind === 'dict' || q.kind === 'read' || q.kind === 'sound' || q.kind === 'which' || q.kind === 'build' || q.kind === 'hear') return '';
+  if (!q) return '';
+  if (q.form) return formSay(q);
+  if (q.fix) return tidy(q.text);
+  if (q.kind === 'math' || q.kind === 'word' || q.kind === 'dict' || q.kind === 'read' || q.kind === 'sound' || q.kind === 'which' || q.kind === 'build' || q.kind === 'hear') return '';
   if (q.ok === false && !q.example) {
     const bits = [];
     if (q.kind === 'think') bits.push('You wrote ' + q.given + '. The answer is ' + q.answer + '.');
@@ -92,21 +113,22 @@ function storyBit(q) {
 function stemOf(text) {
   let s = tidy(text).replace(/[.?!].*$/, '').trim();
   if (s.length > 70) s = s.slice(0, 67).replace(/\s+\S*$/, '') + '…';
-  return s;
+  return s ? s[0].toLowerCase() + s.slice(1) : '';
 }
 
-// One true thing from this practice. Examples and wrong answers do not count. A sum comes before a story, a picture, or a word.
+// One true thing from this practice. One right answer is not the same as knowing it. Examples and wrong answers do not count.
+// A sum comes before a story, a picture, or a word.
 function wonLine(items) {
   const real = (Array.isArray(items) ? items : []).filter(q => q && !q.example && q.ok === true);
   const last = kind => { for (let i = real.length - 1; i >= 0; i--) if (kind(real[i])) return real[i]; };
   const math = last(q => q.kind === 'math' && q.text);
-  if (math) return 'You can ' + (SUM_SAY[math.id] || 'do this sum') + ' now: ' + sumShown(math.text) + '.';
+  if (math) return 'Today you worked out ' + sumShown(math.text) + '.';
   const think = last(q => q.kind === 'think' && q.answer != null);
-  if (think) return 'You can work out a story sum now: ' + storyBit(think) + '.';
+  if (think) return 'Today you worked out ' + storyBit(think) + '.';
   const made = last(q => (q.kind === 'made' || q.kind === 'challenge') && q.text);
-  if (made) return 'You can work this out now: ' + stemOf(made.text) + '.';
+  if (made) return 'Today you worked out ' + stemOf(made.text) + '.';
   const word = last(q => q.kind === 'word' && q.id);
-  if (word) return 'You can spell ' + word.id + ' now.';
+  if (word) return 'Today you spelled ' + word.id + '.';
   return '';
 }
 

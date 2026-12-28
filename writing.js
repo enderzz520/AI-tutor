@@ -184,7 +184,7 @@ const ownOpen = p => drillOpen(p) && p.more.drill.got.length === DRILL_ASKS && !
 const typing = p => p.step > 2 && p.more?.mode === 'type';
 let tried = null; // the answer that is on the screen: { q, bits, placed, how, n }
 let begun = false, nudge = false, seenLook = null, sampleOpen = false; // begun: the first card of the practice was read. seenLook: what the page said last about the typed text
-let heard = ''; // the question the Hear it button may say. Never a choice, a hint, or a sample answer.
+let writerHeard = ''; // the question the Hear it button may say. Never a choice, a hint, or a sample answer.
 const needsInk = p => p.step > 2 || p.step === 2 && p.at === 3 || ownOpen(p);
 const hasInk = name => kept?.pages[name]?.length > 0;
 const PLANS = [0, 1, 2, 3].map(i => `plan-${i}`);
@@ -259,10 +259,10 @@ const inkSvg = (strokes = [], [w, h, rows]) => `<svg class="ink" viewBox="0 0 ${
 // ---------- Screens ----------
 const INK_WARNING = 'Your writing is not being saved. Please get a grown-up. Do not close this page.';
 function showInkWarning() { const w = document.getElementById('ink-warning'); if (w) { w.hidden = !inkFailed; drawPad(); } }
-const writer = (kind, body, right = '') => `<div class="writer ${kind}"><header class="bar"><button data-do="home">Home</button><p>${drillOpen(piece) ? '<b>Warm up</b> 3 minutes' : `<b>Step ${piece.step} of 4</b> ${WRITE_STEPS[piece.step - 1]}`}</p>${piece.more?.clock ? `<p class="time" id="time">${timeText(piece)}</p>` : ''}${voice() && heard ? hearHtml(heard) : ''}${right}</header>
+const writer = (kind, body, right = '') => `<div class="writer ${kind}"><header class="bar"><button data-do="home">Home</button><p>${drillOpen(piece) ? '<b>Warm up</b> 3 minutes' : `<b>Step ${piece.step} of 4</b> ${WRITE_STEPS[piece.step - 1]}`}</p>${piece.more?.clock ? `<p class="time" id="time">${timeText(piece)}</p>` : ''}${voice() && writerHeard ? hearHtml(writerHeard) : ''}${right}</header>
   <div class="notes"><p class="warn" role="alert" id="ink-warning" ${inkFailed ? '' : 'hidden'}>${INK_WARNING}</p>${needsInk(piece) && kept?.lost.length ? '<p class="warn">Some of your writing is not on this iPad any more. Please tell a grown-up.</p>' : ''}</div>${body}</div>`;
 function writingView() {
-  heard = '';
+  writerHeard = '';
   const p = piece, u = unitOf(p);
   if (needsInk(p) && kept.state !== 'ready') return writer('wait', kept.state === 'loading' ? '<div class="middle"><p class="big">One moment …</p></div>'
     : '<div class="middle"><p class="big">This iPad cannot open your writing. Please get a grown-up.</p><button class="go" data-do="retry">Try again</button></div>');
@@ -278,12 +278,12 @@ const lookBack = () => finishedPieces().length > 1 ? '<button class="go back-to"
 function drillView(p) {
   const d = drillOf(p), { got, own: wrote } = p.more.drill;
   if (!got.length && !begun) return writer('drill', `<div class="middle"><p class="big"><b>${d.name}</b></p><p class="big">${d.teach}</p><div class="eg"><p><span>${d.eg[0]}</span></p><p class="better"><span>${d.eg[1]}</span></p></div><button class="go" data-do="begin">Start</button></div>`, lookBack());
-  if (ownOpen(p)) { heard = wrote ? '' : tidy(ownSentence(p)[0]); return writer('drill own', `<p class="says ${nudge ? 'again' : ''}" role="status">${nudge ? 'Write a bit more first.' : wrote ? 'Here is one way to do it. Does yours do the same?' : 'Now you try.'}</p><p class="own-ask">${wrote ? `<i>${ownSentence(p)[1]}</i>` : ownSentence(p)[0]}</p>
+  if (ownOpen(p)) { writerHeard = wrote ? '' : tidy(ownSentence(p)[0]); return writer('drill own', `<p class="says ${nudge ? 'again' : ''}" role="status">${nudge ? 'Write a bit more first.' : wrote ? 'Here is one way to do it. Does yours do the same?' : 'Now you try.'}</p><p class="own-ask">${wrote ? `<i>${ownSentence(p)[1]}</i>` : ownSentence(p)[0]}</p>
     <section class="sheet-side">${wrote ? '' : inkTools('<p></p>')}<div class="pad ruled" ${wrote ? 'data-fixed' : ''} data-sheet="${STRIP}" style="--rows:${STRIP[2]}"></div></section>`, `<button class="go" data-do="${wrote ? 'warm' : 'wrote'}" ${wrote ? '' : 'data-ready'} ${inkReady() ? '' : 'disabled'}>${wrote ? 'Go on' : 'I wrote it'}</button>`); }
   const { q, bits, placed, how } = tried ??= { q: drillQuestion(p), bits: bitsOf(drillQuestion(p), p.seed + p.more.drill.from + got.length), placed: 0, how: p.more.drill.slips ? 'again' : '' };
   const over = ['right', 'told'].includes(how), n = got.length + !over, words = typeof q.tap === 'string';
   const says = how === 'right' ? 'Yes!' : how === 'told' ? 'Look at the right answer.' : how === 'again' ? `Not yet. ${q.hint}` : q.q;
-  heard = tidy(q.q);
+  writerHeard = tidy(q.q);
   const done = b => over ? q.order ? true : b.n === 0 : q.order && b.n < placed;
   const shown = over && q.order ? [...bits].sort((a, b) => a.n - b.n) : bits;
   return writer(`drill ${q.order ? 'order' : ''}`, `<p class="says ${how === 'again' ? 'again' : ''}" role="status">${says}</p>${how ? `<p class="own-ask">${over ? '' : q.q}</p>` : ''}
@@ -294,7 +294,7 @@ function drillView(p) {
 const pictureOfUnit = u => u.picture ? `<div class="scene">${WRITING_PICTURES[u.picture]}</div>` : '';
 const JOB_CARDS = { idea: 'The idea', reason: 'A reason', end: 'The ending', start: 'Who and where', trouble: 'The problem', try: 'What they try' };
 function promptView(p, u) {
-  heard = tidy(u.stage === 3 ? u.prompt + ' ' + u.ask : u.prompt);
+  writerHeard = tidy(u.stage === 3 ? u.prompt + ' ' + u.ask : u.prompt);
   if (u.stage === 3) return writer('prompt', `<div class="middle">${pictureOfUnit(u)}<p class="big"><b>${u.prompt}</b><br>${u.ask}</p><p class="tip">Think about: ${u.kind === 'story' ? 'who, where, the problem, how it ends' : 'your idea, your reasons, your examples, the ending'}.<br>Plan first. Write in sentences. Check your spelling and marks.</p>
     <p class="tip">Like a real test: 5 minutes to think, 30 minutes to write, 5 minutes to check.</p><div class="two"><button class="go" data-do="clock">Start the clock</button><button data-do="toPlan">Write without a clock</button></div></div>`);
   const left = u.hints.length - p.seen.length;
@@ -356,12 +356,12 @@ function orderView(p, u) {
 const goBack = '<button data-do="back">Go back</button>';
 function chooseView(p) {
   const { ask, of } = asksOf(p)[p.at];
-  heard = tidy(ask);
+  writerHeard = tidy(ask);
   return writer('choose', `<p class="says">${ask}</p><div class="cards one">${of.map((text, i) => `<button data-do="choose" data-n="${i}">${text}</button>`).join('')}</div><footer>${p.at ? goBack : ''}</footer>`);
 }
 function pickView(p) {
   const all = choicesOf(p), need = picksNeeded(p), idea = story(p) ? 'A good story has a problem. Pick one.' : `${topicOfPiece(p).sides[p.side].idea} ${picksNeeded(p) === 1 ? 'Pick 1 reason that helps. You will think of another one.' : 'Pick 2 reasons that help.'}`;
-  heard = tidy(idea);
+  writerHeard = tidy(idea);
   return writer('pick', `<p class="says ${p.missed ? 'again' : ''}" role="status">${p.missed ? 'Not yet. Look at the notes and pick again.' : idea}</p>${p.missed ? `<p class="idea">${idea}</p>` : ''}
     <div class="cards">${mixed(all.length, p.seed).map(i => { const out = p.crossed.includes(i); return `<button data-do="pick" data-n="${i}" aria-pressed="${p.picks.includes(i)}" ${out ? 'disabled' : ''}>${all[i].text}${out ? `<small>${all[i].why}</small>` : ''}</button>`; }).join('')}</div>
     <footer>${goBack}<button class="go" data-do="checkPicks" ${p.picks.length < need ? 'disabled' : ''}>Check</button></footer>`);
@@ -392,7 +392,7 @@ function paperView(p, panel) {
 }
 
 const writingActions = {
-  hear() { if (heard) say([heard], 0.8); },
+  hear() { if (writerHeard) say([writerHeard], 0.8); },
   retry: loadInk,
   tip({ n }) { tipAt = Number(n); if (!piece.seen.includes(tipAt)) piece.seen.push(tipAt); },
   toOrder() { piece.at = 1; },

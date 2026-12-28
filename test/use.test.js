@@ -9,6 +9,7 @@ const { MAKERS } = require('../topics.js');
 const { KINDS: LANG } = require('../language.js');
 const { KINDS: LANG2 } = require('../language-2.js');
 const { KINDS: LANG3 } = require('../language-3.js');
+const { KINDS: LANG4 } = require('../language-4.js');
 const CHALLENGE = require('../challenge.js');
 const { topics } = require('../data/map.js');
 
@@ -23,7 +24,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
 const words = s => s.trim().split(/\s+/).filter(Boolean);
 const banned = /\b(rote|commutative|associative|syllables?|fluently?|decompose|cardinality|phonemes?|graphemes?|morphemes?|modality|clauses?|digraphs?|algorithms?|statistical|categorical|distributions?|attributes?|improper|equivalent|subitising|subitizing)\b/i;
 const ALOUD_IDS = ['verb', 'class', 'pron', 'prep', 'conj', 'art', 'comp', 'plural', 'same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc'];
-const QUIET_IDS = ['spfind', 'spfix', 'end', 'sent', 'apos', 'list', 'speech', 'cap', 'homo'];
+const QUIET_IDS = ['spfind', 'spfix', 'end', 'sent', 'apos', 'list', 'speech', 'cap', 'homo', 'owner', 'tense', 'complex', 'refer', 'fix'];
 
 function levelsOf(kind) { return kind.levels || [1, 2, 3]; }
 
@@ -46,6 +47,28 @@ test('a sum is never read out, and every other kind is, including the explanatio
     if (kind.startsWith('language')) q.kind = 'language';
     const said = spoken(q);
     assert.ok(!said.includes('<svg') && !said.includes('<img'), kind);
+    if (q.form) {
+      assert.ok(said.includes(tidy(q.text)), q.text);
+      for (const c of q.cards ?? []) assert.ok(said.includes(tidy(c.t)), c.t);
+      if (q.form === 'slip') {
+        const right = tidy(q.right);
+        for (const t of [...q.lines, ...q.whys]) if (tidy(t) !== right) assert.ok(said.includes(tidy(t)), t);
+        // A wrong line can contain the correction as a shorter string, as in "320" inside "3200". That line is on the card.
+        if (right && !tidy(q.text).includes(right)) {
+          let rest = said;
+          for (const t of [...q.lines, ...q.whys]) { const s = tidy(t); if (s !== right && s.includes(right)) rest = rest.replace(s, ' '); }
+          assert.ok(!rest.includes(right), 'slip answer');
+        }
+      }
+      assert.equal(spoken({ ...q, ok: false, given: 1 }), said, 'a wrong one still does not read the answer');
+      assert.doesNotMatch(said, /The right order is|The right cards are|It should say/);
+      return;
+    }
+    if (q.fix) {
+      assert.equal(said, tidy(q.text), 'fix');
+      assert.equal(spoken({ ...q, ok: false }), tidy(q.text), 'fix wrong');
+      return;
+    }
     if (q.kind === 'language' && !ALOUD.has(q.name)) {
       assert.equal(said, tidy(q.text), q.name);
       const answer = q.choices?.[q.answer]?.text;
@@ -63,7 +86,7 @@ test('a sum is never read out, and every other kind is, including the explanatio
     assert.equal(spoken({ ...q, kind: 'dict' }), '');
     assert.equal(spoken({ ...q, kind: 'read' }), '');
   };
-  for (const group of [[LANG, 'language'], [LANG2, 'language'], [LANG3, 'language']]) {
+  for (const group of [[LANG, 'language'], [LANG2, 'language'], [LANG3, 'language'], [LANG4, 'language']]) {
     for (const kind of group[0]) for (const level of levelsOf(kind)) for (let n = 0; n < 3; n++) check(`language ${kind.id}`, kind.make, level, n);
   }
   for (const kind of MAKERS) for (const level of [1, 2, 3]) for (let n = 0; n < 2; n++) check('made', kind.make, level, n + kind.id.length);
@@ -108,12 +131,12 @@ test('a second Next inside 350ms does not skip a question, and a tap on the same
   assert.equal(clickCounts('next', 351, false), true);
   assert.equal(clickCounts('next', 350, false), false);
   assert.equal(clickCounts('', 999, false), false);
-  for (const action of ['step', 'toOrder', 'choose', 'checked', 'right', 'wrong', 'marked']) assert.equal(clickCounts(action, 10, false), false, action);
+  for (const action of ['step', 'toOrder', 'choose', 'checked', 'right', 'wrong', 'marked', 'redo']) assert.equal(clickCounts(action, 10, false), false, action);
 });
 
 test('the line after practice comes from a real right answer, and a sum is said before anything else', () => {
-  assert.equal(wonLine([{ kind: 'math', id: 'sub2d2dBorrow', text: '63 − 28 = ?', answer: 35, ok: true }]), 'You can take away with regrouping now: 63 − 28.');
-  assert.equal(wonLine([{ kind: 'math', id: 'sub3', text: '704 − 286 = ?', answer: 418, ok: true }]), 'You can take away with regrouping now: 704 − 286.');
+  assert.equal(wonLine([{ kind: 'math', id: 'sub2d2dBorrow', text: '63 − 28 = ?', answer: 35, ok: true }]), 'Today you worked out 63 − 28.');
+  assert.equal(wonLine([{ kind: 'math', id: 'sub3', text: '704 − 286 = ?', answer: 418, ok: true }]), 'Today you worked out 704 − 286.');
   assert.equal(wonLine([{ kind: 'math', id: 'sub2d2dBorrow', text: '63 − 28 = ?', answer: 35, ok: true, example: true }]), '');
   assert.equal(wonLine([{ kind: 'math', id: 'sub2d2dBorrow', text: '63 − 28 = ?', answer: 35, ok: false }]), '');
   assert.equal(wonLine([]), '');
@@ -121,27 +144,28 @@ test('the line after practice comes from a real right answer, and a sum is said 
     { kind: 'math', id: 'within10', text: '7 + 2 = ?', answer: 9, ok: true },
     { kind: 'word', id: 'because', ok: true },
   ]);
-  assert.equal(later, 'You can add and take away small numbers now: 7 + 2.');
-  assert.equal(wonLine([{ kind: 'word', id: 'because', ok: true }]), 'You can spell because now.');
+  assert.equal(later, 'Today you worked out 7 + 2.');
+  assert.equal(wonLine([{ kind: 'word', id: 'because', ok: true }]), 'Today you spelled because.');
   assert.equal(wonLine([{ kind: 'language', name: 'verb', text: 'Which word is the doing word?', ok: true }]), '');
   assert.equal(wonLine([{ kind: 'read', ok: true }, { kind: 'dict', ok: true }]), '');
   const story = { kind: 'think', id: 'gainLose', text: 'Emma has 20 stickers.', unit: 'stickers', answer: 27, ok: true };
-  assert.equal(wonLine([story]), 'You can work out a story sum now: 27 stickers.');
-  assert.equal(wonLine([{ ...story, unit: '$', answer: 6 }]), 'You can work out a story sum now: $6.');
-  assert.equal(wonLine([{ kind: 'think', text: 'A story.', unit: 'stickers', answer: 4, ok: true, example: true }, story]), 'You can work out a story sum now: 27 stickers.');
+  assert.equal(wonLine([story]), 'Today you worked out 27 stickers.');
+  assert.equal(wonLine([{ ...story, unit: '$', answer: 6 }]), 'Today you worked out $6.');
+  assert.equal(wonLine([{ kind: 'think', text: 'A story.', unit: 'stickers', answer: 4, ok: true, example: true }, story]), 'Today you worked out 27 stickers.');
   const made = { kind: 'made', text: 'How many apples are in the bag?', ok: true };
-  assert.equal(wonLine([made]), 'You can work this out now: How many apples are in the bag.');
-  assert.equal(wonLine([{ kind: 'challenge', text: 'Which one is the odd one out?', ok: true }]), 'You can work this out now: Which one is the odd one out.');
+  assert.equal(wonLine([made]), 'Today you worked out how many apples are in the bag.');
+  assert.equal(wonLine([{ kind: 'challenge', text: 'Which one is the odd one out?', ok: true }]), 'Today you worked out which one is the odd one out.');
   for (const skill of SKILLS) {
     assert.ok(SUM_SAY[skill.id], skill.id);
     const q = { kind: 'math', id: skill.id, ok: true, ...skill.make(seeded(4)) };
     const line = wonLine([q]);
-    assert.equal(line, 'You can ' + SUM_SAY[skill.id] + ' now: ' + q.text.replace(/\s*=\s*\?\s*$/, '').replace(/\?/g, 'what').trim() + '.');
+    assert.equal(line, 'Today you worked out ' + q.text.replace(/\s*=\s*\?\s*$/, '').replace(/\?/g, 'what').trim() + '.');
+    assert.doesNotMatch(line, /You can /);
     assert.ok(!line.includes('?'), line);
   }
   for (const kind of THINK) {
     const q = { kind: 'think', id: kind.id, ok: true, ...kind.make(seeded(2)) };
-    assert.match(wonLine([q]), new RegExp('now: ' + (q.unit === '$' ? '\\$' : '') + q.answer));
+    assert.match(wonLine([q]), new RegExp('Today you worked out ' + (q.unit === '$' ? '\\$' : '') + q.answer));
   }
 });
 
@@ -218,7 +242,7 @@ test('the page wires the speaker, the blank, the tap and the progress without to
   assert.match(spell, /function wordView/);
   assert.match(spell, /function dictView/);
   assert.match(spell, /class="slot blank"/);
-  assert.match(read('writing.js'), /heard = tidy\(/);
+  assert.match(read('writing.js'), /writerHeard = tidy\(/);
   assert.match(map, /From: Marble Skill Taxonomy \(v1\), changed\. /);
   assert.match(css, /\.slot \{[^}]*border-bottom: 5px solid var\(--ink\)/);
   assert.match(css, /\.work \.slot\.blank, \.work\.lang \.paper \.slot \{[^}]*border: 3px solid var\(--ink\)/);
