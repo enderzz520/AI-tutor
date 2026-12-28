@@ -212,7 +212,8 @@ function weeks(p, seed, week = 7, right = share(p)) {
 test('every week: writing two or three times, a story, reading aloud, and nothing is longer than 20 minutes', () => {
   for (const week of [7, 5]) for (const p of [1, .8, .45]) for (const seed of [1, 2]) {
     const { n, all } = weeks(p, seed, week), says = `${week} days, ${p}, seed ${seed}: ${JSON.stringify(n)}`;
-    assert.ok(n.writing >= 1.9 && n.writing <= 3 && n.hear >= 1 && n.aloud >= 1, says);
+    assert.ok(n.writing >= (week < 7 ? 1.8 : 1.9) && // on five days a week, the week that a text like in a test waits costs more
+       n.writing <= 3 && n.hear >= 1 && n.aloud >= 1, says);
     for (const { items } of all) {
       const calm = items.filter(i => i.calm);
       assert.ok(calm.length <= 1 && (!calm.length || items.at(-1) === calm[0]), 'one of them, at the end');
@@ -247,6 +248,20 @@ test('a text like in a test waits a week behind the Writing door. A child who ne
     assert.ok(goes.sent.length === 1 && film(goes).date === on(goes.sent[0]) && film(goes).more.quick, `${goes.sent}`);
     assert.ok(goes.wrote >= 16, `${goes.wrote} times`);
   }
+});
+test('no sentence was written yet and none is open: Today begins on every day, with a story at its end in the place of the sentence', () => {
+  // A new point of English on the first days leaves no place for the first sentence
+  let none = 0;
+  for (const p of [1, .7, .45]) for (const seed of SEEDS) {
+    const s = C.newState(), rng = seeded(seed); s.placement.done = true;
+    for (let d = 0; d < 30; d++) {
+      s.dict.records = {}; for (const e of s.log) delete e.dict; // as if none was ever written
+      const { items } = live(s, on(d), () => rng() < p, rng);
+      assert.ok(items.length && items.every(i => i.kind !== 'dict' || i.id), `day ${d}`);
+      none += items.at(-1).kind === 'hear';
+    }
+  }
+  assert.ok(none > 20, `${none} stories`);
 });
 test('60 practices: a sentence to write about once a week or more, for every kind of child', () => {
   for (const p of [1, .9, .8, .45]) {

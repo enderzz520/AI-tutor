@@ -297,7 +297,7 @@ function pickSentence(state, fresh, today) {
   const next = check.find(s => !records[s.id]);
   if (next || fresh.length) return next ? next.id : fresh[0];
   const oldest = (check.length ? check : SENTENCES.filter(s => records[s.id])).map(s => s.id);
-  return oldest.reduce((a, b) => records[b].date < records[a].date ? b : a);
+  return oldest.length ? oldest.reduce((a, b) => records[b].date < records[a].date ? b : a) : null; // none was written yet, and none is open
 }
 
 // ---------- Challenge questions ----------
@@ -470,6 +470,7 @@ function plan({ ...state }, today, rng, some) {
   // What is stuck rests for a day after it was wrong, unless a small lesson about it comes first today.
   const wrongLately = new Set(state.log.filter(e => e.date > addDays(today, -2)).flatMap(e => e.wrong ?? []));
   const resting = (id, record, topic = id) => stuck.has(topic) && record?.stage === 0 && wrongLately.has(topic) && !some.helps?.includes(id);
+  const talk = LANGUAGE_TOPICS.filter(id => !resting(id, state.topics[id])); // when all that was begun rests, it is asked after all: no day without English
   const sums = SKILL_IDS.filter(id => ready4(SKILL_TOPIC[id], state.math[id])), awake = sums.filter(id => !resting(id, state.math[id], SKILL_TOPIC[id]));
   // There is one kind of sum a day. A new one goes ahead every second time, or the sums that were guessed would keep it waiting for weeks.
   const newSum = lists.math.filter(may('math')).slice(0, 1), sumTurn = languageDays(state) % 2 && !awake.some(id => state.math[id]?.stage === 0 && isDue(state.math[id], today));
@@ -483,7 +484,7 @@ function plan({ ...state }, today, rng, some) {
   return {
     // other: two guesses in one practice, one sum each
     math, more, stuck, must: must?.id, other: math.length === 1 && checks().includes(math[0].id) ? checks(2).find(id => id !== math[0].id) : null, isNew: topic => isNew(topic) && !state.topics[topic],
-    language: pick(LANGUAGE_TOPICS.filter(id => !resting(id, state.topics[id])), state.topics, { first: taughtNow(LANGUAGE_TOPICS), fresh: few('language', lists.language.filter(may('language'))), confirm: language.filter(sure).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level), back: guess(LANGUAGE_TOPICS, state.topics), stuck: id => stuck.has(id), quick: noEnglish, size: size.language, mix }, today),
+    language: pick(talk.some(id => state.topics[id]) ? talk : LANGUAGE_TOPICS, state.topics, { first: taughtNow(LANGUAGE_TOPICS), fresh: few('language', lists.language.filter(may('language'))), confirm: language.filter(sure).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level), back: guess(LANGUAGE_TOPICS, state.topics), stuck: id => stuck.has(id), quick: noEnglish, size: size.language, mix }, today),
     made: pick(MADE.filter(id => ready4(id, state.topics[id]) && !resting(id, state.topics[id])), state.topics, { first: [...taughtNow(MADE), ...(must?.kind === 'made' ? [must.id] : lowCheck)], quick: amount >= PACE.most, stuck: id => stuck.has(id), back: [...MADE.filter(id => back.includes(id) && state.topics[id]), ...guess(MADE, state.topics)], few: isHarder, max: harder - 2 * math.filter(x => isHarder(SKILL_TOPIC[x.id])).length, fresh: lists.made.filter(may('made')).slice(0, Math.max(1, size.made - 3, amount - 1)), confirm: made.filter(id => sure(id) && !low(id)).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level).slice(0, 1), last: made.filter(id => sure(id) && low(id)), size: size.made + more, mix }, today),
     word: pick(WORD_IDS, state.words, { fresh: lists.word.filter(may('word')).slice(0, Math.max(2, size.word)), back: WORD_IDS.filter(id => state.words[id]?.guess && isDue(state.words[id], today)).reverse().sort((a, b) => state.words[a].due < state.words[b].due ? -1 : 1), stuck: id => stuck.has(WORD_TOPIC[id]), size: size.word, mix: hard }, today),
     think: pick(THINK_IDS, think, { first: taughtNow(THINK_IDS), fresh: lists.think.filter(may('think')), size: size.think, mix: list => mix(list).sort((a, b) => !think[a].stage - !think[b].stage) }, today), // the ones that wait for a week come last
@@ -677,7 +678,8 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   }
   for (const { id } of chosen.think) items.push({ kind: 'think', id, ...THINK.find(t => t.id === id).make(rng) });
   for (const { id, fill } of chosen.word) items.push({ kind: 'word', id, fill, last: true });
-  if (quiet?.item.kind === 'dict') quiet.item.id = chosen.dict; else if (chosen.dict) items.push({ kind: 'dict', id: chosen.dict, marks: [null, null, null] });
+  if (quiet?.item.kind === 'dict') { if (chosen.dict) quiet.item.id = chosen.dict; else quiet.item = { ...READ_OUT.item('hear', state, rng), calm: true }; } // no sentence yet: a story after all
+  else if (chosen.dict) items.push({ kind: 'dict', id: chosen.dict, marks: [null, null, null] });
   addExamples(state, items, chosen, rng);
   if (lesson) addLesson(state, items, lesson, room);
   // Too long: the third picture question goes first, then the worked thinking question (that kind is not new), then the sums that were not wrong, then the thinking question, then English that is known.
@@ -702,7 +704,8 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   if (day === 'reading') { const last = spareMade(), word = real('word').at(-1); drop(i => i === word); drop(i => i.kind === 'word'); drop(i => i === last || i.example && items[items.indexOf(i) + 1] === last); }
   // What was right before goes first, then what is new or was wrong
   const again = i => (state.topics[i.id]?.stage > 0 || i.fill) && i.id !== chosen.must;
-  const few = (kind, n) => { for (const x of real(kind).sort((a, b) => again(a) - again(b)).slice(n).reverse()) if (kind !== 'challenge' || estimate(items) + (quiet?.seconds ?? 0) > MOST_SECONDS) drop(i => i === x || i.example && items[items.indexOf(i) + 1] === x); };
+  const over = () => estimate(items) + (quiet?.seconds ?? 0) > MOST_SECONDS;
+  const few = (kind, n) => { for (const x of real(kind).sort((a, b) => again(a) - again(b)).slice(n).reverse()) if (kind !== 'challenge' || over()) drop(i => i === x || i.example && items[items.indexOf(i) + 1] === x); };
   // Two challenge questions: then English makes room before the sums or the thinking question, or neither of them would ever come
   if (two) { few('language', 2); few('word', 1); few('language', 1); if (size.math) few('dict', 0); }
   drop(i => i.example && i.kind === 'think');
@@ -712,7 +715,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   for (const known of spare.slice(1)) drop(i => known.includes(i));
   drop(i => i.kind === 'math');
   // Only with a long quiet part, or two challenge questions. The second of these stays as long as the whole of Today is not too long
-  if (day) { few('language', 2); few('word', 1); few('made', 2); few('language', 1); few('word', 0); few('dict', 0); few('made', 1); few('challenge', 1); }
+  if (day) { few('language', 2); few('word', 1); few('made', 2); few('language', 1); few('word', 0); few('dict', 0); few('made', 1); few('challenge', 1); if (over()) few('language', 0); } // a text full of mistakes next to a long step of writing: another day
   if (quiet) items.push(quiet.item);
   const opened = [...new Set(items.filter(i => !['read', 'challenge', 'lesson'].includes(i.kind) && (!i.calm || i.kind === 'dict')).map(topicOf).filter(chosen.isNew))];
   if (opened.length) entryOf(state).opened = opened;

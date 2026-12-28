@@ -32,7 +32,7 @@ const calmLeft = () => [state.session, state.parked.today].some(s => s?.door ===
 function homePlan() {
   const tested = EXAM.PARTS.some(p => state.exam.tests.at(-1)?.parts[p].date === today()), exam = tested || EXAM_BOOK.isOn(state, today()); // as long as its card is there, the sentence at the top names it
   const first = calmLeft() || !state.log.some(e => e.done && e.date === today() && (e.day || e.kind === 'check')), door = exam ? null : nextDoor(state, today()), over = exam ? tested : !door || doneToday(door);
-  return { first, door: over || first ? null : door, says: first ? over ? 'Do Today first.' : exam ? 'First do Today. Then do one short test.' : 'Do Today. Then you are done for the day.' : over || !exam ? 'That is all for today. Want more? Pick a door.' : 'Next: one short test.' };
+  return { first, door: over || first ? null : door, says: first ? over ? 'Do Today first.' : exam ? 'First do Today. Then do one short test.' : 'Do Today. Then you are done for the day.' : over || !exam ? `That is all for today. Want more? ${over || door !== 'write' ? 'Pick a door.' : `Try Writing. It takes about ${WRITE_BETTER.nextWriting(state, today()).minutes} minutes.`}` : 'Next: one short test.' };
 }
 // The last thing in Today, on some days. The next step of the text opens behind the button. Left alone, it waits here today, and comes again on the next day
 const writingOver = q => q.kind === 'writing' && WRITE_BETTER.nextWriting(state, today()).doneToday;

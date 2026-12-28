@@ -2111,7 +2111,8 @@ async function writingQuick(browser, engine, size, base) {
   await page.evaluate(() => { state.writing = ['snail', 'boot', 'cushions'].map((u, i) => ({ ...newPiece(u, i + 1), date: today(), step: 4, topic: 0, side: 0, who: 0, where: 0 })); save(); render(); });
   // It waits a week behind the door, and the home page says how long it takes. Then Today asks for the same text in four steps
   const wroteAgo = n => page.evaluate(n => { const day = addDays(today(), -n), e = (d, more) => ({ date: d, seconds: 300, done: true, kind: 'practice', ...more }); state.placement.done = true; state.session = null; state.parked = {}; state.log = [e(day, { day: 'language' }), e(day, { door: 'write' })]; save(); screen = 'start'; render(); }, n);
-  await wroteAgo(4); assert.match(await page.innerText('.door.then[data-door=write]'), /About 25 minutes/); assert.match(await page.innerText('.home header'), /Then do Writing/i); await t.layout('quick, home');
+  await wroteAgo(4); assert.equal(await page.locator('.door.then').count(), 0, 'first Today'); await page.evaluate(() => { state.log.push({ date: today(), seconds: 300, done: true, kind: 'practice', day: 'reading' }); save(); render(); });
+  assert.match(await page.innerText('.door.then[data-door=write]'), /About 25 minutes/); assert.match(await page.innerText('.home header'), /That is all for today. Want more\? Try Writing. It takes about 25 minutes./); await t.layout('quick, home');
   await wroteAgo(8); assert.equal(await page.locator('.door.then[data-door=write]').count(), 0);
   await press('[data-door=today]'); await page.evaluate(() => { const { session } = state; session.items.splice(0, session.items.length - 1); session.pos = 0; save(); render(); });
   await press('.go[data-do=write]'); await page.waitForSelector('.drill'); assert.deepEqual(await page.evaluate(() => [piece.unit, piece.more.quick, piece.more.drill.id]), ['film', undefined, 'marks']);
