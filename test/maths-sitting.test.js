@@ -17,7 +17,7 @@ for (let c = 0; c < 8; c++) {
     const items = [...state.session.items];
     const begun = Object.keys(state.topics);
     sittings.push({ state, door, items, begun });
-    while (state.session) { const q = state.session.items[state.session.pos]; if (!q.example && q.ok === undefined) record(state, rng() < good, today); next(state, today, rng); }
+    while (state.session && !['writing', 'hear', 'aloud', 'decode'].includes(state.session.items[state.session.pos].kind)) { const q = state.session.items[state.session.pos]; if (!q.example && q.ok === undefined) record(state, rng() < good, today); next(state, today, rng); }
   }
 }
 

@@ -30,9 +30,9 @@ const halfDone = door => [state.session, state.parked[door]].some(s => s?.door =
 const calmLeft = () => [state.session, state.parked.today].some(s => s?.door === 'today' && s.date === today() && s.items[s.pos].calm);
 // First Today, then one more thing: the short test when it is there, else the door that nextDoor picks (core.js). The other doors stay open.
 function homePlan() {
-  const tested = EXAM.PARTS.some(p => state.exam.tests.at(-1)?.parts[p].date === today()), exam = tested || EXAM_BOOK.isOn(state, today()) && !(addDays(EXAM_BOOK.due(state) ?? today(), 7) <= today()); // left alone for a week, it makes way
-  const first = calmLeft() || !state.log.some(e => e.done && e.date === today() && (e.day || e.kind === 'check')), door = exam ? null : nextDoor(state, today()), over = exam ? tested : !door || doneToday(door), name = exam ? 'one short test' : DOOR_NAMES[door];
-  return { first, door: over ? null : door, says: first ? over ? 'Do Today first.' : `First do Today. Then do ${name}.` : over ? 'That is all for today. You can still pick a door.' : `Now do ${name}.` };
+  const tested = EXAM.PARTS.some(p => state.exam.tests.at(-1)?.parts[p].date === today()), exam = tested || EXAM_BOOK.isOn(state, today()); // as long as its card is there, the sentence at the top names it
+  const first = calmLeft() || !state.log.some(e => e.done && e.date === today() && (e.day || e.kind === 'check')), door = exam ? null : nextDoor(state, today()), over = exam ? tested : !door || doneToday(door);
+  return { first, door: over || first ? null : door, says: first ? over ? 'Do Today first.' : exam ? 'First do Today. Then do one short test.' : 'Do Today. Then you are done for the day.' : over || !exam ? 'That is all for today. Want more? Pick a door.' : 'Next: one short test.' };
 }
 // The last thing in Today, on some days. The next step of the text opens behind the button. Left alone, it waits here today, and comes again on the next day
 const writingOver = q => q.kind === 'writing' && WRITE_BETTER.nextWriting(state, today()).doneToday;
@@ -50,7 +50,7 @@ function startView() {
   const check = toCheck(state, today(), 'today'), then = homePlan();
   const title = { today: 'You made it! Today is done.', check: 'Good work!', door: 'Well done!', written: 'Your writing is finished!' }[cheer] ?? (cheer?.startsWith('step') ? `Well done! S${cheer.slice(1)} is done.` : 'Hello!');
   const more = cheer === 'written' ? 'Show it to a grown-up.' : then.says;
-  const door = id => `<button class="door ${id === then.door ? 'then' : ''}" ${id === 'map' ? 'data-do="stars"' : ['write', 'lessons'].includes(id) ? `data-do="${id}" data-door="${id}"` : `data-do="start" data-door="${id}"`}>${DOOR_ART[id]}<b>${DOOR_NAMES[id]}</b>${id === 'write' && id === then.door ? writingDoor().replace('<small>', '<small class="help">') : id === then.door ? `<small class="help">${halfDone(id) ? 'Keep going' : then.first ? 'After Today' : 'Now this one'}</small>` : id === 'write' ? writingDoor() : id === 'lessons' && helpful().length ? '<small class="help">For you</small>' : id !== 'map' && halfDone(id) ? '<small>Keep going</small>' : id !== 'map' && doneToday(id) ? '<i role="img" aria-label="done today">✓</i>' : ''}</button>`;
+  const door = id => `<button class="door ${id === then.door ? 'then' : ''}" ${id === 'map' ? 'data-do="stars"' : ['write', 'lessons'].includes(id) ? `data-do="${id}" data-door="${id}"` : `data-do="start" data-door="${id}"`}>${DOOR_ART[id]}<b>${DOOR_NAMES[id]}</b>${id === 'write' && id === then.door ? writingDoor().replace('<small>', '<small class="help">') : id === then.door ? `<small class="help">${halfDone(id) ? 'Keep going' : 'Try this?'}</small>` : id === 'write' ? writingDoor() : id === 'lessons' && helpful().length ? '<small class="help">For you</small>' : id !== 'map' && halfDone(id) ? '<small>Keep going</small>' : id !== 'map' && doneToday(id) ? '<i role="img" aria-label="done today">✓</i>' : ''}</button>`;
   return `<div class="plain island home" ${scene()}>
     <header class="card"><div><h1>${title}</h1><p>${more}</p>${showLine()}</div>
       <div class="heroes" role="group" aria-label="Pick a friend">${Object.entries(HEROES).map(([id, name]) => `<button data-hero="${id}" aria-pressed="${id === hero}" aria-label="${name}">${art('hero-' + id)}</button>`).join('')}</div></header>

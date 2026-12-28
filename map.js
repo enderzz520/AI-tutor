@@ -595,6 +595,7 @@ function start(saved) {
   showHome(); measure(); cam = home();
   document.fonts?.ready.then(setArea);
   requestAnimationFrame(frame);
+  if (child && tested) showMine(saved, state, index); // map-mine.js
 }
 
 // The words that are in map.html
@@ -604,7 +605,7 @@ if (child) {
   document.querySelectorAll('.filter button').forEach((b, i) => { b.textContent = ['All', 'Maths', 'English'][i]; });
   $('next-title').textContent = 'Tap one to read it'; $('fold').textContent = 'Hide the list'; $('home').textContent = '← Back to the stars';
   document.querySelector('.lines .solid').textContent = 'must come first'; document.querySelector('.lines .dashed').textContent = 'helps';
-  document.querySelector('.source').firstChild.textContent = 'From: Marble Skill Taxonomy (v1), changed. '; document.querySelector('[data-credits]').textContent = 'About the map';
+  document.querySelector('.source').firstChild.textContent = ''; /* the names and licences are behind the button, under the whole map */ document.querySelector('[data-credits]').textContent = 'For grown-ups: about the map';
   $('sky').setAttribute('aria-label', 'My map: the first things at the bottom, the later ones at the top');
 }
 const shut = text => { document.body.className = 'shut'; $('now').textContent = text; };

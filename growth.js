@@ -1,0 +1,72 @@
+// What grew today: one or two stars, large, after Today is done, and the next star for the child's own map.
+// Everything is read from the records. When nothing new was learnt it says so little as which star is almost lit and what is missing.
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'), require('./map-rules.js'), require('./topics.js'), require('./use.js'));
+
+const GROWTH = (() => {
+  const lit = (progress, id) => !!progress[id] && progress[id].stage >= MASTERED;
+  // The records as they were before today: a right answer moved a record one stage up and set its next day, so today's ones go one stage back.
+  function before(state, today) {
+    const back = records => Object.fromEntries(Object.entries(records).map(([id, r]) => [id, r.stage && r.due === after({ stage: r.stage - 1 }, today).due ? { ...r, stage: r.stage - 1 } : r]));
+    return progressOf({ ...state, math: back(state.math), words: back(state.words), topics: back(state.topics), log: state.log.filter(e => e.date < today) });
+  }
+  // One more right answer on another day lights this star. Not so when it still needs several words or sums.
+  function almost(state, progress, id) {
+    if (progress[id]?.stage !== 1) return false;
+    const up = (records, key) => ({ ...records, [key]: { ...records[key], stage: MASTERED } });
+    const tries = [state.topics[id]?.stage === 1 && { ...state, topics: up(state.topics, id) }];
+    for (const [part, table] of [['math', SKILL_TOPIC], ['words', WORD_TOPIC]]) {
+      const key = Object.keys(state[part]).find(k => table[k] === id && state[part][k].stage === 1);
+      tries.push(key && { ...state, [part]: up(state[part], key) });
+    }
+    return tries.some(s => s && lit(progressOf(s), id));
+  }
+  const MISSING = 'Get it right once more on another day. Then it lights up.';
+  const hadHelp = (state, today, id) => state.log.some(e => e.date < today && (e.wrong?.includes(id) || e.think && !e.think.ok && THINK_TOPIC[e.think.id] === id));
+  // What was done today, in one sentence: the sum, the word or the question itself, else how many
+  function did(own) {
+    const q = own.at(-1), said = q.kind === 'math' ? `Today you worked out ${sumShown(q.text)}.` : q.kind === 'word' ? `Today you spelled ${q.id}.` : ['think', 'made'].includes(q.kind) ? gotRight(q) : '';
+    return said || (own.length > 1 ? `Today you got ${own.length} of these right.` : 'Today you got one of these right.');
+  }
+  const KNOWN = new Set(['math', 'think', 'word', 'dict', 'made', 'language', 'read']); // the small spelling steps have no star of their own (topics.js)
+  // At most two: { id, lit, how }. The new stars first, then the ones that needed help before.
+  function today(state, items, day) {
+    const then = before(state, day), now = progressOf(state), own = {}, wrong = new Set();
+    for (const q of items ?? []) if (q && !q.example && KNOWN.has(q.kind) && topicOf(q)) { if (q.ok) (own[topicOf(q)] ??= []).push(q); else wrong.add(topicOf(q)); }
+    return Object.keys(own).filter(id => ON_MAP.has(id) && !wrong.has(id) && now[id] && (lit(now, id) ? !lit(then, id) : now[id].stage > (then[id]?.stage ?? 0))).map(id => {
+      const helped = hadHelp(state, day, id), said = did(own[id]);
+      return { id, lit: lit(now, id), helped, how: helped ? `You needed help before. ${said.replace('Today you', 'Today, on your own, you')}` : said, more: !lit(now, id) && almost(state, now, id) ? MISSING : '' };
+    }).sort((a, b) => b.lit - a.lit || b.helped - a.helped || !!b.more - !!a.more).slice(0, 2);
+  }
+  // The star that is nearest: one right answer away, the longest waiting first. Else one that can start. null: nothing to say
+  function next(state) {
+    const progress = progressOf(state), id = Object.keys(progress).filter(id => progress[id].stage === 1).sort((a, b) => progress[a].due < progress[b].due ? -1 : 1).find(id => almost(state, progress, id));
+    if (id) return { id, almost: true, how: MISSING };
+    const [open] = suggest(INDEX, progress, 1);
+    return open ? { id: open.id, almost: false, how: 'You can start this one now.' } : null;
+  }
+  const NAME = id => childName(INDEX.byId[id]);
+  const STAR = (full, cls = '') => `<svg class="star ${full ? 'lit' : ''} ${cls}" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 7Q54 8 62 35Q65 37 92 38Q95 42 72 59Q71 63 80 89Q78 93 52 76Q48 76 23 92Q19 90 29 61Q28 57 6 41Q7 37 36 36Q39 34 47 8Z"/></svg>`;
+  function html(state, items, day) {
+    const [first, second] = today(state, items, day), near = first ? null : next(state);
+    if (!first && !near?.almost) return '';
+    const one = first ?? near, title = !first ? 'This star is almost lit' : first.lit ? 'New star!' : 'This star grew today';
+    return `<section class="grown" aria-label="What grew today">${STAR(first?.lit)}<div><h2>${title}</h2><p class="can">${NAME(one.id)}.</p><p>${one.how.replace(/ (?=[+−×÷=] )|(?<=[+−×÷=]) /g, '\u00a0')}</p>${first?.more && !second ? `<p class="more">${first.more}</p>` : ''}
+      ${second ? `<p class="also">${STAR(second.lit, 'small')}<span>${second.lit ? 'Another new star' : 'This one grew too'}: ${NAME(second.id)}.</span></p>` : ''}</div></section>`;
+  }
+  return { today, next, almost, html, NAME, STAR };
+})();
+
+// On the home page, right after Today: beside the Today button, which then needs less room. True when there was something to show
+function showGrowth() {
+  const button = app.querySelector('.home .today'), card = cheer === 'today' && button ? GROWTH.html(state, wonFrom, today()) : '';
+  if (!card) return false;
+  const row = Object.assign(document.createElement('div'), { className: 'after-today', innerHTML: card });
+  button.replaceWith(row);
+  row.append(button);
+  // Too full: the second star goes first, then the last sentence
+  const text = row.querySelector('.grown > div');
+  for (const extra of [...text.querySelectorAll('.also, .more')]) if (text.offsetHeight > row.offsetHeight - 14) extra.remove();
+  return true;
+}
+
+if (typeof module !== 'undefined') module.exports = { GROWTH };
