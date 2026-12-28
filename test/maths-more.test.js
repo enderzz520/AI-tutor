@@ -54,6 +54,10 @@ function readWords(say) {
   return chunk(say);
 }
 const UNIT = { pencil: 'cm', crayon: 'cm', book: 'cm', door: 'm', room: 'm', path: 'm', apple: 'g', muffin: 'g', tomato: 'g', 'school bag': 'kg', dog: 'kg', watermelon: 'kg', cup: 'mL', glass: 'mL', bottle: 'mL', bucket: 'L', 'watering can': 'L', tub: 'L', 'cold morning': '°C', 'warm afternoon': '°C', 'hot day': '°C' };
+const TAIL = { pencil: 'long', crayon: 'long', book: 'long', door: 'tall', room: 'wide', path: 'long' };
+const circles = svg => (svg.match(/<circle /g) || []).length;
+const showBig = n => { const s = String(n); return s.length >= 5 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : s; };
+const COLOUR = /^(?:none|#[0-9a-fA-F]{3}|#[0-9a-fA-F]{4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8})$/;
 const PAIR = { cm: 'm', m: 'cm', g: 'kg', kg: 'g', mL: 'L', L: 'mL' };
 const SHARE = { 2: 'a half', 3: 'a third', 4: 'a quarter', 8: 'an eighth' };
 const FAIR = { 2: 'Yes, they are halves', 3: 'Yes, they are thirds', 4: 'Yes, they are quarters', 8: 'Yes, they are eighths' };
@@ -117,24 +121,38 @@ const RULES = [
     return pick(q, t => t === `${on.length}/${on.length + off.length}`);
   }],
   [/What is (\d+) × (\d+) × (\d+)/, (q, [a, b, c]) => {
-    assert.equal(charts(q.picture).length, 0);
-    for (const n of [a, b, c]) assert.ok(q.picture.includes(`>${n}<`), q.text);
-    assert.ok(!q.picture.includes(`>${a * b * c}<`), q.text);
-    return numeric(q, a * b * c);
-  }],
-  [/What is (\d+) × (\d+) ÷ (\d+)/, (q, [a, b, c]) => {
-    assert.equal(a * b % c, 0, q.text);
-    const answer = a * b / c;
-    assert.equal(charts(q.picture).length, 0);
-    for (const n of [a, b, c]) assert.ok(pictTexts(q.picture).includes(String(n)), q.text);
+    const found = charts(q.picture), answer = a * b * c;
+    if (found.length) assert.ok([a, b, c].includes(found[0]), q.text);
     assert.ok(!pictTexts(q.picture).includes(String(answer)), q.text);
     return numeric(q, answer);
   }],
+  [/What is (\d+) × (\d+) ÷ (\d+)/, (q, [a, b, c]) => {
+    assert.equal(a * b % c, 0, q.text);
+    const answer = a * b / c, found = charts(q.picture);
+    if (found.length) assert.ok([a, b, c].includes(found[0]), q.text);
+    assert.ok(!pictTexts(q.picture).includes(String(answer)), q.text);
+    return numeric(q, answer);
+  }],
+  [/What is 10 times (\d+)/, (q, [n]) => {
+    assert.deepEqual(charts(q.picture), [n]);
+    assert.ok(!pictTexts(q.picture).includes(String(n * 10)), q.text);
+    return numeric(q, n * 10);
+  }],
   [/What is (\d+) × (\d+)/, (q, [a, b]) => {
     const found = charts(q.picture), answer = a * b, texts = pictTexts(q.picture);
-    if (b === 0 || b === 1) assert.ok(texts.includes(`${a} × ${b}`) && !texts.includes(String(answer)), q.text);
-    else if (found.length) { assert.deepEqual(found, [b]); assert.ok(!texts.includes(String(answer)), q.text); }
-    else assert.ok(texts.includes(String(a)) && texts.includes(String(b)) && !texts.includes(String(answer)), q.text);
+    if (b === 0) assert.equal(circles(q.picture), 0, q.text);
+    else if (b === 1) assert.equal(circles(q.picture), a, q.text);
+    else if (found.length) assert.ok(found.length === 1 && (found[0] === a || found[0] === b), `${found} ${q.text}`);
+    assert.ok(!texts.includes(String(answer)), q.text);
+    return numeric(q, answer);
+  }],
+  [/(\d[\d ]*) is (\d[\d ]*) ÷ what/, (q, [small, big]) => {
+    const S = plain(small), B = plain(big);
+    assert.equal(B % S, 0, q.text);
+    const answer = B / S;
+    assert.ok(answer === 10 || answer === 100 || answer === 1000, q.text);
+    assert.deepEqual(charts(q.picture), [B]);
+    assert.ok(!pictTexts(q.picture).includes(String(answer)), q.text);
     return numeric(q, answer);
   }],
   [/What is (\d[\d ]*) ÷ (\d[\d ]*)/, (q, [as, bs]) => {
@@ -143,9 +161,8 @@ const RULES = [
     while (left >= b) { left -= b; groups++; }
     assert.equal(left, 0, q.text);
     const found = charts(q.picture);
-    if (found.length === 2) { assert.deepEqual(found, [a, b]); assert.ok(groups === 10 || groups === 100); }
+    if (found.length === 2) { assert.deepEqual(found, [a, b]); assert.ok(groups === 10 || groups === 100 || groups === 1000, q.text); }
     else if (found.length === 1) assert.deepEqual(found, [a]);
-    else assert.ok(texts.includes(String(a)) && texts.includes(String(b)), q.text);
     assert.ok(!texts.includes(String(groups)), q.text);
     return numeric(q, groups);
   }],
@@ -156,41 +173,59 @@ const RULES = [
     assert.equal(String(S).split(String(d)).length, 2);
     assert.deepEqual(charts(q.picture), [B, S]);
     const times = B / S;
-    assert.ok(times === 10 || times === 100);
+    assert.ok(times === 10 || times === 100 || times === 1000, q.text);
     return numeric(q, times);
   }],
-  [/says an? (.+) is about (\d+) (\S+)\. Which one should it say/, (q, [thing, n, said]) => {
+  [/says an? (.+) (holds about|weighs about|is about) (\d+) (\S+)(?: (long|tall|wide))?\. Which one should it say/, (q, [thing, verb, n, said, tail]) => {
     assert.equal(labels(q.picture, 'thing')[0], thing);
     assert.equal(labels(q.picture, 'shown')[0], String(n));
     assert.equal(labels(q.picture, 'claim')[0], said);
-    assert.notEqual(UNIT[thing], said);
+    const unit = UNIT[thing];
+    assert.notEqual(unit, said);
+    if (unit === 'mL' || unit === 'L') {
+      assert.equal(verb, 'holds about', q.text);
+      assert.ok(said !== 'g' && said !== 'kg', q.text);
+      for (const c of q.choices) assert.doesNotMatch(c.text, /(?:^|\s)(?:g|kg)$/, c.text);
+    } else if (unit === 'g' || unit === 'kg') assert.equal(verb, 'weighs about', q.text);
+    else if (unit === 'cm' || unit === 'm') { assert.equal(verb, 'is about', q.text); assert.equal(tail, TAIL[thing], q.text); }
+    else { assert.equal(verb, 'is about', q.text); assert.equal(tail, undefined, q.text); }
     assert.ok(!q.choices.some(c => c.text === `${n} ${said}`), q.text);
-    return pick(q, t => t === `${n} ${UNIT[thing]}`);
+    return pick(q, t => t === `${n} ${unit}`);
   }],
   [/Which sentence is right/, q => {
     const thing = labels(q.picture, 'thing')[0], n = labels(q.picture, 'shown')[0], unit = UNIT[thing];
-    return pick(q, t => t === `${/^[aeiou]/.test(thing) ? 'An' : 'A'} ${thing} is about ${n} ${unit}`);
+    const article = /^[aeiou]/.test(thing) ? 'An' : 'A';
+    const expect = unit === 'mL' || unit === 'L' ? `${article} ${thing} holds about ${n} ${unit}`
+      : unit === 'g' || unit === 'kg' ? `${article} ${thing} weighs about ${n} ${unit}`
+        : unit === 'cm' || unit === 'm' ? `${article} ${thing} is about ${n} ${unit} ${TAIL[thing]}`
+          : `${article} ${thing} is about ${n} ${unit}`;
+    if (unit === 'mL' || unit === 'L') for (const c of q.choices) assert.doesNotMatch(c.text, /\d+ (?:g|kg)\b/, c.text + ' :: ' + q.text);
+    return pick(q, t => t === expect);
   }],
   [/^(?:A|An) (.+?) (?:is about|weighs about|holds about) (\d+) ___/, (q, [thing, n]) => {
     assert.equal(labels(q.picture, 'thing')[0], thing);
     assert.equal(labels(q.picture, 'shown')[0], String(n));
-    const partner = PAIR[UNIT[thing]];
+    const unit = UNIT[thing], partner = PAIR[unit];
+    if (unit === 'mL' || unit === 'L') {
+      assert.match(q.text, /holds about/, q.text);
+      for (const c of q.choices) assert.ok(c.text !== 'g' && c.text !== 'kg', c.text + ' ' + q.text);
+    }
     if (/right size/.test(q.text)) assert.ok(q.choices.some(c => c.text === partner), q.text);
     if (/unit fits/.test(q.text) && partner) assert.ok(q.choices.every(c => c.text !== partner), q.text);
-    return pick(q, t => t === UNIT[thing]);
+    return pick(q, t => t === unit);
   }],
   [/How many squares does this shape cover/, q => numeric(q, count(q.picture, 'cell'))],
-  [/Which is longer, (.+) or (.+)\?/, (q, [a, b]) => {
-    assert.deepEqual(labels(q.picture, 'end'), [a, b]);
-    const widths = [...q.picture.matchAll(/width="([\d.]+)"[^>]*class="bar"/g)].map(m => Number(m[1]));
-    const [A, B] = [cm(a), cm(b)];
-    if (A === B) assert.equal(widths[0], widths[1]);
-    else {
-      assert.equal(widths[0] > widths[1], A > B);
-      const [long, short] = [Math.max(widths[0], widths[1]), Math.min(widths[0], widths[1])];
-      assert.ok(short * 2 <= long, `the shorter bar is obvious: ${short} and ${long}`);
-    }
-    return pick(q, t => t === (A === B ? 'They are the same' : A > B ? a : b));
+  [/Which is the longest, (.+), (.+) or (.+)\?/, (q, [a, b, c]) => {
+    assert.ok(!q.picture.includes('class="bar"'), q.text);
+    assert.ok(pictTexts(q.picture).includes('1 m = 100 cm'), q.text);
+    const items = [a, b, c].map(t => ({ t, cm: cm(t) }));
+    assert.equal(new Set(items.map(i => i.t)).size, 3, q.text);
+    const max = Math.max(...items.map(i => i.cm));
+    const winners = items.filter(i => i.cm === max);
+    assert.equal(winners.length, 1, q.text);
+    assert.ok(q.choices.some(ch => ch.text === 'They are all the same'), q.text);
+    for (const ch of q.choices) assert.ok(items.some(i => i.t === ch.text) || ch.text === 'They are all the same', ch.text);
+    return pick(q, t => t === winners[0].t);
   }],
   [/How many centimetres is (\d+) m/, (q, [n]) => { assert.equal(labels(q.picture, 'shown')[0], `${n} m`); return numeric(q, n * 100); }],
   [/How many metres is (\d+) cm/, (q, [n]) => { assert.equal(labels(q.picture, 'shown')[0], `${n} cm`); assert.equal(n % 100, 0); return numeric(q, n / 100); }],
@@ -212,11 +247,20 @@ const RULES = [
   }],
   [/Which number is the (biggest|smallest)/, (q, [way]) => {
     const nums = labels(q.picture, 'n').map(plain);
+    assert.equal(new Set(nums.map(n => String(n).length)).size, 1, q.text);
+    assert.ok(nums.map(String).every(s => s[0] === String(nums[0])[0]), q.text);
     const choices = q.choices.map(c => plain(c.text));
     assert.deepEqual(nums.slice().sort((a, b) => a - b), choices.slice().sort((a, b) => a - b));
     const best = (way === 'biggest' ? Math.max : Math.min)(...nums);
     assert.equal(nums.filter(n => n === best).length, 1);
     return choices.indexOf(best);
+  }],
+  [/Which list goes from (smallest to biggest|biggest to smallest)/, (q, [way]) => {
+    const nums = labels(q.picture, 'n').map(plain);
+    assert.equal(new Set(nums.map(n => String(n).length)).size, 1, q.text);
+    assert.ok(nums.map(String).every(s => s[0] === String(nums[0])[0]), q.text);
+    const sorted = nums.slice().sort((a, b) => way.startsWith('smallest') ? a - b : b - a);
+    return pick(q, t => t === sorted.map(showBig).join(', '));
   }],
   [/Which number is 10 times (\d+)/, (q, [d]) => {
     assert.deepEqual(charts(q.picture), [d]);
@@ -262,12 +306,14 @@ for (const kind of KINDS) for (const level of [1, 2, 3]) test(`${kind.id} ${leve
       for (const [k, v] of q.traps) assert.equal(why(q, k), v);
     }
     assert.ok(q.picture.startsWith('<svg') && q.steps.length >= 2 && q.explain.startsWith('<svg') && !/NaN|undefined/.test(JSON.stringify(q)), q.text);
+    for (const pic of [q.picture, q.explain]) for (const m of pic.matchAll(/\b(?:fill|stroke)="([^"]*)"/g)) assert.match(m[1], COLOUR, `${m[1]} in ${q.text}`);
+    if (/[×÷]/.test(q.text)) assert.ok(!q.picture.includes('class="hop"'), q.text);
     for (const line of q.text.split(/(?<=[.?]) /)) assert.ok(line.split(' ').length <= 20, line);
     assert.doesNotMatch([q.text, q.unit, ...q.steps, ...(q.choices ?? []).map(c => c.text)].join(' '), /\byear\b|\bgrade\b|\bmath\b|\bcolor\b|\bcenter\b|\bcentimeters?\b|\bmeters?\b|\bliters?\b/i);
     assert.doesNotMatch(q.text, /\d,\d/);
     const drawn = pictTexts(q.picture);
     // The answer may be written on the picture only when the child is counting objects, comparing sizes, or reading the digits the question asks for.
-    const showsAnswer = /How many squares does this shape cover|Which is longer|Which number is the (biggest|smallest)|What number do the boxes show/.test(q.text);
+    const showsAnswer = /How many squares does this shape cover|Which number is the (biggest|smallest)|What number do the boxes show/.test(q.text);
     const answerText = q.choices ? q.choices[q.answer].text : String(q.answer);
     if (!showsAnswer) assert.ok(!drawn.includes(answerText), `${answerText} is written on the picture for: ${q.text}`);
     for (const text of [q.text, ...q.steps, ...(q.choices ?? []).map(c => c.text), ...drawn]) {
@@ -300,6 +346,20 @@ test('levels do not share a question, and most kinds have 30 or more', () => {
     for (const sig of sets[1]) assert.ok(!sets[2].has(sig), `${kind.id} level 2 also appears at level 3`);
   }
   console.log(counts);
+});
+
+test('place-value answers are not mostly one number', () => {
+  const kind = KINDS.find(k => k.id === 'places');
+  for (const level of [1, 2, 3]) {
+    const rng = seeded(level * 91), counts = new Map();
+    for (let i = 0; i < 600; i++) {
+      const q = kind.make(rng, level);
+      const ans = q.choices ? q.choices[q.answer].text : String(q.answer);
+      counts.set(ans, (counts.get(ans) ?? 0) + 1);
+    }
+    const top = Math.max(...counts.values());
+    assert.ok(top / 600 <= 1 / 3 + 0.02, `places ${level} top answer ${top}/600`);
+  }
 });
 
 test('the right choice is in every place about as often', () => {
