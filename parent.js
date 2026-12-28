@@ -1,21 +1,101 @@
-// The parent page. In Chinese, and only for grown-ups. What its buttons do is in app.js.
+// The parent page. In Chinese, and only for grown-ups. What it says is worked out in report.js, the words for each point are in points.js, the backup is in backup.js.
 const byId = (list, id) => list.find(x => x.id === id);
-const english = id => `<span lang="en">${INDEX.byId[id].name}</span>`;
-const topicName = id => ON_MAP.has(id) ? `<b>${english(id)}</b>：${INDEX.byId[id].zh}` : makersOf(id).length ? `带图题「${makersOf(id)[0].name}」` : `语言题「${LANGUAGE_KINDS.find(k => k.topics.includes(id)).name}」`;
+const POINT = id => POINT_WORDS[id];
+const english = id => INDEX.byId[id] ? ` <span lang="en">${INDEX.byId[id].name}</span>` : '';
+const topicName = id => POINT(id)?.name ?? INDEX.byId[id]?.zh ?? '其他';
 const ASKS = { find: '直接找', infer: '推一推', order: '事情的先后', feel: '人物的心情', word: '词的意思', main: '全文主要讲什么', struct: '标题和图表的用处', craft: '作者为什么这样写', compare: '比两处内容' };
 const SESSIONS = { check: '找起点', reading: 'Today：阅读日', language: 'Today：语言日', practice: '练习' }, BEHIND = { maths: '带图数学', challenge: '挑战题', reading: '阅读', language: '语言', listen: '听写', write: '写作', exam: '小考' };
 
-// This week, next and stuck, from the same records as the map
-function progressText() {
-  if (!Object.keys(progressOf(state)).length) return '<p>还没有记录。先让孩子做几题，这里会写会了什么、下一步学什么。</p>';
-  const { mastered, next, stuck } = summary(state, today());
-  const list = (title, ids, line, none) => `<section><h3>${title}</h3>${ids.length ? `<ul>${ids.slice(0, 3).map(x => `<li>${line(x)}</li>`).join('')}</ul>${ids.length > 3 ? `<p>还有 ${ids.length - 3} 个，见星图。</p>` : ''}` : `<p>${none}</p>`}</section>`;
-  const why = x => `${x.why.map(w => w.id ? english(w.id) : w.text).join('')}。${x.leadsTo ? `后面有 ${x.leadsTo} 个要用到它。` : ''}`;
-  const maths = mathsYear(state, today()), names = ids => ids.map(id => `<b>${english(id)}</b>`).join('、');
-  const year = !maths ? '' : `<p class="year">数学现在主要在 ${maths.main ? `Year ${maths.main}` : 'Foundation'} 的内容。${maths.up.length ? `最近两周升上 Year 4 的：${names(maths.up)}。` : '最近两周没有升上 Year 4 的。'}${maths.next ? `接下来开 ${names([maths.next])}${maths.left ? `，还有 ${maths.left} 个前面的要先学牢` : ''}。` : '有题的都开过了。'}</p>`;
-  return `${year}<div class="now">${list('这周新会的', mastered, topicName, '这周还没有新掌握的。隔几天复习还答对，才算会了。')
-    + list('下一步', next, x => `${topicName(x.id)}<br><small>${why(x)}</small>`, '现在没有新的可以开，先把正在学的学会。')
-    + list('卡住的', stuck, id => `${topicName(id)}<br><small>两周里有 3 天以上做错，大人可以一起看看。</small>`, '没有。')}</div>`;
+const safe = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const names = ids => ids.map(id => `「${topicName(id)}」`).join('');
+
+// ---------- The first screen: how the week went, what is weakest, and ten minutes at the weekend ----------
+const parentActions = {
+  // Five questions about one point, for the child to do next to the grown-up. Reading and writing have their own doors.
+  practise({ topic }) {
+    if (typeof LANGUAGE_3 === 'undefined' || typeof READING === 'undefined') { location.reload(); return; } // one of them did not arrive
+    stepShown = cheer = null;
+    const to = REPORT.practise(state, topic, today());
+    if (to === 'write') openWriting();
+    else if (to === 'reading') actions.start({ door: 'reading' });
+    else { enterQuestion(); fetchClips(); }
+  },
+};
+// One question that went wrong, with what the child gave and what is right
+const missed = m => `<div class="missed"><p class="q" lang="en">${safe(m.ask)}</p>${m.sample ? '' : passage(m.ask)}${m.among ? `<p><small>选项</small> <span lang="en">${safe(m.among)}</span></p>` : ''}${m.pic ? `<div class="drawing">${m.pic}</div>` : m.drawn ? '<p><small>（这题有图，图没有放进备份。）</small></p>' : m.test ? '<p><small>（小考里的题。原题和图在下面「小考」里看。）</small></p>' : ''}
+  <p class="gave">${m.sample ? '' : `<span><small>孩子的答案</small> ${m.saidPic ? `<span class="drawing small">${m.saidPic}</span>` : m.said ? `<b lang="en">${safe(m.said)}</b>` : '写在屏幕上的，没有存下来'}</span>`}<span><small>对的答案</small> ${m.rightPic ? `<span class="drawing small">${m.rightPic}</span>` : `<b class="right" lang="en">${safe(m.right)}</b>`}</span></p></div>`;
+// The short text that a question is about, so that the child can point to the sentence
+function passage(ask) {
+  const title = /^《(.+?)》/.exec(ask)?.[1], text = title && typeof READING !== 'undefined' && READING.TEXTS.find(t => t.title === title);
+  return text ? `<details class="passage"><summary>先看短文</summary><div lang="en">${text.body.filter(([as]) => as !== 'title').map(([, ...s]) => `<p>${s.map(safe).join(' ')}</p>`).join('')}</div></details>` : '';
+}
+const ofReading = id => INDEX.byId[id]?.domain === 'Reading Comprehension' || READING_ONLY.includes(id);
+const helpButton = w => w.lesson ? `<button class="go" data-do="lesson" data-lesson="${w.lesson.id}">上小课「${w.lesson.zh}」</button>` : `<button class="go" data-do="practise" data-topic="${w.id}">${ofReading(w.id) ? '一起读一篇短文' : w.id === PLANNING ? '去写作' : '让孩子做几题这一种'}</button>`;
+const READING_ONLY = ['mt_WZnwITSWr8', 'mt_w4wKFP3jud', 'mt_QB4qIGJIIj'];
+const dayOf = date => `${Number(date.slice(5, 7))} 月 ${Number(date.slice(8))} 日`;
+const often = w => w.days > 2 ? `两周里有 ${w.days} 天做错，卡住了` : w.times > 1 ? `这周错了 ${w.times} 次` : w.days > 1 ? `两周里有 ${w.days} 天做错` : `${dayOf(w.last)}做错过`;
+const askLine = w => `<p class="say">问孩子：${POINT(w.id).ask}</p><p>孩子要会说：<b lang="en">${POINT(w.id).english}</b></p>`;
+const doneLine = w => `<p><b>怎样算懂了：</b>${POINT(w.id).done ?? INDEX.byId[w.id].done}</p>`;
+const original = w => {
+  const m = w.asked[0] ?? (typeof LANGUAGE_3 === 'undefined' ? null : REPORT.sample(state, w.id, today()));
+  return m ? `${m.sample ? '<p><small>那次做错时，网页还不会存原题。先看一道同一种的：</small></p>' : `<p><small>做错的原题（${dayOf(m.date)}）：</small></p>`}${missed(m)}` : '<p><small>那次做错时，网页还不会存原题。下次再错，这里会写出来。</small></p>';
+};
+const minutesOf = seconds => seconds < 60 ? '不到 1 分钟' : `${Math.round(seconds / 60)} 分钟`;
+
+function weekText(r) {
+  const { week } = r;
+  const says = week.days >= 4 ? '练得够' : week.days >= 2 ? '练得有点少' : week.days ? '只练了一天' : week.half ? '还没有做完过一次' : '这周还没有练';
+  const right = !week.of ? '' : `一共 ${week.of} 题，第一次就对的有 ${week.right} 题${week.of < 10 ? '' : week.right / week.of >= .9 ? '，会得很稳' : week.right / week.of >= .6 ? r.weak.some(w => w.stuck) ? '，大部分会，有卡住的' : '，难度正合适' : '，偏难，先坐在旁边陪几次'}。`;
+  return `<section class="how-week"><h2>这周练得怎样</h2><p class="lead">${says}${week.days > 1 ? `：${week.days} 天` : ''}${week.days ? `，做完 ${week.times} 次` : ''}</p>
+    <p>${right}${week.seconds ? `用了 ${minutesOf(week.seconds)}。` : ''}${week.half ? `另有 ${week.half} 次没做完，不算次数。` : ''}${week.days && week.days < 4 ? '一周四天以上最好，每天一次 Today 就行。' : ''}</p>
+    <p><small>按最近 7 天算。分钟只算开着题目的时间。</small></p></section>`;
+}
+function firstScreen(r) {
+  const [w] = r.weak, card = (kind, title, body) => `<section class="${kind}"><h2>${title}</h2>${body}</section>`;
+  if (!state.placement.done) return weekText(r) + card('wide', '先把 Today 做两天，之后这里才准', `<p class="lead">${state.log.some(e => e.kind === 'check' && e.done) ? '第 1 天做完了，还差 1 天。' : '首页的 Today 是每天的练习，头两天用来找起点。'}</p>
+    <p>现在不用教，也不用准备。坐在旁边看着就好。孩子说不会，就点 <b lang="en">I don’t know yet</b>，不要告诉答案，不然起点会定得太高。</p><button class="go" data-do="home">回首页，做 Today</button>`);
+  if (!w) {
+    const { chief } = r.ahead ?? {};
+    return weekText(r) + card('weakest', '现在最弱的一件事', r.count < 3 ? '<p class="lead">还看不出来</p><p>再做两三次 Today，这里就会写出来。</p>' : '<p class="lead">没有反复做错的</p><p>最近两周错过的，后来都做对了。</p>')
+      + card('weekend', '周末花 10 分钟这样帮', chief ? `<p>一起看看${r.ahead.fresh.includes(chief) ? '马上要学的' : '正在练的'}<b>「${topicName(chief)}」</b>。</p>${askLine({ id: chief })}${doneLine({ id: chief })}${helpButton({ id: chief })}` : '<p>让孩子挑一篇短文，读给你听。</p><button class="go" data-do="start" data-door="reading">一起读一篇短文</button>');
+  }
+  return weekText(r) + card('weakest', '现在最弱的一件事', `<p class="lead">${topicName(w.id)}</p><p>${often(w)}${w.stuck ? '' : '，还不算卡住'}。</p>${original(w)}`)
+    + card('weekend', '周末花 10 分钟这样帮', `<ol><li>${ofReading(w.id) && w.asked[0] ? '点开左边的「先看短文」一起读，再看那道题，不急着说答案。' : '一起看左边这道题，不急着说答案。'}${askLine(w)}</li><li>${doneLine(w)}</li><li>${w.lesson ? '再让孩子上这节小课，讲的就是这个：' : ofReading(w.id) ? '再一起读一篇别的，你在旁边听：' : '再让孩子自己做，你在旁边看：'}${helpButton(w)}</li></ol>`);
+}
+
+// ---------- Below it ----------
+function stuckText({ weak }) {
+  const [first, ...rest] = weak, more = first?.asked.slice(1) ?? [];
+  if (!rest.length && !more.length) return '';
+  return `<section class="topic-part"><h2>别的要留意的</h2>${more.length ? `<details class="weak-point"><summary><b>${topicName(first.id)}</b><span>再看 ${more.length} 道最近做错的</span></summary><div>${more.map(m => `<p><small>${dayOf(m.date)}</small></p>${missed(m)}`).join('')}</div></details>` : ''}
+    ${rest.slice(0, 6).map(w => `<details class="weak-point"><summary><b>${topicName(w.id)}</b><span>${often(w)}</span></summary><div>${original(w)}${askLine(w)}${doneLine(w)}${helpButton(w)}</div></details>`).join('')}${rest.length > 6 ? `<p><small>还有 ${rest.length - 6} 个只错过一次，先不用管。</small></p>` : ''}</section>`;
+}
+// Last week and this week, and what comes next
+function weekNews({ week, before, grown, fixed, weak, count, ahead }) {
+  const maths = count >= REPORT.ENOUGH ? mathsYear(state, today()) : null, some = ids => names(ids.slice(0, 4)) + (ids.length > 4 ? `等 ${ids.length} 样` : '');
+  const than = !before.times ? '<li>上周没有练，没法比。</li>' : `<li>${week.days === before.days ? `和上周一样，练了 ${week.days} 天。` : week.days > before.days ? `比上周多练了 ${week.days - before.days} 天。` : `比上周少练了 ${before.days - week.days} 天。`}</li>`;
+  const list = [than, grown.length && `<li><b>这周真的会了：</b>${some(grown)}。隔了几天再问，还是答对。</li>`, fixed.length && `<li><b>进步：</b>${some(fixed)}上周做错过，后来做对了。</li>`, !grown.length && !fixed.length && '<li>这周还没有新会的。要隔几天再问还答对，才算会。</li>',
+    `<li><b>下周重点：</b>${weak.length ? `先补${names([weak[0].id])}` : ahead?.chief ? `学${names([ahead.chief])}` : '照常每天一次 Today'}。</li>`,
+    `<li>${maths ? `数学现在主要在练 Year ${maths.main || '1 以前'} 的内容。${maths.up.length ? `最近两周开了 Year 4 的：${names(maths.up)}。` : ''}` : `还在找起点：做完了 ${count} 次，满 ${REPORT.ENOUGH} 次再说在几年级。`}</li>`];
+  return `<section class="topic-part"><h2>这周和上周比</h2><ul>${list.filter(Boolean).join('')}</ul></section>`;
+}
+function aheadText({ ahead: a }) {
+  if (!a) return '';
+  const line = (title, ids) => ids.length ? `<li><b>${title}</b>${names(ids.slice(0, 5))}</li>` : '';
+  return `<section class="topic-part"><h2>${a.tomorrow ? '明天' : '今天'} Today 会练什么</h2><ul>${line('新学：', a.fresh)}${line('上次错了，再来：', a.wrong)}${a.text ? `<li><b>读一篇短文：</b><span lang="en">${TEXTS[a.text][2]}</span></li>` : ''}${line('复习：', a.rest)}</ul>
+    ${a.example ? `<p>例题（${topicName(a.chief)}）。到时候数字和句子会换：</p>${missed({ ...a.example, sample: true })}` : ''}</section>`;
+}
+// Every small square is one knowledge point
+function testText() {
+  const left = REPORT.monthsLeft(today()), all = REPORT.areas(state), done = state.writing.filter(p => p.date).length;
+  if (left < 0) return '';
+  const begun = all.some(a => a.none < a.all), far = [...all].sort((a, b) => a.near - b.near).slice(0, 3);
+  const bar = a => `<span class="squares" role="img" aria-label="会了 ${a.sure}，看起来会 ${a.looks}，在练 ${a.learning}，还没学 ${a.none}">${['sure', 'looks', 'learning', 'none'].map(k => `<i class="${k}"></i>`.repeat(a[k])).join('')}</span>`;
+  return `<section class="topic-part test"><h2>离 Year 3 的 NAPLAN 还差哪几块</h2><p class="lead">${left ? `还有 ${left} 个月（2028 年 3 月）` : '就在这个月'}。${begun ? `现在差得最多的是${far.map(a => `「${a.name}」`).join('')}。` : '刚开始，还看不出差哪块。'}</p>
+    <p class="squares-key"><i class="sure"></i>会了<i class="looks"></i>看起来会，还没查<i class="learning"></i>在练<i class="none"></i>还没学　<small>一格是一个知识点，算到 Year 3。</small></p>
+    <ul class="areas">${all.map(a => `<li><b>${a.name}</b>${bar(a)}<span>${a.say}<small>会了 ${a.sure} / ${a.all}</small></span></li>`).join('')}
+    <li><b>写作</b><span>写完 ${done} 篇。网页判断不了写得好不好，要大人看。</span><span></span></li></ul>
+    <p><small>阅读短文现在读到第 ${state.reading.level} 档难度，共 4 档。这里只数网页里有的知识点，不是考试分数，也猜不出考几分。</small></p></section>`;
 }
 
 // What "where to start" found. Children who did the check-up before it keep that result.
@@ -49,30 +129,35 @@ function parentView() {
     const items = log.filter(e => e[key]).slice(-6).reverse();
     return items.length ? `<ul>${items.map(e => `<li>${e.date}：${line(e[key], e)}</li>`).join('')}</ul>` : '<p>还没有做过。</p>';
   };
-  const minutes = seconds => Math.max(1, Math.round(seconds / 60)), week = log.filter(e => e.date > addDays(today(), -7) && e.seconds);
-  const status = (r, id) => { const base = !r ? '还没学' : r.stage === KNOWN ? '会了' : r.stage ? '在练' : '在练，上次做错', note = id && freshNote(state, 'math', id); return note ? `${base}，${note}` : base; };
-  const count = own => { const good = own.filter(r => r.stage >= MASTERED).length; return own.length ? [good && `会了 ${good} 项`, own.length > good && `在练 ${own.length - good} 项`].filter(Boolean).join('，') : '还没做过'; };
-  const kinds = (list, kind) => `<ul class="skills">${list.map(k => {
+  // "Known" is only what was right again on a later day. What was taken from "where to start" is said apart.
+  const how = r => REPORT.how(state, r), sayHow = { sure: '会了', looks: '看起来会，还没查', learning: '在练' };
+  const status = (r, id) => { const base = r.stage ? sayHow[how(r)] : '在练，上次做错', note = freshNote(state, 'math', id); return note ? `${base}，${note}` : base; };
+  const count = own => Object.entries({ 会了: 'sure', '看起来会，还没查': 'looks', 在练: 'learning' }).map(([say, k]) => [say, own.filter(r => how(r) === k).length]).filter(([, n]) => n).map(([say, n]) => `${say} ${n} 项`).join('；');
+  // What was not done yet takes one line
+  const notYet = list => list.length ? `<p class="not-yet">还没做过的 ${list.length} 种：${list.map(x => x.name).join('、')}。</p>` : '';
+  const kinds = (all, kind) => { const begun = k => k.topics.some(id => state.topics[id]), list = all.filter(begun); return `<ul class="skills">${list.map(k => {
     const notes = [...new Set(k.topics)].flatMap(id => { const note = freshNote(state, kind, id); return note ? [`${topicName(id)}：${note}`] : []; });
     return `<li><span>${k.name}</span><span>${count(k.topics.map(id => state.topics[id]).filter(Boolean))}</span>${notes.length ? `<small>${notes.join('；')}</small>` : ''}</li>`;
-  }).join('')}</ul>`;
-  const allKnown = (ids, records) => ids.every(id => records[id] && records[id].stage === KNOWN);
+  }).join('')}</ul>${notYet(all.filter(k => !begun(k)))}`; };
+  const allKnown = (ids, records) => ids.every(id => how(records[id]) === 'sure');
   const top = '<p class="top">已经到顶，需要加新内容。</p>';
   const wrongWords = WORD_IDS.filter(w => state.words[w] && state.words[w].stage === 0), words = f => WORD_IDS.filter(w => f(state.words[w])).length;
+  const report = REPORT.build(state, BACKUP.questions(), today(), LESSONS);
+  if (placement.done && typeof READING !== 'undefined' && typeof LANGUAGE_3 !== 'undefined') report.ahead = REPORT.ahead(state, today());
+  const wordsNow = `会了 ${words(r => how(r) === 'sure')} 个，看起来会、还没查 ${words(r => how(r) === 'looks')} 个，在练 ${words(r => how(r) === 'learning')} 个`;
   const texts = Object.entries(reading.texts).sort((a, b) => a[1].date < b[1].date ? 1 : -1), saved = savedCopies();
   return `<div class="parent" lang="zh-CN">
-    <header ${scene()}><h1>家长页</h1>${art('hero-' + hero)}<button data-do="home">返回</button></header>
-    ${broken ? '<p class="warn">这台设备上的旧记录读不出来，原文已另存，没有删除。如果有备份，请在最下面粘贴恢复。</p>' : ''}
+    <header ${scene()}><h1>家长页</h1><button data-do="home">返回</button></header>
+    ${broken ? '<p class="warn">这台设备上的旧记录读不出来，原文已另存，没有删除。如果有备份，请在最下面「备份、恢复、换 iPad」里恢复。</p>' : ''}
     ${saveFailed ? '<p class="warn">浏览器不让保存记录。请检查是否开了无痕浏览，或存储空间是否已满。</p>' : ''}
     ${inkFailed ? '<p class="warn">孩子刚写的字没能存下来，现在只在这个打开着的网页里。先不要关掉，请在下面「写作」里存成图片，再看看存储空间是不是满了。</p>' : ''}
-    <section class="week">
-      <p class="counts"><span>这周练了 <b>${week.length}</b> 次</span><span>一共 <b>${week.length ? minutes(week.reduce((n, e) => n + e.seconds, 0)) : 0}</b> 分钟</span></p>
-      <h2>学到哪了</h2>${progressText()}
-      <button class="go" data-do="map">打开星图</button>
-    </section>
+    ${BACKUP.reminder()}
+    <div class="first">${firstScreen(report)}</div>
+    ${placement.done ? stuckText(report) + aheadText(report) + weekNews(report) + testText() : ''}
+    <button data-do="map">打开星图，看全部知识点</button>
     ${block('maths', '数学', '算术、思考题、挑战题、带图题', `
       <h3>算术</h3>${allKnown(SKILL_IDS, state.math) ? top : ''}
-      <ul class="skills">${SKILLS.map(s => `<li><span>${s.name}</span><span>${status(state.math[s.id], s.id)}</span></li>`).join('')}</ul>
+      <ul class="skills">${SKILLS.filter(s => state.math[s.id]).map(s => `<li><span>${s.name}</span><span>${status(state.math[s.id], s.id)}</span></li>`).join('')}</ul>${notYet(SKILLS.filter(s => !state.math[s.id]))}
       <h3>思考题</h3>
       ${state.think.help.map(id => `<p class="warn">「${byId(THINK, id).name}」这一类需要大人一起看。</p>`).join('')}
       ${last('think', (t, e) => `${byId(THINK, t.id).name}，${t.ok ? '做对' : '做错'}${freshNote(state, 'think', t.id) && e === log.findLast(x => x.think?.id === t.id) ? `，${freshNote(state, 'think', t.id)}` : ''}`)}
@@ -84,30 +169,20 @@ function parentView() {
       <p>现在读第 ${reading.level} 档，共 4 档。第 4 档大约是 Year 4 的程度：第 3 档连着两篇读得好才会开，读不好会退回第 3 档。只数第一次就答对的。</p>
       ${reading.now ? `<p>还没读完：<b lang="en">${TEXTS[reading.now.id][2]}</b>，下次接着做第 ${reading.now.got.length + (reading.now.missed === undefined ? 1 : 0)} 题。</p>` : ''}
       ${texts.length ? table(['日期', '短文', '第一次就对', '答错的问题'], texts.map(([id, t]) => [t.date, `<span lang="en">${TEXTS[id][2]}</span>`, `${t.right} / ${t.of} 题`, t.missed.map(k => ASKS[k] ?? '其他').join('、') || '没有'])) : ''}`)}
-    ${block('spelling', '拼写和听写', `会了 ${words(r => r && r.stage === KNOWN)} 个词`, `
+    ${block('spelling', '拼写和听写', !placement.done ? '还在找起点' : words(Boolean) ? wordsNow : '还没有练过', `
       <h3>拼写</h3>${allKnown(WORD_IDS, state.words) ? top : ''}
-      <p>会了 ${words(r => r && r.stage === KNOWN)} 个，在练 ${words(r => r && r.stage < KNOWN)} 个，还没学 ${words(r => !r)} 个。${wrongWords.length ? `上次写错：${wrongWords.join('、')}。` : ''}</p>
+      <p>${wordsNow}，还没学 ${words(r => !r)} 个。${wrongWords.length ? `上次写错：${wrongWords.join('、')}。` : ''}</p>
       <h3>听写整句</h3>${SENTENCE_IDS.every(id => state.dict.records[id]?.ok) ? top : `<p>现在在第 ${state.dict.level} 级，共 3 级。</p>`}
       ${last('dict', d => d.marks.every(Boolean) ? '全对' : ['单词', '大写', '标点'].filter((_, i) => !d.marks[i]).join('、') + '有错')}`)}
     ${block('writing', '写作', state.writing.some(p => p.date) ? `写完 ${state.writing.filter(p => p.date).length} 篇` : state.writing.length ? '正在写第一篇' : '还没有写过', writingParent())}
     ${block('exam', '小考', examNote(), examParent())}
     ${block('log', '最近的练习', log.length ? `最近一次 ${log.at(-1).date}` : '还没有练习记录', log.length ? table(['日期', '内容', '用时', '结果'],
-      log.slice(-12).reverse().map(e => [e.date, e.door ? BEHIND[e.door] : SESSIONS[e.day ?? e.kind], `${minutes(e.seconds)} 分钟`, e.done ? '做完' : '没做完'])) : '')}
-    ${block('backup', '备份和恢复', '建议每周备份一次', `
-      <h3>备份</h3>
-      <p>记录只存在这台设备的浏览器里。建议每周复制一次，存到备忘录。</p>
-      <button data-do="copy">复制备份</button>
-      <label>备份内容<textarea id="backup" readonly>${exportBackup(state)}</textarea></label>
-      <p role="status" id="copied"></p>
-      <h3>恢复</h3>
-      <label>把备份内容粘贴到这里<textarea id="paste" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea></label>
-      ${saved.map(k => `<button data-saved="${k}">放入 ${k.slice(SAVED.length)} 另存的记录</button>`).join('')}
-      <button data-do="restore">粘贴恢复</button>
-      <p role="status" id="restored"></p>`)}
-    ${block('start', '找起点', placement.done ? `${placement.date} 完成` : '还没做完', `
+      log.slice(-12).reverse().map(e => [e.date, e.door ? BEHIND[e.door] : SESSIONS[e.day ?? e.kind], minutesOf(e.seconds), e.done ? '做完' : '没做完'])) : '')}
+    ${block('backup', '备份、恢复、换 iPad', BACKUP.lastSays(), BACKUP.parent(saved))}
+    ${block('start', '找起点', placement.done ? `${placement.date} 完成` : log.some(e => e.kind === 'check' && e.done) ? '第 1 天做完了，共 2 天' : '还没做完，共 2 天', `
       ${startText()}
       <h3>重新找起点</h3>
-      <p>从头找一次，分两天做。现在的记录会先自动另存，之后可以在上面「恢复」里放回来。</p>
+      <p>从头找一次，分两天做。现在的记录会先自动另存，想放回来，到上面「备份、恢复、换 iPad」最下面的「老办法」里选。</p>
       <button data-do="restart">重新找起点</button>
       <p role="status" id="restarted"></p>`)}</div>`;
 }

@@ -1,0 +1,43 @@
+// One file for everything: out and back in, old ones too, and bad ones.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const box = {}; // stands in for localStorage
+Object.assign(globalThis, { KEY: 'ai-tutor', today: () => '2027-02-10', localStorage: { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = String(v); } } });
+const C = require('../core.js'), T = require('../topics.js'), R = require('../report.js'), B = require('../backup.js');
+const { pretendChild } = require('../tools/pretend-child.js');
+const plain = x => JSON.parse(JSON.stringify(x)), ORDER = 'mt_U0waNfD8PB';
+
+test('kept, saved to a file and put back: the same', () => {
+  const s = globalThis.state = pretendChild('2027-02-10');
+  C.openDoor(s, '2027-02-10', 'maths');
+  const item = s.session.items.find(i => !i.example), topic = T.topicOf(item);
+  item.given = item.choices ? (item.answer + 1) % item.choices.length : item.answer + 1;
+  B.noteMiss(item);
+  const kept = B.questions(); assert.equal(kept[topic].length, 1);
+  const text = B.text(), raw = JSON.parse(text);
+  assert.deepEqual(plain(C.importBackup(text)), plain(C.importBackup(C.exportBackup(s))), 'the records are those of the old backup');
+  assert.deepEqual(R.take(kept, raw.missed), kept); assert.deepEqual(R.take({}, raw.missed), R.clean(R.bare(kept)));
+  assert.equal(C.importBackup(text).log.length, s.log.length);
+});
+test('an old backup still works, and what is odd in the new parts does not stop it', () => {
+  const old = C.exportBackup(globalThis.state); assert.ok(!('missed' in JSON.parse(old))); assert.doesNotThrow(() => C.importBackup(old));
+  const odd = JSON.stringify({ ...JSON.parse(old), missed: { [ORDER]: 7, x: [] }, ink: 'nothing' });
+  assert.doesNotThrow(() => C.importBackup(odd)); assert.deepEqual(R.clean(JSON.parse(odd).missed), {}); assert.deepEqual(B.unpackInk('nothing'), []);
+});
+test('handwriting: every line comes back, to a tenth of a point', () => {
+  const lines = Array.from({ length: 200 }, (_, i) => ({ p: Float32Array.from({ length: 2 * (1 + i % 40) }, (_, n) => (i * 37 + n * 13.37) % 720 - 5), fix: i % 3 === 0 })), row = { piece: 'snail-abc12', name: 'page-0', unit: 'snail', topic: null, lines };
+  const file = plain(B.packInk(['snail-abc12/page-0'], [row])), [back] = B.unpackInk(file);
+  assert.equal(back.key, 'snail-abc12/page-0'); assert.equal(back.row.lines.length, 200);
+  back.row.lines.forEach((l, i) => { assert.equal(l.fix, lines[i].fix); assert.equal(l.p.length, lines[i].p.length); l.p.forEach((n, k) => assert.ok(Math.abs(n - lines[i].p[k]) <= .0501)); });
+  const [good] = file;
+  for (const bad of [{ ...good, piece: '../x' }, { ...good, name: 'page-9' }, { ...good, lines: [['%%%', 0]] }, { ...good, lines: [['AAA=', 0]] }, { ...good, lines: 5 }, { ...good, unit: '<b>' }, null]) assert.equal(B.unpackInk([bad, good]).length, 1);
+});
+test('the reminder comes after more than 7 days without a backup', () => {
+  const s = globalThis.state = C.newState(); delete box['ai-tutor-backup']; assert.equal(B.isLate(), false);
+  s.log = [{ date: '2027-02-03' }]; assert.equal(B.isLate(), false); s.log[0].date = '2027-02-02'; assert.equal(B.isLate(), true);
+  B.mark(); assert.equal(B.isLate(), false); box['ai-tutor-backup'] = '2027-02-02'; assert.equal(B.isLate(), true); box['ai-tutor-backup'] = 'odd'; assert.equal(B.isLate(), true);
+});
+test('no room for the questions: the practice goes on', () => {
+  const set = localStorage.setItem; localStorage.setItem = () => { throw new Error('full'); };
+  globalThis.state = pretendChild('2027-02-10'); C.openDoor(state, '2027-02-10', 'maths'); assert.doesNotThrow(() => B.noteMiss(state.session.items[0])); localStorage.setItem = set;
+});

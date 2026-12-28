@@ -1,0 +1,122 @@
+// What the parent page says, and the questions that went wrong.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const C = require('../core.js'), T = require('../topics.js'), R = require('../report.js'), { POINT_WORDS } = require('../points.js');
+const { pretendChild, seeded } = require('../tools/pretend-child.js');
+const DAY = '2027-02-10', ORDER = 'mt_U0waNfD8PB', day = n => C.addDays(DAY, n);
+const done = (n, more = {}) => ({ date: day(n), seconds: 300, done: true, kind: 'practice', of: 10, right: 8, ...more });
+const ready = () => Object.assign(C.newState(), { placement: { ...C.newState().placement, done: true, date: day(-40) } });
+
+test('every point that has questions has a short Chinese name, something to ask, English words and a sign that it is understood', () => {
+  const reading = Object.keys(T.TEXTS).flatMap(id => Array.from({ length: T.TEXTS[id][1] }, (_, n) => C.readQuestion({ id, n, seed: 1 }).topic));
+  const all = new Set([...T.COVERED, ...T.MADE, ...T.LANGUAGE_TOPICS, ...reading]), used = new Set();
+  for (const id of all) {
+    const p = POINT_WORDS[id];
+    assert.ok(p, `points.js has no words for ${id} ${C.INDEX.byId[id]?.name ?? ''}`);
+    assert.match(p.name, /[一-鿿]/); assert.ok(p.name.length <= 24, p.name); assert.match(p.ask, /^「.+」$/); assert.match(p.english, /[a-z]/i);
+    assert.ok(p.done ?? C.INDEX.byId[id]?.done, id); assert.ok(!used.has(p.name), `twice: ${p.name}`); used.add(p.name);
+  }
+});
+
+test('every kind of question can be kept and shown: the words, what the child gave and what is right', () => {
+  const rng = seeded(3), look = (item, what) => {
+    const m = R.miss(item, DAY);
+    assert.ok(m.ask && m.right, what); assert.doesNotMatch(m.ask + '|' + m.said + '|' + m.right, /undefined|null|NaN|\[object|<\w/, what);
+    return m;
+  };
+  for (const id of T.MADE) for (const level of [1, 2, 3]) for (let i = 0; i < 4; i++) {
+    const q = T.makeQuestion(id, level, rng), given = q.choices ? (q.answer + 1) % q.choices.length : q.answer + 1, m = look({ kind: 'made', id, ...q, given }, id);
+    assert.notEqual(m.said, m.right, `${id}: ${m.ask}`);
+    assert.ok(!q.choices || q.choices[0].pic || m.among === undefined || m.among.includes(m.right));
+  }
+  for (const id of T.LANGUAGE_TOPICS) for (const level of [1, 2, 3]) for (let i = 0; i < 4; i++) {
+    const q = T.makeLanguage(id, level, rng, new Set()); if (!q) continue;
+    const m = look({ kind: 'language', ...q, id, given: (q.answer + 1) % q.choices.length }, id); assert.notEqual(m.said, m.right);
+  }
+  for (const s of SKILLS) for (let i = 0; i < 20; i++) { const q = s.make(rng); assert.equal(look({ kind: 'math', id: s.id, ...q, given: 3 }, s.id).right, String(q.answer)); }
+  for (const s of THINK) for (let i = 0; i < 20; i++) look({ kind: 'think', id: s.id, ...s.make(rng), given: 3 }, s.id);
+  for (const id of C.WORD_IDS) assert.doesNotMatch(look({ kind: 'word', id }, id).ask, new RegExp(`\\b${id}\\b`, 'i'), `${id}: the word is in its own question`);
+  for (const id of C.SENTENCE_IDS) look({ kind: 'dict', id }, id);
+  for (const id of Object.keys(T.TEXTS)) for (let n = 0; n < T.TEXTS[id][1]; n++) {
+    const item = { kind: 'read', id, n, seed: 5 }, q = C.readQuestion(item);
+    look({ ...item, missed: q.choices ? (q.answer + 1) % q.choices.length : q.order ? [...q.answer].reverse() : q.answer ? 0 : 1 }, `${id} ${n}`);
+  }
+});
+
+test('three questions for each point, the newest first, and never too much room', () => {
+  let store = {};
+  for (let i = 0; i < 5; i++) store = R.keep(store, ORDER, { date: day(i - 5), ask: `Q${i}`, said: '1', right: '2' });
+  assert.deepEqual(store[ORDER].map(m => m.ask), ['Q4', 'Q3', 'Q2']);
+  for (const [i, id] of Object.keys(POINT_WORDS).entries()) for (let n = 0; n < 3; n++) store = R.keep(store, id, { date: day(i % 60), ask: 'a'.repeat(600), said: 'b', right: 'c', pic: '<svg>' + 'x'.repeat(7900) });
+  assert.ok(JSON.stringify(store).length <= R.ROOM);
+  assert.ok(Object.keys(store).length > 100, 'drawings go before words do');
+  assert.ok(R.miss({ kind: 'made', text: 'x', picture: 'y'.repeat(9000), answer: 1, given: 2 }, DAY).pic === undefined);
+});
+
+test('what comes back from a file: only what is known, never a drawing, and bad parts do not stop the rest', () => {
+  const good = { date: DAY, ask: 'Which?', among: 'a / b', said: 'a', right: 'b' }, here = { [ORDER]: [{ ...good, pic: '<svg></svg>' }] };
+  assert.deepEqual(R.clean(R.bare(here)), { [ORDER]: [{ ...good, drawn: true }] });
+  assert.deepEqual(R.clean({ [ORDER]: [good, { ...good, date: 'x' }, { ...good, ask: 5 }, null, { ...good, said: 'z'.repeat(9999) }], mt_nothing: [good], __proto__x: [good], constructor: [good] }), { [ORDER]: [good] });
+  assert.deepEqual(R.clean({ [ORDER]: [{ ...good, pic: '<svg onload=alert(1)>', saidPic: 'x' }] }), { [ORDER]: [good] });
+  for (const bad of [null, 5, 'x', [], [[]], { [ORDER]: 'x' }]) assert.deepEqual(R.clean(bad), {});
+  assert.deepEqual(R.take(here, R.bare(here)), here, 'the drawing that is still here stays');
+  assert.deepEqual(R.take({}, R.bare(here)), { [ORDER]: [{ ...good, drawn: true }] });
+});
+
+test('weakest: most days first, two mistakes in a week are enough, and what is right again is left out', () => {
+  const s = ready(), wrong = (n, ...ids) => done(n, { wrong: ids }), FRAC = 'mt_cFltwUQi-d', LIST = 'mt_ntqNLHsj5n', TIME = 'mt_0XxyaQLRhn';
+  s.log = [wrong(-9, FRAC, TIME), wrong(-3, ORDER, FRAC), wrong(-3, ORDER), wrong(-2, FRAC), wrong(-1, LIST), wrong(-30, 'mt_VhBH8wrFC6')];
+  for (const id of [ORDER, FRAC, LIST]) s.topics[id] = { stage: 0, due: DAY, level: 1, run: -1 };
+  s.topics[TIME] = { stage: 1, due: day(2), level: 1, run: 1 };
+  let r = R.build(s, {}, DAY);
+  assert.deepEqual(r.weak.map(w => [w.id, w.days, w.times, w.stuck]), [[FRAC, 3, 2, true], [ORDER, 1, 2, true], [LIST, 1, 1, false]]);
+  assert.deepEqual(r.fixed, [TIME]);
+  s.topics[FRAC].stage = 1; assert.equal(R.build(s, {}, DAY).weak[0].id, FRAC, 'right once does not end it when it was wrong again and again');
+  s.topics[FRAC].stage = 2; assert.equal(R.build(s, {}, DAY).weak[0].id, ORDER);
+  r = R.build(s, { [ORDER]: [{ date: DAY, ask: 'q', said: 'a', right: 'b' }] }, DAY); assert.equal(r.weak[0].asked[0].ask, 'q');
+});
+
+test('a practice that was not finished is not counted, its minutes are', () => {
+  const s = ready(); s.log = [done(-1), { ...done(-2), done: false }, done(-8)];
+  const { week, before, count } = R.build(s, {}, DAY);
+  assert.deepEqual([week.times, week.days, week.half, week.seconds, before.times, count], [1, 1, 1, 600, 1, 2]);
+});
+
+test('known means right again on a later day. What was taken from where to start is a guess', () => {
+  const s = ready(), start = s.placement.date;
+  assert.deepEqual([null, { stage: 0, due: DAY }, { stage: 1, due: DAY }, { stage: 3, due: day(5), guess: true }, { stage: 3, due: C.addDays(start, 14) }, { stage: 2, due: day(5) }].map(r => R.how(s, r)), [null, 'learning', 'learning', 'looks', 'looks', 'sure']);
+  const child = pretendChild(DAY, { weeks: 1 }), r = R.build(child, {}, DAY);
+  assert.ok(r.looks.length > 5); for (const id of r.grown) assert.ok(!r.looks.includes(id));
+  const first = R.areas(s); assert.ok(first.every(a => a.sure === 0 && a.none === a.all && a.say === '还没开始'));
+  for (const a of R.areas(child)) assert.equal(a.sure + a.looks + a.learning + a.none, a.all);
+  assert.deepEqual([R.monthsLeft('2027-02-10'), R.monthsLeft('2028-03-01'), R.monthsLeft('2028-04-01')], [13, 0, -1]);
+});
+
+test('the next Today is worked out with a copy', () => {
+  const s = pretendChild(DAY), before = JSON.stringify(s), a = R.ahead(s, DAY);
+  assert.equal(JSON.stringify(s), before); assert.ok(a.chief && [...a.fresh, ...a.wrong, ...a.rest].includes(a.chief));
+  assert.deepEqual(R.ahead(s, DAY), a, 'the same all day');
+  assert.equal(a.tomorrow, false); s.log.push(done(0, { day: 'reading' })); assert.equal(R.ahead(s, DAY).tomorrow, true);
+});
+
+test('questions about one point: for every point, through the same records, and nothing that waits is lost', () => {
+  const child = pretendChild(DAY, { weeks: 1 });
+  for (const topic of Object.keys(POINT_WORDS)) {
+    const s = structuredClone(child);
+    C.openDoor(s, DAY, 'today', seeded(2)); const waits = JSON.stringify(s.session), to = R.practise(s, topic, DAY, seeded(4));
+    if (to !== 'on') { assert.ok(to === 'write' || C.INDEX.byId[topic]?.domain === 'Reading Comprehension' || !T.COVERED.has(topic) || C.INDEX.byId[topic], topic); assert.equal(JSON.stringify(s.session), waits); continue; }
+    const { items } = s.session, n = items.length; assert.ok(n >= 1 && n <= 5, topic); assert.ok(items.every(i => T.topicOf(i) === topic || i.kind === 'math'), topic);
+    assert.equal(JSON.stringify(s.parked.today), waits, 'Today waits as it was');
+    if (n > 1) { // half way, Today, and back again
+      C.record(s, true, DAY); C.next(s, DAY, seeded(1)); C.openDoor(s, DAY, 'today', seeded(2)); assert.equal(JSON.stringify(s.session), waits);
+      R.practise(s, topic, DAY, seeded(9)); assert.equal(s.session.pos, 1); assert.equal(s.session.items, items);
+    }
+    while (s.session?.door === `help-${topic}`) { const item = s.session.items[s.session.pos]; if (item.kind === 'dict') item.marks = [true, true, true]; C.record(s, true, DAY); C.next(s, DAY, seeded(1)); }
+    assert.ok(s.log.at(-1).done); assert.deepEqual(C.importBackup(C.exportBackup(s)).log.at(-1), JSON.parse(JSON.stringify(s.log.at(-1))), topic);
+  }
+});
+test('a point that was wrong goes up one step when it is right, not more', () => {
+  const s = pretendChild(DAY); assert.equal(s.topics[ORDER].stage, 0); R.practise(s, ORDER, DAY, seeded(4));
+  while (s.session) { C.record(s, true, DAY); C.next(s, DAY, seeded(1)); }
+  assert.deepEqual([s.topics[ORDER].stage, s.topics[ORDER].due], [1, day(3)]);
+});

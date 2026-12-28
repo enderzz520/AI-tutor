@@ -1,0 +1,149 @@
+// The backup as one file, with the handwriting, and back again. Also the drawer for the last questions that went wrong (see report.js).
+// A backup is the text of exportBackup in core.js with two more things in it: missed and ink. So an older page can read a new one, and this page reads the old ones.
+// Everything stays under names that start with KEY: -missed (the questions), -backup (the day of the last backup).
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'), { REPORT: require('./report.js') });
+
+const BACKUP = (() => {
+  const EVERY = 7; // days
+  const read = key => { try { return localStorage.getItem(KEY + key); } catch { return null; } };
+  const write = (key, text) => { try { localStorage.setItem(KEY + key, text); return true; } catch { return false; } };
+
+  // ---------- Questions that went wrong ----------
+  // They are only for the parent page. No room for them, or something odd in them: the practice goes on, and the records are safe.
+  function questions() { try { return JSON.parse(read('-missed')) ?? {}; } catch { return {}; } }
+  function noteMiss(item) {
+    try {
+      const topic = topicOf(item);
+      if (state.session.kind !== 'practice' || !topic || !Object.hasOwn(POINT_WORDS, topic)) return;
+      write('-missed', JSON.stringify(REPORT.keep(questions(), topic, REPORT.miss(item, today()))));
+    } catch {}
+  }
+
+  // ---------- The handwriting as text ----------
+  // Whole tenths of a point on the paper, two bytes each
+  const bytesOf = line => new Uint8Array(Int16Array.from(line, n => Math.max(-32768, Math.min(32767, Math.round(n * 10)))).buffer);
+  const toText = line => { let s = ''; for (const b of bytesOf(line)) s += String.fromCharCode(b); return btoa(s); };
+  const toLine = text => Float32Array.from(new Int16Array(Uint8Array.from(atob(text), c => c.charCodeAt(0)).buffer), n => n / 10);
+  const packInk = (keys, rows) => rows.map(({ piece, name, unit, topic, lines }, i) => ({ key: keys[i], piece, name, unit, topic, lines: lines.map(l => [toText(l.p), l.fix ? 1 : 0]) }));
+  // Only pages that are what they should be. Everything else is left out and counted.
+  function unpackInk(ink) {
+    const good = [];
+    for (const r of Array.isArray(ink) ? ink : []) try {
+      const { piece, name, unit, topic = null } = r;
+      if (!/^[a-z0-9-]{1,40}$/.test(piece) || !/^(plan-[0-3]|page-[0-7])$/.test(name) || !/^[a-z0-9]{1,20}$/.test(unit) || !(topic === null || Number.isInteger(topic))) continue;
+      const lines = r.lines.map(([text, fix]) => ({ p: toLine(text), fix: !!fix }));
+      if (lines.every(l => l.p.length && l.p.length % 2 === 0)) good.push({ key: `${piece}/${name}`, row: { piece, name, unit, topic, lines } });
+    } catch {}
+    return good;
+  }
+
+  // ---------- Out ----------
+  const text = ink => JSON.stringify({ ...JSON.parse(exportBackup(state)), missed: REPORT.bare(questions()), ...(ink?.length && { ink }) });
+  async function inkNow() {
+    await saveInk();
+    const keys = await inkStore('readonly', store => store.getAllKeys());
+    return packInk(keys, await inkStore('readonly', store => store.getAll()));
+  }
+  let ready = null, saying = ''; // ready: a file that is made and only waits for a tap
+  const say = line => { saying = line; for (const p of document.querySelectorAll('.backup-says')) p.textContent = line; };
+  const mark = () => write('-backup', today());
+  async function save() {
+    let file = ready, lost = '';
+    if (!file) {
+      say('正在准备……');
+      let ink = [];
+      if (document.getElementById('with-ink')?.checked ?? true) try { ink = await inkNow(); } catch { lost = '手写的字这次读不出来，没有放进去。'; }
+      file = new File([text(ink)], `practice-backup-${today()}.json`, { type: 'application/json' });
+    }
+    ready = null;
+    if (navigator.canShare?.({ files: [file] })) try { await navigator.share({ files: [file] }); done('备份好了。', lost); return; } catch (e) {
+      if (e.name === 'AbortError') { say('已取消，这次没有备份。'); return; }
+      if (e.name === 'NotAllowedError') { ready = file; say(`${lost}文件做好了，请再点一次「备份」。`); return; } // it took too long after the tap
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    done('备份文件已下载，在「文件」App 的「下载」里。', lost);
+  }
+  function done(line, lost) { mark(); saying = line + lost; if (screen === 'parent') render(); }
+
+  // ---------- In ----------
+  async function restore(raw) {
+    const tell = line => { const p = document.getElementById('restored'); if (p) p.textContent = line; };
+    let incoming, more;
+    try { more = JSON.parse(raw.trim()); incoming = importBackup(raw.trim()); }
+    catch { tell('备份内容不完整或不正确。现有记录没有改动。'); return; }
+    const pages = unpackInk(more.ink), odd = (Array.isArray(more.ink) ? more.ink.length : 0) - pages.length;
+    const last = incoming.log.length ? `，最近一次是 ${incoming.log.at(-1).date}` : '';
+    if (!confirm(`备份里有 ${incoming.log.length} 次练习${last}${pages.length ? `，还有 ${pages.length} 页手写的字` : ''}。\n这台设备现有 ${state.log.length} 次练习，会被备份替换。继续吗？`)) { tell('已取消。现有记录没有改动。'); return; }
+    if (state.log.length && !setAside(text())) { tell('没能把现有记录另存，所以没有恢复。现有记录没有改动。请先清理一下存储空间。'); return; }
+    const old = state;
+    state = incoming;
+    saveNow();
+    if (saveFailed) { state = old; tell('没能保存。现有记录没有改动。'); return; }
+    if (more.missed) write('-missed', JSON.stringify(REPORT.take(questions(), more.missed)));
+    broken = false;
+    mark(); // the file is there
+    let line = '已恢复。';
+    if (pages.length) try { // what is already on this iPad is never written over
+      const here = new Set(await inkStore('readonly', store => store.getAllKeys())), fresh = pages.filter(p => !here.has(p.key));
+      if (fresh.length) await inkStore('readwrite', store => { let r; for (const { key, row } of fresh) r = store.put(row, key); return r; });
+      line = `已恢复，包括 ${pages.length} 页手写的字。`;
+    } catch { line = '练习记录已恢复。手写的字没能存下，请看看存储空间，再恢复一次。'; }
+    render();
+    tell(line + (odd ? `有 ${odd} 页手写的字坏了，没有放回来。` : ''));
+  }
+  const saveNow = () => window.save(); // the one in app.js. save here makes the file
+
+  // ---------- On the parent page ----------
+  const daysSince = day => { let n = 0; for (let d = day; d < today() && n < 999; d = addDays(d, 1)) n++; return n; };
+  const lastDay = () => { const d = read('-backup'); return /^\d{4}-\d\d-\d\d$/.test(d ?? '') ? d : null; };
+  const lastSays = () => lastDay() ? `上次备份 ${lastDay()}` : '还没有备份过';
+  // More than 7 days since the last one, or since the first practice
+  function isLate() { const from = lastDay() ?? state.log[0]?.date; return !!from && daysSince(from) > EVERY; }
+  const onHome = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  function reminder() {
+    if (onHome() && !state.log.length) return '<p class="remind">这个图标里还没有记录。以前在 Safari 里练过的话，先到最下面「备份、恢复、换 iPad」里选备份文件恢复，再让孩子练。</p>';
+    const late = isLate();
+    if (!late && !saying) return '';
+    return `<p class="remind"><span class="backup-says" role="status">${saying || (lastDay() ? `已经 ${daysSince(lastDay())} 天没备份了。` : '练了一个多星期，还没有备份过。')}</span>${late ? '<button data-backup="save">现在备份</button>' : ''}</p>`;
+  }
+  const parent = saved => `
+      <h3>备份</h3>
+      <p>记录只在这台 iPad 上。清除网站数据，或者很多天不打开，Safari 都可能把它删掉。每周备份一次，存到「文件」或发给自己。</p>
+      <label class="tick"><input type="checkbox" id="with-ink" checked> 把孩子手写的作文也放进去</label>
+      <button class="go" data-backup="save">备份（存成文件）</button>
+      <p class="backup-says" role="status">${saying}</p>
+      <h3>恢复</h3>
+      <p>选以前存的备份文件。会先告诉你里面有什么，你点了确定才换。换之前，现在的记录会另存一份。</p>
+      <label class="pick">选备份文件<input type="file" id="backup-file"></label>
+      <p role="status" id="restored"></p>
+      <h3>换一台 iPad，分三步</h3>
+      <ol><li>旧 iPad：点上面的「备份（存成文件）」，用「隔空投送」传给新 iPad，或存到 iCloud 云盘。</li>
+        <li>新 iPad：用 Safari 打开同一个网址，按住 Grown-ups 3 秒进家长页，到这里点「选备份文件」。</li>
+        <li>看一眼第一屏的日子和次数对不对。对了，旧的那台就不要再练了，两台的记录不会合在一起。</li></ol>
+      <h3>放到主屏幕，像 App 一样打开</h3>
+      <p>没有网也能练：先在有网时打开一次，等一分钟。听过的录音没有网也能放；没听过的，用 iPad 自带的声音读。</p>
+      <p><b>主屏幕图标的记录和 Safari 是分开的。</b>已经在 Safari 里练过的，先备份；再点 Safari 的分享按钮、「添加到主屏幕」；从新图标打开，到这里选备份文件恢复。以后只从图标进。</p>
+      <details><summary>老办法：复制一段文字（不带手写的字）</summary><div>
+      <button data-do="copy">复制备份</button>
+      <label>备份内容<textarea id="backup" readonly>${text().replace(/&/g, '&amp;').replace(/</g, '&lt;')}</textarea></label>
+      <p role="status" id="copied"></p>
+      <label>把备份内容粘贴到这里<textarea id="paste" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea></label>
+      ${saved.map(k => `<button data-saved="${k}">放入 ${k.slice(SAVED.length)} 另存的记录</button>`).join('')}
+      <button data-do="restore">粘贴恢复</button></div></details>`;
+
+  if (typeof document !== 'undefined') {
+    const app = document.getElementById('app');
+    app.addEventListener('click', e => { if (e.target.closest('[data-backup]')) save(); });
+    app.addEventListener('change', async e => {
+      if (e.target.id !== 'backup-file' || !e.target.files[0]) return;
+      const raw = await e.target.files[0].text();
+      e.target.value = ''; // the same file can be picked again
+      restore(raw);
+    });
+  }
+  return { questions, noteMiss, packInk, unpackInk, text, mark, restore, isLate, lastSays, reminder, parent };
+})();
+
+if (typeof module !== 'undefined') module.exports = BACKUP;

@@ -364,6 +364,7 @@ function enterQuestion() {
 function answer(ok) {
   const q = current(), first = !state.words[q.id];
   if (q.again && (q.kind === 'challenge' || (entryOf(state).fresh ?? []).length >= 3)) { q.ok ??= ok; return; }
+  if (!ok) BACKUP.noteMiss(q);
   if (SPELLING.KINDS.includes(q.kind)) { SPELLING.record(state, q, ok, today()); return; }
   record(state, ok, today());
   if (q.kind === 'word' && !checking()) SPELLING.note(state, q, first, today());
@@ -395,6 +396,7 @@ const actions = {
     }
     stepShown = null;
     cheer = null;
+    navigator.storage?.persist?.().catch(() => {}); // asks Safari not to clear the records away
     openDoor(state, today(), door);
     SPELLING.extend(state, today(), Math.random, estimate(state.session.items));
     enterQuestion();
@@ -405,6 +407,7 @@ const actions = {
   grow: openGrow,
   ...examActions,
   ...spellActions,
+  ...parentActions,
   check() {
     const q = current();
     if (q.kind === 'read') { checkRead(q); return; }
@@ -438,28 +441,15 @@ async function copyBackup() {
   let ok = false;
   try { await navigator.clipboard.writeText(box.value); ok = true; }
   catch { box.focus(); box.select(); ok = document.execCommand('copy'); } // plain http has no clipboard API
+  if (ok) BACKUP.mark();
   document.getElementById('copied').textContent = ok ? '已复制。' : '没能自动复制。请长按上面的内容，全选后拷贝。';
 }
-function restore() {
-  const say = text => { document.getElementById('restored').textContent = text; };
-  let incoming;
-  try { incoming = importBackup(document.getElementById('paste').value.trim()); }
-  catch { say('备份内容不完整或不正确。现有记录没有改动。'); return; }
-  const last = incoming.log.length ? `，最近一次是 ${incoming.log[incoming.log.length - 1].date}` : '';
-  if (!confirm(`备份里有 ${incoming.log.length} 次练习${last}。\n这台设备现有 ${state.log.length} 次练习，会被备份替换。继续吗？`)) { say('已取消。现有记录没有改动。'); return; }
-  const old = state;
-  state = incoming;
-  save();
-  if (saveFailed) { state = old; say('没能保存。现有记录没有改动。'); return; }
-  broken = false;
-  render();
-  say('已恢复。');
-}
+const restore = () => BACKUP.restore(document.getElementById('paste').value);
 
 function restart() {
   const say = text => { document.getElementById('restarted').textContent = text; };
   if (!confirm('会从头找一次起点，算术和拼写的进度都重新开始。\n现在的记录会先另存。确定吗？')) { say('已取消。现有记录没有改动。'); return; }
-  if (!setAside(exportBackup(state))) { say('没能另存，所以没有重新开始。现有记录没有改动。'); return; }
+  if (!setAside(BACKUP.text())) { say('没能另存，所以没有重新开始。现有记录没有改动。'); return; }
   state = restartPlacement(state);
   save();
   render();
@@ -547,6 +537,8 @@ setInterval(() => {
 addEventListener('storage', e => { if (e.key === KEY) { hush(); load(); screen = 'start'; render(); } });
 
 load();
+// No room, or not allowed: a grown-up hears it before anything is done, not after
+try { localStorage.setItem(KEY + '-try', 'x'.repeat(20000)); localStorage.removeItem(KEY + '-try'); } catch { saveFailed = true; }
 try { if (location.hash === '#parent' && sessionStorage.getItem(KEY + '-grownup')) screen = 'parent'; } catch {}
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 render();

@@ -1,0 +1,60 @@
+/* The parent page. The common parts (.parent, .block) are in style.css. Everything here is only for this page. */
+.parent header { min-height: 0; padding-top: 10px; padding-bottom: 34px; align-items: center; }
+.parent header h1 { padding: 2px 20px; font-size: 24px; }
+.parent header button { min-height: 48px; padding: 4px 22px; }
+.parent .first { position: relative; margin-top: -22px; display: grid; grid-template-columns: 5fr 6fr; gap: 12px; }
+.parent .remind + .first { margin-top: 10px; }
+.parent .remind { position: relative; margin-top: -22px; padding: 6px 8px 6px 20px; min-height: 48px; display: flex; align-items: center; gap: 16px; background: #fdf3cf; border: 2px solid #d9b64a; border-radius: 16px; font-weight: 600; }
+.parent .remind button { min-height: 44px; margin-left: auto; padding: 2px 18px; white-space: nowrap; }
+.parent .first > section { padding: 12px 20px 14px; background: #fffdf8; border: 2px solid var(--line); border-radius: 22px 17px 24px 16px / 17px 23px 16px 21px; }
+.parent .first .how-week { grid-column: 1 / -1; padding: 8px 20px 10px; background: #e4f3e6; }
+.parent .first .weakest { background: #fbe9dc; }
+.parent .first .weekend { background: #fdf3cf; }
+.parent .first .wide { grid-column: 1 / -1; }
+.parent .first h2 { font-size: 17px; font-weight: 600; color: var(--soft); }
+.parent .lead { font-size: 25px; font-weight: 700; line-height: 1.35; }
+.parent .test .lead { font-size: 20px; }
+.parent .first ol { margin: 4px 0 0; padding-left: 1.3em; }
+.parent .first li + li { margin-top: 6px; }
+.parent .say { font-weight: 700; font-size: 20px; line-height: 1.4; }
+.parent .go { min-height: 52px; margin-top: 8px; }
+.parent .missed { margin: 6px 0; padding: 8px 14px 10px; background: #fff; border: 2px solid var(--line); border-radius: 14px; }
+.parent .missed .q { font-size: 19px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.parent .missed .gave { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 4px; }
+.parent .missed .gave > span { min-width: 0; overflow-wrap: anywhere; }
+.parent .missed b { color: var(--again); }
+.parent .missed b.right { color: var(--go); }
+.parent .missed .drawing svg { display: block; width: auto !important; max-width: 100% !important; height: auto; max-height: 150px; margin: 4px 0; }
+.parent .missed .drawing.small { display: block; }
+.parent .missed .drawing.small svg { max-height: 84px; }
+.parent .topic-part { margin-top: 26px; }
+.parent .topic-part h2 { margin-bottom: 6px; }
+.parent > button { display: block; margin: 24px auto 0; }
+.parent .weak-point { margin-top: 8px; border: 2px solid var(--line); border-radius: 16px; }
+.parent .weak-point summary { min-height: 52px; padding: 8px 20px; display: flex; align-items: center; gap: 16px; cursor: pointer; }
+.parent .weak-point summary span { margin-left: auto; color: var(--soft); text-align: right; }
+.parent .weak-point summary::after { content: ""; flex: none; width: 11px; height: 11px; margin-top: -6px; border: solid var(--soft); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.parent .weak-point[open] > summary::after { margin-top: 6px; transform: rotate(-135deg); }
+.parent .weak-point > div { padding: 0 20px 16px; }
+.parent .passage summary { min-height: 44px; padding: 8px 0; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.parent .passage p { margin: 0 0 10px; }
+.parent .squares-key i, .parent .squares i { display: inline-block; width: 15px; height: 15px; border: 1.5px solid #8a8f7a; border-radius: 4px; }
+.parent .squares-key i { margin: 0 6px 0 14px; vertical-align: -2px; }
+.parent .squares-key i:first-child { margin-left: 0; }
+.parent i.sure { background: #17624f; border-color: #17624f; }
+.parent i.looks { background: repeating-linear-gradient(45deg, #17624f 0 2px, #fff 2px 5px); border-color: #17624f; }
+.parent i.learning { background: #ffc83d; border-color: #a87a10; }
+.parent i.none { background: #fff; }
+.parent .areas { list-style: none; padding: 0; }
+.parent .areas li { display: grid; grid-template-columns: 10em 1fr 10em; align-items: center; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.parent .areas .squares { display: flex; flex-wrap: wrap; gap: 3px; }
+.parent .areas li > span:last-child { font-weight: 600; }
+.parent .areas small { display: block; font-weight: 500; }
+.parent .not-yet { margin-top: 8px; font-size: 16px; color: var(--soft); }
+.parent .tick { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.parent .tick input { width: 26px; height: 26px; }
+.parent .pick { display: inline-flex; align-items: center; min-height: 52px; margin: 8px 0; padding: 8px 22px; font-weight: 600; background: #fff; border: 2px solid var(--line); border-radius: 20px 15px 22px 14px / 15px 21px 14px 19px; cursor: pointer; }
+.parent .pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.parent .pick:focus-within { outline: 4px solid #6aa7c4; outline-offset: 2px; }
+.parent .backup details summary { min-height: 44px; margin-top: 16px; display: list-item; padding: 8px 0; }
+@media (max-width: 700px) { .parent .first { grid-template-columns: 1fr; } .parent .areas li { grid-template-columns: 1fr; gap: 2px; } }

@@ -1,0 +1,95 @@
+// The backup as a file and back again, the reminder, a full iPad, and "a few of this kind" from the parent page. Silent.
+//   NODE_PATH=<folder>/node_modules node tools/backup-check.js webkit     or chromium. SHOTS=<folder> saves screenshots
+const assert = require('node:assert/strict'), http = require('node:http'), fs = require('node:fs'), path = require('node:path');
+const engine = process.argv[2] ?? 'webkit', browserType = require('./quiet.js')[engine], root = path.join(__dirname, '..');
+const C = require('../core.js'), { pretendChild } = require('./pretend-child.js');
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const server = http.createServer((q, r) => { const f = path.join(root, q.url === '/' ? 'index.html' : new URL(q.url, 'http://x').pathname); if (!fs.existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'text/plain' }).end(fs.readFileSync(f)); });
+
+(async () => {
+  await new Promise(go => server.listen(0, go));
+  const base = `http://localhost:${server.address().port}/`, browser = await browserType.launch(), today = C.dateStr(new Date());
+  const note = text => console.log(`${engine}: ${text}`);
+  const ipad = async (records, before, size = { width: 1024, height: 690 }) => {
+    const context = await browser.newContext({ viewport: size, hasTouch: true, acceptDownloads: true }), page = await context.newPage(), bad = [];
+    page.on('pageerror', e => bad.push(e.message)); page.on('dialog', d => { page.asked = d.message(); d.accept(); });
+    if (before) await page.addInitScript(before);
+    await page.goto(base); if (records) { await page.evaluate(r => { for (const k in r) localStorage.setItem(k, r[k]); }, records); await page.reload(); }
+    await page.waitForTimeout(400);
+    return { page, saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('ai-tutor'))), missed: () => page.evaluate(() => localStorage.getItem('ai-tutor-missed')),
+      ink: () => page.evaluate(async () => { const keys = await inkStore('readonly', s => s.getAllKeys()), rows = await inkStore('readonly', s => s.getAll()); return rows.map((r, i) => [keys[i], r.unit, r.lines.map(l => [[...l.p].map(n => Math.round(n * 10)), l.fix])]); }),
+      parent: async () => { const b = await page.locator('[data-hold]').boundingBox(); await page.mouse.move(b.x + 20, b.y + 20); await page.mouse.down(); await page.waitForSelector('.parent', { timeout: 10000 }); await page.mouse.up(); await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; })); },
+      shot: async name => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${engine}-${name}.png`) }); },
+      close: async () => { assert.deepEqual(bad, []); await context.close(); } };
+  };
+  const child = pretendChild(today), noShare = () => { navigator.canShare = undefined; }, says = p => p.locator('.backup-says').last().innerText();
+  const records = { 'ai-tutor': JSON.stringify(child), 'ai-tutor-missed': JSON.stringify({ mt_U0waNfD8PB: [{ date: today, ask: '3 + 4 = ?', said: '8', right: '7' }] }) };
+  let file;
+
+  { // Out: reminder, file
+    const t = await ipad(records, noShare), { page } = t;
+    await page.evaluate(() => inkStore('readwrite', s => { s.put({ piece: 'snail-a1', name: 'plan-0', unit: 'snail', topic: 0, lines: [{ p: Float32Array.from([1.5, 2, 30.4, 700.1]), fix: false }] }, 'snail-a1/plan-0'); return s.put({ piece: 'snail-a1', name: 'page-0', unit: 'snail', topic: 0, lines: [{ p: Float32Array.from([5, 6]), fix: true }] }, 'snail-a1/page-0'); }));
+    const ink = await t.ink(), was = await t.saved();
+    await t.parent(); assert.match(await page.innerText('.remind'), /还没有备份过/); await t.shot('remind');
+    const [got] = await Promise.all([page.waitForEvent('download'), page.locator('.remind button').tap()]);
+    assert.equal(got.suggestedFilename(), `practice-backup-${today}.json`); file = await got.path().then(p => fs.readFileSync(p, 'utf8'));
+    await page.waitForFunction(() => /已下载/.test(document.querySelector('.remind')?.innerText)); assert.equal(await page.locator('.remind button').count(), 0);
+    await page.evaluate(() => localStorage.setItem('ai-tutor-backup', addDays(today(), -8))); await page.reload(); await page.waitForTimeout(400); await t.parent(); assert.match(await page.innerText('.remind'), /已经 8 天没备份了/);
+    note('one tap makes a file, and the reminder comes after 7 days');
+    // The share sheet: cancelled, too slow, done
+    await page.evaluate(() => { navigator.canShare = () => true; window.how = 'AbortError'; navigator.share = async d => { if (how) throw new DOMException('', how); window.sent = d.files[0].name; }; });
+    await page.locator('.remind button').tap(); await page.waitForFunction(() => /已取消/.test(document.querySelector('.backup-says').textContent)); assert.notEqual(await page.evaluate(() => localStorage.getItem('ai-tutor-backup')), today);
+    await page.evaluate(() => { how = 'NotAllowedError'; }); await page.locator('.remind button').tap(); await page.waitForFunction(() => /再点一次/.test(document.querySelector('.backup-says').textContent));
+    await page.evaluate(() => { how = ''; }); await page.locator('.remind button').tap(); await page.waitForFunction(() => /备份好了/.test(document.querySelector('.backup-says').textContent)); assert.equal(await page.evaluate(() => sent), got.suggestedFilename());
+    note('the share sheet: cancelled is not a backup, too slow asks for another tap, then done');
+    await t.close();
+
+    // In: a new iPad gets everything
+    const n = await ipad(null, noShare); await n.parent();
+    await n.page.setInputFiles('#backup-file', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+    await n.page.waitForFunction(() => /已恢复/.test(document.getElementById('restored')?.textContent));
+    assert.match(n.page.asked, new RegExp(`备份里有 ${was.log.length} 次练习[^]*2 页手写的字`)); assert.deepEqual(await n.saved(), was); assert.equal(await n.missed(), records['ai-tutor-missed']); assert.deepEqual(await n.ink(), ink);
+    await n.page.reload(); await n.page.waitForTimeout(400); assert.deepEqual(await n.saved(), was); note('a new iPad: records, the questions that went wrong and the handwriting are all the same');
+    // A broken file changes nothing
+    await n.parent(); await n.page.setInputFiles('#backup-file', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(file.slice(0, -40)) });
+    await n.page.waitForFunction(() => /不完整/.test(document.getElementById('restored').textContent)); assert.deepEqual(await n.saved(), was); note('half a file: nothing changes');
+    await n.close();
+  }
+  { // A backup from before all this, pasted as before
+    const old = C.exportBackup(child), t = await ipad(null, noShare); await t.parent();
+    await t.page.fill('#paste', old); await t.page.locator('[data-do=restore]').tap(); await t.page.waitForFunction(() => /已恢复/.test(document.getElementById('restored')?.textContent));
+    assert.deepEqual(await t.saved(), JSON.parse(JSON.stringify(C.importBackup(old)))); assert.equal((await t.saved()).log.length, child.log.length); note(`an old backup: all ${child.log.length} practices are there`);
+    await t.close();
+  }
+  { // Nothing can be stored
+    const t = await ipad(null, () => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    assert.match(await t.page.innerText('.home'), /grown-up/); await t.shot('cannot-save'); note('an iPad that cannot store: the home page says so before the first question');
+    await t.close();
+  }
+  for (const size of [{ width: 1024, height: 690 }, { width: 810, height: 1000 }]) { // A few of this kind, half of it, then the rest
+    const t = await ipad(records, noShare, size), { page } = t;
+    await t.parent(); const button = page.locator('.first [data-do=practise], .weak-point [data-do=practise]').first(), topic = await button.getAttribute('data-topic');
+    await page.waitForTimeout(400); await button.tap(); await page.waitForSelector('.work'); await t.shot(`few-${size.width}`);
+    const s = (await t.saved()).session; assert.equal(s.door, `help-${topic}`); assert.equal(s.items.length, 5);
+    await page.reload(); await page.waitForTimeout(400); assert.deepEqual((await t.saved()).session.items.map(i => i.id), s.items.map(i => i.id), 'still there');
+    assert.ok(await page.evaluate(() => { const e = document.scrollingElement; return e.scrollWidth <= innerWidth; }));
+    // All five as a child: the first one wrong, the others right
+    if (await page.locator('.home').count()) { await t.parent(); await page.waitForTimeout(400); await button.tap(); }
+    await page.waitForSelector('.work'); const wrong = (await t.saved()).session.items[0], kept = JSON.parse(await t.missed())[topic]?.length ?? 0;
+    for (let n = 0, missedOne = false; n < 40 && await page.evaluate(() => screen === 'work' && !!state.session && !cheer); n++) {
+      await page.evaluate(() => { renderedAt = 0; }); const next = page.locator('[data-do=next]');
+      if (await next.count()) { if (missedOne === 1) { await t.shot(`few-wrong-${size.width}`); missedOne = 2; } await next.first().tap(); continue; }
+      const q = await page.evaluate(() => ({ answer: current().answer, of: current().choices?.length })), right = !!missedOne; missedOne ||= 1;
+      assert.ok(q.of, 'this kind has answers to tap'); await page.locator(`[data-pick="${right ? q.answer : (q.answer + 1) % q.of}"]`).tap(); await page.locator('[data-do=check]').tap();
+    }
+    const end = await t.saved(); assert.equal(end.session, null); assert.equal(end.log.at(-1).done, true); await t.shot(`few-end-${size.width}`);
+    const list = JSON.parse(await t.missed())[topic]; assert.ok(list.length === Math.min(3, kept + 1)); assert.ok(list[0].ask && list[0].said && list[0].right, wrong.text);
+    await t.close();
+  }
+  { // A reading question that went wrong: the text is there, to point to the sentence
+    const t = await ipad({ ...records, 'ai-tutor-missed': JSON.stringify({ mt_x: [{ date: today, ask: '《The Left Glove》What does it mean?', said: 'a', right: 'b' }] }) }, noShare);
+    const html = await t.page.evaluate(() => missed(BACKUP.questions().mt_x[0])); assert.match(html, /先看短文/); assert.match(html, /So look at me: a glove!/); assert.ok(!(await t.page.evaluate(() => passage('《<b>》x')))); await t.close();
+  }
+  note('a few of this kind: starts from the parent page, stays after the page was closed, and a mistake is kept with the answer the child gave');
+  await browser.close(); server.close(); console.log(`${engine}: all passed`);
+})().catch(e => { console.error(e); process.exit(1); });

@@ -1,0 +1,179 @@
+// What the parent page says, worked out from the records. No page needed here, so Node can test it. The words for each knowledge point are in points.js, the page is parent.js.
+// Also here: the last few questions that went wrong, kept word for word under a key of their own, so the records themselves stay as they are.
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'), require('./topics.js'), require('./questions.js'), require('./words.js'), require('./map-rules.js'), require('./points.js'), { READING: require('./reading.js'), EXAM: require('./exam.js'), PICTURES: require('./pictures.js') });
+
+const REPORT = (() => {
+  const ENOUGH = 10; // practices, before a year is named
+  const STUCK = 3, TWICE = 2, WEEK = 7; // days with a mistake in two weeks, or mistakes in one week
+  const TEST = [2028, 3]; // NAPLAN of Year 3
+
+  // ---------- Questions that went wrong ----------
+  // { [topic]: [{ date, ask, among, said, right, pic, saidPic, rightPic }] }, the newest first. among: the choices, when they are short. said is '' when the child wrote it by hand. Pictures only when they are small.
+  const MOST = 3, PIC = 8000, TEXT = 700, ROOM = 300000; // questions for each point, characters for a picture, for a text, and for everything together
+  const plain = html => String(html ?? '').replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const number = (q, x) => q.dial !== undefined ? PICTURES.TOOLS.digital(x) : q.unit === '$' ? `$${x}` : [x, q.unit].filter(p => p || p === 0).join(' ');
+  function miss(item, date) {
+    const cut = o => Object.fromEntries(Object.entries({ date, ...o }).filter(([k, v]) => v !== undefined && (!/pic$/i.test(k) || v && v.length <= PIC)).map(([k, v]) => [k, /pic$/i.test(k) ? v : String(v).slice(0, TEXT)]));
+    if (item.kind === 'word') return cut({ ask: `听写：${WORDS[item.id].replace(new RegExp(`\\b${item.id}\\b`, 'i'), '____')}`, said: typeof item.given === 'string' ? item.given : '', right: item.id });
+    if (item.kind === 'dict') return cut({ ask: '听写整句', said: '', right: SENTENCES.find(s => s.id === item.id).text });
+    if (item.kind === 'read') {
+      const q = readQuestion(item), tell = x => x === undefined || x === null ? '' : q.choices ? q.choices[x].text : q.order ? x.map(i => q.order[i]).join(' → ') : READING.sentences(q.passage)[x];
+      return cut({ ask: `《${q.passage.title}》${plain(q.text)}`, said: plain(tell(item.missed)), right: plain(tell(q.answer)) });
+    }
+    const q = item, given = q.given ?? null, chosen = x => q.choices[x].pic ? `图 ${PICTURES.letter(x)}` : plain(q.choices[x].text);
+    // One word of the sentence is meant: it goes into brackets
+    const sentence = !q.sentence ? '' : q.write && !q.tap ? q.sentence.split(' ').map((w, i) => i === q.answer ? `[${w}]` : w).join(' ') : q.sentence.replace(/\*(\w+)/, '[$1]');
+    const among = q.choices && !q.tap && !q.write && !q.choices[0].pic ? q.choices.map(c => plain(c.text)).join(' / ') : '';
+    return cut({ ask: [plain(q.text), sentence].filter(Boolean).join(' '), among: among.length < 90 && among || undefined, pic: q.picture || undefined,
+      said: given === null ? '' : q.write && given === q.answer ? '' : q.choices ? chosen(given) : number(q, given), right: q.write || (q.choices ? chosen(q.answer) : number(q, q.answer)),
+      saidPic: given === null ? undefined : q.choices?.[given]?.pic, rightPic: q.choices?.[q.answer]?.pic });
+  }
+  const size = store => JSON.stringify(store).length;
+  function keep(store, topic, one) {
+    const next = { ...store, [topic]: [one, ...(store[topic] ?? [])].slice(0, MOST) };
+    let left = size(next) - ROOM; // too much by this many characters
+    if (left <= 0) return next;
+    for (const m of Object.values(next).flat().sort((a, b) => a.date < b.date ? -1 : 1)) if (left > 0 && m !== one) { left -= size(m); delete m.pic; delete m.saidPic; delete m.rightPic; left += size(m); } // the pictures of the oldest ones go first
+    for (const t of Object.keys(next).filter(t => t !== topic).sort((a, b) => next[a][0].date < next[b][0].date ? -1 : 1)) if (left > 0) { left -= size(next[t]); delete next[t]; }
+    return next;
+  }
+  // For a backup: words only. Drawings are not taken back from a file, because a file can come from anywhere.
+  const bare = store => Object.fromEntries(Object.entries(store).map(([t, list]) => [t, list.map(({ date, ask, among, said, right, pic, rightPic }) => ({ date, ask, ...(among && { among }), said, right, ...((pic || rightPic) && { drawn: true }) }))]));
+  // Whatever is wrong is left out. It never stops the rest from coming back.
+  function clean(store) {
+    const out = {}, text = x => typeof x === 'string' && x.length <= TEXT;
+    if (!store || typeof store !== 'object' || Array.isArray(store)) return out;
+    for (const [t, list] of Object.entries(store)) {
+      if (!Object.hasOwn(POINT_WORDS, t) || !Array.isArray(list)) continue;
+      const good = list.filter(m => m && /^\d{4}-\d\d-\d\d$/.test(m.date) && text(m.ask) && text(m.said) && text(m.right)).slice(0, MOST).map(({ date, ask, among, said, right, drawn }) => ({ date, ask, ...(text(among) && { among }), said, right, ...(drawn === true && { drawn }) }));
+      if (good.length) out[t] = good;
+    }
+    return out;
+  }
+  // What a backup brings back. A question that is still here too keeps its drawing.
+  const take = (here, file) => Object.fromEntries(Object.entries(clean(file)).map(([t, list]) => [t, list.map(m => (here[t] ?? []).find(x => x.date === m.date && x.ask === m.ask && x.said === m.said) ?? m)]));
+  // With the ones from the monthly test, which keeps its own
+  function originals(state, store, topic) {
+    const tests = state.exam.tests.flatMap(t => EXAM.PARTS.flatMap(p => (t.parts[p].done ? t.parts[p].marks : []).filter(m => !m.right && m.topic === topic).map(m => ({ date: t.parts[p].date, ask: m.ask, said: m.said, right: m.answer, test: true }))));
+    return [...(store[topic] ?? []), ...tests].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0).slice(0, MOST);
+  }
+  // Older records did not keep the question. Then the page shows one of the same kind, the same one all day.
+  function sample(state, topic, today) {
+    const rng = repeatable([...topic + today].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 0x5bd1e995), 7)), level = state.topics[topic]?.level ?? 1, ids = table => Object.keys(table).filter(id => table[id] === topic);
+    const wrong = SKILL_IDS.filter(id => SKILL_TOPIC[id] === topic).sort((a, b) => (state.math[a]?.stage ?? 9) - (state.math[b]?.stage ?? 9))[0], word = ids(WORD_TOPIC).find(w => state.words[w]?.stage === 0), think = ids(THINK_TOPIC)[0];
+    const item = wrong ? { kind: 'math', id: wrong, ...SKILLS.find(s => s.id === wrong).make(rng) } : word ? { kind: 'word', id: word } : makersOf(topic).length ? { kind: 'made', ...makeQuestion(topic, level, rng, false) }
+      : LANGUAGE_TOPICS.includes(topic) ? { kind: 'language', ...makeLanguage(topic, level, rng, new Set()) } : think ? { kind: 'think', id: think, ...THINK.find(t => t.id === think).make(rng) } : null;
+    return item && { ...miss({ ...item, given: undefined }, today), sample: true };
+  }
+
+  // ---------- How sure ----------
+  // A guess: known only from "where to start", or right once. The same rule as in progressOf in core.js.
+  const guessed = (state, r) => !!r.guess || !!state.placement.date && r.stage >= MASTERED && addDays(r.due, -[0, 3, 7, 14][r.stage]) <= state.placement.date;
+  // sure: right again on a later day. looks: probably, not asked yet. learning: begun. null: nothing yet
+  const how = (state, r) => !r ? null : r.stage < MASTERED ? 'learning' : guessed(state, r) ? 'looks' : 'sure';
+
+  // ---------- The week, and what is weakest ----------
+  const mistakes = ({ wrong = [], think, dict }) => [...new Set([...wrong, think && !think.ok && THINK_TOPIC[think.id], dict && dict.marks.includes(false) && SENTENCE_TOPIC[dict.id]].filter(t => t && Object.hasOwn(POINT_WORDS, t)))];
+  function span(state, from, to) {
+    const log = state.log.filter(e => e.date > from && e.date <= to && (e.seconds || e.of)), sum = key => log.reduce((n, e) => n + (e[key] ?? 0), 0), done = log.filter(e => e.done);
+    return { days: new Set(done.map(e => e.date)).size, times: done.length, half: log.length - done.length, seconds: sum('seconds'), of: sum('of'), right: sum('right'), wrong: new Set(log.flatMap(mistakes)) };
+  }
+  // A lesson that is about this, unless it was done in the last week
+  function lessonFor(state, topic, today, lessons) {
+    const slipped = id => SKILL_TOPIC[id] === topic && state.math[id]?.stage === 0 || THINK_TOPIC[id] === topic && state.log.findLast(e => e.think?.id === id)?.think.ok === false;
+    return lessons.find(l => (l.helps.includes(topic) || l.helps.some(slipped)) && !state.lessons.some(d => d.id === l.id && d.date > addDays(today, -WEEK))) ?? null;
+  }
+  function build(state, store, today, lessons = []) {
+    const progress = progressOf(state), at = id => progress[id] ?? state.topics[id], sum = summary(state, today), last = addDays(today, -WEEK);
+    const week = span(state, last, today), before = span(state, addDays(last, -WEEK), last), days = {}, now = {}; // now: mistakes this week
+    for (const e of state.log) if (e.date > addDays(today, -2 * WEEK) && e.date <= today) for (const id of mistakes(e)) { (days[id] ??= new Set()).add(e.date); if (e.date > last) now[id] = (now[id] ?? 0) + 1; }
+    const times = id => Math.max(now[id] ?? 0, (store[id] ?? []).filter(m => m.date > last && m.date <= today).length); // the log has a point once for each practice
+    const weak = Object.entries(days).map(([id, set]) => ({ id, days: set.size, times: times(id), last: [...set].sort().at(-1), stuck: set.size >= STUCK || times(id) >= TWICE }))
+      .filter(({ id, stuck }) => { const r = at(id); return r && (stuck ? r.stage < MASTERED : !r.stage); })
+      .sort((a, b) => b.stuck - a.stuck || b.days - a.days || b.times - a.times || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0) || (INDEX.byId[a.id]?.level ?? 9) - (INDEX.byId[b.id]?.level ?? 9))
+      .map(x => ({ ...x, asked: originals(state, store, x.id), lesson: lessonFor(state, x.id, today, lessons) }));
+    const grown = sum.mastered.filter(id => proven(progress[id]));
+    return { count: state.log.filter(e => e.done).length, week, before, weak, grown, fixed: [...before.wrong].filter(id => !week.wrong.has(id) && at(id)?.stage >= 1 && !grown.includes(id)),
+      looks: Object.keys(progress).filter(id => progress[id].stage >= MASTERED && !proven(progress[id])), progress };
+  }
+
+  // ---------- What the next Today brings ----------
+  // Made with a copy of the records, exactly as Today makes it. Its numbers are drawn again on the day, so this is the kind of question, not the question.
+  function ahead(state, today) {
+    const done = state.log.some(e => e.date === today && e.day && e.done), day = done ? addDays(today, 1) : today, open = [state.session, state.parked.today].find(s => s?.door === 'today' && s.date === today);
+    let items = open?.items.slice(open.pos), opened = open ? state.log[open.at]?.opened : null;
+    if (!open) {
+      const copy = structuredClone(state);
+      Object.assign(copy, { session: null, parked: {} });
+      startSession(copy, day, repeatable([...day].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 0x5bd1e995), 11)));
+      items = copy.session.items; opened = copy.log.at(-1).opened;
+    }
+    const ids = [...new Set(items.filter(i => !i.example && !i.again).map(topicOf))].filter(t => t && Object.hasOwn(POINT_WORDS, t)), progress = progressOf(state), stage = id => (progress[id] ?? state.topics[id])?.stage;
+    const fresh = ids.filter(id => opened?.includes(id)), wrong = ids.filter(id => stage(id) === 0 && !fresh.includes(id)), shown = id => items.find(i => !i.example && !['word', 'dict', 'read'].includes(i.kind) && topicOf(i) === id), chief = [...fresh, ...wrong, ...ids].find(shown) ?? ids[0], item = shown(chief);
+    return { tomorrow: done, fresh, wrong, rest: ids.filter(id => !fresh.includes(id) && !wrong.includes(id)), text: items.find(i => i.kind === 'read')?.id ?? null, chief, example: item ? miss({ ...item, given: undefined }, day) : null };
+  }
+
+  // ---------- What is still missing for the test ----------
+  const AREAS = [
+    ['数学', '数的大小和位值', ['Number Representation & Place Value', 'Counting & Cardinality', 'Algebra']], ['数学', '加减法', ['Addition & Subtraction']], ['数学', '乘除法', ['Multiplication & Division']], ['数学', '分数', ['Fractions']],
+    ['数学', '钱、时间、测量', ['Measurement', 'Mathematical Thinking']], ['数学', '图形、图表、可能性', ['Geometry', 'Data & Statistics', 'Probability']],
+    ['语言', '拼写', ['Spelling & Word Study', 'Phonics & Word Reading']], ['语言', '语法和标点', ['Grammar & Punctuation']], ['阅读', '阅读和词义', ['Reading Comprehension', 'Vocabulary']],
+  ];
+  // Counts of knowledge points up to Year 3 that have questions here. say: how far, in four steps, by what was right again on a later day
+  function areas(state) {
+    const progress = progressOf(state);
+    return AREAS.map(([paper, name, domains]) => {
+      const ids = INDEX.topics.filter(t => domains.includes(t.domain) && t.level <= 3 && COVERED.has(t.id)).map(t => t.id), n = { sure: 0, looks: 0, learning: 0 };
+      for (const id of ids) if (progress[id]) n[progress[id].stage < MASTERED ? 'learning' : proven(progress[id]) ? 'sure' : 'looks']++;
+      const share = n.sure / ids.length;
+      // near: a guess counts half, one that is being learnt a quarter. Only for saying which are furthest away
+      return { paper, name, all: ids.length, ...n, none: ids.length - n.sure - n.looks - n.learning, share, near: (n.sure + n.looks / 2 + n.learning / 4) / ids.length,
+        say: share >= .8 ? '差不多稳了' : (n.sure + n.looks) / ids.length >= .6 ? n.looks > n.sure ? '多半会，还没查' : '还差一些' : share >= .4 ? '还差一些' : n.sure + n.looks + n.learning ? '还差很多' : '还没开始' };
+    });
+  }
+  const monthsLeft = today => { const [y, m] = today.split('-').map(Number); return (TEST[0] - y) * 12 + TEST[1] - m; };
+
+  // ---------- Five questions about one point ----------
+  // Behind the button of the parent page. It goes through the same records as any practice. Its own place in state.session, so what waits behind the other doors stays there.
+  // Reading and writing have doors of their own: then nothing is made, and the answer is that door.
+  const SIZE = 5;
+  function practise(state, topic, today, rng = Math.random) {
+    if (topic === PLANNING) return 'write';
+    const place = `help-${topic}`, items = [], level = kind => levelOf(state, { kind, id: topic });
+    if (state.session?.date === today && state.session.door === place) return 'on';
+    const waiting = state.parked[place];
+    if (waiting?.date !== today) {
+      const by = (table, records) => Object.keys(table).filter(id => table[id] === topic).sort((a, b) => (records[a]?.stage ?? 9) - (records[b]?.stage ?? 9));
+      const early = r => !!r && !isDue(r, today); // not due yet: it can go down, not up
+      const skills = SKILL_IDS.filter(id => SKILL_TOPIC[id] === topic || SKILL_ALSO[id]?.includes(topic)).sort((a, b) => (state.math[a]?.stage ?? 9) - (state.math[b]?.stage ?? 9));
+      const words = by(WORD_TOPIC, state.words).filter(w => state.words[w]?.stage === 0), english = LANGUAGE_TOPICS.includes(topic), other = english || makersOf(topic).length;
+      for (const id of (words.length || other ? words : by(WORD_TOPIC, state.words)).slice(0, other ? 3 : SIZE)) items.push({ kind: 'word', id, fill: early(state.words[id]), last: true });
+      const { make } = SKILLS.find(s => s.id === skills[0]) ?? {};
+      for (let i = 0; make && i < SIZE; i++) {
+        let q; do q = make(rng); while (items.some(x => x.text === q.text));
+        items.push({ kind: 'math', id: skills[0], fill: i !== 1 || early(state.math[skills[0]]), ...(i && { last: true }), ...q }); // two right in a row count once, as in Today
+      }
+      const said = new Set(), kind = english ? 'language' : 'made', had = items.length;
+      for (let i = 0; !make && other && items.length < SIZE && i < 30; i++) {
+        const q = english ? makeLanguage(topic, level(kind), rng, new Set([...said, ...(i < 15 ? state.said : [])])) : makeQuestion(topic, level(kind), rng, false);
+        if (!q || !english && i < 25 && items.some(x => x.text === q.text && x.picture === q.picture)) continue;
+        for (const k of q.keys ?? []) said.add(k);
+        items.push({ kind, id: topic, fill: items.length > had || early(state.topics[topic]), ...q });
+      }
+      const think = THINK_IDS.find(id => THINK_TOPIC[id] === topic);
+      if (!items.length && think) items.push({ kind: 'think', id: think, ...THINK.find(t => t.id === think).make(rng) });
+      if (!items.length) return 'reading';
+      state.said = [...state.said, ...said].slice(-40);
+    }
+    if (state.session) state.parked[state.session.door] = state.session;
+    delete state.parked[place];
+    if (waiting?.date === today) { state.session = waiting; return 'on'; }
+    state.log.push({ date: today, seconds: 0, done: false, kind: 'practice', door: { word: 'listen', language: 'language' }[items[0].kind] ?? 'maths' });
+    state.session = { date: today, door: place, kind: 'practice', pos: 0, items, at: state.log.length - 1 };
+    return 'on';
+  }
+
+  return { ENOUGH, MOST, ROOM, miss, keep, bare, clean, take, originals, sample, how, build, areas, monthsLeft, practise, ahead };
+})();
+
+if (typeof module !== 'undefined') module.exports = REPORT;

@@ -298,7 +298,7 @@ async function findStart(browser, engine, size, base) {
   await page.waitForFunction(() => document.getElementById('restarted').textContent.includes('好了'));
   assert.deepEqual([(await saved()).placement.done, (await saved()).math], [false, {}]);
   await layout('parent with a saved copy');
-  await page.tap('[data-saved]');
+  await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; })); await page.tap('[data-saved]');
   page.once('dialog', d => d.accept()); await press('[data-do=restore]');
   assert.deepEqual(await saved(), s);
   assert.equal(await page.evaluate(() => localStorage.getItem('other-site')), 'keep me');
@@ -592,7 +592,8 @@ async function languageDay(browser, engine, size, base) {
   const after = await saved();
   await t.openParent();
   const text = await page.innerText('.parent');
-  for (const part of ['以前的摸底', '从「5 和 10 的乘法」开始练', '「比多少」这一类需要大人一起看', '比多少，做错', '标点有错', '会了 25 个，在练 1 个']) assert.ok(text.includes(part), part);
+  for (const part of ['以前的摸底', '从「5 和 10 的乘法」开始练', '「比多少」这一类需要大人一起看', '比多少，做错', '标点有错']) assert.ok(text.includes(part), part);
+  assert.match(text, /会了 \d+ 个，看起来会、还没查 \d+ 个，在练 \d+ 个/);
   await t.shot('13-parent');
   const backup = await page.inputValue('#backup');
   await press('[data-do=copy]');
@@ -631,7 +632,7 @@ async function progress(browser, engine, size, base) {
 
   // Nothing recorded yet
   await t.openParent();
-  assert.match(await page.innerText('.parent'), /还没有记录。先让孩子做几题/);
+  assert.match(await page.innerText('.first'), /这周还没有练[^]*先把 Today 做两天，之后这里才准/); assert.ok(!/Year \d|卡住|在练/.test(await page.innerText('.first')));
   await press('[data-do=map]'); await page.waitForSelector('#legend li', { state: 'attached' });
   assert.match(await page.innerText('h1'), /还没有记录。先让孩子做几题/); assert.equal(await page.locator('.card').count(), 0);
   await shot('empty-map');
@@ -642,10 +643,10 @@ async function progress(browser, engine, size, base) {
   await page.goto(base); await page.evaluate(s => localStorage.setItem('ai-tutor', JSON.stringify(s)), child); await page.reload();
   await t.openParent();
   const text = await page.innerText('.parent');
-  for (const part of ['这周新会的', '下一步', '因为', '要用到它', '卡住的', await page.evaluate(() => INDEX.byId[summary(state, today()).stuck[0]].zh.split(/[，。]/)[0])]) assert.ok(text.includes(part), part);
-  assert.ok(!/undefined|null|mt_/.test(text));
-  assert.ok(await page.evaluate(() => [...document.querySelectorAll('.week .now ul')].every(u => u.children.length <= 3)));
-  assert.match(await page.innerText('.week'), /这周练了 4 次\s*一共 \d+ 分钟[^]*打开星图/);
+  for (const part of ['问孩子：', '要会说：', '怎样算懂了：', 'Today 会练什么', '例题', '这周和上周比', '下周重点：', '离 Year 3 的 NAPLAN 还差哪几块', '打开星图']) assert.ok(text.includes(part), part);
+  assert.ok(!/undefined|null|NaN|mt_|因为已经会了/.test(text));
+  assert.match(await page.innerText('.first'), /这周练得怎样[^]*4 天，做完 4 次[^]*现在最弱的一件事[^]*周末花 10 分钟这样帮/);
+  assert.equal(await page.locator('.first section').count(), 3); assert.ok(await page.evaluate(() => { scrollTo(0, 0); return document.querySelector('.first').getBoundingClientRect().bottom <= innerHeight; }), 'the three answers fit on the first screen');
   assert.match(await page.innerText('.reading'), /短文\s*第一次就对\s*答错的问题/);
   await shot('14-progress-parent-open');
   await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = false; }));
