@@ -24,10 +24,10 @@ test('table: every kind of question is listed, on a real knowledge point or on n
 });
 
 test('table: points that are not on the map are all known, and never count on it', () => {
-  const rng = seeded(1), asked = new Set(T.MAKERS.flatMap(k => k.topics));
-  for (const kind of T.MAKERS) for (const level of [1, 2, 3]) for (let i = 0; i < 300; i++) asked.add(kind.make(rng, level).topic);
+  const rng = seeded(1), kinds = [...T.MAKERS, ...T.LANGUAGE_KINDS], asked = new Set(kinds.flatMap(k => k.topics));
+  for (const kind of kinds) for (const level of [1, 2, 3]) for (let i = 0; i < 300; i++) asked.add(kind.make(rng, level).topic);
   assert.deepEqual([...asked].filter(id => !topicIds.has(id)).sort(), Object.keys(T.OFF_MAP).sort());
-  for (const id of [...Object.values(T.OFF_MAP).flat(), ...T.LATE]) assert.ok(T.MADE.includes(id), id);
+  for (const id of [...Object.values(T.OFF_MAP).flat(), ...T.LATE]) assert.ok([...T.MADE, ...T.LANGUAGE_TOPICS].includes(id), id);
   const s = C.newState();
   for (const id in T.OFF_MAP) s.topics[id] = { stage: 3, due: START, level: 3, run: 0 };
   assert.deepEqual(C.progressOf(s), {});
@@ -90,11 +90,11 @@ test('old records and old backups open with nothing lost, and count on the map',
   assert.equal(at(T.WORD_TOPIC.cake), 1, '2 of its 20 words');
   C.startSession(s, '2027-02-07', seeded(1));
   const has = id => s.session.items.some(i => i.id === id);
-  assert.ok(has('home') && has('groupsPlus'), 'wrong or due comes first');
+  assert.ok(has('home'), 'wrong or due comes first');
   assert.ok(s.session.items.some(i => i.kind === 'made'));
   Object.assign(s, { session: null }).log.at(-1).done = true;
   C.startSession(s, '2027-02-08', seeded(1)); // the language day after it
-  assert.ok(has('add20') && has('a2'), 'wrong comes first');
+  assert.ok(has('add20') && has('a2') && has('groupsPlus'), 'wrong comes first');
 });
 
 test('empty records: nothing is known, and the parent page has nothing to say', () => {

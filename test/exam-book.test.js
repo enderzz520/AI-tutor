@@ -66,6 +66,14 @@ test('what was wrong is asked again in a few days, what was right counts as one 
   assert.equal(C.nextDay(s), C.nextDay(before), 'the days of Today take turns as before');
 });
 
+test('the two challenge questions go into the record of their kinds', () => {
+  const s = pretendChild(DAY); s.challenge = { level: 2, run: [], kinds: { view: { date: later(-20), how: 'alone' } } };
+  const t = EXAM.next(s.exam, DAY, seeded(1)); doPaper(t, 'maths', DAY, x => x.id !== 'view'); BOOK.note(s);
+  assert.deepEqual(s.challenge, { level: 2, run: ['spin'], kinds: { view: { date: DAY, how: 'not' }, spin: { date: DAY, how: 'alone' } } });
+  const asked = n => { const c = copy(s); C.startSession(c, later(n), seeded(1)); return c.session.items.filter(i => i.kind === 'challenge').map(i => i.id); };
+  assert.deepEqual([asked(2).includes('view'), asked(3)], [false, ['view']]);
+});
+
 test('something never practised: right is a first step only, wrong comes back. A mistake that waits already does not wait longer', () => {
   const s = C.newState(); s.placement.done = true;
   s.topics.mt_AF2BeFQwfX = { stage: 0, due: DAY, level: 2, run: -1 };
@@ -123,7 +131,7 @@ test('every point of the test has questions in the practice, or is left alone', 
   for (let seed = 1; seed <= 30; seed++) for (const p of PARTS) for (const x of EXAM.paper(seed, p)) { assert.match(x.q.topic, /^mt_/); if (!T.COVERED.has(x.q.topic) && !T.makersOf(x.q.topic).length) missing.add(x.id + ' ' + x.q.topic); }
   for (const x of missing) assert.ok(!(x.split(' ')[1] in s.topics), x);
   assert.equal(EXAM.paper(1, 'maths').find(x => x.id === 'steps').q.topic, T.THINK_TOPIC.groupsPlus);
-  console.log('no practice yet:', [...missing].join(', ') || 'none');
+  assert.deepEqual([...new Set([...missing].map(x => x.split(' ')[0]))].sort(), ['more', 'spin', 'view'], 'spin and view are recorded by kind, the others are points of reading that are not on the map');
 });
 
 test('the pages: the texts of the test are not loaded with the practice, and nothing is sent anywhere', () => {

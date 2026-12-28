@@ -1,4 +1,4 @@
-// The home page: Today, six doors with a picture each, and a small row of friends. Opened again after everything that is finished.
+// The home page: Today, seven doors with a picture each, and a small row of friends. Opened again after everything that is finished.
 const DOOR_ART = (() => {
   const line = (d, colour = '#4b3a2a', fill = 'none', width = 3) => `<path d="${d}" fill="${fill}" stroke="${colour}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const pencil = (x, y, size = 1) => `<g transform="translate(${x} ${y}) rotate(40) scale(${size})">${line('M-6-40H6V22L0 36L-6 22Z', '#8a6410', '#ffd65c')}${line('M-6 22H6L0 36Z', '#8a6410', '#f6e3bd')}${line('M-6-40H6V-30H-6Z', '#a33e2c', '#ef8a78')}</g>`;
@@ -7,6 +7,8 @@ const DOOR_ART = (() => {
   return {
     maths: svg('#fdeeb5', `<circle cx="50" cy="54" r="32" fill="#ffd257" stroke="#b27312" stroke-width="4"/>${line('M50 22V86M18 54H82', '#b27312', 'none', 3)}<path d="M50 54V22A32 32 0 0 1 82 54Z" fill="#fff6dc" stroke="#b27312" stroke-width="3" stroke-dasharray="5 5"/>
       <circle cx="38" cy="40" r="4.5" fill="#d9533a"/><circle cx="36" cy="68" r="4.5" fill="#d9533a"/><circle cx="64" cy="68" r="4.5" fill="#d9533a"/>${[0, 1, 2].map(i => line(`M${100 + i * 15} 28h12v60h-12ZM${100 + i * 15} 43h12M${100 + i * 15} 58h12M${100 + i * 15} 73h12`, '#3f7d2b', '#a9d98a', 2)).join('')}`),
+    challenge: svg('#f8d7e3', `${line('M22 24H46Q38 8 54 8Q70 8 62 24H86V46Q102 38 102 54Q102 70 86 62V90H22Z', '#5a3c86', '#c3a6ea', 4)}<text x="54" y="74" text-anchor="middle" font-family="Edu SA Beginner" font-size="46" font-weight="700" fill="#3c2563">?</text>
+      ${line('M108 90V66Q124 72 124 58Q124 44 108 50V32H142V90Z', '#8a6410', '#ffd65c', 4)}`),
     reading: svg('#d6ebf5', `${line('M80 34Q52 16 20 28V86Q52 74 80 92Q108 74 140 86V28Q108 16 80 34Z', '#4b3a2a', '#fffdf6')}${line('M80 34V92', '#4b3a2a')}${line('M92 44Q112 36 130 40M92 57Q112 49 130 53M92 70Q112 62 130 66', '#9fb0b8')}
       <circle cx="50" cy="48" r="8" fill="#ffc83d"/>${line('M30 74Q42 56 52 70Q60 58 70 78', '#3f7d2b', '#a9d98a')}`),
     language: svg('#fbdccf', `${line('M18 40Q80 34 142 40V80Q80 86 18 80Z', '#b98d6a', '#fffdf6')}<text x="68" y="67" text-anchor="middle" font-family="Edu SA Beginner" font-size="22" fill="#1d2f3f">bot → boat</text>${line('M27 75q3-3 6 0t6 0t6 0t6 0', '#c24b2a')}${pencil(136, 58, .75)}`),
@@ -15,7 +17,7 @@ const DOOR_ART = (() => {
     map: svg('#17233f', `${line('M34 82L58 54L92 66L126 30M58 54L66 26', '#8fa8d8', 'none', 2)}${star(34, 82, 13, '#ffd65c')}${star(58, 54, 11, '#9ed3ff')}${star(92, 66, 14, '#ffd65c')}${star(126, 30, 12, '#ffc588')}${star(66, 26, 8, '#fff')}<g fill="#cfdcf5"><circle cx="24" cy="34" r="2"/><circle cx="104" cy="24" r="2"/><circle cx="136" cy="72" r="2"/><circle cx="70" cy="90" r="2"/></g>`),
   };
 })();
-const DOOR_NAMES = { maths: 'Picture maths', reading: 'Reading', language: 'Language', listen: 'Listen and write', write: 'Writing', map: 'My map' };
+const DOOR_NAMES = { maths: 'Picture maths', challenge: 'Challenge', reading: 'Reading', language: 'Language', listen: 'Listen and write', write: 'Writing', map: 'My map' };
 
 let cheer = null; // what was just finished: today, check or door
 const doneToday = door => state.log.some(e => e.done && e.date === today() && (door === 'today' ? e.day : e.door === door));

@@ -1,13 +1,14 @@
 // Which knowledge point (mt_…, see data/map.js) every kind of question belongs to. This is the only place that says so.
 // One main knowledge point each. null: nothing on the map fits, so it is practised in list order and does not show on the map.
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js') });
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js') });
 
 // ---------- Question makers that carry their own knowledge points ----------
 // Each entry is { id, name, topics, make(rng, level) } and each question says its own topic, as in pictures.js.
 // To add more: load the file in index.html and map.html, require it above, and add its KINDS here.
 const MAKERS = [...PICTURES.KINDS];
-// The English questions of language.js and the short texts of reading.js load after the start page, so what the rules need to know about them
+// The English questions of language.js and language-2.js, the challenge questions and the short texts of reading.js load after the start page, so what the rules need to know about them
 // is written here too (test/practice.test.js compares the two).
+const [SPEECH, COMPARING] = ['mt_own_speech', 'mt_own_comparing']; // not on the map, so they have an id of our own. In language-2.js their topic is null
 const LANGUAGE_KINDS = [
   ['spfind', '找错词，再写对', ['mt_p_jxNLdus4', 'mt_FYK8m6eHQm', 'mt_Jq0MjURrRC', 'mt_37QCuGOxFe']],
   ['spfix', '写对错词', ['mt_p_jxNLdus4', 'mt_FYK8m6eHQm', 'mt_Jq0MjURrRC']],
@@ -17,8 +18,24 @@ const LANGUAGE_KINDS = [
   ['class', '词的种类', ['mt_yBJyCfhtem', 'mt_qzwQAOfurw']],
   ['pron', '代词', ['mt_sZXPK1FnRB', 'mt_9yFAtUkoYr']],
   ['prep', '介词', ['mt_B8JOz79O6t']],
-].map(([id, name, topics]) => ({ id, name, topics, make: (rng, level) => LANGUAGE.KINDS.find(k => k.id === id).make(rng, level) }));
+  ['apos', '撇号', ['mt_IntmJBg4VQ', 'mt_mKAZTqItRG', 'mt_HdI1y5KsBl']],
+  ['sent', '完整句子和断句', ['mt_wtbCz5hBdw', 'mt_QEr24lqzvH']],
+  ['list', '列举的逗号', ['mt_ntqNLHsj5n']],
+  ['speech', '引号', [SPEECH]],
+  ['conj', '连词', ['mt_YXVQaufkKO', 'mt_wq-1OJ_8s5', 'mt_B8JOz79O6t']],
+  ['art', 'a、an、each、some', ['mt_RioBUxHz1X']],
+  ['homo', '读音相同的词', ['mt_37QCuGOxFe']],
+  ['comp', '比较的词', [COMPARING]],
+  ['plural', '不规则复数', ['mt_nFBLNoChD0']],
+].map(([id, name, topics]) => ({ id, name, topics, make: (rng, level) => { const q = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS].find(k => k.id === id).make(rng, level); return { ...q, topic: q.topic ?? topics[0] }; } }));
 const LANGUAGE_TOPICS = [...new Set(LANGUAGE_KINDS.flatMap(k => k.topics))];
+// The challenge questions of challenge.js: how hard, then the kinds. Their record goes by kind, not by knowledge point: each kind needs an idea of its own.
+const CHALLENGES = Object.entries({
+  1: { spare: '多给了没用的数', space: '数方格求面积', latin: '九格里每行都不重复' },
+  2: { backwards: '倒着推', ways: '列出所有可能', enough: '条件够不够', crossout: '用表格排除', cycle: '先分组再看剩余', gaps: '间隔和个数', view: '从上面和正面看', hidden: '看不见的方块',
+    jigsaw: '拼图', spin: '转动和翻转', around: '走一圈有多长', punch: '折纸打孔', overlay: '两张图叠起来', odd: '哪个不同类', changes: '转动和数量一起变' },
+  3: { both: '两个条件同时满足', cheapest: '怎样买最便宜', twice: '重复数了的人', halves: '切成一样的两块', pairs: '照样子变', walkers: '两个一起走' },
+}).flatMap(([hard, kinds]) => Object.entries(kinds).map(([id, name]) => ({ id, name, hard: Number(hard) })));
 const TEXTS = { // id: [level, questions, title]
   snail: [1, 5, 'Zoom’s Big Race'],
   wombat: [1, 5, 'Who Did That Square Poo?'],
@@ -55,7 +72,7 @@ const TEXTS = { // id: [level, questions, title]
   iceblock: [3, 7, 'The Boy Who Forgot His Drink'],
 };
 const READING_TOPICS = ['mt_E5KC4AnRLW', 'mt_ukLvUD8DFA', 'mt_WZnwITSWr8', 'mt_zlSoIKPyId', 'mt_w4wKFP3jud', 'mt_ZhUuT__i2H', 'mt_QB4qIGJIIj', 'mt_JcLwbDGGvJ', 'mt_aFvsj35QzC', 'mt_OltpfaX7l6', 'mt_sMAcZW6vWM'];
-// Points of the picture questions that are not on the map (test/daily.test.js finds any that are missing here). They are practised, but the map
+// Points of the picture and English questions that are not on the map (test/daily.test.js finds any that are missing here). They are practised, but the map
 // leaves them out and the parent page shows them by kind of question. The list says what has to be mastered first.
 const OFF_MAP = {
   mt_19j_5AuuQI: ['mt_M5PPDJStGm'], // where a number up to 120 sits on a line
@@ -63,7 +80,11 @@ const OFF_MAP = {
   mt_UooUHC_V7U: ['mt_zuOGOGFAKb'], mt_Xt1cRqaBOW: ['mt_Mnodea7mG_'], // which shape, which object am I
   mt_61Pa4Eksva: [], mt_w4cUnN_SsQ: ['mt_61Pa4Eksva'], mt_HX8VtJRt0Y: ['mt_61Pa4Eksva'], // squares with letters and numbers: name them, paths, compass and scale
   mt_hR2Y7NhMSY: ['mt_sBcRdUfAzV'], mt_hRZyKvz1KN: ['mt_hR2Y7NhMSY'], // the other half, fold lines
+  [SPEECH]: ['mt_QEr24lqzvH', 'mt_uM6q_KBWKy'], // speech marks: full stops and capitals first
+  [COMPARING]: ['mt_qzwQAOfurw'], // big, bigger, biggest: words that describe first
 };
+// Apostrophes are on the map, but the map does not ask for full stops and capitals before them. We do, for the English questions.
+const ALSO_FIRST = Object.fromEntries(['mt_IntmJBg4VQ', 'mt_mKAZTqItRG', 'mt_HdI1y5KsBl'].map(id => [id, ['mt_QEr24lqzvH', 'mt_uM6q_KBWKy']]));
 // Year 4 in the Australian Curriculum, though Year 3 papers ask it. Only when most of the other picture questions are past level 1.
 const LATE = ['mt_61Pa4Eksva', 'mt_hR2Y7NhMSY'];
 
@@ -115,7 +136,7 @@ const MADE = [...new Set(MAKERS.flatMap(k => k.topics))]; // points with questio
 const PLANNING = 'mt_9P9o6d0Qm3'; // the Writing door: putting a text in order and picking what fits. The text itself is never marked, so no other point of writing moves
 const COVERED = new Set([PLANNING, ...MADE, ...LANGUAGE_TOPICS, ...READING_TOPICS, ...[SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC].flatMap(Object.values)].filter(id => ON_MAP.has(id))); // points on the map with questions
 
-const topicOf = ({ kind, id, topic }) => kind === 'made' || kind === 'language' ? id : kind === 'read' ? topic : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind][id];
+const topicOf = ({ kind, id, topic }) => kind === 'challenge' ? null : kind === 'made' || kind === 'language' ? id : kind === 'read' ? topic : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind][id];
 
 // A question about this point, at this level or the nearest one that has any. Says which level it really is.
 const noSuch = new Set(); // levels where 100 tries found nothing. The rarest kind there is comes up once in 10
@@ -139,4 +160,4 @@ function makeLanguage(topic, level, rng, banned, spoken = []) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { LANGUAGE_KINDS, LANGUAGE_TOPICS, TEXTS, READING_TOPICS, makeLanguage, MAKERS, OFF_MAP, LATE, SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, PLANNING, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };
+if (typeof module !== 'undefined') module.exports = { LANGUAGE_KINDS, LANGUAGE_TOPICS, CHALLENGES, ALSO_FIRST, TEXTS, READING_TOPICS, makeLanguage, MAKERS, OFF_MAP, LATE, SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, PLANNING, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };

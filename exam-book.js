@@ -27,9 +27,12 @@ const EXAM_BOOK = (() => {
     for (const { parts } of state.exam.tests) for (const part of EXAM.PARTS) {
       const p = parts[part], wrong = [];
       if (!p.done || p.noted) continue;
-      for (const topic of new Set(p.marks.map(m => m.topic))) {
+      const puzzle = m => CHALLENGES.some(k => k.id === m.id); // the challenge questions have a record for each kind, not for each point
+      for (const { id, right } of p.marks.filter(puzzle)) recordChallenge(state, { id, ok: right }, p.date);
+      const points = p.marks.filter(m => !puzzle(m));
+      for (const topic of new Set(points.map(m => m.topic))) {
         if (!COVERED.has(topic) && !makersOf(topic).length) continue; // no questions about it in the practice
-        const own = p.marks.filter(m => m.topic === topic), good = own.filter(m => m.right).length / own.length >= (part === 'reading' ? GOOD_TEXT : 1);
+        const own = points.filter(m => m.topic === topic), good = own.filter(m => m.right).length / own.length >= (part === 'reading' ? GOOD_TEXT : 1);
         const old = state.topics[topic], r = old ?? { level: levelOf(state, { kind: part === 'language' ? part : 'made', id: topic }), run: 0 }, again = addDays(p.date, AGAIN);
         if (!good) { wrong.push(topic); state.topics[topic] = { ...r, stage: 0, due: old?.stage === 0 && old.due < again ? old.due : again }; }
         else if (!old || isDue(old, p.date)) state.topics[topic] = { ...r, ...after(old, p.date) };

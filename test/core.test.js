@@ -261,7 +261,7 @@ test('thinking: a new kind each time, wrong repeats, 3 wrong in a row waits a we
 test('thinking: starts at type 8 when everything was right at the start, and still gets to the first ones', () => {
   const s = C.newState(), seen = [];
   for (const d of [0, 1]) live(s, C.addDays(START, d), () => true, seeded(1));
-  for (let i = 2; i < 60; i++) seen.push(run(s, C.addDays(START, i), () => true, seeded(i)).items.find(i => i.kind === 'think').id);
+  for (let i = 2; i < 100; i++) seen.push(...run(s, C.addDays(START, i), () => true, seeded(i)).items.filter(i => i.kind === 'think' && !i.example).map(i => i.id)); // every other day
   assert.equal(seen[0], 'enoughSeats');
   assert.equal(new Set(seen).size, 12);
 });

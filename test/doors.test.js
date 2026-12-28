@@ -5,7 +5,7 @@ const C = require('../core.js');
 const T = require('../topics.js');
 const { live, pretendChild, seeded } = require('../tools/pretend-child.js');
 
-const START = '2027-02-01', copy = structuredClone, DOORS = Object.keys(C.DOORS), KINDS = { maths: ['made'], reading: ['read'], language: ['language'], listen: ['word', 'dict'] };
+const START = '2027-02-01', copy = structuredClone, DOORS = Object.keys(C.DOORS), KINDS = { maths: ['made'], challenge: ['challenge'], reading: ['read'], language: ['language'], listen: ['word', 'dict'] };
 const CHILDREN = { new: () => C.newState(), older: () => pretendChild(START), 'older, one check-up': () => { const s = C.newState(); live(s, C.addDays(START, -1), () => true, seeded(1)); return s; } };
 const real = items => items.filter(i => !i.example);
 // Answers what is on the screen
@@ -18,8 +18,9 @@ for (const [name, make] of Object.entries(CHILDREN)) test(`doors, ${name} child:
       const topics = copy(s.topics), { items } = live(s, START, () => right, rng, Infinity, door), asked = real(items);
       assert.ok(asked.every(i => KINDS[door].includes(i.kind)), door);
       if (door === 'reading') assert.deepEqual([new Set(asked.map(i => i.id)).size, asked.length], [1, T.TEXTS[asked[0].id][1]]);
+      else if (door === 'challenge') assert.deepEqual([new Set(asked.map(i => i.id)).size, asked.length], [3, 3], 'three different kinds');
       else assert.ok(asked.length === 5 || asked.length === 6, `${door}: ${asked.length}`);
-      for (const i of asked) if (i.kind !== 'read' && KINDS[door][0] !== 'word' && !topics[i.id]) assert.ok(items.find(x => x.id === i.id).example, 'shown first');
+      for (const i of asked) if (i.kind !== 'read' && !['word', 'challenge'].includes(KINDS[door][0]) && !topics[i.id]) assert.ok(items.find(x => x.id === i.id).example, 'shown first');
       assert.ok(C.estimate(items) <= C.LIMIT_SECONDS);
       assert.deepEqual([s.log.at(-1).door, s.log.at(-1).day, s.log.at(-1).done], [door, undefined, true]);
     }
@@ -46,7 +47,7 @@ test('from door to door after every question: each goes on where it was, today t
     }
     assert.deepEqual([s.parked, s.session], [{}, null]);
     assert.ok(s.log.slice(before).every(e => e.done));
-    assert.ok(s.log.length - before <= 6, 'one entry for each door, and one more when the text was finished elsewhere');
+    assert.ok(s.log.length - before <= 7, 'one entry for each door, and one more when the text was finished elsewhere');
   }
 });
 

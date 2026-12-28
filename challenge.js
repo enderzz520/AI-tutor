@@ -1,4 +1,4 @@
-// Challenge questions: 24 kinds, and each one needs an idea of its own. The numbers stay small. For challenge.html, not in the daily practice yet.
+// Challenge questions: 24 kinds, and each one needs an idea of its own. The numbers stay small. For the daily practice (the rules are in core.js) and challenge.html.
 //
 // CHALLENGE.KINDS[i] says { id, name, group, hard, topics, missing, make }. hard: 1, 2 or 3. missing: what the knowledge map has no point for, or ''.
 // make(rng) gives one question:
@@ -79,7 +79,7 @@ const CHALLENGE = (() => {
   const coin = (x, y, c) => circle(x, y, 27, c >= 100 ? SUN : ['#d9e0e4', '#5f6f7a'], 'stroke-width="3"') + label(x, y, COINS[c], 20);
   const allWays = until(rng => {
     const set = oneOf(rng, [[10, 5], [20, 10], [20, 5], [20, 10, 5], [50, 10], [50, 20, 10], [200, 100], [20, 10, 5], [50, 20, 10]]), total = int(rng, 3, 24) * set.at(-1), list = ways(total, set), n = list.length, who = oneOf(rng, NAMES);
-    if (n < 3 || n > 7 || total > 1200) return;
+    if (n < 3 || n > 7 || total < set[0] || total > 1200) return;
     const mixed = list.filter(w => w.filter(Boolean).length === set.length).length, names = set.map(c => COINS[c]), said = names.slice(0, -1).join(', ') + ' and ' + names.at(-1);
     return { topic: 'mt_pbuhUQJjtt', key: [total, set].join(), text: `${who} has lots of ${said} coins. How many different ways can ${who} make exactly ${money(total)}? The order of the coins does not matter.`,
       picture: svg(pic(set.length * 72, 64, set.map((c, i) => coin(36 + i * 72, 32, c)).join('')), 'The coins'),
@@ -97,7 +97,7 @@ const CHALLENGE = (() => {
     const [n] = fits, who = oneOf(rng, NAMES), t = oneOf(rng, THINGS), left = k => k ? `${k} ${k === 1 ? 'is' : 'are'} left over` : 'none are left over';
     return { topic: 'mt_iNdrM2-oJf', key: [p, i, r, j, lo, hi].join(), text: `${who} has more than ${lo} ${t}, but fewer than ${hi}. When ${who} puts them in rows of ${p}, ${left(i)}. When ${who} puts them in rows of ${r}, ${left(j)}. How many ${t} does ${who} have?`, picture: '',
       ...typed(n, t, [...one.filter(x => x !== n).map(x => [x, `${x} works for rows of ${p}. Now try rows of ${r}: ${x % r ? `${x % r} left over` : 'none left over'}.`]), ...two.filter(x => x !== n).map(x => [x, `${x} works for rows of ${r}. Now try rows of ${p}: ${x % p ? `${x % p} left over` : 'none left over'}.`])]),
-      hints: ['Both clues must be true. Use one clue to make a short list. Then test the list with the other clue.', `Which numbers between ${lo} and ${hi} make rows of ${p} with ${i ? `${i}` : 'none'} left over? The first one is ${one[0]}.`],
+      hints: ['Both clues must be true. Use one clue to make a short list. Then test the list with the other clue.', `Which numbers between ${lo} and ${hi} make rows of ${p} with ${i ? `${i}` : 'none'} left over? One of them is ${one.find(x => x !== n)}.`],
       steps: ['One clue alone leaves too many numbers. The second clue picks one of them.', `Rows of ${p}, ${left(i)}: ${one.join(', ')}.`, `Put each of these in rows of ${r}. Only ${n} has ${j} left over.`],
       explain: svg(table([['Number', `Rows of ${p}`, `Rows of ${r}`], ...one.map(x => [x, `${i} left over`, `${x % r} left over`])], { on: [one.indexOf(n) + 1] }), 'The short list, tested with the second clue') };
   });

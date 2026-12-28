@@ -1235,7 +1235,7 @@ const PICTURES = (() => {
   const inside = text => /^[A-Z][a-z]/.test(text) && !CAPITALS.test(text) ? text[0].toLowerCase() + text.slice(1) : text;
   const isRight = (q, given) => given === q.answer; // given: the number, or the place of the choice
   const say = (q, x) => q.choices ? q.choices[x].pic ? letter(x) : inside(q.choices[x].text) : q.unit === '$' ? `$${x}` : x;
-  const answerIs = q => `The answer is ${say(q, q.answer)}.`;
+  const answerIs = q => `The answer is ${String(say(q, q.answer)).replace(/\.$/, '')}.`;
   const verdict = (q, given) => isRight(q, given) ? 'Yes, that is right.' : `You ${q.choices ? 'chose' : 'wrote'} ${say(q, given)}. ${answerIs(q)}`;
   // For challenge.js, which draws with the same tools.
   const TOOLS = { int, oneOf, range, sum, shuffle, some, NAMES, many, INK, PAPER, AGAIN, SKY, LEAF, SUN, CORAL, PLUM, TEAL, PINK, WOOD, BRIGHT, pic, svg, at, beside, below, rect, circle, line, path, poly, label, badge, TICK };
