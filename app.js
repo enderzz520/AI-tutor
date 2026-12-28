@@ -303,7 +303,7 @@ function mathView(q) {
   const box = pad(0, answered), help = answered ? '' : tools(q.kind === 'think' ? 'Work it out in the box.' : '');
   const show = tryLike(q) + help + (q.kind === 'math'
     ? `<p class="sum ${q.text.length > 12 ? 'long' : ''}">${q.text.replace('?', slot)}</p>`
-    : `<p class="story">${q.text}</p><p class="sum small">${q.unit === '$' ? '$ ' : ''}${slot}${q.unit === '$' ? '' : ` <span class="unit">${q.unit}</span>`}</p>`) + box;
+    : `<p class="story">${q.text}</p><p class="sum small">${q.unit === '$' ? '$ ' : ''}${slot}${q.unit === '$' ? '' : ` <span class="unit">${answered ? PICTURES.unitOf(q.unit, q.answer) : q.unit}</span>`}</p>`) + box;
   if (answered) return work(show, `<div role="status">
       ${q.example ? exampleSays : `<p class="verdict ${q.ok ? '' : 'again'}">${q.ok ? 'Yes, that is right.' : `You wrote ${q.given}. The answer is ${q.answer}.`}</p>`}
       ${q.ok && !q.example ? '' : q.steps ? `<ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>` : `<p class="hint">${keepSums(q.hint)}</p>`}</div>
@@ -314,9 +314,10 @@ function mathView(q) {
 // Questions from MAKERS and challenge questions, with a drawing. What is typed is the number, or the place of the choice.
 // Challenge questions have hints. q.told: how many are open. The third one is the whole explanation, and then the question is over.
 function madeView(q) {
+  if (q.form) return formView(q);
   const done = q.ok !== undefined, dial = q.dial !== undefined, pics = q.choices && q.choices[0].pic, given = done ? q.given : typed === '' ? null : Number(typed);
   const button = (c, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${done ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === given ? 'wrong' : ''}">${c.pic ? `<b>${PICTURES.letter(i)}</b>${c.pic}` : c.text}</button>`;
-  const slot = q.choices || dial ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${done ? q.answer : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${q.unit}</span>` : ''}</p>`;
+  const slot = q.choices || dial ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${done ? q.answer : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${done ? PICTURES.unitOf(q.unit, q.answer) : q.unit}</span>` : ''}</p>`;
   const puzzle = q.kind === 'challenge', told = q.told ?? 0, slip = done && !q.ok && (puzzle ? told < 3 && CHALLENGE.why(q, given) : MATHS_3.why(q, given));
   const hints = told && !done ? `<ol class="hints" role="status">${q.hints.slice(0, told).map(h => `<li>${keepSums(h)}</li>`).join('')}</ol>` : '', hint = puzzle ? `<button class="tip" data-do="hint">${['Hint', 'One more hint', 'Show me how'][told]}</button>` : '';
   const kind = `sheet made ${puzzle ? 'puzzle' : ''} ${pics ? 'choose' : ''} ${done ? 'done' : ''}`, scratch = done ? '' : tools('Work it out here.') + pad(0);
@@ -331,6 +332,15 @@ function madeView(q) {
   if (!q.choices) return work(show, hints + keypad(hint) + dontKnow(), kind);
   return work(show, `${hints}${pics ? `<p class="tap">Tap a picture.</p>${scratch}` : `<div class="options">${q.choices.map(button).join('')}</div>`}
       ${puzzle ? `<div class="both">${hint}${checkButton(typed)}</div>` : checkButton(typed)}${dontKnow()}`, kind);
+}
+
+// Pick all the right ones, put in order, fill a table, find the wrong step (maths-forms.js). typed is what is done so far
+function formView(q) {
+  const done = q.ok !== undefined, given = done ? q.given : undefined, slip = done && !q.ok && MATHS_FORMS.why(q, given);
+  const show = `${tryLike(q)}<p class="story">${q.text}</p>${q.picture ? `<div class="picture">${q.picture}</div>` : ''}${MATHS_FORMS.body(q, typed, done, given)}`;
+  if (done) return work(show, `<div role="status">${q.example ? exampleSays : `<p class="verdict ${q.ok ? '' : 'again'}">${MATHS_FORMS.verdict(q, given)}</p>`}${slip ? `<p class="slip">${keepSums(slip)}</p>` : ''}
+      <ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>${q.example ? `<p class="answer">${MATHS_FORMS.answerIs(q)}</p>` : ''}</div>${nextButton(q)}`, 'sheet made done');
+  return work(show, `${tools('Work it out here.')}${pad(0)}${checkButton(MATHS_FORMS.ready(q, typed))}${dontKnow()}`, 'sheet made form');
 }
 
 // ---------- Actions ----------
@@ -387,7 +397,7 @@ const actions = {
   check() {
     const q = current();
     if (q.kind === 'read') { checkRead(q); return; }
-    if (!typed || checkSpelling(q)) return;
+    if (!typed || q.form && !MATHS_FORMS.ready(q, typed) || checkSpelling(q)) return;
     if (q.kind === 'language') { checkLanguage(q); return; }
     q.given = Number(typed);
     finish(q.given === q.answer);
@@ -442,7 +452,7 @@ MATHS_3.hands(app, () => MATHS_3.timeOn(current(), typed), t => { typed = String
 app.addEventListener('click', e => {
   const b = e.target.closest('button, [role=button]');
   if (!b || stroke || b.dataset.hand) return; // a palm must not press a button while the pen is writing
-  const { key, pick: choice, saved, pad: tool, hero: id, picture, do: action } = b.dataset;
+  const { key, pick: choice, saved, pad: tool, hero: id, picture, form, do: action } = b.dataset;
   if (tool) {
     if (tool === 'rub') { rubbing = !rubbing; b.setAttribute('aria-pressed', rubbing); return; }
     if (tool === 'undo') strokes = past.pop() ?? strokes.slice(0, -1); else { strokes = []; past = []; }
@@ -453,13 +463,18 @@ app.addEventListener('click', e => {
     try { localStorage.setItem(HERO_KEY, id); } catch {}
     for (const x of app.querySelectorAll('[data-hero]')) x.setAttribute('aria-pressed', x === b);
   } else if (key) {
-    typed = key === 'clear' ? '' : key === 'back' ? typed.slice(0, -1) : (typed + key).slice(0, 3);
+    typed = key === 'clear' ? '' : key === 'back' ? typed.slice(0, -1) : (typed + key).slice(0, 5);
     app.querySelector('.now .slot, .sum .slot').textContent = typed; // in the lesson, the row being worked on
     app.querySelector('[data-do=check]').disabled = !typed;
   } else if (choice) {
     typed = choice;
     for (const x of app.querySelectorAll('[data-pick]')) x.setAttribute('aria-pressed', x === b);
     app.querySelector('[data-do=check]').disabled = false;
+  } else if (form) {
+    typed = MATHS_FORMS.tap(current(), typed, form);
+    app.querySelector('.mf').outerHTML = MATHS_FORMS.body(current(), typed);
+    app.querySelector('[data-do=check]').disabled = !MATHS_FORMS.ready(current(), typed);
+    app.querySelector(`[data-form="${form}"]:not(:disabled)`)?.focus();
   } else if (saved) {
     document.getElementById('paste').value = localStorage.getItem(saved);
     document.getElementById('restored').textContent = '已放入。点「粘贴恢复」才会生效。';

@@ -67,7 +67,7 @@ const stepsOf = q => `<ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</
 function maths(q) {
   const pics = q.choices?.[0].pic, over = fixing(), g = given();
   const button = (c, i) => `<button data-pick="${i}" ${pressed(i)} class="${marked(i, q)}">${c.pic ? `<b>${PICTURES.letter(i)}</b>${c.pic}` : c.text}</button>`;
-  const slot = q.choices ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${over ? q.answer : g ?? ''}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${q.unit}</span>` : ''}</p>`;
+  const slot = q.choices ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${over ? q.answer : g ?? ''}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${over ? PICTURES.unitOf(q.unit, q.answer) : q.unit}</span>` : ''}</p>`;
   const show = `<p class="story">${q.text}</p>${q.picture && !over ? `<div class="picture ${pics && !q.strip ? 'above' : ''}">${q.picture}</div>` : ''}
     ${pics ? `<div class="tiles ${q.strip || q.picture ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}${over && q.explain ? `<div class="picture">${q.explain}</div>` : ''}${slot}`;
   const slip = over && g !== null && q.key ? CHALLENGE.why(q, g) : '';

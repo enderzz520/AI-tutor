@@ -130,7 +130,7 @@ const EXAM = (() => {
     if (q.order) return given.map(i => q.order[i]).join(' → ');
     if (q.write) return q.tap && given.at !== q.answer ? `${q.choices[given.at].text} → ${given.word}` : q.tap ? given.word : given;
     if (q.choices) return plain(q.choices[given].text ?? PICTURES.letter(given));
-    return part === 'reading' ? READING.sentences(q.passage)[given] : q.unit === '$' ? `$${given}` : [given, q.unit].filter(x => x || x === 0).join(' ');
+    return part === 'reading' ? READING.sentences(q.passage)[given] : q.unit === '$' ? `$${given}` : [given, q.unit && PICTURES.unitOf(q.unit, given)].filter(x => x || x === 0).join(' ');
   }
   // What came out, question by question. For the ones that were not right also the words of the question and the answers.
   const marksOf = (sheet, part) => paper(sheet.seed, part).map((x, n) => {

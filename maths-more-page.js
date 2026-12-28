@@ -23,7 +23,7 @@ const right = () => PICTURES.isRight(q, given());
 function question() {
   const slip = done && MATHS_MORE.why(q, given());
   const button = (c, i) => `<button data-pick="${i}" aria-pressed="${picked === i}" ${done ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === picked ? 'wrong' : ''}">${c.text}</button>`;
-  const slot = `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${done ? q.answer : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${q.unit}</span>` : ''}</p>`;
+  const slot = `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${done ? q.answer : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${done ? PICTURES.unitOf(q.unit, q.answer) : q.unit}</span>` : ''}</p>`;
   const show = `<p class="story">${q.text}</p>
     ${done ? `<div class="picture">${q.explain}</div>` : `<div class="picture">${q.picture}</div>`}${q.choices ? '' : slot}`;
   const check = ready => `<button class="go" data-do="check" ${ready ? '' : 'disabled'}>Check</button>`;

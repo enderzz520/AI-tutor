@@ -27,7 +27,7 @@ const MATHS_4 = (() => {
   const digits = (d, on = -1) => pic(420, 124, d.map((n, i) => at(4 + i * 104, 4, label(50, 13, PLACES[i], 18) + rect(4, 32, 92, 80, i === on ? SUN : [PAPER, INK], `stroke-width="${i === on ? 5 : 3}" rx="10"`) + label(50, 73, n, 46, `class="digit${i === on ? ' on' : ''}"`))).join(''));
   const spread = d => d.map((n, i) => n * WORTH[i]).filter(Boolean).join(' + ');
   const swap = (d, i, j) => { const e = [...d]; [e[i], e[j]] = [e[j], e[i]]; return e; };
-  const adds = d => [...d.map((n, i) => n ? `${named(n, i)}: ${n * WORTH[i]}.` : '').filter(Boolean), `Add them: ${spread(d)} = ${number(d)}.`];
+  const adds = d => [...d.map((n, i) => n ? `${named(n, i)}: ${n * WORTH[i]}.` : '').filter(Boolean), `Put the parts together: ${spread(d)} = ${number(d)}.`];
 
   function place(rng, level) {
     if (level === 1) {
@@ -47,7 +47,7 @@ const MATHS_4 = (() => {
       const n = number(d), closed = Number(d.filter(Boolean).join('')), moved = number(swap(d, gap, gap + 1)), before = number(swap(d, gap, gap - 1));
       if (rng() < .5) return { topic: T.place, text: 'What number do the counters show? One place is empty.', picture: svg(chart(d), CHART), ...words(rng, n, [closed, moved, before === n ? n + 1000 : before, n + 1, n + 100]), steps: [...adds(d), `Write 0 in the ${PLACES[gap].toLowerCase()} place.`], explain: svg(chart(d, true), CHART) };
       const right = spread(d), e = [...d];
-      return { topic: T.place, text: `Which sum makes ${n}?`, picture: svg(digits(d), 'A number with four digits'), ...words(rng, right, [spread(swap(e, gap, gap + 1)), spread(swap(e, gap, gap - 1)), d.filter(Boolean).join(' + '), spread([d[0] + 1, ...d.slice(1)])]),
+      return { topic: T.place, text: `Which sum makes ${n}?`, picture: svg(digits(d), 'A number with four digits'), ...words(rng, right, [spread(swap(e, gap, gap + 1)), spread(swap(e, gap, gap - 1)), spread(d.filter(Boolean).length === 3 ? [0, ...d.filter(Boolean)] : d), spread([d[0] + 1, ...d.slice(1)])]),
         steps: [`The ${PLACES[gap].toLowerCase()} place is 0, so nothing is added for it.`, ...adds(d).slice(-1)], explain: svg(chart(d, true), CHART) };
     }
     if (rng() < .5) { // more than nine in one place
@@ -55,7 +55,7 @@ const MATHS_4 = (() => {
       d[i] = int(rng, 11, 15);
       const n = number(d), stuck = Number(d.join('')), lost = n - 10 * WORTH[i], k = d[i] - 10, fair = d.map((x, j) => j === i ? k : j === i - 1 ? x + 1 : x);
       return { topic: T.place, text: `There are ${named(d[i], i)}. What number do all the counters show?`, picture: svg(chart(d), CHART), ...words(rng, n, [lost, stuck, n + 10 * WORTH[i], n + WORTH[i]]),
-        steps: [`10 ${PLACES[i].toLowerCase()} make 1 ${PLACES[i - 1].toLowerCase().slice(0, -1)}.`, `So ${named(d[i], i)} make 1 ${PLACES[i - 1].toLowerCase().slice(0, -1)} and ${named(k, i)}.`, `Add them: ${spread(d)} = ${n}.`], explain: svg(chart(fair, true), CHART) };
+        steps: [`10 ${PLACES[i].toLowerCase()} make 1 ${PLACES[i - 1].toLowerCase().slice(0, -1)}.`, `So ${named(d[i], i)} make 1 ${PLACES[i - 1].toLowerCase().slice(0, -1)} and ${named(k, i)}.`, `Put the new ${PLACES[i - 1].toLowerCase().slice(0, -1)} with the others. Add them: ${spread(fair)} = ${n}.`], explain: svg(chart(fair, true), CHART) };
     }
     const th = int(rng, 1, 9), h = int(rng, 1, 9), tens = rng() < .5, d = tens ? [0, th, h, 0] : [th, h, 0, 0], n = number(d), one = tens ? 'ten' : 'hundred', big = tens ? 'hundred' : 'thousand';
     return { topic: T.place, text: `How many ${one}s make ${n}?`, picture: svg(digits(d), 'A number with four digits'), unit: `${one}s`, answer: th * 10 + h,
@@ -89,14 +89,14 @@ const MATHS_4 = (() => {
     if (level === 1) { // from an easy fact to the next one
       const each = int(rng, 6, 9), easy = oneOf(rng, [5, 10]), g = easy === 5 ? oneOf(rng, [6, 7]) : 9, n = g * each, more = g - easy, C = colour(rng);
       return { topic: T.tables, text: `${easy} rows of ${each} make ${easy * each}. How many dots are in ${g} rows of ${each}?`, picture: svg(dots(g, each, Math.min(easy, g), C, easy === 5 ? (C === SUN ? SKY : SUN) : C), ROWS), unit: 'dots', answer: n,
-        steps: easy === 5 ? [`Start with 5 × ${each} = ${5 * each}.`, `${g} rows is ${more} more row${more > 1 ? 's' : ''}: ${more} × ${each} = ${more * each}.`, `${5 * each} + ${more * each} = ${n}.`] : [`Start with 10 × ${each} = ${10 * each}.`, `9 rows is one row less: ${10 * each} − ${each} = ${n}.`],
+        steps: easy === 5 ? [`Start with the 5 rows you know: 5 × ${each} = ${5 * each}.`, `${g} rows is ${more} more row${more > 1 ? 's' : ''}: ${more} × ${each} = ${more * each}.`, `${5 * each} + ${more * each} = ${n}.`] : [`Start with 10 × ${each} = ${10 * each}.`, `9 rows is one row less: ${10 * each} − ${each} = ${n}.`],
         explain: svg(titled(dots(g, each, easy === 5 ? 5 : 9, C, SUN), `${g} × ${each} = ${n}`), ROWS) };
     }
     let a, b;
     do { a = int(rng, 3, 9); b = int(rng, 6, 9); } while (a === 5);
     const n = a * b, [one, many, things] = oneOf(rng, BOX), split = a > 5 ? 5 : 2;
-    const way = [`${split} × ${b} = ${split * b} and ${a - split} × ${b} = ${(a - split) * b}.`, `${split * b} + ${(a - split) * b} = ${n}, so ${a} × ${b} = ${n}.`];
-    if (level === 2) return { topic: T.tables, text: `There are ${a} ${many}. Every ${one} has ${b} ${things}. How many ${things} are there altogether?`, picture: svg(holders(a, b), `${a} ${many} with a number on each`), unit: things, answer: n, steps: [`Find ${a} × ${b}.`, ...way], explain: svg(titled(dots(a, b, split, SKY, SUN), `${a} × ${b} = ${n}`), ROWS) };
+    const way = [`Break the ${a} into ${split} and ${a - split}: ${split} × ${b} = ${split * b} and ${a - split} × ${b} = ${(a - split) * b}.`, `${split * b} + ${(a - split) * b} = ${n}, so ${a} × ${b} = ${n}.`];
+    if (level === 2) return { topic: T.tables, text: `There are ${a} ${many}. Every ${one} has ${b} ${things}. How many ${things} are there altogether?`, picture: svg(holders(a, b), `${a} ${many} with a number on each`), unit: things, answer: n, steps: [`${a} ${many} with ${b} in each is ${a} × ${b}.`, ...way], explain: svg(titled(dots(a, b, split, SKY, SUN), `${a} × ${b} = ${n}`), ROWS) };
     if (rng() < .5) return { topic: T.tables, text: `${n} ${things} go into ${many}. Every ${one} has ${b} ${things}. How many ${many} are there?`, picture: svg(beside([pic(120, 70, rect(3, 3, 114, 64, SKY, 'stroke-width="3" rx="10"') + label(60, 35, n, 36, 'class="total"')), holders(1, b)], 40), 'The number altogether, and the number in one group'), unit: many, answer: a, steps: [`Ask: what times ${b} makes ${n}?`, `${a} × ${b} = ${n}, so ${n} ÷ ${b} = ${a}.`], explain: svg(titled(holders(a, b), `${a} × ${b} = ${n}`), `${a} ${many} with ${b} in each`) };
     const card = x => pic(74, 78, rect(3, 3, 68, 72, x === '?' ? [PAPER, INK] : SUN, `stroke-width="3" rx="10" ${x === '?' ? 'stroke-dasharray="7 6"' : ''}`) + label(37, 39, x, 34, 'class="card"')), sign = x => pic(26, 78, label(13, 39, x, 34, 'class="card"'));
     const show = x => beside([card(b), sign('×'), card(x), sign('='), card(n)], 6);
@@ -118,7 +118,7 @@ const MATHS_4 = (() => {
       n = level === 1 ? int(rng, 12, 34) : level === 2 ? int(rng, 23, 98) : int(rng, 112, 332); by = level === 1 ? int(rng, 3, 5) : level === 2 ? int(rng, 4, 9) : int(rng, 3, 8);
     } while (n % 10 === 0 || n * by > 999 || level > 1 && n % 10 * by < 10 || level === 3 && Math.floor(n / 10) % 10 * by < 10 && Math.floor(n / 10) % 10);
     const [one, many, things] = oneOf(rng, RIDES), own = [Math.floor(n / 100) * 100, Math.floor(n / 10) % 10 * 10, n % 10].filter(Boolean), made = own.map(p => p * by);
-    const steps = [`Break ${n} into ${own.join(' + ')}.`, ...own.map(p => `${p} × ${by} = ${p * by}.`), `Add them: ${made.join(' + ')} = ${n * by}.`], explain = svg(slab(n, by, true), SLAB), picture = svg(slab(n, by), SLAB);
+    const steps = [`Break ${n} into easy parts: ${own.join(' + ')}.`, ...own.map(p => `${p} × ${by} = ${p * by}.`), `Add them: ${made.join(' + ')} = ${n * by}.`], explain = svg(slab(n, by, true), SLAB), picture = svg(slab(n, by), SLAB);
     if (level === 2 && rng() < .4) { // which way is right
       const [t, o] = own;
       return { topic: T.times, text: `Which one is the same as ${n} × ${by}?`, picture, ...words(rng, `${t} × ${by} + ${o} × ${by}`, [`${t} × ${by} + ${o}`, `${t} + ${o} × ${by}`, `${t / 10} × ${by} + ${o} × ${by}`]), steps: [`${n} is ${t} + ${o}. Both parts are taken ${by} times.`, `${t} × ${by} = ${t * by} and ${o} × ${by} = ${o * by}.`, `Together that is ${n * by}.`], explain };

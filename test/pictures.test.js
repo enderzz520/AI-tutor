@@ -109,7 +109,9 @@ const TURN = { right: [1, 0], east: [1, 0], left: [-1, 0], west: [-1, 0], up: [0
 const DAYS_IN = { January: 31, February: 28, March: 31, April: 30, May: 31, June: 30, July: 31, August: 31, September: 30, October: 31, November: 30, December: 31 }, YEAR = Object.keys(DAYS_IN);
 const WEEKDAYS = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' }, WEEK = Object.values(WEEKDAYS);
 function month(svg) {
-  const read = name => all(svg, new RegExp(`(<text[^>]*class="${name}"[^>]*>)([^<]*)<`, 'g')), heads = read('weekday').map(([t, d]) => [attr(t, 'x'), WEEKDAYS[d]]), name = labels(svg, 'month')[0];
+  const read = name => all(svg, new RegExp(`(<text[^>]*class="${name}"[^>]*>)([^<]*)<`, 'g')), heads = read('weekday').map(([t, d]) => [attr(t, 'x'), WEEKDAYS[d]]), [name, year] = labels(svg, 'month')[0].split(' ');
+  // February has 28 or 29 days, so its calendar and the one of March say which year it is. That year has to begin the month on this day, and not be a leap year.
+  if (name === 'February' || name === 'March') assert.ok(new Date(Date.UTC(year, 2, 0)).getUTCDate() === 28, year); else assert.equal(year, undefined);
   const cells = read('date').map(([t, n]) => ({ n: Number(n), day: heads.find(([x]) => Math.abs(x - attr(t, 'x')) < 33)[1] }));
   assert.deepEqual(cells.map(c => c.n), Array.from({ length: DAYS_IN[name] }, (_, i) => i + 1));
   cells.forEach((c, i) => i && assert.equal(WEEK.indexOf(c.day), (WEEK.indexOf(cells[i - 1].day) + 1) % 7));
@@ -368,7 +370,9 @@ function checkExplanation(id, q) {
   if (answer && id !== 'position') assert.ok(steps.includes(answer.toLowerCase()), `the steps never say ${answer}: ${steps}`);
   // The drawing in the explanation, put in place of the right choice, has to be the right choice as well.
   if (q.choices?.[0].pic && !/pizza|toy|half match/.test(q.text)) assert.equal(SOLVE[id]({ ...q, choices: q.choices.map((c, i) => i === q.answer ? { pic: q.explain } : c) }, q.text), q.answer, q.text);
-  if (id === 'place' && !q.choices?.[0].pic) assert.ok([blocks(q.picture), q.answer].includes(blocks(q.explain)), q.text);
+  // Two drawings after a take away or an add: what there was, then what there is
+  const both = /^(?:Take away|Add) \d+ tens?/.test(q.text) || q.explain.includes(' to start with');
+  if (id === 'place' && !q.choices?.[0].pic) assert.ok(both ? blocks(q.explain) === blocks(q.picture) + q.answer : [blocks(q.picture), q.answer].includes(blocks(q.explain)), q.text);
   if (id === 'place') {
     for (const p of [q.picture, ...(q.choices || []).map(c => c.pic), q.explain].filter(p => p && count(p, 'hundred') + count(p, 'ten') + count(p, 'one'))) {
       assert.equal(count(p, 'key'), 0, 'the key is not part of the number');
@@ -408,7 +412,7 @@ function checkExplanation(id, q) {
     if (days || weeks) assert.equal(marks, Number((days ?? weeks)[0]));
     if (/How many/.test(q.text)) assert.equal(String(marks), answer);
   }
-  if (id === 'mass' && /cubes weigh|How many grams/.test(q.text)) { const [{ sides, lower }] = balances(q.explain), [one, other] = [...sides].sort((a, b) => b.things.length - a.things.length); assert.equal(lower, 0); assert.equal(one.cubes + one.grams, 0); assert.equal(String(other.cubes + other.grams), answer); }
+  if (id === 'mass' && /cubes weigh|How many grams/.test(q.text)) { const [was, { sides, lower }] = balances(q.explain), [one, other] = [...sides].sort((a, b) => b.things.length - a.things.length); assert.deepEqual([was.lower, lower], [0, 0]); assert.deepEqual([was.sides], balances(q.picture).map(b => b.sides)); assert.equal(one.cubes + one.grams, 0); assert.equal(String(other.cubes + other.grams), answer); }
   if (id === 'symmetry') {
     if (/half match/.test(q.text)) { const f = fromFold(q.explain), [l, r] = [true, false].map(s => f.filter(x => x.side === s).map(x => x.key)); assert.ok(same(l, r)); }
     if (/How many fold lines/.test(q.text)) assert.equal(String(count(q.explain, 'axis')), answer);

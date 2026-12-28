@@ -201,7 +201,7 @@ const MATHS_2 = (() => {
         steps: [`The top row has ${c} tiles. There are ${r} rows.`, `${range(r, () => c).join(' + ')} = ${total}, and ${r} × ${c} = ${total}.`], explain: svg(titled(whole, `${r} × ${c} = ${total}`), 'All the tiles') };
     }
     const [things, where] = oneOf(rng, PLANTS);
-    if (level === 2) return { ...base, text: `There are ${n} ${things} ${where}. Every row has ${c}. How many rows are there?`, picture: svg(titled(dots(1, c, c1), 'The first row'), ARRAY), ...typed(r, r === 1 ? 'row' : 'rows', [[n - c, `You took away one row. Keep going until none are left, and count the rows.`], [n + c, `Do not add. Put the ${n} into rows of ${c}.`], [c, `${c} is how many are in one row. Count the rows.`], [r + 1, `${r + 1} rows of ${c} would be ${n + c}. That is too many.`], [r - 1, `${r - 1} rows of ${c} are only ${n - c}. Some are left.`]]),
+    if (level === 2) return { ...base, text: `There are ${n} ${things} ${where}. Every row has ${c}. How many rows are there?`, picture: svg(titled(dots(1, c, c1), 'The first row'), ARRAY), ...typed(r, 'rows', [[n - c, `You took away one row. Keep going until none are left, and count the rows.`], [n + c, `Do not add. Put the ${n} into rows of ${c}.`], [c, `${c} is how many are in one row. Count the rows.`], [r + 1, `${r + 1} rows of ${c} would be ${n + c}. That is too many.`], [r - 1, r === 2 ? `1 row of ${c} is only ${c}. Some are left.` : `${r - 1} rows of ${c} are only ${n - c}. Some are left.`]]),
       steps: [`Make rows of ${c} until you have ${n}.`, `${adding}. That is ${r} rows.`, `${n} ÷ ${c} = ${r}.`], explain: svg(titled(dots(r, c, c1), `${n} ÷ ${c} = ${r}`), ARRAY) };
     if (roll < .4) { // the same number in another shape
       const total = oneOf(rng, [12, 16, 18, 20, 24]), ways = shuffle(rng, range(5, i => i + 2).filter(x => total % x === 0 && total / x > 1 && total / x < 9).map(x => [x, total / x])), [a, b] = ways[0], right = ways.find(([x]) => x !== a && x !== b) ?? [b, a];
@@ -276,7 +276,7 @@ const MATHS_2 = (() => {
     }
     const back = plus ? '−' : '+';
     return { ...base, text: 'Do one step after the other. What is the answer?', picture: three([n, sign, x, back, m, '=', '?']), ...typed(last, '', [[end, `That is only the first step. Now ${plus ? 'take away' : 'add'} ${m}.`], [end + (plus ? m : -m), `Look at the second sign. It is ${back}.`], [n + (plus ? -m : m), `You left out ${sign} ${x}.`], [n + (plus ? -x : x) + (plus ? -m : m), `Look at the first sign. It is ${sign}.`]]),
-      steps: [`First step: ${n} ${sign} ${x} = ${end}.`, `Second step: ${end} ${back} ${m} = ${last}.`], explain: svg(titled(change(end, last, `${back} ${m}`), `${n} ${sign} ${x} = ${end}`), BOXES) };
+      steps: [`Start from the left. First ${n} ${sign} ${x} = ${end}.`, `Use that number for the second step: ${end} ${back} ${m} = ${last}.`], explain: svg(titled(change(end, last, `${back} ${m}`), `${n} ${sign} ${x} = ${end}`), BOXES) };
   }
 
   // ---------- Patterns in the times tables ----------

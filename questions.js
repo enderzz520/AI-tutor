@@ -11,6 +11,28 @@ const addTensOnes = (a, b) => {
     hint: `Tens: ${ta} + ${tb} = ${ta + tb}. Ones: ${oa} + ${ob} = ${oa + ob}. Then ${ta + tb} + ${oa + ob} = ${a + b}.` };
 };
 
+// Three digits, from the ones to the hundreds: what is written and what goes to the next place
+const COLUMNS = [[1, 'Ones', 'ten'], [10, 'Tens', 'hundred'], [100, 'Hundreds']];
+function carrying(a, b) {
+  let carry = 0;
+  const steps = COLUMNS.map(([size, name, next]) => {
+    const [x, y] = [digit(a, size), digit(b, size)], n = x + y + carry, sum = `${name}: ${x} + ${y}${carry ? ' + 1' : ''} = ${n}.`;
+    carry = n > 9 ? 1 : 0;
+    return next && carry ? `${sum} Write ${n - 10} and carry 1 ${next}.` : sum;
+  });
+  return `${steps.join(' ')} So ${a} + ${b} = ${a + b}.`;
+}
+function swapping(a, b) {
+  const have = COLUMNS.map(([size]) => digit(a, size)), steps = COLUMNS.map(([size, name, next], i) => {
+    const y = digit(b, size), x = have[i];
+    if (x >= y) return `${name}: ${x} − ${y} = ${x - y}.`;
+    const far = have[i + 1] === 0; // no tens to swap: a hundred is opened first
+    if (far) { have[i + 1] = 9; have[i + 2]--; } else have[i + 1]--;
+    return `${name}: ${x} is less than ${y}. ${far ? 'There are no tens, so swap 1 hundred for 10 tens first. Then swap 1 ten' : `Swap 1 ${next}`} for 10 ${name.toLowerCase()}: ${x + 10} − ${y} = ${x + 10 - y}.`;
+  });
+  return `${steps.join(' ')} So ${a} − ${b} = ${a - b}.`;
+}
+
 // Learning order, easiest first.
 const SKILLS = [
   { id: 'within10', name: '10 以内加减', make(rng) {
@@ -31,15 +53,15 @@ const SKILLS = [
   { id: 'sub20', name: '20 以内减法', make(rng) {
     const a = int(rng, 11, 20), b = int(rng, 2, 9), ones = a - 10;
     let hint;
-    if (a === 20) hint = `Take ${b} from one ten: 10 − ${b} = ${10 - b}. Then 10 + ${10 - b} = ${a - b}.`;
+    if (a === 20) hint = `20 is 2 tens. Take ${b} from one ten: 10 − ${b} = ${10 - b}. Put the other ten back: 10 + ${10 - b} = ${a - b}.`;
     else if (b > ones) hint = `First go down to 10: ${a} − ${ones} = 10. Then take away ${b - ones}: 10 − ${b - ones} = ${a - b}.`;
-    else hint = `Ones: ${ones} − ${b} = ${ones - b}. Then 10 + ${ones - b} = ${a - b}.`;
+    else hint = `There are enough ones, so the ten stays. Ones: ${ones} − ${b} = ${ones - b}. Then 10 + ${ones - b} = ${a - b}.`;
     return { text: `${a} − ${b} = ?`, answer: a - b, hint };
   } },
   { id: 'add2d1d', name: '两位数加一位数', make(rng) {
     const b = int(rng, 2, 9), a = int(rng, 11, 99 - b), ones = a % 10, up = 10 - ones;
     const hint = ones + b <= 10
-      ? `Ones: ${ones} + ${b} = ${ones + b}. Then ${a - ones} + ${ones + b} = ${a + b}.`
+      ? `Add the ones first: ${ones} + ${b} = ${ones + b}. Then put the ${a - ones} back: ${a - ones} + ${ones + b} = ${a + b}.`
       : `First go up to the next ten: ${a} + ${up} = ${a + up}. Then add ${b - up}: ${a + up} + ${b - up} = ${a + b}.`;
     return { text: `${a} + ${b} = ?`, answer: a + b, hint };
   } },
@@ -65,8 +87,8 @@ const SKILLS = [
   } },
   { id: 'twos', name: '2 的乘法和对半分', make(rng) {
     const n = int(rng, 2, 10), kind = int(rng, 0, 2);
-    if (kind === 0) return { text: `half of ${2 * n} = ?`, answer: n, hint: `Share ${2 * n} into two equal groups: ${n} + ${n} = ${2 * n}.` };
-    return { text: kind === 1 ? `2 × ${n} = ?` : `${n} × 2 = ?`, answer: 2 * n, hint: `Double ${n}: ${n} + ${n} = ${2 * n}.` };
+    if (kind === 0) return { text: `half of ${2 * n} = ?`, answer: n, hint: `Share ${2 * n} into two equal groups: ${n} + ${n} = ${2 * n}. Half is one of the groups, so half of ${2 * n} is ${n}.` };
+    return { text: kind === 1 ? `2 × ${n} = ?` : `${n} × 2 = ?`, answer: 2 * n, hint: `Two groups of ${n} is double ${n}: ${n} + ${n} = ${2 * n}.` };
   } },
   { id: 'place3', name: '三位数的位值', make(rng) {
     const n = int(rng, 1, 9) * 100 + int(rng, 1, 99);
@@ -80,24 +102,16 @@ const SKILLS = [
   { id: 'add3', name: '三位数加法', make(rng) {
     let a, b;
     do { a = int(rng, 101, 898); b = int(rng, 101, 999 - a); } while (a % 10 + b % 10 < 10 && a % 100 + b % 100 < 100); // at least one carry
-    const [h, t, o] = [100, 10, 1].map(size => (digit(a, size) + digit(b, size)) * size);
-    return { text: `${a} + ${b} = ?`, answer: a + b,
-      hint: `Hundreds: ${digit(a, 100) * 100} + ${digit(b, 100) * 100} = ${h}. Tens: ${digit(a, 10) * 10} + ${digit(b, 10) * 10} = ${t}. Ones: ${a % 10} + ${b % 10} = ${o}. Then ${h} + ${t} + ${o} = ${a + b}.` };
+    return { text: `${a} + ${b} = ?`, answer: a + b, hint: carrying(a, b) };
   } },
   { id: 'sub3', name: '三位数减法', make(rng) {
     let a, b;
     do { a = int(rng, 201, 999); b = int(rng, 101, a - 11); } while (a % 10 >= b % 10 && a % 100 >= b % 100); // at least one borrow
-    const steps = [];
-    let left = a;
-    for (const size of [100, 10, 1]) {
-      const part = digit(b, size) * size;
-      if (part) { steps.push(`${left} − ${part} = ${left - part}`); left -= part; }
-    }
-    return { text: `${a} − ${b} = ?`, answer: a - b, hint: `Take it away in parts: ${steps.join('. Then ')}.` };
+    return { text: `${a} − ${b} = ?`, answer: a - b, hint: swapping(a, b) };
   } },
   { id: 'times5and10', name: '5 和 10 的乘法', make(rng) {
     const a = rng() < 0.5 ? 5 : 10, n = int(rng, 2, 10);
-    return { ...times(rng, a, n), hint: `Count in ${a}s: ${Array.from({ length: n }, (_, i) => a * (i + 1)).join(', ')}.` };
+    return { ...times(rng, a, n), hint: `${n} groups of ${a}. Count in ${a}s, ${n} times: ${Array.from({ length: n }, (_, i) => a * (i + 1)).join(', ')}.` };
   } },
   { id: 'times3and4', name: '3 和 4 的乘法', make(rng) {
     const a = int(rng, 3, 4), n = int(rng, 2, 10), two = 2 * n;

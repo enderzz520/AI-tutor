@@ -118,6 +118,13 @@ const PICTURES = (() => {
   const read = (h, t, o, topic) => ({ topic, text: 'What number do the blocks show?', picture: svg(blocks(h, t, o), BLOCKS), unit: '', answer: h * 100 + t * 10 + o,
     steps: numberSteps(h, t, o), explain: svg(blocks(h, t, o, { tell: true, ring: o > 9 ? 'ones' : t > 9 ? 'tens' : '' }), BLOCKS) });
 
+  // The blocks of the question first, then what they turn into. gone: how many tens get a line through them
+  function beforeAfter(from, to, sum, gone = 0) {
+    const first = blocks(...from), name = `${from[0] * 100 + from[1] * 10 + from[2]} to start with`;
+    if (gone) { let i = 0; first.body = first.body.replace(/<g class="ten"[^>]*>.*?<\/g>/gs, g => i++ < from[1] - gone ? g : g.replace(/<\/g>$/, `${line(-3, 96, 13, 4, AGAIN, 5, 'class="gone"')}</g>`)); }
+    return svg(below([titled(first, name), titled(blocks(...to), sum)], 18), BLOCKS);
+  }
+
   function place(rng, level) {
     const kind = int(rng, 1, 3);
     if (level === 1) {
@@ -127,7 +134,7 @@ const PICTURES = (() => {
         return { topic: 'mt_THl9GLxwoL', text: up ? `Add ${k} more tens to these blocks. What number do you get?` : `Take away ${k} tens from these blocks. What number is left?`,
           picture: svg(blocks(0, t, o), BLOCKS), unit: '', answer: end * 10 + o,
           steps: [`The blocks show ${many(t, 'ten')} and ${many(o, 'one')}: ${t * 10 + o}.`, `${up ? 'Add' : 'Take away'} ${k} tens: ${t * 10 + o} ${up ? '+' : '−'} ${k * 10} = ${end * 10 + o}.`],
-          explain: svg(blocks(0, end, o, { tell: true }), BLOCKS) };
+          explain: beforeAfter([0, t, o], [0, end, o], `${t * 10 + o} ${up ? '+' : '−'} ${k * 10} = ${end * 10 + o}`, up ? 0 : k) };
       }
       const t = int(rng, 3, 7), o = int(rng, 1, 7), right = [0, t - 1, o + 10], n = t * 10 + o;
       return { topic: 'mt_THl9GLxwoL', text: `Which blocks make ${n}?`, picture: '',
@@ -155,7 +162,7 @@ const PICTURES = (() => {
       const h = int(rng, 3, 7), t = int(rng, 1, 5), o = int(rng, 1, 9), k = int(rng, t + 1, 9), n = h * 100 + t * 10 + o, left = n - k * 10;
       return { topic: 'mt_ewmuMMPAzP', text: `Take away ${k} tens from these blocks. What number is left?`, picture: svg(blocks(h, t, o), BLOCKS), unit: '', answer: left,
         steps: [`The blocks show ${n}. There are only ${many(t, 'ten')}.`, `Swap 1 hundred for 10 tens. Now there are ${t + 10} tens.`, `Take away ${k} tens: ${t + 10} − ${k} = ${t + 10 - k} tens.`, `${(h - 1) * 100} + ${(t + 10 - k) * 10} + ${o} = ${left}.`],
-        explain: svg(blocks(h - 1, t + 10 - k, o, { tell: true, ring: t + 10 - k === 10 ? 'tens' : '' }), BLOCKS) };
+        explain: beforeAfter([h, t, o], [h - 1, t + 10 - k, o], `${n} − ${k * 10} = ${left}`) };
     }
     const h = int(rng, 3, 5), t = int(rng, 1, 8), o = int(rng, 1, 9), n = h * 100 + t * 10 + o;
     return { topic: 'mt_ewmuMMPAzP', text: `These blocks show ${n}. Make ${n} again with only ${h - 1} hundreds. Keep the ${many(o, 'one')}. How many tens do you need?`,
@@ -766,7 +773,7 @@ const PICTURES = (() => {
         const start = 10, out = int(rng, 2, 3), hit = { impossible: 0, unlikely: 2, likely: start - out - 2, certain: start - out }[want], [gone, stay] = [want === 'impossible' ? a : b, a], before = want === 'impossible' ? fill(start, out, a, [b, c]) : fill(start, hit, a, want === 'certain' ? [b] : [b, b, b, c]);
         let left = out;
         const after = before.filter(x => !(x === gone && left > 0 && left--)), hits = after.filter(x => x === stay).length, word = chance(hits, after.length);
-        return judge({ word, text: `${who} takes out ${out} ${gone} marbles and keeps them. Then ${who} takes one more without looking. How likely is ${stay}?`, picture: svg(jar(before), 'A jar of marbles'), steps: [`Take out ${out} ${gone} marbles. Now ${after.length} marbles are left.`, why(hits, after.length, `are ${stay}`)], shown: jar(after, [stay]) });
+        return judge({ word, text: `${who} takes out ${out} ${gone} marbles and keeps them. Then ${who} takes one more without looking. How likely is ${stay}?`, picture: svg(jar(before), 'A jar of marbles'), steps: [`There are ${before.length} marbles. Take out ${out} ${gone} ones. Now ${after.length} marbles are left.`, why(hits, after.length, `are ${stay}`)], shown: beside([titled(jar(before), `${before.length} to start with`), titled(jar(after, [stay]), `${after.length} left`)], 40) });
       }
       const either = want === 'certain', hit = { impossible: 0, unlikely: few, likely: n - few, certain: Math.ceil(n / 2) }[want], list = either ? fill(n, hit, a, [b]) : fill(n, hit, a, [b, c]), named = either ? `${a} or ${b}` : a;
       return judge({ word: want, text: `${who} takes one marble without looking. How likely is it to be ${named}?`, picture: svg(jar(list), 'A jar of marbles'), steps: [`Count the marbles: ${n} altogether.`, why(either ? n : hit, n, `are ${named}`)], shown: jar(list, either ? [a, b] : [a]) });
@@ -1033,11 +1040,13 @@ const PICTURES = (() => {
   // ---------- Calendars ----------
   const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const MONTHS = [['January', 31], ['February', 28], ['March', 31], ['April', 30], ['May', 31], ['June', 30], ['July', 31], ['August', 31], ['September', 30], ['October', 31], ['November', 30], ['December', 31]];
-  // m: { name, days, first (0 = the 1st is a Monday), before and after (the months next to it) }. ring: a date with a circle. lit: coloured dates, numbered in order.
+  // February has 28 days in all of these. The place in the list is the day that 1 February and 1 March fall on: 2027 begins both on a Monday.
+  const YEARS = [2027, 2022, 2023, 2029, 2030, 2025, 2026];
+  // m: { name, days, year (if it matters), first (0 = the 1st is a Monday), before and after (the months next to it) }. ring: a date with a circle. lit: coloured dates, numbered in order.
   // Dates below 1 or past the end belong to the month before or after. They are only drawn when lit.
   function calendar(m, { ring = null, lit = [] } = {}) {
     const W = 66, H = 48, from = Math.min(1, ...lit), to = Math.max(m.days, ...lit), week = d => Math.floor((m.first + d - 1) / 7), top = week(from), rows = week(to) - top + 1;
-    return pic(W * 7 + 8, 74 + rows * H + 4, rect(2, 2, W * 7 + 4, 38, TEAL, 'stroke-width="3" rx="8"') + label(W * 3.5 + 4, 21, m.name, 24, 'class="month"') + WEEK.map((d, i) => label(4 + (i + .5) * W, 56, d.slice(0, 3), 19, 'class="weekday"')).join('')
+    return pic(W * 7 + 8, 74 + rows * H + 4, rect(2, 2, W * 7 + 4, 38, TEAL, 'stroke-width="3" rx="8"') + label(W * 3.5 + 4, 21, m.year ? `${m.name} ${m.year}` : m.name, 24, 'class="month"') + WEEK.map((d, i) => label(4 + (i + .5) * W, 56, d.slice(0, 3), 19, 'class="weekday"')).join('')
       + range(rows * 7, i => rect(4 + i % 7 * W, 72 + Math.floor(i / 7) * H, W, H, [i % 7 > 4 ? '#eef6fa' : PAPER, '#b9c6cd'], 'stroke-width="2"')).join('')
       + range(to - from + 1, i => {
         const d = from + i, x = 4 + (m.first + d - 1 + 70) % 7 * W, y = 72 + (week(d) - top) * H, out = d < 1 || d > m.days, k = lit.indexOf(d), shown = d < 1 ? d + m.before[1] : d > m.days ? d - m.days : d;
@@ -1047,7 +1056,7 @@ const PICTURES = (() => {
   }
 
   function dates(rng, level) {
-    const i = int(rng, 0, 11), [name, days] = MONTHS[i], first = int(rng, 0, 6), m = { name, days, first, before: MONTHS[(i + 11) % 12], after: MONTHS[(i + 1) % 12] }, kind = int(rng, 1, level === 3 ? 4 : 3), A = oneOf(rng, NAMES), topic = 'mt_tVvZVWO5d6';
+    const i = int(rng, 0, 11), [name, days] = MONTHS[i], first = int(rng, 0, 6), m = { name, days, year: i === 1 || i === 2 ? YEARS[first] : 0, first, before: MONTHS[(i + 11) % 12], after: MONTHS[(i + 1) % 12] }, kind = int(rng, 1, level === 3 ? 4 : 3), A = oneOf(rng, NAMES), topic = 'mt_tVvZVWO5d6';
     const day = d => WEEK[(first + d - 1 + 70) % 7], on = d => d < 1 ? `${d + m.before[1]} ${m.before[0]}` : d > days ? `${d - days} ${m.after[0]}` : `${d} ${name}`, draw = more => svg(calendar(m, more), `A calendar for ${name}`);
     const weekdays = (right, near) => texts(rng, day(right), [...near.map(day), ...shuffle(rng, WEEK)]), run = (a, n, s = 1) => range(n, k => a + s * (k + 1));
     if (level === 1) {
@@ -1071,13 +1080,13 @@ const PICTURES = (() => {
     }
     const k = int(rng, 4, 9);
     if (kind === 1 || kind === 2) { // into the next month
-      const d = days - int(rng, 0, Math.min(k - 1, 5)), x = d + k, base = { topic: 'mt_EXlmTURK_o', picture: draw(), explain: draw({ ring: d, lit: run(d, k) }) }, over = d === days ? `${d} is the last day of ${name}.` : `${name} has ${days} days. From ${d} to ${days} is ${days - d === 1 ? '1 day' : `${days - d} days`}.`;
+      const d = days - int(rng, 0, Math.min(k - 1, 5)), x = d + k, base = { topic: 'mt_EXlmTURK_o', picture: draw(), explain: draw({ ring: d, lit: run(d, k) }) }, long = `${name} has ${days} days${m.year && i === 1 ? ` in ${m.year}` : ''}.`, over = d === days ? `${i === 1 ? `${long} ` : ''}${d} is the last day of ${name}.` : `${long} From ${d} to ${days} is ${days - d === 1 ? '1 day' : `${days - d} days`}.`;
       if (kind === 1) return { ...base, text: `Today is ${on(d)}. The show is in ${k} days. What day of the week is the show?`, ...weekdays(x, [x - 1, x + 1, d]), steps: [`Do not count today. ${over}`, `Go on into ${m.after[0]} until you have counted ${k} days: ${on(x)}.`, `That is a ${day(x)}.`] };
       return { ...base, text: `Today is ${on(d)}. The show is in ${k} days. What date is the show?`, ...texts(rng, on(x), [on(x - 1), on(x + 1), `${x - days} ${name}`, on(x + 2)]), steps: [`Do not count today. ${over}`, `Go on into ${m.after[0]} until you have counted ${k} days: ${on(x)}.`] };
     }
     if (kind === 3) { // back into the month before
       const d = int(rng, 1, Math.min(k - 1, 5)), x = d - k;
-      return { topic: 'mt_EXlmTURK_o', text: `${A}’s party is on ${on(d)}. The cards were sent ${k} days before that. What day of the week were they sent?`, picture: draw(), ...weekdays(x, [x + 1, x - 1, d + k, d]), steps: [`Count back from ${on(d)}. Do not count the day of the party.`, `The day before 1 ${name} is ${on(0)}.`, `After ${k} days you are at ${on(x)}. That is a ${day(x)}.`], explain: draw({ ring: d, lit: run(d, k, -1) }) };
+      return { topic: 'mt_EXlmTURK_o', text: `${A}’s party is on ${on(d)}. The cards were sent ${k} days before that. What day of the week were they sent?`, picture: draw(), ...weekdays(x, [x + 1, x - 1, d + k, d]), steps: [`Count back from ${on(d)}. Do not count the day of the party.`, `${i === 2 ? `February has 28 days in ${m.year}. ` : ''}The day before 1 ${name} is ${on(0)}.`, `After ${k} days you are at ${on(x)}. That is a ${day(x)}.`], explain: draw({ ring: d, lit: run(d, k, -1) }) };
     }
     const d = int(rng, 1, days - k - 2), x = d + k; // starting from tomorrow
     return { topic, text: `Today is ${on(d)}. ${A}’s holiday starts tomorrow and lasts ${k} days. What is the date of the last day?`, picture: draw(), ...texts(rng, on(x), [on(x + 1), on(x - 1), on(x + 2)]), steps: [`Tomorrow is ${on(d + 1)}. That is day 1.`, `Count ${k} days. The last one is ${on(x)}.`], explain: draw({ ring: d, lit: run(d, k) }) };
@@ -1119,10 +1128,10 @@ const PICTURES = (() => {
     if (level === 2) { // level scales: take the same from both sides
       if (kind < .5) {
         const n = int(rng, 6, 12), k = int(rng, 2, n - 2), x = n - k;
-        return { topic: 'mt_zd0YkB3xNj', text: `The scale is level. How many cubes weigh the same as the ${a} alone?`, picture: svg(scale([load(a), cubes(k)], [cubes(n)]), SCALE), ...asked(rng, x, [n + k, n, k, x + 1, x - 1].filter(y => y !== x), 'cubes'), steps: [`Take ${k} cubes from each side. The scale stays level.`, `Now the ${a} is alone with ${n} − ${k} = ${x}.`], explain: svg(scale([load(a)], [cubes(x)]), 'The scale is still level') };
+        return { topic: 'mt_zd0YkB3xNj', text: `The scale is level. How many cubes weigh the same as the ${a} alone?`, picture: svg(scale([load(a), cubes(k)], [cubes(n)]), SCALE), ...asked(rng, x, [n + k, n, k, x + 1, x - 1].filter(y => y !== x), 'cubes'), steps: [`Take ${k} cubes from each side. The scale stays level.`, `Now the ${a} is alone with ${n} − ${k} = ${x}.`], explain: svg(below([titled(scale([load(a), cubes(k)], [cubes(n)]), `Take ${k} from each side`), titled(scale([load(a)], [cubes(x)]), `${n} − ${k} = ${x}`)], 14), 'The scale before and after. It stays level') };
       }
       const n = int(rng, 20, 60), k = int(rng, 5, n - 5), x = n - k;
-      return { topic: 'mt_6oxQPNLHNv', text: `The scale is level. How many grams does the ${a} weigh?`, picture: svg(scale([load(a), grams(k)], [grams(n)]), SCALE), ...asked(rng, x, [n + k, n, k, x + 10, x - 10].filter(y => y !== x), 'grams'), steps: [`Both sides weigh ${n} grams.`, `The ${a} and ${k} grams make ${n} grams.`, `Take away the part you know: ${n} − ${k} = ${x}.`], explain: svg(scale([load(a)], [grams(x)]), 'The scale is still level') };
+      return { topic: 'mt_6oxQPNLHNv', text: `The scale is level. How many grams does the ${a} weigh?`, picture: svg(scale([load(a), grams(k)], [grams(n)]), SCALE), ...asked(rng, x, [n + k, n, k, x + 10, x - 10].filter(y => y !== x), 'grams'), steps: [`Both sides weigh ${n} grams.`, `The ${a} and ${k} grams make ${n} grams.`, `Take away the part you know: ${n} − ${k} = ${x}.`], explain: svg(below([titled(scale([load(a), grams(k)], [grams(n)]), `Take ${k} g from each side`), titled(scale([load(a)], [grams(x)]), `${n} − ${k} = ${x}`)], 14), 'The scale before and after. It stays level') };
     }
     if (kind < .4) { // three scales in a chain, a lightest and d heaviest
       const heaviest = rng() < .5, right = heaviest ? d : a, scales = shuffle(rng, [[a, b], [b, c], [c, d]]).map(([x, y]) => rng() < .5 ? balance([load(x)], [load(y)], 1) : balance([load(y)], [load(x)], -1));
@@ -1240,10 +1249,13 @@ const PICTURES = (() => {
   const isRight = (q, given) => given === q.answer; // given: the number, or the place of the choice
   const say = (q, x) => q.choices ? q.choices[x].pic ? letter(x) : inside(q.choices[x].text) : q.dial !== undefined ? digital(x) : q.unit === '$' ? `$${x}` : x;
   const answerIs = q => `The answer is ${String(say(q, q.answer)).replace(/\.$/, '')}.`;
+  // What stands after the number: 1 egg, 2 eggs. The question keeps its own word until there is an answer.
+  const SINGLE = { children: 'child', people: 'person', halves: 'half', shelves: 'shelf', boxes: 'box' };
+  const unitOf = (unit, n) => n !== 1 || !/[a-z]{3}/.test(unit) ? unit : unit.replace(/[a-z]+(?= of |$)/, w => SINGLE[w] ?? w.replace(/ies$/, 'y').replace(/s$/, ''));
   const verdict = (q, given) => isRight(q, given) ? 'Yes, that is right.' : `You ${q.choices ? 'chose' : q.dial !== undefined ? 'made' : 'wrote'} ${say(q, given)}. ${answerIs(q)}`;
   // For challenge.js, estimate.js, maths-2.js, maths-3.js and maths-4.js, which draw with the same tools.
   const TOOLS = { cash, toy, numberLine, texts, pics, bars, clock, digital, hops, columns, pictograph, tallyTable, THEMES, plates, ICONS, heap, titled, int, oneOf, range, sum, shuffle, some, NAMES, many, INK, PAPER, AGAIN, SKY, LEAF, SUN, CORAL, PLUM, TEAL, PINK, WOOD, BRIGHT, pic, svg, at, beside, below, rect, circle, line, path, poly, label, badge, TICK };
-  return { KINDS, TOOLS, letter, isRight, verdict, answerIs, blockKey };
+  return { KINDS, TOOLS, letter, isRight, verdict, answerIs, unitOf, blockKey };
 })();
 
 if (typeof module !== 'undefined') module.exports = PICTURES;

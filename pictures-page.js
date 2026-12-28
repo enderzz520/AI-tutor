@@ -27,7 +27,7 @@ const right = () => PICTURES.isRight(q, given());
 function question() {
   const pics = q.choices && q.choices[0].pic, dial = q.dial !== undefined, slip = (CLOCK || GAPS) && done && MATHS_3.why(q, given());
   const button = (c, i) => `<button data-pick="${i}" aria-pressed="${picked === i}" ${done ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === picked ? 'wrong' : ''}">${c.pic ? `<b>${letter(i)}</b>${c.pic}` : c.text}</button>`;
-  const slot = `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${done ? q.answer : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${q.unit}</span>` : ''}</p>`;
+  const slot = `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${done ? q.answer : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${done ? PICTURES.unitOf(q.unit, q.answer) : q.unit}</span>` : ''}</p>`;
   const key = done ? '' : PICTURES.blockKey(q.picture, ...(q.choices || []).map(c => c.pic));
   const show = `<p class="story">${queue.length ? `<span class="part">${queue.indexOf(q) + 1} of ${queue.length}</span> ` : ''}${q.text}</p>${key}
     ${pics ? `${q.picture && !done ? `<div class="picture ${q.strip ? '' : 'side'}">${q.picture}</div>` : ''}<div class="tiles ${q.strip ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}

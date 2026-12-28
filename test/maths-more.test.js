@@ -209,10 +209,11 @@ const RULES = [
     const unit = UNIT[thing], partner = PAIR[unit];
     if (unit === 'mL' || unit === 'L') {
       assert.match(q.text, /holds about/, q.text);
-      for (const c of q.choices) assert.ok(c.text !== 'g' && c.text !== 'kg', c.text + ' ' + q.text);
+      // A child could think of the weight of the water. The jug says what is measured, so g and kg are wrong and worth thinking about.
+      assert.match(q.text, /of water\. We measure the water with a jug\./, q.text);
+      assert.ok(q.choices.some(c => c.text === 'g') && q.choices.some(c => c.text === partner), q.text);
     }
-    if (/right size/.test(q.text)) assert.ok(q.choices.some(c => c.text === partner), q.text);
-    if (/unit fits/.test(q.text) && partner) assert.ok(q.choices.every(c => c.text !== partner), q.text);
+    if (partner) assert.ok(q.choices.some(c => c.text === partner), q.text);
     return pick(q, t => t === unit);
   }],
   [/How many squares does this shape cover/, q => numeric(q, count(q.picture, 'cell'))],
@@ -288,7 +289,7 @@ function solve(q) {
   return hit[1](q, (q.text.match(hit[0]) ?? []).slice(1).map(x => /^-?\d+$/.test(x) ? Number(x) : x));
 }
 
-const used = new Set(), ALLOW = new Set(['The', 'Look', 'What', 'Which', 'How', 'Are', 'Start', 'Count', 'Double', 'Add', 'If', 'Do', 'There', 'Each', 'Half', 'An', 'Follow', 'Take']);
+const used = new Set(), ALLOW = new Set(['The', 'Look', 'What', 'Which', 'How', 'Are', 'Start', 'Count', 'Double', 'Add', 'If', 'Do', 'There', 'Each', 'Half', 'An', 'Follow', 'Take', 'We']);
 for (const kind of KINDS) for (const level of [1, 2, 3]) test(`${kind.id} ${level}: 200 questions, worked out again`, () => {
   const rng = seeded(level * 1000 + KINDS.indexOf(kind)), asked = {};
   for (let i = 0; i < 20000 && (asked[kind.topics[0]] ?? 0) < 200; i++) {
@@ -344,8 +345,8 @@ test('every number from 1 001 to 1 000 000 has three wrong choices, and each rea
     [/^An extra zero on the end makes the number 10 times bigger\.$/, n => [n * 10]],
     [/^(\d) is in the ones place\. You moved it to the tens\.$/, (n, d) => n % 1000 === +d ? [n - d + d * 10] : []],
     [/^(\d) is in the ones place\. You moved it to the hundreds\.$/, (n, d) => n % 1000 === +d ? [n - d + d * 100] : []],
-    [/^(\w+) is (\d) tens\. You wrote it as (\d) hundreds\.$/, (n, word, d, h) => word === tens[d] && d === h && n % 1000 === d * 10 ? [n - d * 10 + d * 100] : []],
-    [/^(\w+) needs a zero on the end\. You wrote (\d) ones\.$/, (n, word, d) => word === tens[d] && n % 1000 === d * 10 ? [n - d * 10 + +d] : []],
+    [/^(\w+) is (\d) tens?\. You wrote it as (\d) hundreds?\.$/, (n, word, d, h) => word.toLowerCase() === tens[d] && d === h && n % 1000 === d * 10 ? [n - d * 10 + d * 100] : []],
+    [/^(\w+) needs a zero on the end\. You wrote (\d) ones?\.$/, (n, word, d) => word.toLowerCase() === tens[d] && n % 1000 === d * 10 ? [n - d * 10 + +d] : []],
     [/^You dropped two zeros\.$/, n => [n / 100]],
     [/^You dropped a zero, so this is 10 times too small\.$/, n => [n / 10]],
     [/^That is one more than the number\.$/, n => [n + 1]],

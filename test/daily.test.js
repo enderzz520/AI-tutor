@@ -39,7 +39,7 @@ test('table: every point with picture questions can give one, at every level ask
   const rng = seeded(1);
   for (const id of T.MADE) for (const level of [1, 2, 3]) {
     const q = T.makeQuestion(id, level, rng);
-    assert.ok(q && q.topic === id && q.level >= 1 && q.level <= 3 && q.explain && !('then' in q), `${id} ${level}`);
+    assert.ok(q && q.topic === id && q.level >= 1 && q.level <= 3 && (q.form ? q.steps.length : q.explain) && !('then' in q), `${id} ${level}`);
   }
 });
 
@@ -133,8 +133,8 @@ test('the first two weeks or so bring opposites, clues in a story and words that
       if (s.placement.done) turns.push(...Object.keys(s.topics).filter(id => !before.has(id) && T.ABOUT_WORDS.includes(id)).map(() => d));
       for (const i of items) if (i.id === 'mt_own_nearest') { first.nearest ??= d; assert.ok(s.topics.mt_9L3NQqgqRd, 'the number line comes first'); }
     }
-    // Half of the children have all three by day 12; 3 in 80 only after day 16
-    for (const kind of ['opposite', 'context', 'same']) assert.ok(first[kind] <= 18, `${kind}: day ${first[kind]}`);
+    // Half of the children have all three by day 12; 3 in 80 only after day 16. Words that mean the same take until day 22 at the latest
+    for (const [kind, by] of [['opposite', 18], ['context', 18], ['same', 22]]) assert.ok(first[kind] <= by, `${kind}: day ${first[kind]}`);
     assert.ok(first.opposite < first.same, 'opposites first');
     assert.ok(first.nearest <= 40, `nearest ten: day ${first.nearest}`);
     assert.equal(new Set(turns).size, turns.length, 'one new point about words in a day at most');

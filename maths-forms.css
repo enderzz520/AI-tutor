@@ -1,0 +1,44 @@
+/* The four other ways to answer (maths-forms.js). Every class begins with mf. The sheet around them is in pictures.css. */
+.mf { width: 100%; display: grid; gap: 14px; }
+.mf p { margin: 0; font-size: 21px; line-height: 1.3; color: var(--soft); }
+.mf button { font-weight: 600; }
+.mf button:disabled { opacity: 1; background: #fff; color: var(--ink); }
+.mf [aria-pressed=true] { background: #fdeeb5; border-color: var(--go); }
+.mf-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.mf-pick .mf-cards { grid-template-columns: 1fr 1fr; }
+.mf-cards button { min-height: 76px; padding: 8px 10px; font-size: 26px; line-height: 1.2; }
+.mf-put .mf-cards button:disabled { visibility: hidden; }
+.mf .mf-right, .mf .mf-right:disabled { background: #e2f1ea; border-color: var(--go); box-shadow: 0 0 0 2px var(--go); }
+.mf .mf-wrong, .mf .mf-wrong:disabled { background: #fbeadb; border-color: var(--again); }
+.mf-row { display: flex; gap: 8px; justify-content: center; }
+.mf-row > div { flex: 1 1 0; min-width: 0; max-width: 150px; display: grid; gap: 4px; }
+.mf-row small { font-size: 18px; color: var(--soft); }
+.mf .mf-box { width: 100%; min-width: 0; min-height: 76px; padding: 4px; font-size: 24px; line-height: 1.15; border-width: 3px; border-style: dashed; background: #fff; }
+.mf .mf-box:not(:empty) { border-style: solid; }
+.mf .mf-next, .mf .mf-next:disabled { background: #fdeeb5; border-color: var(--again); }
+.mf .mf-fixed, .mf .mf-fixed:disabled { background: #fff; border-color: var(--go); }
+.mf-box s { display: block; font-size: 18px; color: var(--again); }
+.mf-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.mf-table th, .mf-table td { padding: 6px; border: 2px solid var(--line); font-size: 24px; text-align: center; }
+.mf-table th { background: #f8f0de; font-size: 21px; line-height: 1.15; overflow-wrap: anywhere; }
+.mf-known { font-weight: 700; }
+.mf-lines, .mf-whys { display: grid; gap: 8px; }
+.mf-lines button { min-height: 56px; padding: 6px 14px; display: flex; gap: 14px; align-items: center; font-size: 23px; line-height: 1.2; text-align: left; }
+.mf-whys { grid-template-columns: 1fr 1fr; }
+.mf-whys button { min-height: 72px; padding: 6px 10px; font-size: 20px; line-height: 1.2; }
+.done .mf-whys { grid-template-columns: 1fr; }
+.done .mf-whys button, .done .mf-lines button { min-height: 52px; }
+.form .pad { min-height: 120px; }
+/* Room for the longest ones */
+.form .picture { min-height: 230px; }
+.form .picture + .mf .mf-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.form .picture + .mf .mf-cards button { min-height: 64px; padding: 4px; }
+.form .picture + .mf .mf-box { min-height: 60px; }
+@media (orientation: portrait) { .form .picture { min-height: 200px; } .form .pad { min-height: 100px; } }
+.done .mf { gap: 10px; }
+.made.done:has(.mf) .steps { font-size: 21px; }
+.made.done:has(.mf) .verdict { font-size: 26px; }
+.form:has(.mf-slip) .story, .done:has(.mf-slip) .story { font-size: 23px; line-height: 1.3; }
+.form:has(.mf-slip) .mf-lines button { min-height: 50px; }
+.form:has(.mf-slip) .mf-whys button { min-height: 64px; }
+.mf-row .mf-box { overflow-wrap: anywhere; font-size: 22px; }
