@@ -39,7 +39,7 @@ test('the door is always open: new ones first, then the ones that waited, then t
   const s = child({ level: 2, kinds: { ...all(2, on(9)), odd: { date: on(1), how: 'alone' }, view: { date: on(5), how: 'alone' } } });
   delete s.challenge.kinds.spin;
   assert.deepEqual(door(s, on(10)), ['spin', 'odd', 'view']);
-  for (let n = 0; n < 12; n++) { const ids = door(s, on(10), n, () => n % 2 > 0); assert.equal(new Set(ids).size, 3); assert.ok(ids.every(id => hard(id) <= s.challenge.level)); }
+  for (let n = 0; n < 12; n++) { const { level } = s.challenge, ids = door(s, on(10), n, () => n % 2 > 0); assert.equal(new Set(ids).size, 3); assert.ok(ids.every(id => hard(id) <= Math.max(level, s.challenge.level))); }
   const fresh = child();
   for (let n = 0; n < 5; n++) assert.deepEqual(door(fresh, START, n, () => false).sort(), ['latin', 'space', 'spare']);
 });

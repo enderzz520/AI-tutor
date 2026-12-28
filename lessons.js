@@ -1,7 +1,7 @@
 // The Lessons door: a page of cards, what all small lessons share, and when a card says that it can help.
 // Each lesson calls registerLesson. To add one: write it in a file that index.html loads after this one, and register it. It then gets a card, resumes where it was left, and shows on the parent page.
 // The easiest way is registerSteps in lesson-steps.js. English lessons go into lesson-english.js and say subject: 'english'.
-if (typeof module !== 'undefined') globalThis.addDays = require('./core.js').addDays;
+if (typeof module !== 'undefined') Object.assign(globalThis, { addDays: require('./core.js').addDays, canHelp: require('./core.js').canHelp }); // canHelp: when a card says that it can help
 
 // id        goes into the records, so it never changes
 // subject   'maths' (when left out) or 'english': which tab of the page it is on
@@ -17,21 +17,6 @@ if (typeof module !== 'undefined') globalThis.addDays = require('./core.js').add
 // onEvent(e)   if it has things to drag or tap: every click and pointer event while it is on the screen
 const LESSONS = [];
 const registerLesson = lesson => { LESSONS.push(lesson); };
-
-// ---------- When a card says that it can help ----------
-const HELP_WITHIN = 14, HELP_FOR = 7; // days: two days with a slip this near to each other, and how long the card says so
-const slipsOf = ({ sums = [], wrong = [], think }) => [...sums, ...wrong, ...(think && !think.ok ? [think.id] : [])];
-// Works from the log alone. A practice of today counts when it is finished. After a lesson, or after the 7 days, it takes two new days.
-function canHelp({ helps, id }, { log, lessons }, today) {
-  const last = lessons.findLast(l => l.id === id)?.date ?? '';
-  const days = [...new Set(log.filter(e => e.date > last && (e.done || e.date < today) && slipsOf(e).some(x => helps.includes(x))).map(e => e.date))].sort();
-  let before = null, until = '';
-  for (const day of days) {
-    if (day < until) continue;
-    if (before && day < addDays(before, HELP_WITHIN)) { until = addDays(day, HELP_FOR); before = null; } else before = day;
-  }
-  return today < until;
-}
 
 if (typeof module !== 'undefined') module.exports = { LESSONS, registerLesson, canHelp };
 
@@ -89,12 +74,21 @@ const lessonEnd = (enough, text) => `<div class="plain island end ${island()}" $
 // Called straight from the tap, so Safari lets the recording start.
 const lessonSay = () => readAloud({ kind: 'lesson', id: taught.sayId() });
 const noteLesson = () => { const at = taught.keep?.(); keepLesson(taught.id, taught.result() || !at?.moves ? null : at, today()); };
+// Today begins with a small lesson when something was wrong on two days (lessonToday in core.js). It can only be put off once it was begun.
+const lessonOver = q => q.kind === 'lesson' && state.lessons.some(l => l.id === q.id && l.date === today());
+const lessonFirst = q => {
+  const l = LESSONS.find(l => l.id === q.id);
+  return work(`<div class="lesson-first">${l.picture}<b>${l.name}</b></div>`, `<p class="big">This one was tricky. Let us look at it first.</p><button class="go" data-do="lesson" data-lesson="${l.id}">Start</button>${q.tried ? '<button data-do="next">Not today</button>' : ''}`, 'before-lesson');
+};
+let inToday = false; // the lesson on the screen belongs to Today
 const lessonActions = {
   lessons() { cheer = null; lessonSheet = 0; const help = helpful(); if (help.length) lessonTab = subjectOfLesson(help[0]); screen = 'lessons'; },
   lessonTab({ tab }) { lessonTab = tab; lessonSheet = 0; },
   lessonBack() { lessonSheet--; },
   lessonMore() { lessonSheet++; },
   lesson(data) {
+    inToday = screen === 'work';
+    if (inToday) { current().tried = true; save(); }
     taught = LESSONS.find(l => l.id === data.lesson);
     typed = ''; strokes = [];
     const kept = taught.keep && openLessons(today())[taught.id]?.at;
@@ -113,7 +107,14 @@ const lessonActions = {
     noteLesson();
   },
   again: lessonSay,
-  home() { hush(); if (screen === 'lesson') noteLesson(); if (taught?.result()) cheer = 'door'; screen = 'start'; },
+  home() {
+    hush();
+    const ended = taught?.result(), today = inToday && screen === 'lesson'; // Today goes on after its lesson
+    if (screen === 'lesson') noteLesson();
+    if (ended && today && state.session) { enterQuestion(); fetchClips(); save(); return; }
+    if (ended) cheer = 'door';
+    screen = 'start';
+  },
 };
 
 if (typeof document !== 'undefined') {

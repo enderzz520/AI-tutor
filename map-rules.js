@@ -5,8 +5,9 @@ const MASTERED = 2; // right when learnt, and still right in a check some days l
 
 // Lookups for a map ({ topics, links } from data/map.js). covered: the topics we have questions for. Left out: all of them.
 // tests: how often a point is asked in tests, { [topic id]: number }. Only for the order in recommend.
-function indexMap({ topics, links }, covered = new Set(topics.map(t => t.id)), tests = {}) {
-  const index = { topics, covered, tests, byId: {}, before: {}, after: {}, chains: { before: {}, after: {} }, needed: {} }; // the last two fill up as they are asked for
+// shownBy: { [topic id]: harder points }. Mastering one of those is enough to take this one as known, though it is not on their road.
+function indexMap({ topics, links }, covered = new Set(topics.map(t => t.id)), tests = {}, shownBy = {}) {
+  const index = { topics, covered, tests, shownBy, byId: {}, before: {}, after: {}, chains: { before: {}, after: {} }, needed: {} }; // the last two fill up as they are asked for
   for (const t of topics) { index.byId[t.id] = t; index.before[t.id] = []; index.after[t.id] = []; }
   for (const l of links) { index.before[l.to].push(l); index.after[l.from].push(l); }
   return index;
@@ -38,17 +39,19 @@ const needs = (index, id) => index.needed[id] ??= [...new Set(required(index.bef
 function assumed(index, progress) {
   const out = new Set();
   for (const id in progress) if (index.byId[id] && isMastered(progress, id)) for (const i in chain(index, id, 'before')) if (!progress[i]) out.add(i);
+  for (const id in index.shownBy) if (index.shownBy[id].some(i => isMastered(progress, i))) for (const i of [id, ...Object.keys(chain(index, id, 'before'))]) if (!progress[i]) out.add(i);
   return out;
 }
 
 // Year 4 is a step up, so it asks more: everything needed first was really done here and right again some days later.
 // "Probably known" is not enough, and neither is a guess (known from "where to start", or right only once, see core.js).
+// Only points of Foundation and Year 1 may be "probably known": a strong child skips those, and would wait for ever.
 const STEP_UP = 4;
 const proven = r => !!r && r.stage >= MASTERED && !r.guess;
 
 // Open: it has been started (once open, never closed), or everything it needs is mastered or probably known.
 const isOpen = (index, progress, id, known = assumed(index, progress)) =>
-  !!progress[id] || needs(index, id).every(i => index.byId[id].level === STEP_UP ? proven(progress[i]) : isMastered(progress, i) || known.has(i));
+  !!progress[id] || needs(index, id).every(i => index.byId[id].level === STEP_UP ? proven(progress[i]) || !progress[i] && index.byId[i].level < 2 && known.has(i) : isMastered(progress, i) || known.has(i));
 
 // Helpful topics that are not mastered. Only a reminder, never in the way.
 function reminders(index, progress, id) {

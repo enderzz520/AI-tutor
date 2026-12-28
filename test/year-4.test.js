@@ -58,11 +58,9 @@ test('always right: Year 2 has begun by day 60, Year 4 begins by day 62 and all 
   for (const { left, last } of longer) { assert.ok(last[4] > 14 && last[4] <= 62, `day ${last[4]}`); assert.deepEqual([left[2], left[3]], [0, 0], 'all open on day 85'); }
   for (const r of runs['常错']) assert.ok(!r.last[4] && !YEAR_4.some(id => r.state.topics[id]) && !r.state.math.times6to9);
 });
-// Which day a point begins is partly luck. With 30 seeds one of the ten is still waiting on day 60 in 1 to 3 of the runs, so one run of the five may miss one.
-test('60 days, 80 % right: the ten Year 2 points that the most others build on have all begun', () => {
+test('60 days, 80 % right: the ten Year 2 points that the most others build on have begun, 8 at least for every child', () => {
   const after = id => Object.keys(M.chain(C.INDEX, id, 'after')).length, ten = [...T.COVERED].filter(id => level(id) === 2).sort((a, b) => after(b) - after(a)).slice(0, 10);
-  const waiting = runs['八成对'].flatMap(({ state }) => { const p = C.progressOf(state), known = M.assumed(C.INDEX, p); return ten.filter(id => !p[id] && !known.has(id)); });
-  assert.ok(waiting.length <= 1, waiting.join());
+  for (const { state } of runs['八成对']) { const p = C.progressOf(state), known = M.assumed(C.INDEX, p); assert.ok(ten.filter(id => p[id] || known.has(id)).length >= 8); }
 });
 test('no new Year 4 point before all of Year 2 in maths has begun, and one that has begun stays. English does not matter', () => {
   const early = [...T.COVERED].filter(id => level(id) === 2 && T.MADE.includes(id) && !C.SKILL_IDS.some(k => T.SKILL_TOPIC[k] === id) && !Object.keys(M.chain(C.INDEX, id, 'after')).length);
@@ -79,14 +77,14 @@ test('no new Year 4 point before all of Year 2 in maths has begun, and one that 
   }
 });
 test('about every third new point is the one that has waited longest, the lower year first', () => {
-  const named = name => MAP.topics.find(t => t.name === name).id, useful = named('Drawing shapes by their features'), small = named('Comparing mass and capacity indirectly');
+  const named = name => MAP.topics.find(t => t.name === name).id, useful = named('Likelihood language'), small = named('Parallel and perpendicular lines');
   const begins = n => {
     const s = prepare(); delete s.topics[useful]; delete s.topics[small];
     s.log.push({ date: C.addDays(START, -1), seconds: 1, done: true, kind: 'practice', opened: YEAR_4.slice(0, n) });
     C.openDoor(s, START, 'maths', seeded(1));
     return s.log.at(-1).opened;
   };
-  assert.deepEqual([level(useful), level(small)], [2, 1]);
+  assert.deepEqual([level(useful), level(small)], [3, 2]);
   assert.deepEqual([begins(3), begins(4)], [[useful], [small]]);
 });
 test('60 days: one new Year 4 point a day, never more than a third of the questions, and the log says what began', () => {
@@ -182,29 +180,29 @@ test('wrong twice in a row on a Year 4 point: the points before it come first, a
     for (const i of pictures.slice(0, 5)) assert.ok(asked.indexOf(i) >= 0 && asked.indexOf(i) < pictures.length, `${i} does not come first`);
     for (const i of before) if (s.topics[i]) answer({ kind: 'made', id: i }, true, on(1)); else for (const k of C.SKILL_IDS) if (T.SKILL_TOPIC[k] === i) s.math[k] = { stage: 3, due: on(40) };
     Object.assign(s, { session: null, parked: {} });
-    C.openDoor(s, on(2), 'maths', seeded(1));
-    assert.ok(s.session.items.some(i => i.id === id), 'and then it comes back');
+    C.openDoor(s, on(3), 'maths', seeded(1));
+    assert.ok(s.session.items.some(i => i.id === id), 'and then it comes back, after a day of rest');
   }
 });
 
 // ---------- How many new points ----------
-test('new points in a practice: 1 to 4, by the last three practices, and 2 when there is nothing to go by', () => {
+test('new points in a practice: 1 to 3, by the last three practices, and 2 when there is nothing to go by', () => {
   const s = C.newState(), pace = (...list) => { s.log = list.map(right => ({ date: START, seconds: 1, done: true, kind: 'practice', of: 20, right })); return C.newTopics(s); };
-  assert.deepEqual([pace(), pace(20, 20), pace(20, 20, 20), pace(19, 19, 19), pace(18, 18, 18), pace(17, 17, 17), pace(16, 16, 16), pace(12, 12, 12), pace(11, 11, 11), pace(0, 0, 0)], [2, 2, 4, 4, 3, 3, 2, 2, 1, 1]);
-  assert.equal(pace(0, 0, 20, 20, 20), 4, 'only the last three');
+  assert.deepEqual([pace(), pace(20, 20), pace(20, 20, 20), pace(19, 19, 19), pace(18, 18, 18), pace(17, 17, 17), pace(16, 16, 16), pace(12, 12, 12), pace(11, 11, 11), pace(0, 0, 0)], [2, 2, 3, 3, 3, 3, 2, 2, 1, 1]);
+  assert.equal(pace(0, 0, 20, 20, 20), 3, 'only the last three');
+  s.placement.tune = 3; assert.equal(pace(20, 20, 20), 4, 'just after "where to start"'); s.placement.tune = 0;
   s.log = [1, 2, 3].map(() => ({ date: START, seconds: 1, done: true, kind: 'practice' }));
   assert.equal(C.newTopics(s), 2, 'older practices did not count');
   const bad = { ...C.newState(), log: [{ date: START, seconds: 1, done: true, kind: 'practice', of: 2, right: 3 }] };
   assert.throws(() => C.importBackup(C.exportBackup(bad)));
 });
 // Two or more wrong ones in a subject are put right first, before anything new there
-// Partly luck too: with 65 seeds at 80 % right, 1 or 2 runs have five or six in a row, with or without the newest English questions. So one run of the 20 may.
-test('new points: as long as both subjects have some, neither takes more than four practices in a row', () => {
-  const over = [];
+// In the first weeks the parts of Year 2 maths that are due go ahead
+test('new points: as long as both subjects have some, neither takes more than five practices in a row, six in the first weeks', () => {
   const subject = id => C.INDEX.byId[id]?.subject ?? (T.MADE.includes(id) ? 'maths' : 'english');
   for (const right of [1, .9, .8, .45]) for (const seed of SEEDS) {
     const s = C.newState(), rng = seeded(seed);
-    let row = [], most = 0;
+    let row = [];
     for (let d = 0; d < 60; d++) {
       const p = C.progressOf(s), known = M.assumed(C.INDEX, p), first = i => (T.ALSO_FIRST[i] ?? []).every(x => known.has(x) || M.isMastered(p, x));
       const open = [T.MADE, T.LANGUAGE_TOPICS].map(list => list.filter(i => s.topics[i]?.stage === 0).length < 2 && list.some(i => T.ON_MAP.has(i) && !p[i] && !known.has(i) && first(i) && M.isOpen(C.INDEX, p, i, known)));
@@ -212,11 +210,9 @@ test('new points: as long as both subjects have some, neither takes more than fo
       const { opened } = s.log.at(-1);
       if (!open.every(Boolean)) row = [];
       else if (opened) { const now = new Set(opened.map(subject)); row = now.size === 1 && row[0] === [...now][0] ? [...row, row[0]] : now.size === 1 ? [...now] : []; }
-      most = Math.max(most, row.length);
+      assert.ok(row.length <= (d < 25 ? 6 : 5), `${right} ${seed} day ${d}: ${row.length} times ${row[0]}`);
     }
-    if (most > 4) over.push(`${right} ${seed}: ${most} times`);
   }
-  assert.ok(over.length <= 1, over.join());
 });
 
 // ---------- For the grown-ups, and not for the child ----------

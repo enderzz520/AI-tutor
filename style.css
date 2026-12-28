@@ -59,6 +59,7 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .door small { padding: 2px 12px; border-radius: 14px; font-size: 18px; }
 .door .help { background: #b34d14; }
 .door i { width: 34px; border-radius: 50%; line-height: 34px; }
+.home .door.then { border-color: #b34d14; background: #fff6dc; }
 .home .grownups { position: static; width: auto; min-height: 48px; padding: 4px 16px; }
 .foot { display: flex; justify-content: space-between; align-items: center; }
 .home .clock { min-height: 60px; padding: 4px 26px 4px 16px; display: flex; align-items: center; gap: 12px; font-size: 24px; }
@@ -89,6 +90,8 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .road .pebble { left: auto; right: 20px; height: calc(var(--high) - 30px); }
 .road .monster { height: calc(var(--high) - 42px); }
 .road .aside { transform: translate(14px, -24px) scale(.8); }
+.road:has(.left) { --from-left: 262px; }
+.road .left { position: absolute; left: 120px; top: 13px; padding: 4px 12px; border-radius: 14px; background: #fffdf8f2; font-size: 20px; line-height: 1.5; }
 @media (max-height: 1040px) and (orientation: portrait), (max-height: 720px) { .road { --high: 82px; } }
 @media (prefers-reduced-motion: no-preference) {
   .road .walk { animation: walk .7s ease-in-out; }
@@ -188,6 +191,9 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .lesson-cards span { font-size: 21px; font-weight: 500; color: var(--soft); }
 .lesson-cards em { margin-top: auto; padding: 6px 16px; border-radius: 16px; background: #b34d14; color: #fff; font-style: normal; font-size: 21px; }
 .lesson-cards i { position: absolute; top: 10px; right: 10px; width: 48px; border-radius: 50%; background: var(--go); color: #fff; font-style: normal; font-size: 28px; line-height: 48px; }
+
+.lesson-first { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 16px; font-size: 32px; }
+.lesson-first svg { width: min(100%, 440px); max-height: 50vh; }
 
 /* The small lesson */
 .lesson .show { gap: 14px; }

@@ -26,15 +26,24 @@ let cheer = null; // what was just finished: today, check or door
 const doneToday = door => door === 'lessons' ? state.lessons.some(l => l.date === today()) : state.log.some(e => e.done && e.date === today() && (door === 'today' ? e.day : e.door === door));
 const halfDone = door => [state.session, state.parked[door]].some(s => s?.door === door && s.date === today() && (s.pos || s.items[0].ok !== undefined));
 
+// First Today, then one more thing: the short test when it is there, else the door that nextDoor picks (core.js). The other doors stay open.
+function homePlan() {
+  const tested = EXAM.PARTS.some(p => state.exam.tests.at(-1)?.parts[p].date === today()), exam = tested || EXAM_BOOK.isOn(state, today()) && !(addDays(EXAM_BOOK.due(state) ?? today(), 7) <= today()); // left alone for a week, it makes way
+  const first = !state.log.some(e => e.done && e.date === today() && (e.day || e.kind === 'check')), door = exam ? null : nextDoor(state, today()), over = exam ? tested : !door || doneToday(door), name = exam ? 'one short test' : DOOR_NAMES[door];
+  return { first, door: over ? null : door, says: first ? over ? 'Do Today first.' : `First do Today. Then do ${name}.` : over ? 'That is all for today. You can still pick a door.' : `Now do ${name}.` };
+}
+const toGo = () => { const s = [state.session, state.parked.today].find(s => s?.door === 'today'); return s.kind === 'check' ? '' : s.items.length - s.pos - (s.items[s.pos].ok !== undefined); };
+
 function startView() {
-  const check = toCheck(state, today(), 'today');
-  const [title, more] = { today: ['You made it! Today is done.', 'Want more? Pick a door.'], check: ['Good work!', 'Now pick what you want to do.'], door: ['Well done!', 'What next?'], written: ['Your writing is finished!', 'Show it to a grown-up.'] }[cheer] ?? (cheer?.startsWith('step') ? [`Well done! S${cheer.slice(1)} is done.`, 'Do the next step now or later.'] : null) ?? ['Hello!', 'What will we do?'];
-  const door = id => `<button class="door" ${id === 'map' ? 'data-do="stars"' : ['write', 'lessons'].includes(id) ? `data-do="${id}" data-door="${id}"` : `data-do="start" data-door="${id}"`}>${DOOR_ART[id]}<b>${DOOR_NAMES[id]}</b>${id === 'write' ? writingDoor() : id === 'lessons' && helpful().length ? '<small class="help">For you</small>' : id !== 'map' && halfDone(id) ? '<small>Keep going</small>' : id !== 'map' && doneToday(id) ? '<i role="img" aria-label="done today">✓</i>' : ''}</button>`;
+  const check = toCheck(state, today(), 'today'), then = homePlan();
+  const title = { today: 'You made it! Today is done.', check: 'Good work!', door: 'Well done!', written: 'Your writing is finished!' }[cheer] ?? (cheer?.startsWith('step') ? `Well done! S${cheer.slice(1)} is done.` : 'Hello!');
+  const more = cheer === 'written' ? 'Show it to a grown-up.' : then.says;
+  const door = id => `<button class="door ${id === then.door ? 'then' : ''}" ${id === 'map' ? 'data-do="stars"' : ['write', 'lessons'].includes(id) ? `data-do="${id}" data-door="${id}"` : `data-do="start" data-door="${id}"`}>${DOOR_ART[id]}<b>${DOOR_NAMES[id]}</b>${id === 'write' && id === then.door ? writingDoor().replace('<small>', '<small class="help">') : id === then.door ? `<small class="help">${halfDone(id) ? 'Keep going' : then.first ? 'After Today' : 'Now this one'}</small>` : id === 'write' ? writingDoor() : id === 'lessons' && helpful().length ? '<small class="help">For you</small>' : id !== 'map' && halfDone(id) ? '<small>Keep going</small>' : id !== 'map' && doneToday(id) ? '<i role="img" aria-label="done today">✓</i>' : ''}</button>`;
   return `<div class="plain island home" ${scene()}>
     <header class="card"><div><h1>${title}</h1><p>${more}</p></div>
       <div class="heroes" role="group" aria-label="Pick a friend">${Object.entries(HEROES).map(([id, name]) => `<button data-hero="${id}" aria-pressed="${id === hero}" aria-label="${name}">${art('hero-' + id)}</button>`).join('')}</div></header>
     ${broken || saveFailed || inkFailed ? '<p class="warn">Please get a grown-up before you start. This iPad has a problem with saved work.</p>' : ''}
-    <button class="go today" data-do="start" data-door="today">${art('hero-' + hero)}<span><b>${starting ? 'One moment …' : 'Today'}</b><small>${halfDone('today') ? 'Keep going' : check ? 'Some questions will be hard. That is OK.' : doneToday('today') ? 'Done. You can go again.' : 'A mix of everything'}</small></span></button>
+    <button class="go today" data-do="start" data-door="today">${art('hero-' + hero)}<span><b>${starting ? 'One moment …' : 'Today'}</b><small>${halfDone('today') ? `Keep going${toGo() ? `. ${toGo()} to go.` : ''}` : check ? 'Some questions will be hard. That is OK.' : doneToday('today') ? 'Done. You can go again.' : 'A mix of everything'}</small></span></button>
     ${examCard()}
     <div class="doors">${Object.keys(DOOR_NAMES).map(door).join('')}</div>
     <div class="foot"><button class="clock" data-do="clock">${DOOR_ART.clock}Clock</button>${grownups}</div></div>`;

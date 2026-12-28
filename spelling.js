@@ -3,7 +3,7 @@
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./words-2.js'), require('./listening.js'));
 const SPELLING = (() => {
   const LIMIT = 15 * 60, KINDS = ['sound', 'which', 'build', 'hear']; // the page that teaches a sound, which spelling, sounds in boxes, listen and answer
-  const SECONDS = { sound: 25, which: 20, build: 35, hear: 110, word: 55, more: { word: 15, dict: 40 } }; // more: typing takes longer than core.js thinks
+  const SECONDS = { sound: 25, which: 20, build: 35, hear: 110, word: 55 };
   const WORDS_A_DAY = { today: 4, listen: 6 };
   const OLD = new Set(WORD_GROUPS.flatMap(([, list]) => list.map(([w]) => w)));
   const fresh = () => ({ taught: {}, missed: {}, built: {}, heard: {} }); // taught: group: date. missed: word: how many times in a row. built, heard: { date, right, of }
@@ -26,7 +26,7 @@ const SPELLING = (() => {
     if (!s || s.more || s.kind !== 'practice' || !WORDS_A_DAY[s.door] || s.pos || s.items[0].shown || s.items[0].ok !== undefined && !s.items[0].example) return;
     s.more = true;
     const { items } = s, words = items.filter(i => i.kind === 'word');
-    let left = LIMIT - seconds - items.reduce((n, i) => n + (SECONDS.more[i.kind] ?? 0), 0);
+    let left = LIMIT - seconds;
     const pay = n => left >= n && (left -= n, true);
     if (words.length || s.door === 'listen') { // core.js gives none when enough new things have begun today, but this door is about words
       const wrong = words.filter(i => state.words[i.id]?.stage === 0).length, next = newWords(state);
@@ -42,7 +42,9 @@ const SPELLING = (() => {
         const g = GROUP_OF[i.id];
         if ((state.spell.missed[i.id] ?? 0) > 1) i.look = true;
         if (!needsTeaching(state, i.id) || items.some(x => x.kind === 'sound' && x.id === g)) continue;
-        left -= SECONDS.sound + 2 * SECONDS.which; // a sound is always taught before it is asked
+        const teach = SECONDS.sound + 2 * SECONDS.which; // a sound is always taught before it is asked
+        if (left < teach) { items.splice(items.indexOf(i), 1); left += SECONDS.word; continue; } // no time for it: the word comes on another day
+        left -= teach;
         items.splice(items.indexOf(i), 0, { kind: 'sound', id: g }, ...SOUNDS[g].asks.map((a, n) => { const order = shuffled(rng, [0, 1, 2]); return { kind: 'which', id: g, n, order, answer: order.indexOf(0) }; }));
       }
       if (pay(SECONDS.build)) {

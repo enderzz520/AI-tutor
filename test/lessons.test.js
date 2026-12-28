@@ -6,8 +6,8 @@ const path = require('node:path');
 const C = require('../core.js');
 const T = require('../topics.js');
 const { LESSONS, canHelp } = require('../lessons.js');
-for (const f of ['lesson.js', 'lesson-bar.js', 'lesson-share.js', 'lesson-place.js', 'lesson-times.js', 'lesson-pay.js']) require('../' + f);
-const { pretendChild, live, seeded } = require('../tools/pretend-child.js');
+const { pretendChild, live, seeded, loadLessons } = require('../tools/pretend-child.js');
+loadLessons();
 
 const DAY = '2027-03-01', on = n => C.addDays(DAY, n), copy = structuredClone, SUB = 'sub2d2dBorrow';
 const slip = (n, more = {}) => ({ date: on(n), seconds: 300, done: true, kind: 'practice', day: 'language', sums: [SUB], ...more });

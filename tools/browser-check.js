@@ -268,7 +268,8 @@ async function findStart(browser, engine, size, base) {
       await press('[data-do=start]'); assert.deepEqual(await page.evaluate(() => [state.session.kind, entryOf(state).day]), ['practice', 'reading']);
       await t.edit("s.session = null; s.log.forEach(e => { e.date = '2026-01-01'; });"); await press('[data-do=start]'); assert.equal(await page.evaluate(() => state.session.kind), 'check');
     }
-    const text = await page.innerText('#app'), item = await page.evaluate(() => { const { line, level, kind, shown, given } = current(); return { line, level, kind, shown, given }; });
+    const text = await page.innerText('#app'), item = await page.evaluate(() => { const { line, level, kind, shown, given, teach } = current(); return { line, level, kind, shown, given, teach }; });
+    if (item.teach) { await layout('start, one of the missed ones'); await t.step(true); continue; } // after the last question of the day one is taught, and that says right or wrong
     assert.ok(!/that is right|the answer is|not yet\.|not that one|you chose|you wrote|question \d|\d+ of \d+/i.test(text), 'the start must not show right or wrong: ' + text);
     assert.equal(await page.locator('.verdict').count(), 0);
     await layout(`start ${item.line ?? item.kind} ${item.level}`);
@@ -283,8 +284,8 @@ async function findStart(browser, engine, size, base) {
     await t.step(known(item) && !(item.kind === 'word' && n % 3 === 0));
   }
   const s = await saved();
-  assert.ok(s.placement.done && Object.values(s.placement.lines).every(l => l.level === 3 && l.got[0] && !l.got[1]));
-  assert.ok(Object.keys(s.topics).length > 8 && Object.keys(s.math).length > 5 && s.reading.level === 2);
+  assert.ok(s.placement.done && Object.values(s.placement.lines).every(l => l.level === 2 && l.got[0] && !l.got[1]));
+  assert.ok(Object.keys(s.topics).length > 8 && Object.keys(s.math).length > 3 && s.reading.level === 2);
   assert.ok(!(await page.evaluate(() => window.spoken.length)), 'nothing is read out on its own');
   await t.openParent();
   assert.match(await page.innerText('.start'), /位值：从第 3 档开始，先看一道做好的/);
@@ -381,7 +382,7 @@ async function readingDay(browser, engine, size, base) {
   await t.edit("s.placement.done = true; s.reading.level = 3; s.reading.now = { id: 'emu', seed: 5, got: [] }; s.words.cake = { stage: 1, due: '2099-01-01' }; s.topics.mt_THl9GLxwoL = { stage: 1, due: '2020-01-01', level: 1, run: 0 };");
   await press('[data-do=start]');
   const items = (await saved()).session.items.filter(i => !i.example), reads = items.filter(i => i.kind === 'read'), pane = () => page.evaluate(() => document.querySelector('.pane').scrollTop);
-  assert.deepEqual([reads.length, items.filter(i => i.kind === 'made').length, items.filter(i => i.kind === 'challenge').length, items.filter(i => i.kind === 'word').length], [7, 2, 1, 2]);
+  assert.deepEqual([reads.length, items.filter(i => i.kind === 'made').length, items.filter(i => i.kind === 'challenge').length, items.filter(i => i.kind === 'word').length], [7, 2, 1, 1]);
   const [text, ask] = [await page.locator('.paper').boundingBox(), await page.locator('.side').boundingBox()];
   if (size.startsWith('landscape')) assert.ok(text.x + text.width <= ask.x + 1, 'text left, question right'); else assert.ok(text.y + text.height <= ask.y + 1, 'text above, question below');
   assert.match(await page.innerText('.part'), /Question 1 of 7/);
@@ -444,7 +445,7 @@ async function languageDay(browser, engine, size, base) {
   await page.tap(`[data-hero=${size.startsWith('portrait') ? 'lucy' : 'rosebud'}]`);
   await press('[data-do=start]');
   const plan = (await saved()).session.items, asked = plan.filter(i => !i.example), nth = {}, wrong = [];
-  assert.deepEqual(asked.map(i => i.kind).join(' '), 'made language language language language made challenge math math think sound which which word word dict');
+  assert.deepEqual(asked.map(i => i.kind).join(' '), 'made language language language language made math math think build sound which which word dict');
   assert.equal(asked.find(i => i.kind === 'math').id, 'times5and10');
   const reload = async () => { await page.reload(); await press('[data-do=start]'); }, verdict = () => page.innerText('.verdict');
   const ask = {
@@ -547,7 +548,7 @@ async function languageDay(browser, engine, size, base) {
     // Whole sentence
     async dict() {
       await press('[data-do=again]');
-      assert.deepEqual((await t.heard()).slice(2), ['ahead a2', 'ahead a2']);
+      assert.deepEqual((await t.heard()).slice(-2), ['ahead a2', 'ahead a2']);
       assert.equal(await page.evaluate(() => window.spoken.length), 0);
       await t.write('We had soup', 'for lunch.');
       await t.shot('10-sentence');
@@ -591,7 +592,7 @@ async function languageDay(browser, engine, size, base) {
   const after = await saved();
   await t.openParent();
   const text = await page.innerText('.parent');
-  for (const part of ['以前的摸底', '从「5 和 10 的乘法」开始练', '「比多少」这一类需要大人一起看', '比多少，做错', '标点有错', '会了 25 个，在练 2 个']) assert.ok(text.includes(part), part);
+  for (const part of ['以前的摸底', '从「5 和 10 的乘法」开始练', '「比多少」这一类需要大人一起看', '比多少，做错', '标点有错', '会了 25 个，在练 1 个']) assert.ok(text.includes(part), part);
   await t.shot('13-parent');
   const backup = await page.inputValue('#backup');
   await press('[data-do=copy]');
@@ -607,14 +608,14 @@ async function languageDay(browser, engine, size, base) {
   assert.equal(again.find(i => i.kind === 'word').id, asked.find(i => i.kind === 'word').id);
   assert.ok(again.some(i => i.kind === 'challenge') && again.every(i => i.kind !== 'think'), 'the thinking question comes every other day');
   assert.ok(again.some(i => i.id === asked[0].id));
-  // and on the language day after it: the thinking question, the sum, the English question and the sentence
+  // and on the language day after it: a challenge question, because the thinking question takes turns with it, the sum, the English question and the sentence
   await t.edit("s.session = null; s.log.at(-1).done = true;"); await press('[data-do=start]');
   const third = (await saved()).session.items;
-  assert.equal(third.find(i => i.kind === 'think').id, 'moreThan'); assert.ok(third.some(i => i.id === 'times5and10')); assert.ok(third.some(i => i.id === wrong[0])); assert.equal(third.at(-1).id, 'a2');
+  assert.ok(third.some(i => i.kind === 'challenge') && third.every(i => i.kind !== 'think')); assert.ok(third.some(i => i.id === 'times5and10')); assert.ok(third.some(i => i.id === wrong[0])); assert.equal(third.at(-1).id, 'a2');
 
   // 15 minutes are up: this question can be finished, then it ends
+  await press('[data-do=home]'); await press('[data-do=start]'); while (await page.evaluate(() => current().example)) await t.step(true);
   await t.edit('s.log.at(-1).seconds = 900;'); await press('[data-do=start]');
-  while (await page.evaluate(() => current().example)) await t.step(true);
   await t.step(true); await t.step(true); await t.home('You made it! Today is done.', []);
   await t.close();
 }
@@ -641,7 +642,7 @@ async function progress(browser, engine, size, base) {
   await page.goto(base); await page.evaluate(s => localStorage.setItem('ai-tutor', JSON.stringify(s)), child); await page.reload();
   await t.openParent();
   const text = await page.innerText('.parent');
-  for (const part of ['这周新会的', '下一步', '因为', '要用到它', '卡住的', '比较 120 以内的数']) assert.ok(text.includes(part), part);
+  for (const part of ['这周新会的', '下一步', '因为', '要用到它', '卡住的', await page.evaluate(() => INDEX.byId[summary(state, today()).stuck[0]].zh.split(/[，。]/)[0])]) assert.ok(text.includes(part), part);
   assert.ok(!/undefined|null|mt_/.test(text));
   assert.ok(await page.evaluate(() => [...document.querySelectorAll('.week .now ul')].every(u => u.children.length <= 3)));
   assert.match(await page.innerText('.week'), /这周练了 4 次\s*一共 \d+ 分钟[^]*打开星图/);
@@ -1167,7 +1168,7 @@ async function openings(browser, engine, size, base) {
     const kinds = [];
     for (let i = 1; kinds.length < 3; i++) {
       const { kind, example, ok } = await page.evaluate(() => ({ kind: current().kind, example: current().example, ok: current().ok }));
-      if (ok === undefined) kinds.push(kind);
+      if (ok === undefined && !await page.evaluate(() => current().warm)) kinds.push(kind); // two easy sums come before "where to start"
       await shot(`${i}-${example ? 'example' : 'question'}-${kind}`);
       await page.evaluate(() => { window.from = state.session.pos; });
       while (await page.evaluate(() => state.session?.pos === window.from)) await t.step(true);

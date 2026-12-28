@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const C = require('../core.js');
 const { SKILLS, THINK } = require('../questions.js');
 const { WORD_GROUPS, WORDS, SENTENCES } = require('../words.js');
-const { MADE, LANGUAGE_TOPICS } = require('../topics.js');
+const { MADE, LANGUAGE_TOPICS, CHALLENGES } = require('../topics.js');
 const { live, seeded } = require('../tools/pretend-child.js');
 
 const calc = (a, op, b) => op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b;
@@ -241,6 +241,7 @@ test('thinking: a new kind each time, wrong repeats, 3 wrong in a row waits a we
   s.placement.done = true;
   s.math = known(18, 3, C.addDays(START, 300)); // everything needed first is there,
   s.topics.mt_VAWV_l7J0D = { stage: 3, due: C.addDays(START, 300), level: 1, run: 0 }; // one-step word problems too
+  s.challenge.kinds = Object.fromEntries(CHALLENGES.map(k => [k.id, { date: C.addDays(START, 300), how: 'alone' }])); // no challenge question is ready, so there is a thinking question every day
   let day = START;
   const go = ok => { const q = run(s, day, i => i.kind !== 'think' || ok, seeded(texts.length)).items.find(i => i.kind === 'think'); texts.push(q.text); day = C.addDays(day, 1); return q.id; };
   assert.equal(go(true), 'gainLose');

@@ -173,7 +173,26 @@ const OFF_MAP = {
 // Apostrophes are on the map, but the map does not ask for full stops and capitals before them. We do, for the English questions.
 const ALSO_FIRST = Object.fromEntries(['mt_IntmJBg4VQ', 'mt_mKAZTqItRG', 'mt_HdI1y5KsBl'].map(id => [id, ['mt_QEr24lqzvH', 'mt_uM6q_KBWKy']]));
 // Year 4 in the Australian Curriculum, though Year 3 papers ask it. Only when most of the other picture questions are past level 1.
-const LATE = ['mt_61Pa4Eksva', 'mt_hR2Y7NhMSY'];
+const LATE = ['mt_hR2Y7NhMSY'];
+// The big parts of Year 2 maths. A child who does nothing but Today meets each of them in the first weeks (see dueArea in core.js), in this order when it can.
+// Each part: its points, the one to begin with first. squares: a map with letters and numbers. Only pictures.js level 1, "What is in square C1?", comes at the start.
+const AREAS = {
+  time: ['mt_0XxyaQLRhn', 'mt_HNOPGJYiRK'], money: ['mt_AF2BeFQwfX', 'mt_iQYPw8bMfN'], patterns: ['mt_W3VOAuFwVw', 'mt_OkSJfrmFb_', 'mt_aHAM29nidj'], groups: ['mt_GRWwTDZ3wD', 'mt_zOWwLxa77y'],
+  fractions: ['mt_-hTTat0mBR', 'mt_g3W0mdADVu'], shapes: ['mt_sBcRdUfAzV', 'mt_zuOGOGFAKb'], length: ['mt_KaF0SQvaiu', 'mt_e7tLi9SCIE'], graphs: ['mt_VhBH8wrFC6', 'mt_c29FaCTNsx'],
+  chance: ['mt_iFFKZd-Vgv'], tables: ['mt_HhuSDxwDNM'], squares: ['mt_61Pa4Eksva', 'mt_w4cUnN_SsQ', 'mt_HX8VtJRt0Y'],
+};
+// The map puts dollars with cents before adding up a few coins. Here the coins come first: "How many cents are there altogether?" needs no dollars.
+const LINKS = MAP.links.map(l => l.from === 'mt_pbuhUQJjtt' && l.to === 'mt_AF2BeFQwfX' ? { ...l, strength: 'soft' } : l);
+// Points of Foundation and Year 1 that need no practice of their own once one of these harder ones was right twice, some days apart. The map's own links already say so for the others.
+const SHOWN_BY = {
+  mt_M5PPDJStGm: ['mt_THl9GLxwoL', 'mt_U0waNfD8PB', 'mt_aPBzD28_mT'], // counting to 100: tens and ones, comparing numbers
+  mt_PZ909yPrEC: ['mt_iNdrM2-oJf', 'mt_Zdv-b-iW5K'], // adding the same number again: sharing, word problems with groups
+  mt_ezc2m_0dzN: ['mt_yTWxkzzoOZ', 'mt_cChv2j_-Da'], mt_oIzycTBeE4: ['mt_cChv2j_-Da', 'mt_yTWxkzzoOZ'], // the missing number, the equals sign: two-step stories, sums to 100
+  mt_c29FaCTNsx: ['mt_VhBH8wrFC6'], mt_fEuoBYw6bU: ['mt_sBcRdUfAzV', 'mt_Mnodea7mG_'], // tally charts: column graphs. Sorting shapes: their sides, corners and faces
+  mt_KaF0SQvaiu: ['mt_6oxQPNLHNv'], mt_bnwHo5wfCD: ['mt_zd0YkB3xNj'], // length and mass
+  mt_bj1YCgNWUx: ['mt_EXlmTURK_o'], mt_AF2BeFQwfX: ['mt_pbuhUQJjtt'], // days and months: how many of them. A few coins: dollars and cents
+  mt_8gy7uxRlF6: ['mt_aPBzD28_mT'], mt_9L3NQqgqRd: ['mt_VFsuftfvYM'], mt_U0waNfD8PB: ['mt_VFsuftfvYM', 'mt_jY7uf0Cb7o'], // numbers to 120: numbers to 1000
+};
 // What helps reading most is started first, in this order, as soon as it is open. Then the nearest ten. New points of English take turns: one about words, one about grammar.
 const EARLY = [SAME, 'mt_oL9s_bufDp', 'mt_6-MYToNZ39', 'mt_aw0PldeT_L', 'mt_HrgDjxcWvf', NEAREST];
 const ABOUT_WORDS = LANGUAGE_KINDS.slice(LANGUAGE_KINDS.findIndex(k => k.id === 'same'), LANGUAGE_KINDS.findIndex(k => k.id === 'owner')).flatMap(k => k.topics); // the kinds of language-3.js
@@ -235,7 +254,7 @@ const MADE = [...new Set(MAKERS.flatMap(k => k.topics))]; // points with questio
 const PLANNING = 'mt_9P9o6d0Qm3'; // the Writing door: putting a text in order and picking what fits. The text itself is never marked, so no other point of writing moves
 const COVERED = new Set([PLANNING, ...MADE, ...LANGUAGE_TOPICS, ...READING_TOPICS, ...ALSO_PRACTISES, ...[SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC].flatMap(Object.values)].filter(id => ON_MAP.has(id))); // points on the map with questions
 
-const topicOf = ({ kind, id, topic }) => kind === 'challenge' ? null : kind === 'made' || kind === 'language' ? id : kind === 'read' ? topic : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind][id];
+const topicOf = ({ kind, id, topic }) => kind === 'challenge' || kind === 'lesson' ? null : kind === 'made' || kind === 'language' ? id : kind === 'read' ? topic : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind][id];
 
 // A question about this point, at this level or the nearest one that has any. Says which level it really is.
 const noSuch = new Set(); // levels where 100 tries found nothing. The rarest kind there is comes up once in 10
@@ -259,4 +278,4 @@ function makeLanguage(topic, level, rng, banned, spoken = []) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { LANGUAGE_KINDS, LANGUAGE_TOPICS, LEVEL_4, topLevel, CHALLENGES, ALSO_FIRST, TEXTS, READING_TOPICS, makeLanguage, MAKERS, OFF_MAP, LATE, EARLY, ABOUT_WORDS, TESTS, SKILL_TOPIC, SKILL_ALSO, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, PLANNING, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };
+if (typeof module !== 'undefined') module.exports = { LANGUAGE_KINDS, LANGUAGE_TOPICS, LEVEL_4, topLevel, CHALLENGES, ALSO_FIRST, TEXTS, READING_TOPICS, makeLanguage, MAKERS, OFF_MAP, LATE, AREAS, LINKS, SHOWN_BY, EARLY, ABOUT_WORDS, TESTS, SKILL_TOPIC, SKILL_ALSO, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, PLANNING, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };

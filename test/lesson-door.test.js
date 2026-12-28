@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 function page(day = '2027-03-01', store = new Map()) {
-  const box = { console, structuredClone, localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) } };
+  const box = { console, structuredClone, canHelp: require('../core.js').canHelp, localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) } };
   vm.createContext(box);
   vm.runInContext(`let screen = 'start', typed = '', strokes = [], noVoice = false, cheer = null, renderedAt = 0, hero = 'lucy'; const heard = [];
     const scene = () => '', island = () => '', art = () => '', hush = () => {}, fetchClip = () => {}, save = () => {}, grownups = '', keypad = () => '', tools = () => '', pad = () => '', checkButton = () => '', render = () => {};

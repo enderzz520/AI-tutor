@@ -253,6 +253,7 @@ const art = (name, more = '') => `<img src="art/${name}.webp" alt="" decoding="s
 const island = () => ISLANDS[state.log.filter(e => e.done).length % ISLANDS.length];
 const scene = () => `style="background-image:url(art/bg-${island()}.webp)"`;
 
+const CHECK_PLAN = 17; // questions in one sitting of "where to start", more or less
 let stepShown = null; // where the hero stood on the last screen
 function roadView() {
   const { items, pos, kind } = state.session, check = kind === 'check';
@@ -263,7 +264,9 @@ function roadView() {
   const at = n => check ? 1 - 0.94 ** n : n / items.length;
   const hop = moved && !check && items[step - 1]?.ok;
   const monster = (name, n) => art(name, `class="monster ${step >= n ? 'aside' : ''} ${moved && step >= n && before < n ? 'moving' : ''}" style="--at:${at(n + .5)}"`);
-  return `<div class="road" aria-hidden="true" ${scene()}>${monster('monster-t1', 3)}${monster('monster-t3', 7)}${art('buddy-pebble', 'class="pebble"')}
+  // How many are left. For the check-up a plan that is the same for every child, for the same reason.
+  const left = (check ? CHECK_PLAN : items.length) - step, says = left > (check ? 2 : 1) ? `${check ? 'About ' : ''}${left} to go` : left > 0 ? check ? 'Nearly done' : 'Last one' : check ? 'Nearly done' : 'Done';
+  return `<div class="road" aria-hidden="true" ${scene()}><b class="left">${says}</b>${monster('monster-t1', 3)}${monster('monster-t3', 7)}${art('buddy-pebble', 'class="pebble"')}
     ${art('hero-' + hero, `class="hero ${moved ? 'walk' : ''} ${hop ? 'hop' : ''}" style="--at:${at(step)};--from:${at(before)}"`)}</div>`;
 }
 
@@ -281,12 +284,12 @@ function render() {
 }
 function workView() {
   const q = current();
-  let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, ...spellViews, language: languageView, read: readView }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button><div class="road"');
+  let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, ...spellViews, language: languageView, read: readView, lesson: lessonFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button><div class="road"');
   if (checking() && state.session.pos === 0) html = html.replace(/<section class="(?:show|ask)">/, '$&<p class="start-note">We are finding your starting place. We do not say right or wrong yet.</p>');
   return html;
 }
 const work = (show, act, kind = '') => `<div class="work ${kind}">${roadView()}<section class="show">${show}</section><section class="do">${act}</section></div>`;
-const checking = () => screen === 'work' && state.session.kind === 'check'; // the lesson uses the same keypad
+const checking = () => screen === 'work' && state.session.kind === 'check' && !current().teach; // the lesson uses the same keypad
 const dontKnow = () => checking() ? '<button data-do="unsure">I don’t know yet</button>' : '';
 // After a mistake in maths: the same question with new numbers, now. Next goes on as always.
 const nextOrRedo = q => q.ok === false && !q.example && MATHS_AGAIN.KINDS.has(q.kind) ? `<div class="mf-onward"><button data-do="redo">Try it with new numbers</button>${nextButton(q)}</div>` : nextButton(q);
@@ -349,6 +352,7 @@ function formView(q) {
 function enterQuestion() {
   typed = '';
   strokes = [];
+  if (state.session && lessonOver(current())) next(state, today());
   if (!state.session) { screen = 'start'; return; }
   screen = 'work';
   const q = current();

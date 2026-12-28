@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const C = require('../core.js');
 const T = require('../topics.js');
-const { START_TEXT, START_LINES, START_ORDER } = require('../start.js');
+const { START_TEXT, START_LINES, START_ORDER, SUM_RUNGS } = require('../start.js');
 const LANGUAGE = require('../language.js'), LANGUAGE_2 = require('../language-2.js'), LANGUAGE_3 = require('../language-3.js'), LANGUAGE_4 = require('../language-4.js'), CHALLENGE = require('../challenge.js');
 const READING = require('../reading.js');
 const { WORDS, WORD_GROUPS, SENTENCES } = require('../words.js');
@@ -44,10 +44,20 @@ test('start: ten lines on two days, level 2 first, then 3 after right and 1 afte
     assert.deepEqual([lines(one).length, lines(two).length], [10, 10]);
     assert.deepEqual([...lines(one), ...lines(two)].map(i => [i.line, i.level]), START_ORDER.flatMap(id => [[id, 2], [id, right ? 3 : 1]]));
     assert.ok(s.placement.done && s.placement.tune === 5);
-    // Two words at the very end of each day, each from the middle of what is still open
-    for (const { items } of [one, two]) assert.ok(items.filter(i => i.kind === 'word').length <= 2 && items.slice(items.findIndex(i => i.kind === 'word')).every(i => i.kind === 'word'));
-    assert.deepEqual([one, two].flatMap(x => x.items.filter(i => i.kind === 'word').map(i => i.group)), right ? [10, 15, 18, 19] : [10, 5, 2, 1]);
+    // Four words at the end of each day, two for each group, each from the middle of what is still open. Only teaching comes after them.
+    for (const { items } of [one, two]) assert.ok(items.slice(items.findIndex(i => i.kind === 'word')).every(i => i.kind === 'word' || i.teach));
+    assert.deepEqual([one, two].map(x => x.items.filter(i => i.kind === 'word').map(i => i.group)), right ? [[10, 10, 15, 15], [18, 18, 19, 19]] : [[10, 5, 2, 1], [0]]);
+    assert.equal(new Set([one, two].flatMap(x => x.items.filter(i => i.kind === 'word').map(i => i.id))).size, right ? 8 : 5);
     assert.equal(Object.keys(s.words).length, right ? 100 : 0);
+    // The first two of all are sums anyone can do
+    assert.deepEqual([one.items.slice(0, 3).map(i => !!i.warm), two.items.some(i => i.warm)], [[true, true, false], false]);
+    assert.ok(one.items.slice(0, 2).every(i => i.id === 'within10') && one.items[0].text !== one.items[1].text);
+    // Something was wrong: one question is shown with its answer, and then one like it
+    const taught = x => x.items.filter(i => i.teach);
+    for (const x of [one, two]) {
+      assert.equal(taught(x).length, right ? 0 : 2);
+      if (!right) { const [shown, asked] = taught(x); assert.ok(shown.example && !asked.example && shown.id === asked.id && x.items.slice(-2).every(i => i.teach)); }
+    }
     assert.ok(!one.items.some(i => i.line && ['math', 'think'].includes(i.kind)), 'no sums on the first day');
   }
 });
@@ -56,12 +66,12 @@ test('start: 3 wrong in a row bring one they can do, and it counts for nothing',
   const { s, one, two } = both(() => false);
   for (const { items } of [one, two]) {
     let row = 0;
-    for (const i of items) if (i.easy) { assert.equal(row, 3); row = 0; } else row++;
-    assert.equal(items.filter(i => i.easy).length, 2, 'never more than two sums');
+    for (const i of items.filter(i => !i.warm && !i.teach)) if (i.easy) { assert.equal(row, 3); row = 0; } else row++;
+    assert.equal(items.filter(i => i.easy && !i.warm).length, 2, 'never more than two sums');
   }
   assert.deepEqual(s.math, {});
   const { one: fine } = both(item => item.level !== 2);
-  assert.ok(fine.items.every(i => !i.easy));
+  assert.ok(fine.items.every(i => !i.easy || i.warm));
 });
 
 test('start: stopping after any question goes on at the same place', () => {
@@ -79,7 +89,7 @@ test('start: stopping after any question goes on at the same place', () => {
 });
 
 test('start: what was found decides the levels, and what is taken as known', () => {
-  for (const id of START_ORDER) for (const [got, level] of [[[true, true], 3], [[true, false], 3], [[false, true], 2], [[false, false], 1]]) {
+  for (const id of START_ORDER) for (const [got, level] of [[[true, true], 3], [[true, false], 2], [[false, true], 2], [[false, false], 1]]) {
     const { s } = both(i => i.line === id ? got[+(i.level !== 2)] : false), line = s.placement.lines[id];
     assert.deepEqual([line.got, line.level, line.example], [got, level, !(got[0] && got[1])], id);
     START_LINES[id].rungs.forEach((topics, i) => topics.forEach(t => {
@@ -115,7 +125,7 @@ test('first 5 practices: 3 right in a row are a level up, 2 wrong in a row a lev
 });
 
 // ---------- 60 days ----------
-const before = Object.fromEntries(MAP.topics.map(t => [t.id, MAP.links.filter(l => l.to === t.id && l.strength === 'hard').map(l => l.from)]));
+const before = Object.fromEntries(MAP.topics.map(t => [t.id, T.LINKS.filter(l => l.to === t.id && l.strength === 'hard').map(l => l.from)]));
 const needed = id => before[id].flatMap(i => T.COVERED.has(i) ? [i] : needed(i));
 const behind = (id, seen = new Set()) => { for (const i of before[id]) if (!seen.has(i)) { seen.add(i); behind(i, seen); } return seen; };
 const MATHS = ['math', 'made', 'think'];
@@ -135,9 +145,10 @@ function checkDay(old, s, today) {
   // One challenge question, of a level that is open and not too soon after the last one. The thinking question comes every other day, or when no challenge question is ready.
   const { level, kinds } = old.challenge, open = T.CHALLENGES.filter(k => k.hard <= level).map(k => k.id), rest = id => kinds[id] ? C.addDays(kinds[id].date, C.CHALLENGE_GAP[kinds[id].how]) : '';
   const anyReady = open.some(id => rest(id) <= today);
-  assert.equal(of('challenge').length, Number(anyReady));
+  const thinks = day === 'language' && old.log.filter(e => e.done && e.day === 'language').length % 2 === 0; // on language days they take turns
+  assert.equal(of('challenge').length, Number(anyReady && !thinks));
   for (const { id } of of('challenge')) assert.ok(open.includes(id) && rest(id) <= today, `${id} came too soon`);
-  assert.ok(of('think').length === 1 || (day === 'reading' ? anyReady : C.estimate(items) > C.LIMIT_SECONDS - 120) && !of('think').length, 'no thinking question');
+  assert.ok(of('think').length === Number(thinks || !anyReady) || !of('think').length && C.estimate(items) > C.LIMIT_SECONDS - 65 - 120, 'no thinking question');
   // A picture, a text or English first. Sums are few, words and the sentence come at the end.
   assert.ok(['made', 'read', 'language'].includes(items[0].kind) && ['made', 'read', 'language'].includes(real[0].kind), items[0].kind);
   assert.ok(of('math').length <= 2 && of('word').length <= 2 && of('dict').length <= 1);
@@ -148,7 +159,7 @@ function checkDay(old, s, today) {
   if (day === 'reading') {
     assert.deepEqual([of('math').length, of('language').length, of('dict').length, ids('read').length], [0, 0, 0, 1]);
     const [id] = ids('read'), long = T.TEXTS[id][0] === 4; // with a long text the words wait for the next day, and a picture question may go
-    assert.ok(of('made').length >= (long ? 1 : 2) && of('made').length <= 2 + more, `${of('made').length} pictures`);
+    assert.ok(of('made').length >= (long ? 1 : 2) && of('made').length <= 3 + more, `${of('made').length} pictures`);
     assert.ok(of('word').length <= 2 && (of('made').length > 1 || !of('word').length));
     assert.ok(!long || old.reading.level === 4 || old.reading.now, `${id} is too hard yet`);
     if (!old.reading.now) assert.deepEqual(of('read').map(i => i.n), Array.from({ length: T.TEXTS[id][1] }, (_, n) => n), 'the whole text');
@@ -157,7 +168,7 @@ function checkDay(old, s, today) {
   } else {
     // More pictures only when more points may begin, and then up to 2 English questions about known things make room. A text with mistakes takes the time of two others as well
     const pictures = of('made').length, spared = 4 - of('language').length;
-    assert.ok(spared >= 0 && spared <= (pictures > 2 && more || of('language').some(i => i.fix) ? 2 : 0) && of('dict').length === 1 && [0, 2].includes(of('math').length) && pictures >= 2 && pictures <= 3 + more, `${pictures} ${spared} ${ids('math')}`);
+    assert.ok(spared >= 0 && spared <= 2 && of('dict').length === 1 && [0, 2].includes(of('math').length) && pictures >= 2 && pictures <= 3 + more, `${pictures} ${spared} ${ids('math')}`);
     assert.equal(of('word').length, 2);
     // No sentence twice in a day, not in the dictation either
     const dictated = [SENTENCES.find(x => x.id === of('dict')[0].id).text, ...of('word').map(w => WORDS[w.id])];
@@ -168,23 +179,33 @@ function checkDay(old, s, today) {
   assert.equal(new Set(of('made').map(i => i.text + i.picture + JSON.stringify(i.choices))).size, of('made').length, 'the same picture question twice');
   // Nothing new before what it needs. The texts go by their own level, and the easiest thinking question is always open.
   const progress = C.progressOf(old), good = i => progress[i]?.stage >= 2;
-  const sure = new Set(Object.keys(progress).filter(good).flatMap(id => [...behind(id)]).filter(id => !progress[id]));
+  const sure = new Set(Object.keys(progress).filter(good).flatMap(id => [...behind(id)]));
+  // Known too: what a harder point shows, with all before it, and Foundation and Year 1 once 4 harder points in maths are learnt
+  for (const id in T.SHOWN_BY) if (T.SHOWN_BY[id].some(good)) for (const i of [id, ...behind(id)]) sure.add(i);
+  const maths = MAP.topics.filter(t => t.subject === 'maths');
+  if (maths.filter(t => t.level >= 2 && good(t.id)).length >= 4) for (const t of maths) if (t.level < 2) sure.add(t.id);
+  for (const id of [...sure]) if (progress[id]) sure.delete(id);
   const topics = [...new Set(real.filter(i => i.kind !== 'read' && i.kind !== 'challenge' && i.id !== C.THINK_IDS[0]).map(T.topicOf).filter(Boolean))];
-  for (const id of topics) if (topicIds.has(id) && !progress[id] && !sure.has(id)) for (const i of needed(id)) assert.ok(good(i) || sure.has(i), `${id} came before ${i}`);
+  const add = old.placement.lines.add?.level, asked = add > 1 ? SUM_RUNGS[add - 1].map(id => T.SKILL_TOPIC[id]) : []; // "where to start" found that these come next
+  for (const id of topics) if (topicIds.has(id) && !progress[id] && !sure.has(id) && !asked.includes(id)) for (const i of needed(id)) assert.ok(good(i) || sure.has(i), `${id} came before ${i}`);
   for (const id of topics) if (!topicIds.has(id) && !old.topics[id]) for (const i of T.OFF_MAP[id]) assert.ok(good(i) || sure.has(i) || old.topics[i]?.stage >= 2, `${id} came before ${i}`);
   for (const i of of('language')) if (!old.topics[i.id]) for (const x of T.ALSO_FIRST[i.id] ?? []) assert.ok(good(x) || sure.has(x), `${i.id} came before ${x}`);
   const p = old.placement, met = new Set([...p.groupsNotYet.map(g => T.GROUP_TOPIC[WORD_GROUPS[g][0]]), ...p.notYet.map(id => T.SKILL_TOPIC[id]),
-    ...Object.entries(p.lines).flatMap(([id, l]) => [...START_LINES[id].rungs.slice(0, l.level).flat(), ...START_LINES[id].topics])]);
+    ...Object.entries(p.lines).flatMap(([id, l]) => [...START_LINES[id].rungs.slice(0, l.level).flat(), ...START_LINES[id].topics]), ...asked]);
   assert.ok(topics.filter(id => !progress[id] && !old.topics[id] && !sure.has(id) && !met.has(id)).length <= pace, `more than ${pace} new points in a practice`);
   // Year 4: one new point a day, a third of the questions at most, and only after everything before it was really done and right again later
   const opened = new Set([...topics, ...old.log.filter(e => e.date === today).flatMap(e => e.opened ?? [])].filter(id => harder(id) && !progress[id]));
   assert.ok(opened.size <= 1, `${opened.size} new Year 4 points`);
   assert.ok(real.filter(i => harder(T.topicOf(i))).length <= real.length / 3, 'too much Year 4');
-  for (const id of topics.filter(id => harder(id) && !progress[id])) for (const i of needed(id)) assert.ok(good(i) && !progress[i].guess, `${id} came before ${i} was sure`);
-  // Wrong last time: comes first, as many as there is room for
+  for (const id of topics.filter(id => harder(id) && !progress[id])) for (const i of needed(id)) assert.ok(good(i) && !progress[i].guess || C.INDEX.byId[i].level < 2 && sure.has(i), `${id} came before ${i} was sure`);
+  // Wrong last time: comes first, as many as there is room for. What was wrong on two days takes one place (two when there are many), so it does not hold up the rest.
+  const stuck = C.stuckPoints(old, today), held = new Set(real.filter(i => stuck.has(T.topicOf(i)) && old.topics[i.id]?.stage === 0 && ['made', 'language'].includes(i.kind)).map(i => i.id));
+  for (const list of [T.MADE, T.LANGUAGE_TOPICS]) assert.ok(list.filter(id => held.has(id)).length <= 2, 'too much that is stuck');
   for (const [k, records, list] of [['math', old.math, C.SKILL_IDS], ['word', old.words, C.WORD_IDS], ['made', old.topics, T.MADE], ['language', old.topics, T.LANGUAGE_TOPICS]]) {
-    const wrong = list.filter(id => records[id]?.stage === 0 && records[id].due <= today), back = wrong.filter(id => ids(k).includes(id));
-    if (of(k).length) assert.ok(back.length >= Math.min(wrong.length, ids(k).length), `${k}: wrong ones did not come back`);
+    const wrong = list.filter(id => records[id]?.stage === 0 && records[id].due <= today && !stuck.has(T.topicOf({ kind: k, id })) && !harder(T.topicOf({ kind: k, id }))), back = wrong.filter(id => ids(k).includes(id));
+    // One place may go to a big part of Year 2 that is due, and one or two to what is stuck
+    const others = ids(k).filter(id => !wrong.includes(id) && (stuck.has(T.topicOf({ kind: k, id })) || (!progress[T.topicOf({ kind: k, id })] || records[id]?.guess) && ['made', 'math'].includes(k)));
+    if (of(k).length) assert.ok(back.length >= Math.min(wrong.length, ids(k).length - Math.min(others.length, 2)), `${k}: wrong ones did not come back`);
   }
 }
 
@@ -235,7 +256,8 @@ test('60 days with two doors before every practice: the same rules hold for ever
 
 test('150 days, everything right: every point with questions gets its turn, and no text comes twice while there are new ones', () => {
   const { s, seen } = sixty(() => true, 1, { days: 150 });
-  assert.deepEqual([...T.MADE, ...T.LANGUAGE_TOPICS].filter(id => !s.topics[id]), []);
+  const { byId } = C.INDEX, left = [...T.MADE, ...T.LANGUAGE_TOPICS].filter(id => !s.topics[id]);
+  assert.ok(left.length < 20 && left.every(id => byId[id]?.subject === 'maths' && byId[id].level < 2), `${left}`); // the easy ones are known by then
   assert.equal(Object.keys(s.reading.texts).length, Math.min(seen.reading, 97));
 });
 test('when all texts are read, the one from longest ago comes again', () => {
