@@ -140,7 +140,7 @@ const CHILDREN = {
 // Checks one practice against the records from just before it
 function checkDay(old, s, today) {
   const pace = C.newTopics(old), more = Math.max(0, pace - 2), harder = id => C.INDEX.byId[id]?.level === 4;
-  const { items } = s.session, { day } = s.log.at(-1), real = items.filter(i => !i.example), of = k => real.filter(i => i.kind === k), ids = k => [...new Set(of(k).map(i => i.id))];
+  const { items } = s.session, { day } = s.log.at(-1), real = items.filter(i => !i.example && !i.extra), of = k => real.filter(i => i.kind === k), ids = k => [...new Set(of(k).map(i => i.id))];
   assert.ok(C.estimate(items) <= C.LIMIT_SECONDS, `${C.estimate(items)} seconds on a ${day} day`);
   // One challenge question, of a level that is open and not too soon after the last one. The thinking question comes every other day, or when no challenge question is ready.
   const { level, kinds } = old.challenge, open = T.CHALLENGES.filter(k => k.hard <= level).map(k => k.id), rest = id => kinds[id] ? C.addDays(kinds[id].date, C.CHALLENGE_GAP[kinds[id].how]) : '';
@@ -151,6 +151,7 @@ function checkDay(old, s, today) {
   assert.ok(of('think').length === Number(thinks || !anyReady) || !of('think').length && C.estimate(items) > C.LIMIT_SECONDS - 65 - 120, 'no thinking question');
   // A picture, a text or English first. Sums are few, words and the sentence come at the end.
   assert.ok(['made', 'read', 'language'].includes(items[0].kind) && ['made', 'read', 'language'].includes(real[0].kind), items[0].kind);
+  assert.ok(items.filter(i => i.extra).every(i => i.kind === 'math') && items.filter(i => i.extra).length < 5); // extra sums make half of the maths typed (maths-sitting.js). They change no record
   assert.ok(of('math').length <= 2 && of('word').length <= 2 && of('dict').length <= 1);
   const listen = items.findIndex(i => ['word', 'dict'].includes(i.kind));
   assert.ok(listen < 0 || items.slice(listen).every(i => ['word', 'dict'].includes(i.kind)));

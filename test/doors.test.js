@@ -5,7 +5,7 @@ const C = require('../core.js');
 const T = require('../topics.js');
 const { live, pretendChild, seeded } = require('../tools/pretend-child.js');
 
-const START = '2027-02-01', copy = structuredClone, DOORS = Object.keys(C.DOORS), KINDS = { maths: ['made'], challenge: ['challenge'], reading: ['read'], language: ['language'], listen: ['word', 'dict'] };
+const START = '2027-02-01', copy = structuredClone, DOORS = Object.keys(C.DOORS), KINDS = { maths: ['made', 'math'], challenge: ['challenge'], reading: ['read'], language: ['language'], listen: ['word', 'dict'] };
 const CHILDREN = { new: () => C.newState(), older: () => pretendChild(START), 'older, one check-up': () => { const s = C.newState(); live(s, C.addDays(START, -1), () => true, seeded(1)); return s; } };
 const real = items => items.filter(i => !i.example);
 // Answers what is on the screen
@@ -24,7 +24,7 @@ for (const [name, make] of Object.entries(CHILDREN)) test(`doors, ${name} child:
         assert.ok(again <= 3, `${door}: ${again} more`);
         assert.ok(asked.length === 5 + again || asked.length === 6 + again, `${door}: ${asked.length}, ${again} more`);
       }
-      for (const i of asked) if (i.kind !== 'read' && !['word', 'challenge'].includes(KINDS[door][0]) && !topics[i.id]) assert.ok(items.find(x => x.id === i.id).example, 'shown first');
+      for (const i of asked) if (i.kind !== 'read' && !i.extra && !['word', 'challenge'].includes(KINDS[door][0]) && !topics[i.id]) assert.ok(items.find(x => x.id === i.id).example, 'shown first');
       assert.ok(C.estimate(items.filter(i => !i.again)) <= C.LIMIT_SECONDS);
       assert.deepEqual([s.log.at(-1).door, s.log.at(-1).day, s.log.at(-1).done], [door, undefined, true]);
     }
