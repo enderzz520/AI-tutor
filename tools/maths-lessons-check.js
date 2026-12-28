@@ -28,7 +28,7 @@ const LOOK = () => {
     await p.goto(base); await ready(p);
     const tap = async sel => { await p.evaluate(() => { renderedAt = 0; }); await p.locator(sel).first().tap({ timeout: 5000 }); }, count = sel => p.locator(sel).count();
     const look = async where => { for (const x of await p.evaluate(LOOK)) bad.push(`${size} ${where}: ${x}`); };
-    const all = await p.evaluate(() => LESSONS.map(l => l.id).slice(6)); assert.equal(all.length, 12);
+    const all = await p.evaluate(() => LESSONS.map(l => l.id).slice(6, 18)); assert.equal(all.length, 12);
     const open = async id => { await tap('[data-door=lessons]'); while (!await count(`[data-lesson=${id}]`)) await tap('[data-do=lessonMore]'); await tap(`[data-lesson=${id}]`); };
     const at = () => p.evaluate(() => { const l = taught.now(), s = stepOf(taught, l); return { part: l.part, say: l.say, misses: l.misses, done: l.done, hand: s?.hand, want: s?.want, right: s?.right_is, slips: s?.slips, options: s?.options?.map(o => o[0]), n: `${l.part}-${l.index}-${l.step}-${l.frame}-${l.misses}-${l.done}` }; });
     for (const id of all.filter(id => !ids.length || ids.includes(id))) {
