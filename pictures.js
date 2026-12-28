@@ -1237,7 +1237,9 @@ const PICTURES = (() => {
   const say = (q, x) => q.choices ? q.choices[x].pic ? letter(x) : inside(q.choices[x].text) : q.unit === '$' ? `$${x}` : x;
   const answerIs = q => `The answer is ${say(q, q.answer)}.`;
   const verdict = (q, given) => isRight(q, given) ? 'Yes, that is right.' : `You ${q.choices ? 'chose' : 'wrote'} ${say(q, given)}. ${answerIs(q)}`;
-  return { KINDS, letter, isRight, verdict, answerIs };
+  // For challenge.js, which draws with the same tools.
+  const TOOLS = { int, oneOf, range, sum, shuffle, some, NAMES, many, INK, PAPER, AGAIN, SKY, LEAF, SUN, CORAL, PLUM, TEAL, PINK, WOOD, BRIGHT, pic, svg, at, beside, below, rect, circle, line, path, poly, label, badge, TICK };
+  return { KINDS, TOOLS, letter, isRight, verdict, answerIs };
 })();
 
 if (typeof module !== 'undefined') module.exports = PICTURES;
