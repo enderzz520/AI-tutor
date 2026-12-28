@@ -962,14 +962,14 @@ function importBackup(text) {
   const place = x => int(x, 0, 99), TEXT_IDS = Object.keys(TEXTS);
   const reading = r => {
     const now = r.now === null ? null : obj(r.now);
-    if (now) { id(now.id, TEXT_IDS); need(Array.isArray(now.got) && now.got.length < TEXTS[now.id][1] && (now.missed === undefined || now.got.at(-1) === false)); }
+    if (now) { id(now.id, TEXT_IDS); if (now.asks !== undefined) need(Array.isArray(now.asks) && now.asks.length && now.asks.every((n, i) => Number.isInteger(n) && n < TEXTS[now.id][1] && n > (now.asks[i - 1] ?? -1))); need(Array.isArray(now.got) && now.got.length < textAsks(now).length && (now.missed === undefined || now.got.at(-1) === false)); }
     // Newer, and a help only: what is wrong in these two is left out, and the rest of the backup still counts.
     const isDate = x => { try { return Boolean(date(x)); } catch { return false; } }, some = {};
     if (isObj(r.taught)) some.taught = Object.fromEntries(Object.entries(r.taught).filter(([k, x]) => /^[a-z]{1,10}$/.test(k) && isObj(x) && isDate(x.date) && Number.isInteger(x.times) && x.times > 0 && x.times < 1000).slice(0, 20).map(([k, x]) => [k, { date: x.date, times: x.times }]));
     if (Array.isArray(r.recent) && r.recent.length <= 4 && r.recent.every(x => [0, 1, 2].includes(x))) some.recent = [...r.recent];
     return { level: int(r.level, 1, 4), good: int(r.good, 0, 1), ...some,
       texts: table(r.texts, TEXT_IDS, t => ({ date: date(t.date), right: place(t.right), of: place(t.of), missed: list(t.missed, x => { need(typeof x === 'string' && /^[a-z]{1,10}$/.test(x)); return x; }) })),
-      now: now && { id: now.id, seed: int(now.seed, 0, 1e9), got: list(now.got, bool), ...(now.missed === undefined ? {} : { missed: Array.isArray(now.missed) ? list(now.missed, place) : place(now.missed) }) } };
+      now: now && { id: now.id, seed: int(now.seed, 0, 1e9), got: list(now.got, bool), ...(now.asks === undefined ? {} : { asks: [...now.asks] }), ...(now.missed === undefined ? {} : { missed: Array.isArray(now.missed) ? list(now.missed, place) : place(now.missed) }) } };
   };
 
   const match = (x, form) => { need(typeof x === 'string' && form.test(x)); return x; }, few = x => { need(Array.isArray(x) && x.length <= 50); return list(x, place); };
