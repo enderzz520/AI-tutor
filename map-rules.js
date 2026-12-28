@@ -4,8 +4,9 @@
 const MASTERED = 2; // right when learnt, and still right in a check some days later
 
 // Lookups for a map ({ topics, links } from data/map.js). covered: the topics we have questions for. Left out: all of them.
-function indexMap({ topics, links }, covered = new Set(topics.map(t => t.id))) {
-  const index = { topics, covered, byId: {}, before: {}, after: {}, chains: { before: {}, after: {} }, needed: {} }; // the last two fill up as they are asked for
+// tests: how often a point is asked in tests, { [topic id]: number }. Only for the order in recommend.
+function indexMap({ topics, links }, covered = new Set(topics.map(t => t.id)), tests = {}) {
+  const index = { topics, covered, tests, byId: {}, before: {}, after: {}, chains: { before: {}, after: {} }, needed: {} }; // the last two fill up as they are asked for
   for (const t of topics) { index.byId[t.id] = t; index.before[t.id] = []; index.after[t.id] = []; }
   for (const l of links) { index.before[l.to].push(l); index.after[l.from].push(l); }
   return index;
@@ -64,17 +65,21 @@ function states(index, progress) {
 }
 
 const stepUp = (a, b) => (a.level === STEP_UP) - (b.level === STEP_UP); // Year 4 comes after what is still open below it
-const reach = (index, id) => Object.keys(chain(index, id, 'after')).filter(i => index.byId[i].level !== STEP_UP).length; // for the order only topics below Year 4 count, so that it stays as it was
+// The lower year first, then what the most later topics build on, then what tests ask most.
+// A topic that one of a lower year waits for counts as that lower year, if that one has questions.
+const yearFor = (index, id) => Math.min(...[id, ...Object.keys(chain(index, id, 'after')).filter(i => index.covered.has(i))].map(i => index.byId[i].level));
+const basicsFirst = index => index.order ??= index.topics.map(({ id }) => ({ id, year: yearFor(index, id), after: Object.keys(chain(index, id, 'after')).length, asked: index.tests[id] ?? 0 }))
+  .sort((a, b) => a.year - b.year || b.after - a.after || b.asked - a.asked || (a.id < b.id ? -1 : 1)).map(t => t.id);
 
-// What to learn next, at most `max`: the ones that lead to the most later topics, both subjects if possible.
+// What to learn next, at most `max`, in the order above, both subjects if possible.
 // `subject` keeps it to maths or English. Each comes with `because`, the required topics already known, and `leadsTo`, how many topics lie beyond it.
 function recommend(index, progress, max = 3, subject = null) {
-  const state = states(index, progress);
+  const state = states(index, progress), order = basicsFirst(index);
   const list = index.topics.filter(t => state[t.id] === 'next' && (!subject || t.subject === subject)).map(t => ({
     id: t.id, subject: t.subject, level: t.level,
     because: needs(index, t.id),
     leadsTo: Object.keys(chain(index, t.id, 'after')).length,
-  })).sort((a, b) => stepUp(a, b) || reach(index, b.id) - reach(index, a.id) || a.level - b.level || (a.id < b.id ? -1 : 1));
+  })).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   return bothSubjects(list, max);
 }
 function bothSubjects(list, max) {
@@ -87,7 +92,7 @@ function bothSubjects(list, max) {
 // `why` is the reason in Chinese, a list of words and topic ids: [{ text }, { id }, …].
 function suggest(index, progress, max = 3, subject = null) {
   const known = assumed(index, progress);
-  const list = recommend(index, progress, Infinity, subject).sort((a, b) => stepUp(a, b) || reach(index, b.id) - reach(index, a.id) || a.level - b.level || (a.id < b.id ? -1 : 1)).map(x => {
+  const list = recommend(index, progress, Infinity, subject).map(x => {
     const before = required(index.before[x.id]).map(l => l.from), near = [...new Set([...before, ...x.because])];
     const done = near.filter(i => isMastered(progress, i)), sure = near.filter(i => known.has(i));
     const names = ids => ids.slice(0, 2).flatMap((id, n) => n ? [{ text: ' 和 ' }, { id }] : [{ id }]).concat(ids.length > 2 ? { text: ` 等 ${ids.length} 个` } : []);
@@ -99,4 +104,4 @@ function suggest(index, progress, max = 3, subject = null) {
   return bothSubjects(list, max).sort((a, b) => stepUp(a, b) || a.order - b.order);
 }
 
-if (typeof module !== 'undefined') module.exports = { MASTERED, STEP_UP, proven, indexMap, isMastered, legendStates, chain, needs, assumed, isOpen, reminders, states, recommend, bothSubjects, suggest };
+if (typeof module !== 'undefined') module.exports = { MASTERED, STEP_UP, proven, indexMap, isMastered, legendStates, chain, basicsFirst, needs, assumed, isOpen, reminders, states, recommend, bothSubjects, suggest };

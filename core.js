@@ -2,8 +2,8 @@
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), require('./topics.js'), require('./map-rules.js'), require('./start.js'));
 if (typeof module !== 'undefined') Object.assign(globalThis, { READING: require('./reading.js'), CHALLENGE: require('./challenge.js'), EXAM: require('./exam.js') }); // reading.js needs start.js
 
-const INDEX = indexMap(MAP, COVERED);
-const DAILY_INDEX = indexMap(MAP, new Set([...COVERED].filter(id => id !== PLANNING))); // for choosing the questions of the day: the Writing door must not change them
+const INDEX = indexMap(MAP, COVERED, TESTS);
+const DAILY_INDEX = indexMap(MAP, new Set([...COVERED].filter(id => id !== PLANNING)), TESTS); // for choosing the questions of the day: the Writing door must not change them
 const SKILL_IDS = SKILLS.map(s => s.id);
 const THINK_IDS = THINK.map(t => t.id);
 const WORD_IDS = Object.keys(WORDS);
@@ -258,6 +258,9 @@ function newTopics({ log }) {
   const last = log.filter(e => e.done && e.of).slice(-PACE.days), sum = key => last.reduce((n, e) => n + e[key], 0);
   return last.length < PACE.days ? 2 : PACE.steps.find(([share]) => sum('right') / sum('of') >= share)[1];
 }
+// Up to Year 2, with questions of its own in the daily practice. All of them have to be started, or probably known, before a new point of Year 4 begins.
+const BASICS = DAILY_INDEX.topics.filter(t => t.level <= 2 && DAILY_INDEX.covered.has(t.id)).map(t => t.id);
+const ORDER = basicsFirst(DAILY_INDEX); // what starts first
 const isHarder = topic => INDEX.byId[topic]?.level === STEP_UP;
 const subjectOf = topic => INDEX.byId[topic]?.subject ?? (MADE.includes(topic) ? 'maths' : 'english');
 // The record that a point is practised with: its pictures, else its hardest sums.
@@ -282,7 +285,7 @@ function plan({ ...state }, today, rng, some) {
   };
   // The easiest kind of thinking question is always open, so there is always one. Change from a note needs groups first.
   const thinkOpen = ids => { const open = unseen('think', ids, think); return ids.filter(id => !think[id] && (id === THINK_IDS[0] || open.includes(id) && (id !== 'change' || think.groupsPlus?.stage >= MASTERED))); };
-  const order = recommend(DAILY_INDEX, progress, Infinity).map(x => x.id), rank = id => EARLY.includes(id) ? EARLY.indexOf(id) - EARLY.length : order.indexOf(id) + 1 || order.length + 1;
+  const rank = id => EARLY.includes(id) ? EARLY.indexOf(id) - EARLY.length : ORDER.indexOf(id) + 1 || ORDER.length + 1;
   const sure = id => known.has(id) || isMastered(progress, id);
   const others = Object.entries(state.topics).filter(([id]) => ON_MAP.has(id) && MADE.includes(id)), past = others.filter(([, r]) => r.level > 1).length;
   const ready = i => sure(i) || state.topics[i] && state.topics[i].stage >= MASTERED;
@@ -294,25 +297,35 @@ function plan({ ...state }, today, rng, some) {
   const words = id => ABOUT_WORDS.includes(id), last = Object.keys(state.topics).filter(id => LANGUAGE_TOPICS.includes(id)).at(-1), turn = !(last && words(last)); // records stay in the order they were started
   const { level, records } = state.dict, later = SENTENCES.filter(s => !records[s.id]);
   const sentences = [...later.filter(s => s.level >= level), ...later.filter(s => s.level < level)]; // the ones skipped on the way up come last
-  const met4 = state.log.some(e => e.date === today && e.opened?.some(isHarder)), wait = id => met4 && isHarder(id) && !progress[id]; // one new Year 4 point a day
+  const met4 = state.log.some(e => e.date === today && e.opened?.some(isHarder)), basics = BASICS.every(id => progress[id] || known.has(id));
+  const wait = id => (met4 || !basics) && isHarder(id) && !progress[id]; // one new Year 4 point a day, and none before the basics
   const lists = {
     think: thinkOpen([...THINK_IDS.slice(from), ...THINK_IDS.slice(0, from)]),
     dict: sentences.filter(s => SENTENCE_TOPIC[s.id] ? isOpen(DAILY_INDEX, progress, SENTENCE_TOPIC[s.id], known) : s.level <= level || later.every(x => x.level >= s.level)).map(s => s.id),
     language: newest(language).sort((a, b) => (words(b) === turn) - (words(a) === turn)),
     word: unseen('word', WORD_IDS, state.words),
     made: newest(made).filter(id => !wait(id)),
-    math: unseen('math', SKILL_IDS, state.math).filter(id => !wait(SKILL_TOPIC[id])),
+    math: unseen('math', SKILL_IDS, state.math).filter(id => !wait(SKILL_TOPIC[id])).sort((a, b) => rank(SKILL_TOPIC[a]) - rank(SKILL_TOPIC[b])),
   };
   for (const kind in lists) if (!size[kind]) lists[kind] = [];
   // Started before, probably known, or already asked in the check-up: not new.
   const met = new Set([...p.notYet.map(id => SKILL_TOPIC[id]), ...p.groupsNotYet.map(g => GROUP_TOPIC[WORD_GROUPS[g][0]]),
     ...Object.entries(p.lines).flatMap(([id, l]) => [...START_LINES[id].rungs.slice(0, l.level).flat(), ...START_LINES[id].topics])]);
   const isNew = topic => topic && !progress[topic] && !known.has(topic) && !met.has(topic);
-  // Which points may start today: first for a kind of question that has nothing else to ask, then the ones that lead to the most.
+  // Which points may start today: first for a kind of question that has nothing else to ask, then in the order of basicsFirst.
   const amount = newTopics(state);
   const empty = { think: !Object.keys(think).length, dict: lists.dict.every(id => isNew(topicOf({ kind: 'dict', id }))), language: !language.some(sure) && !LANGUAGE_TOPICS.some(id => state.topics[id]), word: !Object.keys(state.words).length, made: !made.some(sure) && !Object.keys(state.topics).length, math: !Object.keys(state.math).length };
   // One of a kind, and when more may begin a second: English takes one about words and one about grammar.
-  const few = (kind, list) => amount < 3 || !['made', 'language'].includes(kind) ? list.slice(0, 1) : kind === 'made' ? list.slice(0, amount - 1) : [list[0], list.find(id => words(id) !== words(list[0]))].filter(Boolean);
+  const few = (kind, list) => amount < 3 || !['made', 'language'].includes(kind) ? list.slice(0, 1) : kind === 'made' ? mixed(list, amount - 1) : [list[0], list.find(id => words(id) !== words(list[0]))].filter(Boolean);
+  // Up to n from the front of the list. After the first, one about something else goes ahead if it is of the same year.
+  function mixed(list, n) {
+    const about = id => INDEX.byId[id]?.domain, year = id => INDEX.byId[id]?.level, out = [];
+    while (out.length < Math.min(n, list.length)) {
+      const left = list.filter(id => !out.includes(id));
+      out.push(left.find(id => year(id) === year(left[0]) && !out.some(o => about(o) === about(id))) ?? left[0]);
+    }
+    return out;
+  }
   // Both subjects when there are two or more. When there is only one, the subjects take turns.
   const before = state.log.findLast(e => e.opened)?.opened.map(subjectOf) ?? [];
   const first = Object.keys(lists).flatMap(kind => few(kind, lists[kind]).map((id, i) => ({ must: empty[kind] && !i, topic: topicOf({ kind, id }) }))).filter(x => isNew(x.topic)).map(x => ({ ...x, subject: subjectOf(x.topic) }));

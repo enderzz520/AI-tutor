@@ -130,6 +130,12 @@ const LATE = ['mt_61Pa4Eksva', 'mt_hR2Y7NhMSY'];
 const EARLY = [SAME, 'mt_oL9s_bufDp', 'mt_6-MYToNZ39', 'mt_aw0PldeT_L', 'mt_HrgDjxcWvf', NEAREST];
 const ABOUT_WORDS = LANGUAGE_KINDS.slice(LANGUAGE_KINDS.findIndex(k => k.id === 'same')).flatMap(k => k.topics); // the kinds of language-3.js
 
+// How often old test papers ask each kind of question: the counts in docs/exam.md. Between points of the same year that lead to equally many others, the more common one starts first.
+const ASKED = { sums: 19, signs: 19, arrays: 19, graph: 15, displays: 15, life: 14, money: 12, shape: 12, order: 12, map: 10, position: 10, measure: 9, units: 9, rightunit: 9, pattern: 9, tablepatterns: 9, threes: 9, place: 7, thousands: 7, tens: 7, places: 7, big: 7, time: 7, minutes: 7, chance: 6, mass: 6, inhead: 5, fraction: 4, shares: 4, sameparts: 4, wholes: 4, calendar: 4, symmetry: 2,
+  verb: 20, class: 16, pron: 14, sent: 12, prep: 10, end: 9, apos: 9, cap: 7, list: 6, speech: 6, conj: 5, art: 5, homo: 5, comp: 4, plural: 2 };
+const TESTS = {};
+for (const { id, topics } of [...MAKERS, ...LANGUAGE_KINDS]) for (const t of topics) TESTS[t] = Math.max(TESTS[t] ?? 0, ASKED[id] ?? 0);
+
 // ---------- Everything else ----------
 const SKILL_TOPIC = {
   within10: 'mt_e8CZ7E5qW7', // number bonds to 10
@@ -205,4 +211,4 @@ function makeLanguage(topic, level, rng, banned, spoken = []) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { LANGUAGE_KINDS, LANGUAGE_TOPICS, CHALLENGES, ALSO_FIRST, TEXTS, READING_TOPICS, makeLanguage, MAKERS, OFF_MAP, LATE, EARLY, ABOUT_WORDS, SKILL_TOPIC, SKILL_ALSO, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, PLANNING, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };
+if (typeof module !== 'undefined') module.exports = { LANGUAGE_KINDS, LANGUAGE_TOPICS, CHALLENGES, ALSO_FIRST, TEXTS, READING_TOPICS, makeLanguage, MAKERS, OFF_MAP, LATE, EARLY, ABOUT_WORDS, TESTS, SKILL_TOPIC, SKILL_ALSO, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, PLANNING, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };

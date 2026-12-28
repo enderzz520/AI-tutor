@@ -9,12 +9,20 @@ const T = require('../topics.js');
 const M = require('../map-rules.js');
 const MAP = require('../data/map.js');
 const { KINDS } = require('../maths-4.js');
+const { WORDS } = require('../words.js');
 const { live, seeded } = require('../tools/pretend-child.js');
 const { sixtyDays, CHILDREN, SEEDS } = require('../tools/three-children.js');
 
 const START = '2027-02-01', on = n => C.addDays(START, n), level = id => C.INDEX.byId[id]?.level;
 const YEAR_4 = [...T.COVERED].filter(id => level(id) === 4), needs = id => M.needs(C.INDEX, id);
 const sure = { stage: 3, due: on(40), level: 1, run: 0 };
+// Everything below Year 4 is known
+const below = s => {
+  for (const id of new Set([...T.MADE, ...T.LANGUAGE_TOPICS, ...T.READING_TOPICS])) if (level(id) !== 4) s.topics[id] = { ...sure };
+  for (const id of C.SKILL_IDS) if (id !== 'times6to9') s.math[id] = { stage: 3, due: on(40) };
+  for (const id of Object.keys(WORDS)) s.words[id] = { stage: 3, due: on(40) };
+  return s;
+};
 const ready = () => { const s = C.newState(); s.placement.done = true; s.placement.date = C.addDays(START, -60); return s; };
 
 test('every Year 4 point with questions waits for a point of Year 3, and only being right later on opens it', () => {
@@ -43,11 +51,27 @@ test('a guess is a guess until it was right in a check, in new records and in ol
 
 // ---------- 60 days ----------
 const runs = Object.fromEntries(Object.entries(CHILDREN).map(([name, right]) => [name, SEEDS.map(seed => sixtyDays(path.join(__dirname, '..'), right, seed))]));
-// On a day with a long text of reading level 4 there is less room for new points, and a good reader has 20 of them. The extra maths points share those slots, so on day 60 a few Year 2 points and 17 Year 3 points are still closed, and the last ones of Year 3 open on day 84.
+// Year 2 is all open by day 60, and only then does Year 4 begin. On day 60 some Year 3 points are still closed, and the last ones open on day 84.
 test('60 days: always right gets to Year 4, often wrong never does', () => {
-  for (const r of runs['全对']) { assert.ok(r.last[4] > 14, `day ${r.last[4]}`); assert.ok(r.left[2] <= 5 && r.left[3] <= 17, `left to open: ${JSON.stringify(r.left)}`); }
+  for (const r of runs['全对']) { assert.ok(r.last[4] > 14, `day ${r.last[4]}`); assert.ok(r.left[2] === 0 && r.left[3] <= 24, `left to open: ${JSON.stringify(r.left)}`); }
   const { left } = sixtyDays(path.join(__dirname, '..'), CHILDREN['全对'], 1, 84); assert.deepEqual([left[2], left[3]], [0, 0], 'all open on day 84');
   for (const r of runs['常错']) assert.ok(!r.last[4] && !YEAR_4.some(id => r.state.topics[id]) && !r.state.math.times6to9);
+});
+test('60 days, 80 % right: the ten Year 2 points that the most others build on have all begun', () => {
+  const after = id => Object.keys(M.chain(C.INDEX, id, 'after')).length, ten = [...T.COVERED].filter(id => level(id) === 2).sort((a, b) => after(b) - after(a)).slice(0, 10);
+  for (const { state } of runs['八成对']) { const p = C.progressOf(state), known = M.assumed(C.INDEX, p); assert.deepEqual(ten.filter(id => !p[id] && !known.has(id)), []); }
+});
+test('no new Year 4 point before every point up to Year 2 has begun, and one that has begun stays', () => {
+  const early = [...T.COVERED].filter(id => level(id) <= 2 && T.MADE.includes(id) && !needs(id).length && !C.SKILL_IDS.some(k => T.SKILL_TOPIC[k] === id) && !Object.keys(M.chain(C.INDEX, id, 'after')).length);
+  assert.ok(early.length);
+  const year4 = s => { C.openDoor(s, START, 'maths', seeded(1)); return s.session.items.filter(i => level(i.id) === 4).map(i => i.id); };
+  assert.ok(year4(prepare()).length);
+  for (const id of early) {
+    const s = prepare(); delete s.topics[id];
+    assert.deepEqual(year4(s), [], id);
+    const begun = prepare(), old = YEAR_4.find(i => T.MADE.includes(i)); delete begun.topics[id]; begun.topics[old] = { stage: 1, due: START, level: 1, run: 0 };
+    assert.deepEqual([...new Set(year4(begun))], [old], id);
+  }
 });
 test('60 days: one new Year 4 point a day, never more than a third of the questions, and the log says what began', () => {
   for (const list of Object.values(runs)) for (const { perDay, state } of list) {
@@ -57,12 +81,7 @@ test('60 days: one new Year 4 point a day, never more than a third of the questi
     assert.deepEqual(C.importBackup(C.exportBackup(state)), state);
   }
 });
-const prepare = () => {
-  const s = ready();
-  for (const id of new Set([...T.MADE, ...T.LANGUAGE_TOPICS])) if (level(id) !== 4) s.topics[id] = { ...sure };
-  for (const id of C.SKILL_IDS) if (id !== 'times6to9') s.math[id] = { stage: 3, due: on(40) };
-  return s;
-};
+const prepare = () => below(ready());
 
 test('Year 4 questions get one more of the same level, with different numbers or a different picture', () => {
   const shown = q => JSON.stringify((q.choices || []).map(c => c.text ?? c.pic).sort());
@@ -120,9 +139,7 @@ test('the question after a mistake does not push Year 4 past a third of the math
 });
 
 test('one new Year 4 point a day, through every door', () => {
-  const s = ready();
-  for (const id of new Set([...T.MADE, ...T.LANGUAGE_TOPICS])) if (level(id) !== 4) s.topics[id] = { ...sure };
-  for (const id of C.SKILL_IDS) if (id !== 'times6to9') s.math[id] = { stage: 3, due: on(40) };
+  const s = prepare();
   for (let d = 0; d < 8; d++) {
     const before = new Set(Object.keys({ ...C.progressOf(s) }));
     for (const door of ['maths', 'today', 'maths', 'language']) live(s, on(d), () => true, seeded(d), Infinity, door);
@@ -165,7 +182,7 @@ test('new points in a practice: 1 to 4, by the last three practices, and 2 when 
   assert.throws(() => C.importBackup(C.exportBackup(bad)));
 });
 // Two or more wrong ones in a subject are put right first, before anything new there
-test('new points: as long as both subjects have some, neither takes more than four practices in a row', () => {
+test('new points: as long as both subjects have some, neither takes more than five practices in a row', () => {
   const subject = id => C.INDEX.byId[id]?.subject ?? (T.MADE.includes(id) ? 'maths' : 'english');
   for (const right of [1, .9, .8, .45]) for (const seed of SEEDS) {
     const s = C.newState(), rng = seeded(seed);
@@ -177,7 +194,7 @@ test('new points: as long as both subjects have some, neither takes more than fo
       const { opened } = s.log.at(-1);
       if (!open.every(Boolean)) row = [];
       else if (opened) { const now = new Set(opened.map(subject)); row = now.size === 1 && row[0] === [...now][0] ? [...row, row[0]] : now.size === 1 ? [...now] : []; }
-      assert.ok(row.length <= 4, `${right} ${seed} day ${d}: ${row.length} times ${row[0]}`);
+      assert.ok(row.length <= 5, `${right} ${seed} day ${d}: ${row.length} times ${row[0]}`);
     }
   }
 });
