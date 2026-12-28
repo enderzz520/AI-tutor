@@ -20,6 +20,7 @@ const FEEDBACK = (() => {
     const good = !!box.querySelector('.verdict.yes'), parts = lines.map(e => sentences(e.innerHTML)), counts = parts.map(p => p.length), most = good && !box.querySelector('.hint') ? 1 : 2;
     const room = box.closest('.do, .ask') ?? app, size = () => [room.offsetHeight, room.scrollHeight, document.scrollingElement.scrollHeight], high = size(), fits = () => size().every((n, i) => n <= high[i]), old = lines.map(e => e.innerHTML), stay = keep(counts, most, lesson); // in a lesson the last sentence says what to do
     lines.forEach((e, i) => { e.innerHTML = inColour(e.innerHTML); });
+    if (!fits()) lines.forEach((e, i) => { e.innerHTML = old[i]; }); // bold words are wider
     if (counts.reduce((a, b) => a + b, 0) <= most) return;
     lines.forEach((e, i) => {
       if (!stay[i]) { e.classList.add('later'); return; }
@@ -37,7 +38,7 @@ const FEEDBACK = (() => {
       box.querySelector('.show-me').remove();
     }
     box.classList.remove('folded');
-    lines.forEach((e, i) => { e.classList.remove('later'); e.innerHTML = inColour(old[i]); });
+    lines.forEach((e, i) => { e.classList.remove('later'); e.innerHTML = old[i]; });
   }
   function tidyUp() {
     if (!['work', 'lesson'].includes(screen)) return;

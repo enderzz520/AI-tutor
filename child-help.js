@@ -17,7 +17,7 @@ const CHILD_HELP = (() => {
   const restDue = (done, seen, midText) => { const n = Math.min(Math.floor(done / PART), PARTS.length); return !midText && n > seen ? n : 0; };
 
   // ---------- Dots ----------
-  const dots = (done, all) => `<span class="dots">${Array.from({ length: all }, (_, i) => `<i class="${i < done ? 'did' : i === done ? 'here' : ''}"></i>`).join('')}</span>`;
+  const dots = (done, all) => `<span class="road-dots">${Array.from({ length: all }, (_, i) => `<i class="${i < done ? 'did' : i === done ? 'here' : ''}"></i>`).join('')}</span>`;
   return { EAR, saySum, startLine, restDue, dots, PARTS };
 })();
 if (typeof module !== 'undefined') module.exports = { CHILD_HELP };

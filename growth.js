@@ -27,10 +27,11 @@ const GROWTH = (() => {
     const q = own.at(-1), said = q.kind === 'math' ? `Today you worked out ${sumShown(q.text)}.` : q.kind === 'word' ? `Today you spelled ${q.id}.` : ['think', 'made'].includes(q.kind) ? gotRight(q) : '';
     return said || (own.length > 1 ? `Today you got ${own.length} of these right.` : 'Today you got one of these right.');
   }
+  const KNOWN = new Set(['math', 'think', 'word', 'dict', 'made', 'language', 'read']); // the small spelling steps have no star of their own (topics.js)
   // At most two: { id, lit, how }. The new stars first, then the ones that needed help before.
   function today(state, items, day) {
     const then = before(state, day), now = progressOf(state), own = {}, wrong = new Set();
-    for (const q of items ?? []) if (q && !q.example && topicOf(q)) { if (q.ok) (own[topicOf(q)] ??= []).push(q); else wrong.add(topicOf(q)); }
+    for (const q of items ?? []) if (q && !q.example && KNOWN.has(q.kind) && topicOf(q)) { if (q.ok) (own[topicOf(q)] ??= []).push(q); else wrong.add(topicOf(q)); }
     return Object.keys(own).filter(id => ON_MAP.has(id) && !wrong.has(id) && now[id] && (lit(now, id) ? !lit(then, id) : now[id].stage > (then[id]?.stage ?? 0))).map(id => {
       const helped = hadHelp(state, day, id), said = did(own[id]);
       return { id, lit: lit(now, id), helped, how: helped ? `You needed help before. ${said.replace('Today you', 'Today, on your own, you')}` : said, more: !lit(now, id) && almost(state, now, id) ? MISSING : '' };

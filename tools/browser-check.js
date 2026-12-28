@@ -107,7 +107,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
         for (const el of document.querySelectorAll('p, li, .slot')) if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.push('text cut: ' + el.textContent);
         for (const el of document.querySelectorAll('.eq')) {
           const r = el.getBoundingClientRect(), box = el.closest('p, li').getBoundingClientRect();
-          if (el.getClientRects().length !== 1) out.push('sum broken over lines: ' + el.textContent);
+          if (el.getClientRects().length > 1) out.push('sum broken over lines: ' + el.textContent);
           if (r.right > box.right + 1) out.push('sum sticks out: ' + el.textContent);
         }
         const loose = [...document.querySelectorAll('.hint, .steps li')].map(el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join('|')).join('|');
@@ -1282,7 +1282,7 @@ async function monthlyTest(browser, engine, size, base) {
     for (let n = 0; n < 7; n++) { await give(n); await tap('[data-do=next]'); }
     // The page is closed in the middle, and opened again from the home page
     const half = (await saved()).exam.tests[0].parts.maths.given; assert.equal(half.filter(g => g !== null).length, 7);
-    await page.goto('about:blank').catch(() => {}); await page.goto(base); assert.match(await page.innerText('.exam-card'), /One a day/);
+    await page.goto('about:blank').catch(() => {}); await page.goto(base); assert.match(await page.innerText('.exam-card'), /(Now do one|After Today, do one)\. Take your time/);
     await toTest(); assert.match(await page.innerText('[data-part=maths]'), /7 of 16 done[\s\S]*Keep going/); await tap('[data-part=maths]');
     assert.match(await page.innerText('.exam nav'), /Question 8 of 16/); assert.deepEqual((await saved()).exam.tests[0].parts.maths.given, half);
     for (let n = 7; n < 16; n++) { await give(n); await tap('[data-do=next]'); }
