@@ -41,6 +41,7 @@ function savedCopies() {
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); saveFailed = false; }
   catch { saveFailed = true; }
+  BACKUP.saveSign();
 }
 
 // ---------- Reading aloud ----------
@@ -285,6 +286,7 @@ function render() {
   if (note) note.before(Object.assign(document.createElement('p'), { textContent: won })); // above what to do next
   setUpPad();
   setUpText(before);
+  BACKUP.saveSign();
   scrollTo(0, 0);
 }
 function workView() {
