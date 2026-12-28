@@ -93,6 +93,18 @@ test('backups: with the texts, without them, and broken ones', () => {
     assert.throws(() => C.importBackup(JSON.stringify({ ...old, writing: [{ ...writing[0], ...bad }] })), JSON.stringify(bad));
 });
 
+test('the newer parts of a text: the same after saving and putting back, bad ones are left out, old backups stay as they were', () => {
+  const more = { drill: { id: 'join', from: 4, got: [true, false], slips: 1, own: false, done: false }, mode: 'type', text: 'I ran.\n\n“Stop!” said Mum.', looks: 2, skip: ['typo:sed'], marks: { ideas: 2, words: 0 }, clock: { think: 12.5, write: 1900, fix: 0 } };
+  const s = C.newState(); s.writing.push(piece('snail', { more }), piece('boot'));
+  const back = C.importBackup(C.exportBackup(s)); assert.deepEqual(back.writing, s.writing); assert.deepEqual(C.importBackup(C.exportBackup(back)).writing, s.writing);
+  assert.ok(!('more' in back.writing[1]), 'an old text stays as it was');
+  const put = more => C.importBackup(C.exportBackup({ ...s, writing: [piece('snail', { more })] })).writing[0].more;
+  for (const bad of [null, 7, 'x', [], {}]) assert.deepEqual(put(bad), {});
+  assert.deepEqual(put({ drill: { id: '<b>', from: 0, got: [] }, mode: 'voice', text: 'a<b', looks: -1, skip: 'no', marks: [1], clock: { think: 'x' }, extra: 1 }), {});
+  assert.deepEqual(put({ text: 'x'.repeat(20001), skip: [1, 'ok', 'y'.repeat(101)], marks: { ideas: 3, words: 1, 'a b': 1 }, drill: { id: 'join', from: 0, got: Array(10).fill(true) } }), { skip: ['ok'], marks: { words: 1 } });
+  assert.equal(put({ skip: Array(80).fill('a') }).skip.length, 50);
+});
+
 test('writing does not change what Today or any other door asks', () => {
   for (const seed of [4, 9]) for (const weeks of [1, 5]) {
     const plain = pretendChild(DAY, { weeks, seed }), more = structuredClone(plain);

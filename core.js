@@ -715,6 +715,20 @@ const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: st
 // ---------- Backup ----------
 const exportBackup = ({ session, parked, ...rest }) => JSON.stringify(rest);
 
+// What a text of the Writing door got later: typed words, the little practice before it, the table for grown-ups, the clock. Bad parts are left out; this never throws.
+function cleanMore(m) {
+  const isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x), int = (x, hi) => Number.isInteger(x) && x >= 0 && x <= hi, text = (x, most) => typeof x === 'string' && x.length <= most && !/[<>&]/.test(x);
+  const out = {}, { drill: d, marks, clock: c } = isObj(m) ? m : {};
+  if (isObj(d) && text(d.id, 20) && int(d.from, 99) && Array.isArray(d.got) && d.got.length <= 9 && d.got.every(x => typeof x === 'boolean')) out.drill = { id: d.id, from: d.from, got: [...d.got], slips: int(d.slips, 9) ? d.slips : 0, own: d.own === true, done: d.done === true };
+  if (['pen', 'type'].includes(m?.mode)) out.mode = m.mode;
+  if (text(m?.text, 20000)) out.text = m.text;
+  if (int(m?.looks, 99)) out.looks = m.looks;
+  if (Array.isArray(m?.skip)) out.skip = m.skip.filter(x => text(x, 100)).slice(0, 50);
+  if (isObj(marks)) out.marks = Object.fromEntries(Object.entries(marks).filter(([k, x]) => /^[a-z]{1,20}$/.test(k) && int(x, 2)).slice(0, 20));
+  if (isObj(c) && ['think', 'write', 'fix'].every(k => Number.isFinite(c[k]) && c[k] >= 0)) out.clock = { think: c.think, write: c.write, fix: c.fix };
+  return out;
+}
+
 // Returns a clean state, or throws. Never touches the current records.
 function importBackup(text) {
   const need = ok => { if (!ok) throw new Error('bad backup'); };
@@ -742,7 +756,7 @@ function importBackup(text) {
   const maybe = x => x === null ? null : place(x);
   const piece = w => ({ id: match(obj(w).id, /^[a-z0-9-]{1,40}$/), unit: match(w.unit, /^[a-z0-9]{1,20}$/), seed: int(w.seed, 0, 1e9), step: int(w.step, 1, 4), at: place(w.at),
     seen: few(w.seen), placed: place(w.placed), slips: place(w.slips), missed: bool(w.missed), topic: maybe(w.topic), side: maybe(w.side), who: maybe(w.who), where: maybe(w.where),
-    picks: few(w.picks), crossed: few(w.crossed), pages: int(w.pages, 1, 8), ink: list(w.ink, x => match(x, /^(plan-[0-3]|page-[0-7])$/)), date: w.date === null ? null : date(w.date) });
+    picks: few(w.picks), crossed: few(w.crossed), pages: int(w.pages, 1, 8), ink: list(w.ink, x => match(x, /^(plan-[0-3]|page-[0-7])$/)), date: w.date === null ? null : date(w.date), ...(w.more === undefined ? {} : { more: cleanMore(w.more) }) });
 
   const CHALLENGE_IDS = CHALLENGES.map(k => k.id);
   const puzzles = c => ({ level: int(c.level, 1, 3), run: list(c.run, x => id(x, CHALLENGE_IDS)), kinds: table(c.kinds, CHALLENGE_IDS, r => ({ date: date(r.date), how: id(r.how, Object.keys(CHALLENGE_GAP)) })) });
