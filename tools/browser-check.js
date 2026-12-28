@@ -663,9 +663,9 @@ async function progress(browser, engine, size, base) {
   await page.goto(base); await page.evaluate(s => localStorage.setItem('ai-tutor', JSON.stringify(s)), child); await page.reload();
   await t.openParent();
   const text = await page.innerText('.parent');
-  for (const part of ['问孩子：', '要会说：', '怎样算懂了：', 'Today 会练什么', '例题', '最近 8 周', '这周和上周比', '下周重点：', '先补前三块：', '没有网也能用', '离 Year 3 的 NAPLAN 还差哪几块', '打开星图']) assert.ok(text.includes(part), part);
+  for (const part of ['问孩子：', '要会说：', '怎样算懂了：', 'Today 会练什么', '例题', '最近 8 周', '这周和上周比', '下周重点：', '先补前三块：', '还没学到', '没有网也能用', '离 Year 3 的 NAPLAN 还差哪几块', '打开星图']) assert.ok(text.includes(part), part);
   assert.ok(!/undefined|null|NaN|mt_|因为已经会了/.test(text));
-  assert.match(await page.innerText('.first'), /这周练得怎样[^]*4 天，做完 4 次[^]*现在最弱的一件事[^]*周末花 10 分钟这样帮/);
+  assert.match(await page.innerText('.first'), /这周练得怎样[^]*这周练了 4 天，够了[^]*做完 4 次[^]*现在最弱的一件事[^]*周末花 10 分钟这样帮/);
   assert.equal(await page.locator('.first section').count(), 3); assert.ok(await page.evaluate(() => { scrollTo(0, 0); return document.querySelector('.first').getBoundingClientRect().bottom <= innerHeight; }), 'the three answers fit on the first screen');
   assert.match(await page.innerText('.reading'), /短文\s*第一次就对\s*答错的问题/);
   assert.deepEqual(await page.evaluate(() => ['lessons', 'spelling', 'writing'].map(b => document.querySelectorAll(`.block.${b} .all li`).length)), await page.evaluate(() => [LESSONS.length, LISTENING.length, WRITING_UNITS.length + WRITE_BETTER.doneRows([]).length]), 'everything is listed, done or not');
