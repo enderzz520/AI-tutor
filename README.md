@@ -37,6 +37,9 @@
 - `topics.js`：对照表，写明每类题练哪个知识点。加新的题，也在这里登记
 - `pictures.js`：带图的数学题，16 类，每类 3 档，图和出题在一起。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号。每天的练习从这里出 2 到 3 道
 - `pictures.html`、`pictures-page.js`、`pictures.css`：看这些题样子的页面，没有从别处链接，也不保存记录
+- `maths-4.js`：接着往上的数学题 10 类，每类 3 档，多数是 Year 4，画图的工具来自 `pictures.js`。知识点清单、还没有题的点和模拟的数字见 [docs/year-4.md](docs/year-4.md)
+- `maths-4.html`：看这 10 类题样子的页面，没有从别处链接，也不保存记录
+- `tools/three-children.js`：让三个假孩子练 60 天，看新知识点开得多快、什么时候到 Year 4
 - `challenge.js`：挑战题 24 种，每种的想法都不同：多步和推理 10 种、图形和空间 8 种、找图形规律 6 种。每种标着难度、知识点编号和星图上缺什么，每题有三级提示，每个错项写着错在哪种想法。Today 每次出 1 道，Challenge 门一次 3 道。画图的工具来自 `pictures.js`
 - `challenge.html`、`challenge-page.js`、`challenge.css`：看这些题样子的页面，没有从别处链接，也不保存记录
 - `language.js`、`language-data.js`：语言题，8 类，每类 3 档：找错词再写对、写对错词、动词、句首和句末、名字的大写、词的种类、代词、介词。句子都是自己写的，错词由程序从对的词生成。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号

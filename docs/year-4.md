@@ -1,0 +1,202 @@
+# 往上接：Year 2、Year 3 的缺口和 Year 4
+
+## 一、还没有题的 Year 2、Year 3 知识点
+
+按星图里课纲写的年级算。动手之前，Year 2 有 32 个没有题，Year 3 有 50 个。编号在 `data/map.js`。
+
+### Year 2 数学（10 个）
+
+**已经在练，这次连上了（没有加题）**
+
+- **Fluent adding and subtracting within 20**：20 以内的加减背熟，不用再数。
+- **Number bonds to 20**：记住 20 以内的加法，并用它想出减法。
+
+**网页能自动批改，应该出题**
+
+- **Counting in 3s**：三个三个地数，往前往回都行。
+- **Choosing displays for a purpose**：同一组数据换两种图来表示，选更合适的那种。
+- **Splitting shapes into equal shares**：把圆或长方形平均分成 2、3、4 份，说出每份叫什么。
+- **Parallel and perpendicular lines**：认出横线、竖线，还有平行和垂直的线。
+- **Smaller units for accuracy**：知道单位越小，量出来的数越大，也越准。
+- **Arrays for multiplication**：把东西排成整齐的行和列，来表示乘法和除法。
+- **Reading ×, ÷, and = symbols**：认识 × 和 ÷，会读也会写算式。（口诀题里天天见到这些符号，但连上会挡住别的点，所以先不连）
+- **10 or 100 more or less**：1000 以内的数，多少 10、多少 100 马上知道。
+
+### Year 2 英文（22 个）
+
+**网页能自动批改，应该出题**
+
+- **Leaving out words readers know**：读得懂句子里省掉的词，自己也会省。
+- **Expanded noun phrases**：给名词加上描述，让人看得更清楚。
+- **Capital letters in titles**：书名和标题里的主要词要大写。
+- **Comparing characters across stories**：比较两个故事里的人物，或两本同主题的书。
+- **How features shape meaning**：看出用词、标题、粗体和图怎样帮助读者。
+- **Who is this text for?**：看出一篇文字是写给谁看的。
+- **How characters and places connect**：知道故事发生的地方，会影响人物怎么做。
+- **Words that show characters**：找出哪些词让人看出人物的样子和脾气。
+- **Formal and informal English**：知道什么时候说得正式，什么时候可以随便。
+- **Word families and root words**：认识同一家的词，如 play、player、replay。
+
+**「词汇和估算」那一版在出题**
+
+- **Shades of meaning**：分清意思相近的词，程度有什么不同。
+
+**要大人看，不出题**
+
+- **Letter formation families**：写法相近的字母放在一起练。
+- **Writing neatly at speed**：写得清楚，而且越来越顺手。
+- **Reciting poetry aloud**：背一首短诗，朗诵出来。
+- **Reporting and recounting**：讲一个主题或一次经历，有条理。
+- **Giving and following instructions**：听懂几步指令并照做，也能给别人讲清步骤。
+- **Valuing viewpoints in discussion**：听别人的不同看法，再有礼貌地回应。
+- **Oral presentations with visuals**：对着大家讲一件事，用图帮忙说明。
+- **Revising and editing**：检查自己写的，改错字、标点和不通的地方。
+- **Borrowing from books you've read**：从读过的书里借一个点子，写自己的故事。
+- **Structured opinion writing**：写出看法，加上两个以上理由和结尾。
+- **Structured information writing**：写一篇介绍，有开头、事实和结尾。
+
+### Year 3 数学（27 个）
+
+**这次出了题**
+
+- **Place value to 4 digits**：知道四位数里每个数字代表多少。
+- **Numbers to 10,000**：用不同的方法表示一万以内的数。
+- **Fractions of a whole**：知道几分之几是怎么来的：平均分，再取几份。
+- **Tenths**：认识十分之一，会十分之一地数。
+- **Understanding angles**：知道角是两条线碰在一起形成的，也表示转了多少。
+- **Multiply and add problems**：解又乘又加的应用题，会把大数拆开算。
+
+**网页能自动批改，应该出题**
+
+- **Written addition and subtraction**：用竖式算三位数以内的加减。（三位数加减已经有算术题，但练的是同一批得数。现在连上，会让那两类算术自己等自己，开不了）
+- **Mental maths with 3-digit numbers**：三位数加减几个、几十或几百，在心里算。
+- **Following number algorithms**：照着一步一步的指令算数，也能自己写一套简单指令。
+- **Whole numbers as fractions**：知道整数也能写成分数。
+- **Simple fraction sums**：分母相同的分数相加相减。
+- **Why objects suit their uses**：说出东西为什么要做成那种形状。
+- **Choosing measurement units**：选对单位来量：米、厘米、千克、克、升、毫升、摄氏度。
+- **Time to the nearest minute**：看钟认到几分，也会说差几分几点。（孩子已经会看到 5 分钟，下一步最值得先出）
+- **Properties of operations**：会换顺序、换组合、拆开来算乘法。
+- **Mental multiplication and division**：用背熟的口诀，在心里算大一点的乘除。
+- **Patterns in times tables**：发现乘法口诀和加法里的规律，并说出为什么。
+- **Numbers to one million**：读写和比较很大的数，最大到一百万。
+- **Each place is ten times bigger**：知道往左移一位，就大 10 倍。
+- **Modelling with multiplication and fractions**：用乘法、面积、分数和单位换算解决生活问题。
+
+**「词汇和估算」那一版在出题**
+
+- **Estimating by rounding**：先估一个大概，再看答案合不合理。
+
+**要大人看，不出题**
+
+- **Collecting data for a question**：为了回答一个问题去收集数据，记进表格。
+- **Carrying out a statistical investigation**：自己提一个问题，收集数据，画图，再回答。
+- **Drawing and making shapes**：把图形画准确，也能做出立体模型，换个角度还认得出。
+- **Using a calculator well**：会用计算器算大数，也知道什么时候不用它。
+- **Measuring and recording durations**：用秒表或沙漏量一件事花了多久。
+- **Simple chance experiments**：抛硬币、掷骰子，记下结果，再和想的比一比。
+
+### Year 3 英文（23 个）
+
+**网页能自动批改，应该出题**
+
+- **Doing, thinking and saying verbs**：知道动词不只是动作，还有想、说和“是”。
+- **Modal verbs and possibility**：用 might、must、could、perhaps 说有多大可能。
+- **Character traits and motivation**：说出人物的性格，和他为什么这样做。
+- **Same purpose, different audience**：同样的内容，写给不同的人看，写法不同。
+- **Stories from other places, times**：读不同地方、不同年代的故事，理解当时当地的生活。
+- **Sound and meaning in poems**：说出诗里的声音怎样带出感觉。
+- **Structure of information texts**：看出知识文章怎样组织：按时间、比较、原因结果，还是问题和办法。
+- **Themes across cultures**：比较不同文化的故事怎样讲同一个主题。
+- **Story lessons and morals**：说出一个故事想告诉我们什么道理。
+- **Themes and messages**：找出故事里常见的主题，如勇敢、友情、好人胜过坏人。
+- **Subject words**：学会各科常用的词，如 compare、evidence、numerator。
+- **Organising writing into paragraphs**：按意思分段，写知识文章时加小标题。（只能问「哪里该另起一段」，自己分段要大人看）
+
+**「词汇和估算」那一版在出题**
+
+- **Prefixes, suffixes and word roots**：看词头、词尾和词根，读懂没见过的长词。
+- **Words with several meanings**：同一个词在不同地方意思不同。
+
+**要大人看，不出题**
+
+- **Joining letters**：开始学连笔。
+- **Characters and settings in depth**：把人物、地方或一件事说得很细，都有书里的根据。
+- **Forms of poetry and performance**：认识几种诗，并有感情地朗读或表演。
+- **Precise words in presentations**：准备一段短讲，用准确的词。
+- **Making multimodal texts**：做一页图文配合的作品，如海报或幻灯片。
+- **Sharing and publishing your writing**：把自己写的读给别人听，也会用电脑打出来。
+- **Editing on your own**：不用人提醒，自己检查并改好文章。
+- **Choosing form and tone**：写之前先想给谁看、为什么写，再选写法。
+- **Narrative writing**：写有人物、地方、难题和结局的故事。
+
+## 二、Year 4 数学
+
+星图上新加 37 个点，其中 35 个是课纲第 9 版 Year 4 的（AC9M4…），另外 2 个课纲没有写在 Year 4，但后面必须先会：Division with remainders 和 Reading and writing decimals。Year 4 里只有 AC9M4SP02（格子坐标）在原数据里没有对应的点；网页本来就有这类题，照旧练。另有 3 个 Year 4 的点（对称两种、过一会儿是几点）网页早就在练，有自己的先后，照旧不上星图。
+
+十类题在 `maths-4.js`，每类三档：
+
+| 题 | 练到的点 |
+| --- | --- |
+| 四位数 | Place value to 4 digits（Year 3）、Numbers to 10,000（Year 3） |
+| 乘除法口诀 | Times tables to 10 × 10（Year 4） |
+| 乘一位数 | Multiplying by a one-digit number（Year 4） |
+| 有余数的除法 | Division with remainders（课纲 Year 5） |
+| 一样大的分数 | Fractions of a whole（Year 3）、Equivalent fractions（Year 4） |
+| 十分位和百分位 | Tenths（Year 3）、Tenths and hundredths as decimals（Year 4） |
+| 一圈有多长和数方格 | Measuring perimeter（Year 4）、Area in squares（Year 4） |
+| 角的大小 | Understanding angles（Year 3）、Types of angles（Year 4） |
+| 上午、下午和过了多久 | Times with am and pm（Year 4） |
+| 两三步的应用题 | Multiply and add problems（Year 3）、Two-step addition and subtraction problems（Year 4）、Multi-step word problems（Year 4） |
+
+其中 6 个点课纲写在 Year 3，正好补上缺口；有 11 个点按 Year 4 的规矩开。
+
+## 三、三个假孩子的 60 天
+
+`node tools/three-children.js <旧版代码的文件夹>`。每种孩子跑 5 次，取中间那次。「开完」指有题的点都开始练了，或推算应该会了；为了好比，两边都只数旧版就有题的点。
+
+| 孩子 |  | Year 2 开完 | Year 3 开完 | 第一个 Year 4 | 60 天后没开的 Year 2 / 3 / 4 | 每天几题 | 每天新知识点 | 新题 | 旧题 | Year 4 题 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 全对 | 改之前 | 第 57 天 | 60 天内没有 | 60 天内没有 | 0 / 3 / 0 | 12.0 | 1.2 | 1.2 | 10.8 | 0.0 |
+| 全对 | 改之后 | 第 48 天 | 第 48 天 | 第 34 天 | 0 / 0 / 0 | 12.4 | 1.4 | 1.5 | 10.9 | 0.3 |
+| 八成对 | 改之前 | 60 天内没有 | 60 天内没有 | 60 天内没有 | 8 / 8 / 0 | 12.1 | 0.9 | 1.0 | 11.1 | 0.0 |
+| 八成对 | 改之后 | 60 天内没有 | 60 天内没有 | 60 天内没有 | 9 / 7 / 0 | 12.1 | 1.0 | 1.1 | 11.0 | 0.0 |
+| 常错 | 改之前 | 60 天内没有 | 60 天内没有 | 60 天内没有 | 27 / 22 / 0 | 11.9 | 0.5 | 0.6 | 11.3 | 0.0 |
+| 常错 | 改之后 | 60 天内没有 | 60 天内没有 | 60 天内没有 | 26 / 21 / 0 | 11.9 | 0.5 | 0.6 | 11.3 | 0.0 |
+
+再跑到 120 天：
+
+| 孩子 |  | Year 2 开完 | Year 3 开完 | 第一个 Year 4 | 120 天后没开的 Year 2 / 3 / 4 | 每天几题 | 每天新知识点 | 新题 | 旧题 | Year 4 题 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 全对 | 改之前 | 第 57 天 | 第 63 天 | 120 天内没有 | 0 / 0 / 0 | 12.2 | 0.7 | 0.7 | 11.5 | 0.0 |
+| 全对 | 改之后 | 第 48 天 | 第 48 天 | 第 34 天 | 0 / 0 / 0 | 12.5 | 0.8 | 0.8 | 11.6 | 0.4 |
+| 八成对 | 改之前 | 第 95 天 | 第 116 天 | 120 天内没有 | 0 / 0 / 0 | 12.1 | 0.7 | 0.7 | 11.4 | 0.0 |
+| 八成对 | 改之后 | 第 104 天 | 第 104 天 | 第 105 天 | 0 / 0 / 0 | 12.2 | 0.7 | 0.8 | 11.4 | 0.1 |
+| 常错 | 改之前 | 120 天内没有 | 120 天内没有 | 120 天内没有 | 20 / 17 / 0 | 12.0 | 0.4 | 0.4 | 11.6 | 0.0 |
+| 常错 | 改之后 | 120 天内没有 | 120 天内没有 | 120 天内没有 | 24 / 17 / 0 | 12.0 | 0.3 | 0.4 | 11.6 | 0.0 |
+
+- 全对的孩子 Year 2、Year 3 都提前约两周开完。每天新点的个数只多了一点，因为一次 15 分钟里排得下的题有限，每个点还要隔几天回来两次。
+- 八成对的孩子大多还是每天 2 个。这一版多了 6 个 Year 3 的点，都排在一起等，所以 Year 2 开完反而晚几天。
+- 常错的孩子 120 天里也没有碰到 Year 4。
+
+## 四、英文 Year 4：先列出来，还没有出题
+
+星图上英文还是到 Year 3。下面是原数据里带 AC9E4… 编号、星图上还没有的点。
+
+| 知识点 | 能自动批改的题型 |
+| --- | --- |
+| Punctuating direct speech、Quoted and reported speech | 选标点对的一句；把说的话改成转述，选对的一句 |
+| Progressive and continuous tenses | 填 was walking 这类动词 |
+| Prepositional phrases、Fronted adverbials and commas | 选合适的短语；逗号放哪里 |
+| Expressing time, place and cause、Cohesion within paragraphs | 选连接的词；这个 it 指谁；哪句放哪里 |
+| Prefixes (age 7+)、Spellings from Greek, French and Latin | 听写；选对的词头 |
+| Antonyms and synonyms、Using a thesaurus | 「词汇」那一版已经在做同义、反义 |
+| Similes in texts、Similes and metaphors、Idioms and proverbs、Puns | 这句话真正的意思是哪个 |
+| Fact vs opinion | 哪句是事实，哪句是看法 |
+| How authors support their points | 哪句话是这个看法的理由 |
+| Combining information from texts、Firsthand and secondhand accounts、Multiple accounts of events | 两篇短文一起问：都说了什么、哪里不同 |
+| Structural terminology、How parts build a whole text、Poems, drama and prose | 这一段有什么用；这是诗、剧本还是故事 |
+| How language choices affect the reader、How images are framed、Texts as clues to time | 作者为什么用这个词；为什么拍得这么近；从哪里看出是很久以前 |
+| 要大人看：Justifying views about texts、Building writing stamina、Building on others in discussions、Language that builds relationships、Paraphrasing and summarising、Presenting an argument | 不出题 |
+
+**短文多长**：现在三档是 60–100、100–180、180–280 个词。接上去的一档建议 280–400 个词，8 题：直接找 2 题，推一推 3 题，词义 1 题，全文主旨或结构 1 题，作者为什么这样写 1 题。两篇放在一起比时，每篇 150–200 个词。这是照现在三档接着往上估的，不是课纲写的数字，出题前再看孩子读第 3 档的情况。

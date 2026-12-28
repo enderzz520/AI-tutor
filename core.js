@@ -281,7 +281,7 @@ function plan({ ...state }, today, rng, some) {
   };
   // The easiest kind of thinking question is always open, so there is always one. Change from a note needs groups first.
   const thinkOpen = ids => { const open = unseen('think', ids, think); return ids.filter(id => !think[id] && (id === THINK_IDS[0] || open.includes(id) && (id !== 'change' || think.groupsPlus?.stage >= MASTERED))); };
-  const order = recommend(DAILY_INDEX, progress, Infinity).map(x => x.id), rank = id => (order.indexOf(id) + 1 || order.length + 1) + (isHarder(id) ? order.length : 0); // Year 4 last
+  const order = recommend(DAILY_INDEX, progress, Infinity).map(x => x.id), rank = id => (order.indexOf(id) + 1 || order.length + 1);
   const sure = id => known.has(id) || isMastered(progress, id);
   const others = Object.entries(state.topics).filter(([id]) => ON_MAP.has(id) && MADE.includes(id)), past = others.filter(([, r]) => r.level > 1).length;
   const ready = i => sure(i) || state.topics[i] && state.topics[i].stage >= MASTERED;
@@ -588,17 +588,16 @@ function summary(state, today) {
 }
 
 // Which year the maths is in now: { main, up, next, left }. main: the year with the most points being learnt. up: Year 4 points that began in the last two weeks.
-// next: the one that opens next, by the same rules as the practice. left: how many points still come before it.
+// next: the one that opens next, the same as on the map. left: how many points still come before it.
 function mathsYear(state, today) {
   const progress = progressOf(state), maths = INDEX.topics.filter(t => t.subject === 'maths' && COVERED.has(t.id)), count = {};
   if (!maths.some(t => progress[t.id])) return null;
-  const learning = maths.filter(t => progress[t.id] && !isMastered(progress, t.id)), fresh = recommend(DAILY_INDEX, progress, Infinity, 'maths');
+  const learning = maths.filter(t => progress[t.id] && !isMastered(progress, t.id)), fresh = suggest(INDEX, progress, Infinity, 'maths');
   for (const t of learning.length ? learning : fresh) count[t.level] = (count[t.level] ?? 0) + 1;
   const main = Object.keys(count).map(Number).sort((a, b) => count[b] - count[a] || b - a)[0] ?? Math.max(...maths.filter(t => progress[t.id]).map(t => t.level));
   const up = [...new Set(state.log.filter(e => e.date > addDays(today, -14)).flatMap(e => e.opened ?? []))].filter(id => isHarder(id) && progress[id]);
   const waiting = maths.filter(t => isHarder(t.id) && !progress[t.id]).map(t => ({ id: t.id, left: needs(DAILY_INDEX, t.id).filter(i => !proven(progress[i])).length })).sort((a, b) => a.left - b.left);
-  const easy = fresh.find(t => !isHarder(t.id)), next = easy ? { id: easy.id, left: 0 } : waiting[0];
-  return { main, up, next: next?.id ?? null, left: next?.left ?? 0 };
+  return { main, up, next: fresh[0]?.id ?? waiting[0]?.id ?? null, left: fresh.length ? 0 : waiting[0]?.left ?? 0 };
 }
 
 // Look for the start again. Practice history, sentences, pictures, challenge questions, English questions and the texts stay.
