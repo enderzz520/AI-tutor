@@ -45,9 +45,9 @@ test('24 units, opinions and stories taking turns, less and less help. The first
     assert.deepEqual([jobs[0], jobs.at(-1)], [u.kind === 'story' ? 'start' : 'idea', 'end'], u.id);
     assert.ok(jobs.length >= 4 && n >= 60 && n <= 215, `${u.id} ${n}`); assert.match(u.notice, /[.]$/);
   }
-  const words = ['writing-data.js', 'writing-drills.js', 'writing-pairs.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n').replace(/^\/\/.*$/gm, '').replace(/(title|name): '[^']*'/g, '');
+  const words = ['writing-data.js', 'writing-drills.js', 'writing-pairs.js', 'writing-models.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n').replace(/^\/\/.*$/gm, '').replace(/(title|name): '[^']*'/g, '');
   assert.ok(!/[a-z]'[a-z]/.test(words.replace(/'[^'\n]*'/g, "''")) && !/\b(colors?|favorite|center|math|gray|mom)\b/i.test(words));
-  const names = words.match(/(?<=[a-z,] )(?!Mum|Dad|Nan|Grand|Monday|Tuesday|Wednesday|Friday|Sunday|Yes|No|Tell|Look|I\b)[A-Z][a-z]{2,}(?= [a-z]|[.!’])/g) ?? [];
+  const names = words.match(/(?<=[a-z,] )(?!Mum|Dad|Nan|Grand|Monday|Tuesday|Wednesday|Friday|Saturday|Sunday|Yes|No|Tell|Look|I\b)[A-Z][a-z]{2,}(?= [a-z]|[.!’])/g) ?? [];
   for (const name of new Set(names)) assert.ok(['Ben', 'Tom', 'Sam', 'Max', 'Emma', 'Jack', 'Grace', 'Ruby'].includes(name), name);
 });
 
@@ -167,13 +167,13 @@ test('backups: with the texts, without them, and broken ones', () => {
 });
 
 test('the newer parts of a text: the same after saving and putting back, bad ones are left out, old backups stay as they were', () => {
-  const more = { drill: { id: 'join', from: 4, got: [true, false], slips: 1, own: false, done: false }, mode: 'type', text: 'I ran.\n\n“Stop!” said Mum.', looks: 2, skip: ['typo:sed'], marks: { ideas: 2, words: 0 }, clock: { think: 12.5, write: 1900, fix: 0 } };
+  const more = { drill: { id: 'join', from: 4, got: [true, false], slips: 1, own: false, done: false }, mode: 'type', text: 'I ran.\n\n“Stop!” said Mum.', looks: 2, fixed: 1, skip: ['typo:sed'], marks: { ideas: 2, words: 0 }, clock: { think: 12.5, write: 1900, fix: 0 } };
   const s = C.newState(); s.writing.push(piece('snail', { more }), piece('boot'));
   const back = C.importBackup(C.exportBackup(s)); assert.deepEqual(back.writing, s.writing); assert.deepEqual(C.importBackup(C.exportBackup(back)).writing, s.writing);
   assert.ok(!('more' in back.writing[1]), 'an old text stays as it was');
   const put = more => C.importBackup(C.exportBackup({ ...s, writing: [piece('snail', { more })] })).writing[0].more;
   for (const bad of [null, 7, 'x', [], {}]) assert.deepEqual(put(bad), {});
-  assert.deepEqual(put({ drill: { id: '<b>', from: 0, got: [] }, mode: 'voice', text: 'a<b', looks: -1, skip: 'no', marks: [1], clock: { think: 'x' }, extra: 1 }), {});
+  assert.deepEqual(put({ drill: { id: '<b>', from: 0, got: [] }, mode: 'voice', text: 'a<b', looks: -1, fixed: 'x', skip: 'no', marks: [1], clock: { think: 'x' }, extra: 1 }), {});
   assert.deepEqual(put({ text: 'x'.repeat(20001), skip: [1, 'ok', 'y'.repeat(101)], marks: { ideas: 3, words: 1, 'a b': 1 }, drill: { id: 'join', from: 0, got: Array(10).fill(true) } }), { skip: ['ok'], marks: { words: 1 } });
   assert.equal(put({ skip: Array(80).fill('a') }).skip.length, 50);
 });
@@ -192,5 +192,5 @@ test('writing does not change what Today or any other door asks', () => {
 test('the page loads the writing files, and nothing is sent anywhere', () => {
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), page = read('index.html');
   assert.ok(['writing-data.js', 'writing-drills.js', 'writing-check.js', 'writing-pairs.js'].every(f => page.indexOf(f) > 0 && page.indexOf(f) < page.indexOf('"writing.js"')) && page.indexOf('"writing.js"') < page.indexOf('app.js') && page.indexOf('"writing-better.js"') > page.indexOf('"writing.js"') && page.indexOf('"writing-better.js"') < page.indexOf('app.js') && page.includes('writing.css'));
-  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|https?:|marble_island/.test(read('writing.js') + read('writing-better.js') + read('writing-pairs.js') + read('writing-check.js') + read('writing-drills.js')));
+  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|https?:|marble_island/.test(read('writing.js') + read('writing-better.js') + read('writing-pairs.js') + read('writing-models.js') + read('writing-check.js') + read('writing-drills.js')));
 });

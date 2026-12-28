@@ -11,8 +11,17 @@ const WRITE_BETTER = (() => {
     const drill = drillOf(p) ? ['drill'] : [];
     return isTyped(p) ? ['look', 'part0', 'part1', 'part2', 'topic', ...drill, 'pair'] : ['stop', 'part0', 'part1', ...(isStory(p) ? ['part2'] : []), 'cap', ...drill, 'pair'];
   }
-  // How many sentences the plan needs: three for the very first text, then one for every box, or as many as the unit asks for
-  const plannedOf = p => p.unit === WRITING_UNITS[0].id ? 3 : Math.max(4, leastOf(p));
+  // How many sentences the plan needs: one for every box, or as many as the unit asks for
+  const plannedOf = p => Math.max(4, leastOf(p));
+  // No stop, or not even half of the plan: the page does not say that this is all right. The child puts one in, or a grown-up has a look
+  const tooFew = (p, stops) => !!unitOf(p) && stops !== undefined && stops < plannedOf(p) / 2;
+  // What a grown-up should still look at, as the end of “Ask them …”. Null: the child really checked everything
+  function leftOver(p) {
+    const { count, parts, text } = p.more ?? {}, none = (parts ?? []).findIndex(x => x?.how === 'none');
+    if (isTyped(p) ? sureOf(text ?? '').length : count?.stop !== undefined && tooFew(p, count.stop)) return isTyped(p) ? 'what to mend next' : 'to help you find the stops';
+    if (!isTyped(p) && count?.cap === 0) return 'to help you find the capital letters';
+    return none < 0 ? null : `to help you with ${PARTS[unitOf(p).kind][none].name}`;
+  }
   const PARTS = {
     opinion: [
       { name: 'your first reason', zh: '理由 1', how: 'A reason says why.', begin: 'I think this because …' },
@@ -62,12 +71,12 @@ const WRITE_BETTER = (() => {
   };
   // The next step after the pick: [more like the weak one, more like the strong one]
   const NEXT = {
-    why: ['Find a reason. Ask yourself, “Why?” Write it again with “because”.', 'You say why, too! Now find a short reason. Tell us more about why.'],
-    detail: { opinion: ['Find a reason. Write it again and add something that really happened.', 'You tell us about real things, too! Find a sentence that does not tell us much. Add a name, a number or a place.'],
-      story: ['Find a sentence that does not tell us much. Write it again, so we can see it or hear it.', 'We can picture your story, too! Find one more sentence to make better. Add a colour, a sound or a smell.'] },
-    end: { opinion: ['Find your last sentence. Write it again. Ask the reader to do something.', 'Yours finishes the job, too! Can you make your last sentence stronger? Tell the reader what to do.'],
-      story: ['Find your last sentence. Write it again. Tell us how the story ends.', 'Yours finishes the job, too! Can you add a small surprise to your last sentence?'] },
-    stop: 'Check each sentence. Which one has no capital letter at the start, or no . or ? or ! at the end? Write it again with both.',
+    why: ['Find a reason. Write it again with “because”.', 'You think yours says why, too. Find a short reason and tell us more.'],
+    detail: { opinion: ['Find a reason. Write it again and add something that really happened.', 'You think yours tells us about real things, too. Find a plain sentence and add a name, a number or a place.'],
+      story: ['Find a plain sentence. Write it again, so we can see it or hear it.', 'You think we can picture your story, too. Find a plain sentence and add a colour, a sound or a smell.'] },
+    end: { opinion: ['Find your last sentence. Write it again and ask the reader to do something.', 'You think yours finishes the job, too. Find your last sentence and make it stronger.'],
+      story: ['Find your last sentence. Write it again and tell us how the story ends.', 'You think yours finishes the job, too. Find your last sentence and add a small surprise.'] },
+    stop: 'Find a sentence with no capital letter or no stop. Write it again with both.',
   };
   const nextStep = (p, what, like) => { const n = NEXT[what][unitOf(p).kind] ?? NEXT[what]; return typeof n === 'string' ? n : n[like]; };
   // ---------- An old text, made better ----------
@@ -121,10 +130,10 @@ const WRITE_BETTER = (() => {
   // For the list of everything on the parent page: [what, how often]
   function doneRows(pieces) {
     const n = has => { const all = pieces.filter(p => has(p.more ?? {})).length; return all ? `${all} 篇` : ''; };
-    return [['自己圈句号、勾大写（手写的）', n(m => m.count)], ['自己找理由和结尾，或故事的几部分', n(m => m.parts?.length)], ['和两段短范文比，改好自己的一句', n(m => m.pair?.like !== undefined)], ['过了一阵，回头改旧作文', n(m => m.again?.date)], ['大人只看 3 处', n(m => m.three)]];
+    return [['自己圈句号、勾大写（手写的）', n(m => m.count?.stop || m.count?.cap)], ['自己找理由和结尾，或故事的几部分', n(m => m.parts?.length)], ['和两段短范文比，改好自己的一句', n(m => m.pair?.like !== undefined)], ['过了一阵，回头改旧作文', n(m => m.again?.date)], ['大人只看 3 处', n(m => m.three)]];
   }
 
-  const rules = { doneRows, stationsOf, plannedOf, PARTS, countMarks, mainWords, sameReason, offTopic, pairOf, WHAT, NEXT, nextStep, dueAgain, againWhat, nextWriting, THREE, threeDone, threeResult };
+  const rules = { doneRows, stationsOf, plannedOf, tooFew, leftOver, PARTS, countMarks, mainWords, sameReason, offTopic, pairOf, WHAT, NEXT, nextStep, dueAgain, againWhat, nextWriting, THREE, threeDone, threeResult };
   if (typeof document === 'undefined') return rules;
 
   // ---------- Step 4 on the screen ----------
@@ -165,11 +174,15 @@ const WRITE_BETTER = (() => {
   function countPanel(p, kind) {
     const n = total(kind), plan = plannedOf(p), stops = p.more?.count?.stop ?? 0;
     if (sub === 'mend') return says('Your green pen', kind === 'stop' ? 'Put in the stop that is missing.' : 'Make it a capital letter.', 'You can write on your own words now.', go('count', 'Count again'));
-    if (sub === 'mark') return says(progress(), kind === 'stop' ? 'You are the teacher. Circle every stop.' : 'Tick the first letter of every sentence.', `${kind === 'stop' ? 'Look for . and ? and !' : 'Only tick it if it is a capital letter.'} <b id="tally">${tally(kind)}</b>`, go('counted', 'That is all'));
-    const low = kind === 'stop' ? n < plan : n < stops, first = kind === 'stop' ? stageOf(p) === 3 ? `A text like this needs ${plan} sentences or more.` : `You planned ${plan} sentences.` : `You found ${many(stops, STOPS.stop)}.`;
+    if (sub === 'mark') return says(progress(), kind === 'stop' ? 'You are the teacher. Circle every stop.' : 'Tick every capital letter that begins a sentence.', `${kind === 'stop' ? 'Look for . and ? and !' : 'Do not tick small letters.'} <b id="tally">${tally(kind)}</b>`, go('counted', 'That is all'));
+    const mend = kind === 'stop' ? 'Put in a stop' : 'Mend a letter';
+    if (sub === 'ask') return says('', 'Show this to a grown-up, now or later.', kind === 'stop' ? 'Read it to them and listen for the stops.' : 'Look for the capital letters together.', go('forward', 'Go on'), plain('mend', mend));
+    // Too few stops say nothing about the capital letters. Then the plan counts, so 0 is never enough
+    const byPlan = kind === 'stop' || tooFew(p, stops), low = n < (byPlan ? plan : stops), stuck = kind === 'stop' ? tooFew(p, n) : n === 0;
+    const first = !byPlan ? `You found ${many(stops, STOPS.stop)}.` : stageOf(p) === 3 ? `A text like this needs ${plan} sentences or more.` : `You need ${plan} sentences or more.`;
     const found = kind === 'stop' ? `You found ${many(n, STOPS.stop)}.` : `You ticked ${many(n, STOPS.cap)}.`;
-    return says(progress(), `${first} ${found}`, low ? kind === 'stop' ? 'Read it aloud. Where does your voice stop?' : 'Which sentence begins with a small letter?' : kind === 'stop' ? 'That is enough for your plan.' : 'Every sentence begins well.',
-      ...low ? [go('mend', kind === 'stop' ? 'Put in a stop' : 'Mend a letter'), plain('forward', 'They are all there')] : [go('forward', 'Go on')]);
+    return says(progress(), `${first} ${found}`, !low ? byPlan ? 'That is enough for your plan.' : 'That is one for every stop.' : kind === 'stop' ? 'Where does your voice stop?' : n ? 'Which sentence begins with a small letter?' : 'Look at the first letter after every stop.',
+      ...low ? [go('mend', mend), stuck ? plain('askGrownUp', 'Ask a grown-up to look') : plain('forward', 'They are all there')] : [go('forward', 'Go on')]);
   }
   const tally = kind => `You ${kind === 'cap' ? 'ticked' : 'found'} ${total(kind)}.`;
   function partPanel(p) {
@@ -239,6 +252,7 @@ const WRITE_BETTER = (() => {
   }
   const actions = {
     counted() { const p = piece, at = here(p); ((p.more ??= {}).count ??= {})[at] = total(at); sub = 'counted'; },
+    askGrownUp() { sub = 'ask'; },
     mend() { sub = 'mend'; if (!isTyped(piece)) paper(`page-${pageAt.split('-')[1]}`); },
     count() { sub = 'mark'; paper(`${here(piece)}-${pageAt.split('-')[1]}`); },
     forward() { const at = here(piece); if (at.startsWith('part') && sub === 'same') keepPart('found'); forward(piece); },
@@ -285,19 +299,31 @@ const WRITE_BETTER = (() => {
   // ---------- Marks for grown-ups ----------
   const KINDS = ['stop', 'part1', 'part2', 'part3', 'cap', 'old', 'olda'];
   const withMarks = (pages, name) => inkSvg([...pages[name], ...KINDS.flatMap(k => pages[`${k}-${name.split('-')[1]}`] ?? [])], PAGE);
+  function stopsSay(p) {
+    const n = p?.more?.count?.stop;
+    if (n === undefined || !unitOf(p)) return '';
+    return `<p class="child-marks"><b>这篇自己圈了 ${n} 个句号（问号、感叹号也算），计划至少写 ${plannedOf(p)} 句。</b>${tooFew(p, n) ? '圈得太少：可能没写句号，也可能没找到。请陪孩子念一遍，声音停下来的地方，看看有没有句号。' : ''}</p>`;
+  }
   function marksSay(p) {
     if (!p || !unitOf(p)) return '';
     const { count, parts } = p.more ?? {}, all = PARTS[unitOf(p).kind], out = [];
-    if (count?.stop !== undefined) out.push(`圈出 ${count.stop} 个句末标点（计划至少写 ${plannedOf(p)} 句）`);
     if (count?.cap !== undefined) out.push(`勾出 ${count.cap} 个句首大写`);
     (parts ?? []).forEach((x, i) => x && out.push(`${all[i].zh}：${{ found: '找到了', added: '检查时补写的', none: '没找到' }[x.how]}`));
-    return out.length ? `<p class="child-marks">孩子自己检查的：${out.join('；')}。${isTyped(p) ? '' : '紫色是孩子做的记号，绿色是检查时补的字。'}</p>` : '';
+    return stopsSay(p) + (out.length ? `<p class="child-marks">孩子自己检查的：${out.join('；')}。${isTyped(p) ? '' : '紫色是孩子做的记号，绿色是检查时补的字。'}</p>` : '');
   }
   // The sentence that was written again, old and new
   function betterSay(p, pages) {
     const strip = name => pages[name]?.length ? inkSvg(pages[name], STRIP) : '';
     const pairs = [[p?.more?.pair, 'new-0', '改写的一句'], [p?.more?.again, 'newa-0', '过了一阵再改的一句']].map(([r, name, title]) => { const now = r?.now ? words(r.now) : strip(name); return now ? `<h3>${title}</h3><div class="sheets" lang="en">${r?.old ? `${words(r.old)}` : ''}${now}</div>` : ''; });
     return pairs.join('');
+  }
+  // A typed text with a number at every place that is surely wrong, and one line for each number. What the page is not sure of is not here
+  function typedMarks(text) {
+    const sure = sureOf(text), spots = sure.flatMap((f, i) => f.places.map(([from, to]) => ({ from, to, n: i + 1 }))).sort((a, b) => a.from - b.from || a.to - b.to);
+    let at = 0, out = '';
+    for (const { from, to, n } of spots) { const begin = Math.max(from, at); out += `${text.slice(at, begin)}${to > begin ? `<mark>${text.slice(begin, to)}</mark>` : ''}<sup>${n}</sup>`; at = Math.max(to, at); }
+    const list = sure.map(f => `<li>${f.places.length ? `<q lang="en">${text.slice(...f.places[0])}</q>` : `<q lang="en">${f.quote}</q>`} ${f.zh}。</li>`).join('');
+    return `${sure.length ? `<div class="sure"><p><b>网页查出 ${sure.length} 个问题，有把握的才标（同一个错出现几次，用同一个号码）：</b></p><ol>${list}</ol></div>` : '<p class="sure">网页没有查出有把握的错。它只查得出一部分，还是请您看一遍。</p>'}<div class="typed" lang="en">${out}${text.slice(at)}</div>`;
   }
   function threeView(p, pages, at) {
     const kind = unitOf(p).kind, t = THREE[at], head = '<p class="ask">';
@@ -319,7 +345,7 @@ const WRITE_BETTER = (() => {
     threeAgain() { desk.at = 0; },
     table() { openDesk('marks', desk.texts[0].id); },
   };
-  return { ...rules, toGo, enter, view, changed, actions, deskMore, openAgain, lostAgain, letGo, isAgain: () => again, endAgain() { again = false; }, withMarks, marksSay, betterSay, threeView };
+  return { ...rules, toGo, enter, view, changed, actions, deskMore, openAgain, lostAgain, letGo, isAgain: () => again, endAgain() { again = false; }, withMarks, marksSay, betterSay, typedMarks, threeView };
 })();
 
 if (typeof module !== 'undefined') module.exports = WRITE_BETTER;

@@ -52,7 +52,7 @@ test('step 4: the marks one after the other, for the pen and the keyboard', () =
   assert.deepEqual(B.stationsOf(piece('snail', { more: drill })), ['stop', 'part0', 'part1', 'cap', 'drill', 'pair']);
   assert.deepEqual(B.stationsOf(piece('boot')), ['stop', 'part0', 'part1', 'part2', 'cap', 'pair'], 'an old text without a practice');
   assert.deepEqual(B.stationsOf(piece('snail', { more: { ...drill, mode: 'type' } })), ['look', 'part0', 'part1', 'part2', 'topic', 'drill', 'pair']);
-  assert.deepEqual(['snail', 'boot', 'cushions', 'cake', 'tree', 'season', 'film'].map(u => B.plannedOf(piece(u))), [3, 4, 5, 5, 6, 6, 6]);
+  assert.deepEqual(['snail', 'boot', 'cushions', 'cake', 'tree', 'season', 'film'].map(u => B.plannedOf(piece(u))), [4, 4, 5, 5, 6, 6, 6]);
 });
 test('counting circles: one for each, also when it took two lines', () => {
   const ring = (x, y, r = 14) => ({ pts: Array.from({ length: 13 }, (_, i) => [x + r * Math.cos(i / 2), y + r * Math.sin(i / 2)]) }), half = (x, y, from) => ({ pts: Array.from({ length: 7 }, (_, i) => [x + 14 * Math.cos(from + i / 2), y + 14 * Math.sin(from + i / 2)]) });
@@ -112,4 +112,14 @@ test('the list on the parent page: what was done after the writing, and how ofte
   assert.deepEqual(B.doneRows([]).map(r => r[1]), ['', '', '', '', '']);
   const more = { count: { stop: 3 }, parts: [{ how: 'found' }], pair: { like: 0 }, again: { n: 4, what: 'stop', date: DAY }, three: { stops: 1 } };
   assert.deepEqual(B.doneRows([done('snail', DAY, { more }), done('boot', DAY, { more: { count: { stop: 1 } } }), done('cake', DAY)]).map(r => r[1]), ['2 篇', '1 篇', '1 篇', '1 篇', '1 篇']);
+});
+
+test('too few stops are never all right: none, or not even half of the plan', () => {
+  const p = (unit, count, more = {}) => ({ ...W.newPiece(unit, 1), step: 4, more: { mode: 'pen', count, ...more } });
+  for (const [unit, stops, few] of [['snail', 0, true], ['snail', 1, true], ['snail', 2, false], ['cushions', 2, true], ['cushions', 3, false], ['film', 2, true], ['film', 3, false]]) assert.equal(B.tooFew(p(unit), stops), few, `${unit} ${stops}`);
+  assert.equal(B.tooFew(p('snail'), undefined), false, 'an old text without marks'); assert.equal(B.tooFew({ unit: 'gone' }, 0), false);
+  assert.match(B.leftOver(p('snail', { stop: 0, cap: 0 })), /stops/); assert.match(B.leftOver(p('snail', { stop: 4, cap: 0 })), /capital/); assert.equal(B.leftOver(p('snail', { stop: 4, cap: 4 })), null);
+  assert.match(B.leftOver(p('snail', { stop: 4, cap: 4 }, { parts: [{ how: 'found' }, { how: 'none' }] })), /second reason/);
+  assert.match(B.leftOver({ ...p('snail'), more: { mode: 'type', text: 'I like it alot.' } }), /mend next/); assert.equal(B.leftOver({ ...p('snail'), more: { mode: 'type', text: 'I like it a lot.' } }), null);
+  assert.equal(B.doneRows([p('snail', { stop: 0, cap: 0 })])[0][1], '', 'nothing circled is nothing done');
 });

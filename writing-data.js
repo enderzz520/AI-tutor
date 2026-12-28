@@ -3,7 +3,7 @@
 // To add a unit, copy one and change it. Units come up in the order of the list, so keep the kinds taking turns.
 //   id      a short name in small letters, never changed later: it is in the children's records
 //   kind    'opinion' or 'story'
-//   level   1: 3 or 4 sentences. 2: 5 or 6 sentences. 3: two or three paragraphs. `ask` says how much to write
+//   level   1: 4 sentences, one for every box of the plan. 2: 5 or 6 sentences. 3: two or three paragraphs. `ask` says how much to write
 //   title, model: the text to read first. model is a list of parts, 3 to 5 of them. Each part is one card when the text is put in order again,
 //           so the order must be clear from the words (First, Second, Then, At last)
 //           { job, para, lines: [[sentence, what this sentence does], …] }. job: what the whole part does, from JOBS. para: true where a new paragraph begins
@@ -25,7 +25,7 @@ const JOBS = {
   start: 'who and where', trouble: 'the problem', startTrouble: 'who, where and the problem', try: 'what they try',
 };
 const WRITING_UNITS = [
-  { id: 'snail', kind: 'opinion', level: 1, drill: 'join', ask: 'Write 3 sentences.', title: 'A Snail for Our Class', model: [
+  { id: 'snail', kind: 'opinion', level: 1, drill: 'join', ask: 'Write 4 sentences.', title: 'A Snail for Our Class', model: [
     { job: 'both', lines: [['I think our class should have a pet snail because snails are very quiet.', 'It says the idea. After “because” comes the first reason.']] },
     { job: 'reason', lines: [['Snails also eat old lettuce, so their dinner costs nothing.', 'It gives one more reason. The word “also” tells you that.']] },
     { job: 'end', lines: [['Please help me ask our teacher for a class snail!', 'It ends the writing. It asks the reader to do something.']] },
