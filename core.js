@@ -461,9 +461,9 @@ function plan({ ...state }, today, rng, some) {
   const may = kind => id => { const topic = topicOf({ kind, id }); return !isNew(topic) || start.includes(topic); };
   const mix = list => list.map(id => [rng(), id]).sort((a, b) => a[0] - b[0]).map(x => x[1]), hard = list => mix(list.slice(0, 5));
   const low = id => INDEX.byId[id]?.level < 2; // Foundation and Year 1: once a harder one is right, only a check when nothing else is due
-  // Year 4: at most a third, and a point that sent the child back waits for the ones before it
+  // Year 4: at most a third (none next to a long step of writing, there are only a few questions then), and a point that sent the child back waits for the ones before it
   const back = [...MADE.flatMap(id => backTo(state, id, state.topics[id], today)), ...SKILL_IDS.flatMap(id => backTo(state, SKILL_TOPIC[id], state.math[id], today))];
-  const ready4 = (id, own) => !backTo(state, id, own, today).length, harder = Math.floor((size.made + 2 * size.math + (size.challenge ?? 0)) * HARDER);
+  const ready4 = (id, own) => !backTo(state, id, own, today).length, harder = size.short ? 0 : Math.floor((size.made + 2 * size.math + (size.challenge ?? 0)) * HARDER);
   // A guess that is due comes early, one of each kind a day. The hardest first: when that is right, the easier ones can wait, see settle.
   const guess = (ids, records) => ids.filter(id => records[id]?.guess && !shown.has(id) && records[id].stage && isDue(records[id], today)).slice(-1);
   // What is stuck rests for a day after it was wrong, unless a small lesson about it comes first today.
@@ -642,7 +642,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   if (day === 'language' && !turn || two && SKILL_IDS.some(id => state.math[id]?.stage === 0 && isDue(state.math[id], today))) size.think = 0; else if (turn && two) size.math = 0;
   if (day) dropGuesses(state, today);
   const lesson = day && !state.lessons.some(l => l.date === today) && lessonToday(state, today, day);
-  const chosen = plan(state, today, rng, day ? { ...size, helps: lesson ? lesson.helps : [], taught: lesson ? stillWrong(state, lesson) : [], ...(!puzzles.length && !easy && { think: 1 }), more: !easy, easy } : size), { more } = chosen;
+  const chosen = plan(state, today, rng, day ? { ...size, helps: lesson ? lesson.helps : [], taught: lesson ? stillWrong(state, lesson) : [], ...(!puzzles.length && !easy && { think: 1 }), more: !easy, easy, short: room < QUESTIONS_KEEP } : size), { more } = chosen;
   if (day === 'reading' || door === 'reading') items.push(...readItems(state, rng));
   if (size.language) state.said = addSentences(state, items, chosen, size.language, rng);
   const made = chosen.made.filter((x, i) => door === 'maths' || !x.fill || i < 2);

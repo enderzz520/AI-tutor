@@ -25,7 +25,7 @@ function sixtyDays(root, right, seed, days = 60, common = null, areas = require(
     const spelling = i => S.KINDS.includes(i.kind) && !R.SECONDS[i.kind], more = i => spelling(i) ? S.SECONDS[i.kind] : 0;
     const done = items.filter(i => i.minutes || i.example || i.ok !== undefined && !i.again), seconds = C.estimate(done.filter(i => !spelling(i))) + done.reduce((n, i) => n + more(i), 0);
     for (const k of PARTS) out.kinds[k] = (out.kinds[k] ?? 0) + items.filter(i => i.kind === k && (i.minutes || i.ok !== undefined)).length;
-    out.perDay.push({ day, asked: asked.length, fresh: asked.filter((_, i) => fresh(i)).length, points: new Set(topics.filter((_, i) => fresh(i))).size, opened: (state.log.at(-1).opened ?? []).length, minutes: seconds / 60, year4: topics.filter(t => level[t] === 4).length, opened4: new Set(topics.filter((t, i) => level[t] === 4 && fresh(i))).size, right: asked.filter(i => i.ok).length });
+    out.perDay.push({ day, asked: asked.length, fresh: asked.filter((_, i) => fresh(i)).length, points: new Set(topics.filter((_, i) => fresh(i))).size, opened: state.log.filter(e => e.date === day).flatMap(e => e.opened ?? []).length, minutes: seconds / 60, year4: topics.filter(t => level[t] === 4).length, opened4: new Set(topics.filter((t, i) => level[t] === 4 && fresh(i))).size, right: asked.filter(i => i.ok).length });
     for (const a in areas) if (topics.some(t => areas[a].includes(t))) out.areas[a] ??= d;
     for (const t of new Set(asked.filter(i => !i.again && ['made', 'language', 'math'].includes(i.kind)).map(T.topicOf))) if (t) { if (seen[t]) out.gaps.push(d - seen[t]); seen[t] = d; }
     for (const y of [2, 3]) if (!last[y] && points(y).every(id => now[id] || known.has(id))) last[y] = d;

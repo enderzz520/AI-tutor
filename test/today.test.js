@@ -25,7 +25,7 @@ test('always, 9 in 10 or 8 in 10 right: all eleven parts of Year 2 maths were as
 });
 
 test('at most 3 new points a day, 4 only in the first days after "where to start"', () => {
-  for (const seed of SEEDS) days(40, share(.95), seed, (old, day, items, now) => assert.ok((now.log.at(-1).opened ?? []).length <= (old.placement.tune ? 4 : 3)));
+  for (const seed of SEEDS) days(40, share(.95), seed, (old, day, items, now) => assert.ok((now.log.findLast(e => !e.door).opened ?? []).length <= (old.placement.tune ? 4 : 3)));
 });
 
 test('one point that is always wrong takes one place at most, rests a day, and the rest goes on', () => {
@@ -128,7 +128,7 @@ test('always right: Foundation and Year 1 maths is left alone after 4 harder poi
     days(46, share(1), seed, (old, day, items, now) => {
       n++;
       const p = C.progressOf(old), maths = id => C.INDEX.byId[id]?.subject === 'maths', learnt = Object.keys(p).filter(id => maths(id) && C.INDEX.byId[id].level > 1 && p[id].stage >= 2).length;
-      const opened = now.log.at(-1).opened ?? [];
+      const opened = now.log.findLast(e => !e.door).opened ?? [];
       if (learnt >= 4) assert.deepEqual(opened.filter(id => maths(id) && C.INDEX.byId[id].level < 2), []);
       if (opened.some(id => C.INDEX.byId[id]?.level === 4)) first ||= n;
     });

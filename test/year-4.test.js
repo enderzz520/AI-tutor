@@ -51,11 +51,11 @@ test('a guess is a guess until it was right in a check, in new records and in ol
 
 // ---------- 60 days ----------
 const runs = Object.fromEntries(Object.entries(CHILDREN).map(([name, right]) => [name, SEEDS.map(seed => sixtyDays(path.join(__dirname, '..'), right, seed))]));
-const longer = SEEDS.map(seed => sixtyDays(path.join(__dirname, '..'), CHILDREN['全对'], seed, 85)); // Year 4 begins on day 60
-// Before, up to 5 points of Year 2 and 17 of Year 3 were still closed on day 60. Now all of Year 2 has begun, and 21 of Year 3 are closed. The last ones open by day 85.
-test('always right: Year 2 has begun by day 60, Year 4 begins by day 62 and all of Year 3 by day 85. Often wrong never gets to Year 4', () => {
+const longer = SEEDS.map(seed => sixtyDays(path.join(__dirname, '..'), CHILDREN['全对'], seed, 90)); // Year 4 begins on day 60
+// Before, up to 5 points of Year 2 and 17 of Year 3 were still closed on day 60. Now all of Year 2 has begun, and 21 of Year 3 are closed. The last ones open by day 90: writing, stories and reading aloud take their time in Today too.
+test('always right: Year 2 has begun by day 60, Year 4 begins by day 62 and all of Year 3 by day 90. Often wrong never gets to Year 4', () => {
   for (const r of runs['全对']) assert.ok(r.left[2] === 0 && r.left[3] <= 21, `left to open: ${JSON.stringify(r.left)}`);
-  for (const { left, last } of longer) { assert.ok(last[4] > 14 && last[4] <= 62, `day ${last[4]}`); assert.deepEqual([left[2], left[3]], [0, 0], 'all open on day 85'); }
+  for (const { left, last } of longer) { assert.ok(last[4] > 14 && last[4] <= 62, `day ${last[4]}`); assert.deepEqual([left[2], left[3]], [0, 0], 'all open on day 90'); }
   for (const r of runs['常错']) assert.ok(!r.last[4] && !YEAR_4.some(id => r.state.topics[id]) && !r.state.math.times6to9);
 });
 test('60 days, 80 % right: the ten Year 2 points that the most others build on have begun, 8 at least for every child', () => {
@@ -207,7 +207,7 @@ test('new points: as long as both subjects have some, neither takes more than fi
       const p = C.progressOf(s), known = M.assumed(C.INDEX, p), first = i => (T.ALSO_FIRST[i] ?? []).every(x => known.has(x) || M.isMastered(p, x));
       const open = [T.MADE, T.LANGUAGE_TOPICS].map(list => list.filter(i => s.topics[i]?.stage === 0).length < 2 && list.some(i => T.ON_MAP.has(i) && !p[i] && !known.has(i) && first(i) && M.isOpen(C.INDEX, p, i, known)));
       live(s, on(d), () => rng() < right, rng);
-      const { opened } = s.log.at(-1);
+      const { opened } = s.log.findLast(e => !e.door); // writing at the end has its own entry
       if (!open.every(Boolean)) row = [];
       else if (opened) { const now = new Set(opened.map(subject)); row = now.size === 1 && row[0] === [...now][0] ? [...row, row[0]] : now.size === 1 ? [...now] : []; }
       assert.ok(row.length <= (d < 25 ? 6 : 5), `${right} ${seed} day ${d}: ${row.length} times ${row[0]}`);
