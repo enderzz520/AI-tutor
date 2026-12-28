@@ -48,6 +48,16 @@ function nextUnit(pieces) {
 }
 // The first time, a text like the test is short: no practice, no plan, 20 minutes to write, all in one go. The second time it is the whole test
 const isQuick = (pieces, unit) => WRITING_UNITS.find(u => u.id === unit).stage === 3 && !pieces.some(p => p.date && p.unit === unit);
+// The next text is that short one, and nothing of it is done yet
+const testNext = pieces => { const p = openPiece(pieces), d = p?.more?.drill; return p ? p.step === 1 && !(d && (d.got.length || d.slips || d.done)) && isQuick(pieces, p.unit) : isQuick(pieces, nextUnit(pieces)); };
+// The text to go on with, or a new one. steps: Today asks for it, and has no time for a whole test. Then that text has the four steps of every other one
+function beginPiece(pieces, now, steps = false, rng) {
+  const test = testNext(pieces), open = openPiece(pieces), p = open ?? newPiece(nextUnit(pieces), now, rng);
+  if (!open) pieces.push(p);
+  if (test && !steps) { moreOf(p).quick = true; delete p.more.drill; }
+  else if (!open || test) { delete moreOf(p).quick; p.more.drill = chooseDrill(pieces, p); }
+  return p;
+}
 function mixed(n, seed) {
   const rng = repeatable(seed), list = Array.from({ length: n }, (_, i) => i);
   for (let i = n - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
@@ -133,7 +143,7 @@ const FEW_LINES = { plan: 8, own: 4 }, fewLines = (n, kind) => n < FEW_LINES[kin
 // Like the test: 5 minutes to think, 30 to write, 5 to check. When the time is over the child may go on; it is only written down.
 const CLOCK = { think: 300, write: 1800, fix: 300 }, clockPart = p => ['', 'think', 'write', 'fix'][p.step - 1], limitOf = (p, part) => p.more?.quick && part === 'write' ? 1200 : CLOCK[part];
 
-if (typeof module !== 'undefined') module.exports = { WRITE_STEPS, newPiece, openPiece, nextUnit, cardsOf, asksOf, choicesOf, picksNeeded, placeCard, togglePick, checkPicks, finishStep, planHelp, PLAN_BOXES, unitOf, stageOf, chooseDrill, drillQuestion, bitsOf, drillTap, drillOpen, drillOf, aspectsOf, marked, lookAt, fewLines, writtenLines, LEAST_LINES, isQuick, limitOf, leastOf, CLOCK, clockPart };
+if (typeof module !== 'undefined') module.exports = { WRITE_STEPS, newPiece, openPiece, nextUnit, cardsOf, asksOf, choicesOf, picksNeeded, placeCard, togglePick, checkPicks, finishStep, planHelp, PLAN_BOXES, unitOf, stageOf, chooseDrill, drillQuestion, bitsOf, drillTap, drillOpen, drillOf, aspectsOf, marked, lookAt, fewLines, writtenLines, LEAST_LINES, isQuick, testNext, beginPiece, limitOf, leastOf, CLOCK, clockPart };
 
 // ---------- The handwriting on this iPad ----------
 // IndexedDB, because localStorage is too small for it. One record for every page: 'piece/page-0' or 'piece/plan-0'. Nothing is ever deleted or sent.
@@ -210,10 +220,11 @@ const linesNow = () => writtenLines(pageNames().map(n => kept.pages[n]));
 const tooLittle = p => typing(p) ? fewWords(p.more.text ?? '') : p.step === 2 ? stageOf(p) < 3 && fewLines(linesOn(PLANS), 'plan') : p.step === 3 && linesNow() < LEAST_LINES;
 const inkReady = () => piece.step === 4 ? WRITE_BETTER.changed() : ownOpen(piece) ? hasInk(WARM) : typing(piece) ? !!piece.more.text?.trim() : piece.step === 2 ? planNames(piece).every(hasInk) : Object.keys(kept.pages).some(n => n.startsWith('page') && hasInk(n));
 
-function openWriting() {
+// steps: from the button at the end of Today, see beginPiece
+function openWriting({ steps } = {}) {
   piece = openPiece(state.writing) ?? WRITE_BETTER.openAgain();
   if (openPiece(state.writing)) WRITE_BETTER.endAgain();
-  if (!piece) { state.writing.push(piece = newPiece(nextUnit(state.writing), Date.now())); if (isQuick(state.writing, piece.unit)) moreOf(piece).quick = true; else moreOf(piece).drill = chooseDrill(state.writing, piece); }
+  if (!piece || testNext(state.writing) && !WRITE_BETTER.isAgain()) piece = beginPiece(state.writing, Date.now(), !!steps);
   if (drillOpen(piece) && !piece.more.drill.got.length && !piece.more.drill.slips) piece.more.drill = chooseDrill(state.writing, piece); // a grown-up may have filled in the table since
   screen = 'writing'; tipAt = null; cheer = null; tried = null; begun = false; nudge = false; seenLook = null; sampleOpen = false;
   saveInk();
@@ -325,6 +336,8 @@ function promptView(p, u) {
   writerHeard = tidy(u.stage === 3 ? u.prompt + ' ' + u.ask : u.prompt);
   if (p.more?.quick) return writer('prompt', `<div class="middle">${pictureOfUnit(u)}<p class="big"><b>${u.prompt}</b><br>${u.ask}</p><p class="tip">Write it all today. There is no plan page.<br>Think first: ${u.kind === 'story' ? 'who, where, the problem, how it ends' : 'your idea, your reasons, the ending'}.</p>
     <p class="tip">You have 20 minutes to write and 5 minutes to check.</p><button class="go" data-do="quick">Start the clock</button></div>`);
+  // Today asked for it: the four steps, on four days, without the clock
+  if (isQuick(state.writing, p.unit)) return writer('prompt', `<div class="middle">${pictureOfUnit(u)}<p class="big"><b>${u.prompt}</b><br>${u.ask}</p><p class="tip">Think about: ${u.kind === 'story' ? 'who, where, the problem, how it ends' : 'your idea, your reasons, your examples, the ending'}.</p><button class="go" data-do="toPlan">Go on</button></div>`);
   if (u.stage === 3) return writer('prompt', `<div class="middle">${pictureOfUnit(u)}<p class="big"><b>${u.prompt}</b><br>${u.ask}</p><p class="tip">Think about: ${u.kind === 'story' ? 'who, where, the problem, how it ends' : 'your idea, your reasons, your examples, the ending'}.<br>Plan first. Write in sentences. Check your spelling and marks.</p>
     <p class="tip">Like a real test: 5 minutes to think, 30 minutes to write, 5 minutes to check.</p><div class="two"><button class="go" data-do="clock">Start the clock</button><button data-do="toPlan">Write without a clock</button></div></div>`);
   const left = u.hints.length - p.seen.length;
@@ -480,7 +493,7 @@ const writingActions = {
   },
 };
 // The Writing door on the home page
-const writingDoor = () => { const p = openPiece(state.writing); return !p && WRITE_BETTER.dueAgain(state.writing, today()) ? '<small>Make it better</small>' : !p && doneToday('write') ? '<i role="img" aria-label="done today">✓</i>' : `<small>Step ${p?.step ?? 1} of 4</small>`; };
+const writingDoor = () => { const p = openPiece(state.writing); return !p && WRITE_BETTER.dueAgain(state.writing, today()) ? '<small>Make it better</small>' : !p && doneToday('write') ? '<i role="img" aria-label="done today">✓</i>' : testNext(state.writing) ? '<small>About 25 minutes</small>' : `<small>Step ${p?.step ?? 1} of 4</small>`; };
 
 // ---------- The desk: the table for grown-ups, and the first text next to the newest ----------
 // Its own screen, so a grown-up who reads here adds no practice time. id: the text. at: which of its aspects. from: the screen before

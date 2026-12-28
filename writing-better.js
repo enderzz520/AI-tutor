@@ -102,12 +102,14 @@ const WRITE_BETTER = (() => {
   }
   // ---------- For Today ----------
   // The next small step of the Writing door: { id, say, minutes, doneToday }. A button with data-do="write" (or openWriting() and render()) opens exactly this step.
+  // test: a whole text like in a test, too long for Today. It waits a week for the child behind the Writing door. After that Today asks for the same text in four steps: data-steps="1" on the button.
   // When the step is finished, the page goes home, and the log has a new entry with door 'write' and done: true. Then doneToday is true. “Stop for today” in the middle of step 3 does the same, and the next step is 'write' again.
+  const TEST_WAITS = 7;
   function nextWriting(state, today) {
     const doneToday = state.log.some(e => e.door === 'write' && e.done && e.date === today), step = (id, say, minutes) => ({ id, say, minutes, doneToday }), old = dueAgain(state.writing, today);
     if (old) return step('again', 'Make an old text better', 5);
     const p = state.writing.at(-1), open = p && !p.date && unitOf(p) ? p : null;
-    if (open ? open.step === 1 && open.more?.quick : isQuick(state.writing, nextUnit(state.writing))) return step('look', 'Write like in a test', 25);
+    if (testNext(state.writing) && state.log.some(e => e.door === 'write' && e.done && e.date > addDays(today, -TEST_WAITS))) return { ...step('look', 'Write like in a test', 25), test: true };
     if (!open) return step('look', 'Start a new text', 7);
     if (open.step === 1) return step('look', 'Get ready to write', !open.more?.drill || open.more.drill.done ? 4 : 7);
     if (open.step === 2) return step('plan', 'Plan your writing', 7);

@@ -165,6 +165,16 @@ test('the next unit: in order, every fourth one like the test, then the one done
   assert.equal(W.openPiece([piece('gone')]), null, 'a unit that is no longer there');
 });
 
+test('a text like in a test: the door gives the short test, Today the same text in four steps, and what is begun stays as it is', () => {
+  const old = () => ['snail', 'boot', 'cushions'].map(u => piece(u, { date: DAY })), begin = (pieces, steps) => W.beginPiece(pieces, 1.8e12, steps, seeded(3));
+  const door = old(), p = begin(door, false); assert.deepEqual([p.unit, p.more, door.length, W.testNext(door)], ['film', { quick: true }, 4, true]);
+  assert.equal(begin(door, true), p); assert.ok(!p.more.quick && p.more.drill && door.length === 4, 'only looked at behind the door: Today still has it in four steps');
+  assert.equal(begin(door, false).more.quick, true, 'and the other way round'); assert.equal(p.more.drill, undefined);
+  p.more.clock = { think: 0, write: 5, fix: 0 }; p.step = 3; begin(door, true); assert.ok(p.more.quick && p.step === 3 && !W.testNext(door), 'half written');
+  const today = old(), q = begin(today, true); q.more.drill.got.push(true); begin(today, false); assert.ok(!q.more.quick && q.more.drill.got.length === 1, 'the practice before it is begun');
+  const first = []; assert.deepEqual([begin(first, false).unit, first[0].more.quick, first[0].more.drill.id], ['snail', undefined, WRITING_UNITS[0].drill]);
+});
+
 test('backups: with the texts, without them, and broken ones', () => {
   const s = pretendChild(DAY); s.writing.push(piece('cake', { step: 3, who: 1, where: 2, picks: [1], ink: ['plan-0', 'page-7'], pages: 8 }));
   C.writingEntry(s, DAY).seconds = 80;

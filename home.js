@@ -36,7 +36,7 @@ function homePlan() {
 }
 // The last thing in Today, on some days. The next step of the text opens behind the button. Left alone, it waits here today, and comes again on the next day
 const writingOver = q => q.kind === 'writing' && WRITE_BETTER.nextWriting(state, today()).doneToday;
-const writingFirst = q => work(`<div class="lesson-first">${DOOR_ART.write}<b>${q.text}</b></div>`, `<p class="big">The last thing today is writing. It takes about ${q.minutes} minutes.</p><button class="go" data-do="write">Start</button>`, 'before-lesson');
+const writingFirst = q => work(`<div class="lesson-first">${DOOR_ART.write}<b>${q.text}</b></div>`, `<p class="big">The last thing today is writing. It takes about ${q.minutes} minutes.</p><button class="go" data-do="write" data-steps="1">Start</button>`, 'before-lesson');
 // Called when a step of a text is finished
 function writingDone() {
   const items = wroteForToday(state, today());

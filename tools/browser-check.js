@@ -2055,6 +2055,14 @@ async function writingTrouble(browser, engine, size, base) {
 async function writingQuick(browser, engine, size, base) {
   const t = quick(await open(browser, engine, size, base)), { page, press } = t;
   await page.evaluate(() => { state.writing = ['snail', 'boot', 'cushions'].map((u, i) => ({ ...newPiece(u, i + 1), date: today(), step: 4, topic: 0, side: 0, who: 0, where: 0 })); save(); render(); });
+  // It waits a week behind the door, and the home page says how long it takes. Then Today asks for the same text in four steps
+  const wroteAgo = n => page.evaluate(n => { const day = addDays(today(), -n), e = (d, more) => ({ date: d, seconds: 300, done: true, kind: 'practice', ...more }); state.placement.done = true; state.session = null; state.parked = {}; state.log = [e(day, { day: 'language' }), e(day, { door: 'write' })]; save(); screen = 'start'; render(); }, n);
+  await wroteAgo(4); assert.match(await page.innerText('.door.then[data-door=write]'), /About 25 minutes/); assert.match(await page.innerText('.home header'), /Then do Writing/i); await t.layout('quick, home');
+  await wroteAgo(8); assert.equal(await page.locator('.door.then[data-door=write]').count(), 0);
+  await press('[data-door=today]'); await page.evaluate(() => { const { session } = state; session.items.splice(0, session.items.length - 1); session.pos = 0; save(); render(); });
+  await press('.go[data-do=write]'); await page.waitForSelector('.drill'); assert.deepEqual(await page.evaluate(() => [piece.unit, piece.more.quick, piece.more.drill.id]), ['film', undefined, 'marks']);
+  await page.evaluate(() => { piece.more.drill.done = true; render(); }); await page.waitForSelector('.prompt'); assert.deepEqual(await page.locator('.prompt [data-do]:not([data-do=home]):not([data-do=hear])').evaluateAll(b => b.map(x => x.dataset.do)), ['toPlan'], 'no clock in Today'); await t.layout('four steps, prompt'); await t.shot('writing-9-steps');
+  await page.evaluate(() => { piece.more.drill.done = false; save(); }); await press('[data-do=home]');
   await openWritingDoor(t, '.prompt'); assert.deepEqual(await page.evaluate(() => [piece.unit, piece.more]), ['film', { quick: true }]); await t.layout('quick, prompt'); await t.shot('writing-9-quick');
   await press('[data-do=quick]'); await page.waitForSelector('.mode'); await press('[data-n=pen]'); await t.layout('quick, write'); assert.equal(await page.locator('.small-plan, .plain-ink, .pause').count(), 0); assert.match(await page.innerText('.time'), /20 minutes left/);
   await t.write('books are best', 'we can take', 'a book to bed'); await written(page); await page.reload(); await openWritingDoor(t, '.pad canvas'); assert.match(await page.innerText('#lines'), /You wrote 3 lines/);

@@ -10,8 +10,13 @@ const SPENT = { math: 24, language: 30, made: 55, think: 80, word: 45, dict: 110
 function write(state, day, rng) {
   const p = W.openPiece(state.writing), old = !p && B.dueAgain(state.writing, day);
   if (old) { old.more = { ...old.more, again: { n: state.writing.filter(x => x.date).length, what: B.againWhat(old), date: day } }; C.writingEntry(state, day).done = true; return; }
-  if (!p) state.writing.push(W.newPiece(W.nextUnit(state.writing), Date.parse(day), rng));
-  W.finishStep(p ?? state.writing.at(-1), state, day);
+  W.finishStep(W.beginPiece(state.writing, Date.parse(day), true, rng), state, day);
+}
+// The whole text like in a test, behind the Writing door
+function writeTest(state, day, rng) {
+  const p = W.beginPiece(state.writing, Date.parse(day), false, rng);
+  p.more.clock = { think: 0, write: 900, fix: 120 };
+  while (!p.date) W.finishStep(p, state, day);
 }
 // One session from beginning to end. isRight(item) answers. stopAfter: the time runs out during that question. door: 'today' or one of DOORS.
 function live(state, day, isRight, rng, stopAfter = Infinity, door = 'today', spelling = false) {
@@ -52,4 +57,4 @@ function loadLessons() {
   Object.assign(globalThis, require('../lessons.js'));
   for (const [, f] of require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8').matchAll(/src="(lesson[-\w]*\.js)"/g)) if (f !== 'lessons.js') Object.assign(globalThis, require('../' + f));
 }
-module.exports = { pretendChild, live, seeded, loadLessons };
+module.exports = { pretendChild, live, writeTest, seeded, loadLessons };

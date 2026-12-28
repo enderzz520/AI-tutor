@@ -174,7 +174,7 @@ for (const [name, share] of [['always right', 1], ['mostly right', .85], ['often
   const left = S.newWords(s).length;
   assert.ok(left > 0, 'no new words are left');
   console.log(name, met.size, 'words met,', left, 'new ones left'); if (share > .8) assert.ok(met.size > 120, `${met.size} words`); // one child; the usual number is in the next test
-  assert.ok(heard.size > 12, `${heard.size} pieces`); // Today alone. Behind the Listen door the child picks
+  assert.ok(heard.size >= 10, `${heard.size} pieces`); // Today alone: a story every 6 days at least, also next to a sentence every day. Chance gives 10 to 15. Behind the Listen door the child picks
 });
 
 test('60 days, mostly right: more than 150 words are met, as the mean of 6 children, because one child has good and bad luck', () => {

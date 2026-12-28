@@ -473,7 +473,9 @@ function plan({ ...state }, today, rng, some) {
   const sums = SKILL_IDS.filter(id => ready4(SKILL_TOPIC[id], state.math[id])), awake = sums.filter(id => !resting(id, state.math[id], SKILL_TOPIC[id]));
   // There is one kind of sum a day. A new one goes ahead every second time, or the sums that were guessed would keep it waiting for weeks.
   const newSum = lists.math.filter(may('math')).slice(0, 1), sumTurn = languageDays(state) % 2 && !awake.some(id => state.math[id]?.stage === 0 && isDue(state.math[id], today));
-  const checks = (n = 1) => SKILL_IDS.filter(id => state.math[id]?.guess && state.math[id].stage && isDue(state.math[id], today) && !shown.has(SKILL_TOPIC[id])).slice(-n);
+  // Sums that are only a guess and the last thing that keeps a Year 4 point closed: they do not wait until they are due, or that point would wait for half a year
+  const closing = !begun('maths') ? [] : MADE.filter(id => isHarder(id) && !progress[id]).flatMap(id => { const left = needs(DAILY_INDEX, id).filter(i => !proven(progress[i])); return left.every(i => progress[i]?.guess) ? left : []; });
+  const checks = (n = 1) => SKILL_IDS.filter(id => state.math[id]?.guess && state.math[id].stage && (closing.includes(SKILL_TOPIC[id]) || isDue(state.math[id], today) && !shown.has(SKILL_TOPIC[id]))).slice(-n);
   const lowCheck = some.more && finishedDays(state.log) % LOW_EVERY === 0 ? made.filter(id => sure(id) && low(id)).slice(0, 1) : [];
   const taughtNow = list => (some.taught ?? []).filter(id => list.includes(id)).slice(0, 1); // the question that follows the lesson of today
   const math = pick(awake.some(id => state.math[id]) ? awake : sums, state.math, { first: [...taughtNow(SKILL_IDS), ...(must?.kind === 'math' ? [must.id] : sumTurn ? newSum : [])], fresh: newSum, size: size.math, mix: hard,
@@ -533,14 +535,15 @@ function lessonToday(state, today, day) {
 
 // ---------- The one door after Today ----------
 // The same all day: only what was there before today counts, so it stays when it is done. A small lesson, then the door that waited longest.
-// Writing is a part of Today (writingToday). Only a text against the clock is too long for it: that one is done behind its own door.
+// Writing is a part of Today (writingToday). Only a text against the clock is too long for it: that one is done behind its own door, and one that is not begun waits there for a week.
 function nextDoor(state, today) {
   const old = beforeToday(state, today), own = state.log.find(e => e.date === today && e.day), day = own?.day ?? nextDay(state, today), taken = own && day === 'language' && !lessonRests(state, today) && state.lessons.find(l => l.date === today),
     inToday = (taken || lessonToday(state, today, day))?.id; // once it was taken and its question was right, lessonToday has another one or none
   if (toCheck(state, today, 'today') || !state.placement.done && !own) return null; // "where to start" is enough for a day
   if (lessonList().some(l => l.id !== inToday && canHelp(l, old, today))) return 'lessons';
   const text = state.writing.at(-1);
-  if (text?.more?.clock && (!text.date && text.step === 3 || wroteOn(state).includes(today))) return 'write';
+  if (text?.more?.clock && (!text.date && text.step === 3 || (text.date ?? today) === today && wroteOn(state).includes(today))) return 'write';
+  if (typeof WRITE_BETTER !== 'undefined' && !writingRests(state, today) && WRITE_BETTER.nextWriting(state, today).test) return 'write';
   const last = door => old.log.findLast(e => e.door === door && (e.done || e.seconds >= 60))?.date ?? '';
   return Object.keys(DOORS).filter(door => last(door) < addDays(today, -DOOR_REST)).sort((a, b) => last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : 0)[0] ?? null;
 }
@@ -549,13 +552,16 @@ function nextDoor(state, today) {
 const wroteOn = state => state.log.filter(e => e.door === 'write' && e.done).map(e => e.date);
 // The first Today of all, and any Today on a day with "where to start"
 const easyDay = (state, today) => !state.log.some(e => e.done && e.kind === 'practice' && !e.door) || state.log.some(e => e.kind === 'check' && e.date === today);
+function writingRests(state, today) {
+  const days = [...new Set(wroteOn(state))], few = days.filter(d => d > addDays(today, -7)).length < WRITE_WEEK;
+  return days.at(-1) > addDays(today, few ? 1 - WRITE_GAP : -WRITE_GAP);
+}
 // The next step of a text, two or three times a week. null: not today, or it is too long for Today
 function writingToday(state, today) {
   if (typeof WRITE_BETTER === 'undefined' || !state.placement.done || easyDay(state, today)) return null;
   const text = state.log.findLast(e => e.day); // a text to read that was left in the middle comes again first
   if (text?.day === 'reading' && !text.done && state.reading.now?.got.length) return null;
-  const days = [...new Set(wroteOn(state))], last = days.at(-1), few = days.filter(d => d > addDays(today, -7)).length < WRITE_WEEK;
-  if (last > addDays(today, few ? 1 - WRITE_GAP : -WRITE_GAP)) return null;
+  if (writingRests(state, today)) return null;
   const step = WRITE_BETTER.nextWriting(state, today);
   // Too long together with the lesson of today: it waits a day. A lesson does not come on two days in a row
   return step.minutes * 60 < MOST_SECONDS && step.minutes * 60 + (!state.lessons.some(l => l.date === today) && lessonToday(state, today, 'language')?.minutes || 0) * 60 <= LIMIT_SECONDS ? step : null;
