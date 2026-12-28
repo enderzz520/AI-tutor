@@ -1455,12 +1455,36 @@ async function writingFull(browser, engine, size, base) {
 async function againNow(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press, shot } = t;
   await press('[data-do=start]');
+  // The first check-up question is place value, but not always three digits. Put a three-digit one there so the key is seen at its smallest picture.
+  await page.evaluate(() => {
+    let made;
+    for (let i = 0; i < 60 && !made; i++) {
+      const q = PICTURES.KINDS.find(k => k.id === 'place').make(repeatable(11 + i), 2);
+      if (q && !q.choices && q.answer >= 100 && /class="hundred"/.test(q.picture || '')) made = q;
+    }
+    if (!made) throw new Error('no three-digit blocks');
+    const line = state.session.items[0].line;
+    state.session.items[0] = { kind: 'made', id: made.topic, ...made, level: 2, line };
+    render();
+  });
   assert.equal(await page.innerText('.start-note'), 'We are finding your starting place. We do not say right or wrong yet.');
   const opening = await page.innerText('#app');
   assert.ok(!/that is right|the answer is|not yet\.|not that one|you chose|you wrote|question \d|\d+ of \d+/i.test(opening), opening);
-  const show = await page.locator('.show').innerHTML();
-  assert.ok(show.includes('class="key"'), 'the blocks need a key');
-  assert.match(show, />100</); assert.match(show, />10</); assert.match(show, />1</);
+  const blocksKey = () => page.evaluate(() => {
+    const key = document.querySelector('.place-key'), pic = document.querySelector('.picture'), story = document.querySelector('.story'), note = document.querySelector('.start-note');
+    const px = el => el ? parseFloat(getComputedStyle(el).fontSize) : 0, left = el => !!el && ['left', 'start'].includes(getComputedStyle(el).textAlign);
+    const html = pic ? pic.innerHTML : '';
+    return {
+      size: px(key), text: key ? key.textContent.replace(/\s+/g, ' ').trim() : '',
+      outside: !!key && !!pic && !!(key.compareDocumentPosition(pic) & Node.DOCUMENT_POSITION_FOLLOWING) && !/class="key"|place-key|= 100/.test(html),
+      hundreds: html.includes('class="hundred"'),
+      note: px(note), noteLeft: left(note), noteDark: !!note && getComputedStyle(note).color === getComputedStyle(story).color,
+    };
+  });
+  const openKey = await blocksKey();
+  assert.deepEqual(openKey.text.match(/= \d+/g), ['= 100', '= 10', '= 1'], openKey.text);
+  assert.ok(openKey.outside && openKey.hundreds && openKey.size >= 16, JSON.stringify(openKey));
+  assert.ok(openKey.note >= 18 && openKey.noteLeft && openKey.noteDark, JSON.stringify(openKey));
   await shot('again-1-start');
   await shot('start-2-place');
   await t.step(false);
@@ -1472,9 +1496,9 @@ async function againNow(browser, engine, size, base) {
     if (spec.kind === 'math') q = { kind: 'math', id: 'within10', ...SKILLS.find(s => s.id === 'within10').make(rng(spec.seed)) };
     else if (spec.kind === 'think') q = { kind: 'think', id: 'moreThan', ...THINK.find(s => s.id === 'moreThan').make(rng(spec.seed)) };
     else if (spec.kind === 'made') {
-      for (let i = 0; i < 40 && !q; i++) {
-        const made = makeQuestion('mt_THl9GLxwoL', 1, rng(spec.seed + i));
-        if (made && !made.choices && made.level === 1) q = { kind: 'made', id: 'mt_THl9GLxwoL', ...made };
+      for (let i = 0; i < 80 && !q; i++) {
+        const made = PICTURES.KINDS.find(k => k.id === 'place').make(rng(spec.seed + i), 2);
+        if (made && !made.choices && made.answer >= 100 && made.topic === 'mt_aPBzD28_mT' && /class="hundred"/.test(made.picture || '')) q = { kind: 'made', id: made.topic, ...made, level: 2 };
       }
     } else {
       for (let i = 0; i < 80 && !q; i++) {
@@ -1506,15 +1530,26 @@ async function againNow(browser, engine, size, base) {
     await plant({ kind, seed });
     await page.waitForTimeout(400);
     if (kind === 'made') {
-      const blocks = await page.locator('.show').innerHTML();
-      assert.ok(blocks.includes('class="key"') && />100</.test(blocks) && />10</.test(blocks) && />1</.test(blocks), 'practice blocks keep the key');
+      const blocks = await blocksKey();
+      assert.deepEqual(blocks.text.match(/= \d+/g), ['= 100', '= 10', '= 1'], blocks.text);
+      assert.ok(blocks.outside && blocks.hundreds && blocks.size >= 16, JSON.stringify(blocks));
     }
     await t.step(false);
     assert.ok(await page.locator('.steps, .hint, .why, .verdict').count(), kind + ' explanation');
+    if (kind === 'made') assert.equal(await page.locator('.place-key').count(), 0, 'the explanation already names the values');
     await shot(`again-${n + 2}-${kind}-wrong`);
     await press('[data-do=next]');
     const now = await different();
     assert.deepEqual([now.again, now.try, now.same], [true, 'Now try one like it.', false], kind);
+    const line = await page.evaluate(() => {
+      const el = document.querySelector('.try'), story = document.querySelector('.story, .sum, .ask'), s = getComputedStyle(el);
+      return { size: parseFloat(s.fontSize), weight: Number(s.fontWeight), align: s.textAlign, dark: s.color === getComputedStyle(story).color };
+    });
+    assert.ok(line.size >= 20 && line.weight >= 700 && ['left', 'start'].includes(line.align) && line.dark, kind + ' ' + JSON.stringify(line));
+    if (kind === 'made') {
+      const again = await blocksKey();
+      assert.ok(again.outside && again.hundreds && again.size >= 16, JSON.stringify(again));
+    }
     assert.equal(now.kind, kind);
     assert.equal(now.id, now.firstId, kind);
     if (Number.isInteger(now.firstLevel)) assert.equal(now.level, now.firstLevel, kind);

@@ -316,7 +316,8 @@ function madeView(q) {
   const hints = told && !done ? `<ol class="hints" role="status">${q.hints.slice(0, told).map(h => `<li>${keepSums(h)}</li>`).join('')}</ol>` : '', hint = puzzle ? `<button class="tip" data-do="hint">${['Hint', 'One more hint', 'Show me how'][told]}</button>` : '';
   const kind = `sheet made ${puzzle ? 'puzzle' : ''} ${pics ? 'choose' : ''} ${done ? 'done' : ''}`, scratch = done ? '' : tools('Work it out here.') + pad(0);
   const drawing = done ? q.explain : q.picture;
-  const show = `${tryLike(q)}<p class="story">${q.text}</p>
+  const key = done ? '' : PICTURES.blockKey(q.picture, ...(q.choices || []).map(c => c.pic));
+  const show = `${tryLike(q)}<p class="story">${q.text}</p>${key}
     ${drawing ? `<div class="picture ${pics && !done && !q.strip && !puzzle ? 'side' : ''}">${drawing}</div>` : ''}
     ${pics ? `<div class="tiles ${q.strip || puzzle && q.picture ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}${slot}${pics ? '' : scratch}`;
   if (done) return work(show, `<div role="status">${q.example ? exampleSays : `<p class="verdict ${q.ok ? '' : 'again'}">${told > 2 ? PICTURES.answerIs(q) : PICTURES.verdict(q, given)}</p>`}${slip ? `<p class="slip">${slip}</p>` : ''}

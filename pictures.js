@@ -84,15 +84,6 @@ const PICTURES = (() => {
   const grid = (cols, rows, colours) => rect(0, 0, cols * CELL, rows * CELL, colours, 'stroke-width="2" rx="1.5"')
     + path(range(cols - 1, i => `M${(i + 1) * CELL} 0V${rows * CELL}`).join('') + range(rows - 1, i => `M0 ${(i + 1) * CELL}H${cols * CELL}`).join(''), ['none', colours[1]], 1, 'opacity=".6"');
   const FLAT = grid(10, 10, SKY), ROD = grid(1, 10, LEAF), ONE = grid(1, 1, SUN);
-  // A small key. Not the blocks themselves: those classes are counted as the number.
-  function placeKey() {
-    const chip = (w, h, body, text) => pic(w, h + 18, `<g class="key">${body}${label(w / 2, h + 11, text, 12, 'class="key"')}</g>`);
-    return beside([
-      chip(22, 22, rect(1, 1, 20, 20, SKY, 'stroke-width="1.2"') + path('M7 1V21M14 1V21M1 7H21M1 14H21', ['none', SKY[1]], .7, 'opacity=".65"'), '100'),
-      chip(16, 22, rect(5, 1, 6, 20, LEAF, 'stroke-width="1.2"'), '10'),
-      chip(16, 22, rect(5, 8, 6, 6, SUN, 'stroke-width="1.2"'), '1'),
-    ], 6);
-  }
   // ring puts a dashed line around the first ten rods or ones, tell writes the value under each part
   function blocks(h, t, o, { ring = '', tell = false } = {}) {
     const rows = [], tellH = tell ? 34 : 0;
@@ -113,9 +104,12 @@ const PICTURES = (() => {
         + range(o, k => at(x0 + k % 5 * 17, y0 + Math.floor(k / 5) * 17 + (k > 9 ? room : 0), ONE).replace('<g', '<g class="one"')).join('') + note(w / 2, `${o} ${o === 1 ? 'one' : 'ones'}`)));
     }
     if (parts.length) rows.push(beside(parts, 28));
-    const drawn = below(rows, 16), all = tell ? drawn : below([drawn, placeKey()], 8), w = Math.max(all.w + 16, 210); // never blown up too far
-    return pic(w, all.h + 16, at((w - all.w) / 2, 8, all.body));
+    const drawn = below(rows, 16), w = Math.max(drawn.w + 16, 210); // never blown up too far
+    return pic(w, drawn.h + 16, at((w - drawn.w) / 2, 8, drawn.body));
   }
+  // The key sits beside the question, not in the drawing. A count of the blocks must not see it.
+  const blockKey = (...parts) => parts.some(p => /class="(?:hundred|ten|one)"/.test(p || ''))
+    ? '<p class="place-key"><span><i class="flat"></i>= 100</span><span><i class="rod"></i>= 10</span><span><i class="one"></i>= 1</span></p>' : '';
   const BLOCKS = 'Number blocks: squares of a hundred, sticks of ten and single ones';
   const numberSteps = (h, t, o) => {
     const parts = [h && h * 100, t && t * 10, o].filter(Boolean);
@@ -1248,7 +1242,7 @@ const PICTURES = (() => {
   const verdict = (q, given) => isRight(q, given) ? 'Yes, that is right.' : `You ${q.choices ? 'chose' : 'wrote'} ${say(q, given)}. ${answerIs(q)}`;
   // For challenge.js, which draws with the same tools.
   const TOOLS = { int, oneOf, range, sum, shuffle, some, NAMES, many, INK, PAPER, AGAIN, SKY, LEAF, SUN, CORAL, PLUM, TEAL, PINK, WOOD, BRIGHT, pic, svg, at, beside, below, rect, circle, line, path, poly, label, badge, TICK };
-  return { KINDS, TOOLS, letter, isRight, verdict, answerIs };
+  return { KINDS, TOOLS, letter, isRight, verdict, answerIs, blockKey };
 })();
 
 if (typeof module !== 'undefined') module.exports = PICTURES;

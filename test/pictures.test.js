@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { KINDS, verdict } = require('../pictures.js');
+const { KINDS, verdict, blockKey } = require('../pictures.js');
 
 function seeded(a) {
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -370,11 +370,10 @@ function checkExplanation(id, q) {
   if (q.choices?.[0].pic && !/pizza|toy|half match/.test(q.text)) assert.equal(SOLVE[id]({ ...q, choices: q.choices.map((c, i) => i === q.answer ? { pic: q.explain } : c) }, q.text), q.answer, q.text);
   if (id === 'place' && !q.choices?.[0].pic) assert.ok([blocks(q.picture), q.answer].includes(blocks(q.explain)), q.text);
   if (id === 'place') {
-    for (const p of [q.picture, ...(q.choices || []).map(c => c.pic)].filter(p => p && count(p, 'hundred') + count(p, 'ten') + count(p, 'one'))) {
-      assert.ok(count(p, 'key') >= 3, 'the blocks need a key for 100, 10 and 1');
-      assert.match(p, />100</); assert.match(p, />10</); assert.match(p, />1</);
+    for (const p of [q.picture, ...(q.choices || []).map(c => c.pic), q.explain].filter(p => p && count(p, 'hundred') + count(p, 'ten') + count(p, 'one'))) {
+      assert.equal(count(p, 'key'), 0, 'the key is not part of the number');
+      assert.deepEqual(blockKey(p).match(/= \d+/g), ['= 100', '= 10', '= 1']);
     }
-    if (q.explain && count(q.explain, 'hundred') + count(q.explain, 'ten') + count(q.explain, 'one')) assert.equal(count(q.explain, 'key'), 0, 'the explanation already says the values');
   }
   if (id === 'money' && cash(q.explain).length && q.picture) assert.equal(sum(cash(q.explain)), sum(cash(q.picture)));
   if (id === 'pattern' && count(q.explain, 'num')) assert.equal(Number(labels(q.explain, 'num')[labels(q.picture, 'num').indexOf('?')]), q.answer);
