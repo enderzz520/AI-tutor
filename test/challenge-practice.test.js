@@ -6,7 +6,8 @@ const T = require('../topics.js');
 const { live, seeded } = require('../tools/pretend-child.js');
 
 const START = '2027-02-01', on = n => C.addDays(START, n), hard = id => T.CHALLENGES.find(k => k.id === id).hard;
-const child = challenge => { const s = C.newState(); s.placement.done = true; Object.assign(s.challenge, challenge); return s; };
+// The first Today was yesterday: it is short and has no challenge question
+const child = challenge => { const s = C.newState(); s.placement.done = true; s.log.push({ date: on(-1), seconds: 1, done: true, kind: 'practice', day: 'language' }); Object.assign(s.challenge, challenge); return s; };
 // Answers one kind on a day: right or wrong, with this many hints
 const ask = (s, id, day, ok, told) => { s.session = { date: day, door: 'challenge', kind: 'practice', pos: 0, items: [{ kind: 'challenge', id, ...(told && { told }) }], at: s.log.length }; s.log.push({ date: day, seconds: 0, done: false, kind: 'practice', door: 'challenge' }); C.record(s, ok, day); s.session = null; return s.challenge.kinds[id].how; };
 const door = (s, day, seed = 1, right = () => true) => live(s, day, right, seeded(seed), Infinity, 'challenge').items.map(i => i.id);

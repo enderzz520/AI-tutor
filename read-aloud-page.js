@@ -191,14 +191,16 @@ function takesFor(q) {
 }
 const seenTakes = new WeakMap(); // question: the step whose takes were brought. Not stored
 
+// Reading aloud needs a quiet place. In Today it can be a story to listen to instead; the reading comes again another day
+const notHere = q => q.calm && !q.round ? '<button data-do="aloudSwap">It is noisy here. A story, please.</button>' : '';
 function aloudView(q) {
   const { title, lines } = READ_OUT.PIECES[q.id], mic = VOICES.state(), head = `<h1>${title}</h1>`, round = q.round ?? 0;
-  if (q.step === 'ask') return spellWork('aloud ask-first', `${head}${ASK_FIRST.map(s => `<p class="ask">${s}</p>`).join('')}`, `<p class="tip">The iPad will ask you, too. Tap Allow.</p>${onward('aloudYes', 'Yes, record me')}<button data-do="aloudNo">No. I read to a grown-up.</button>`);
+  if (q.step === 'ask') return spellWork('aloud ask-first', `${head}${ASK_FIRST.map(s => `<p class="ask">${s}</p>`).join('')}`, `<p class="tip">The iPad will ask you, too. Tap Allow.</p>${onward('aloudYes', 'Yes, record me')}<button data-do="aloudNo">No. I read to a grown-up.</button>${notHere(q)}`);
   if (mic === 'ask') return spellWork('aloud', head + pieceText(q.id), `<p class="tip" role="status">One moment. The iPad asks for the microphone.</p><button data-do="aloudNo">Read without it</button>`);
   if (mic === 'on') return spellWork('aloud', head + pieceText(q.id), `<p class="rec" role="status">Recording. Read now!</p>${onward('aloudStop', 'I have finished')}`);
   if (mic === 'wait') return spellWork('aloud', head + pieceText(q.id), '<p class="tip" role="status">One moment …</p>');
   if (q.step === 'live') return spellWork('aloud', head + pieceText(q.id), `<p class="tip">Read it aloud to a grown-up. Take your time.</p>${onward('aloudStop', 'I have finished')}`);
-  if (q.step === 'look') return spellWork('aloud', head + pieceText(q.id), `${noVoiceHere()}<p class="tip" role="status">${q.quiet ? 'I could not hear you. Sit close to the iPad and read it again.' : q.live && !round ? `${WHY_LIVE[q.live]} Read it to a grown-up.` : round ? 'Now read it all once more.' : voice() ? 'Look at it first, or tap Hear it.' : 'Look at it first.'}</p>${onward('aloudGo', 'Start reading')}${q.quiet ? '<button data-do="aloudNo">Read without recording</button>' : ''}`);
+  if (q.step === 'look') return spellWork('aloud', head + pieceText(q.id), `${noVoiceHere()}<p class="tip" role="status">${q.quiet ? 'I could not hear you. Sit close to the iPad and read it again.' : q.live && !round ? `${WHY_LIVE[q.live]} Read it to a grown-up.` : round ? 'Now read it all once more.' : voice() ? 'Look at it first, or tap Hear it.' : 'Look at it first.'}</p>${onward('aloudGo', 'Start reading')}${q.quiet ? '<button data-do="aloudNo">Read without recording</button>' : ''}${notHere(q)}`);
   if (q.step === 'whole' || q.step === 'hear') {
     const ready = takesFor(q), take = VOICES.here(q.key);
     if (!take || !take.sound && !take.whole) return ready ? spellWork('aloud', head + pieceText(q.id), `<p class="tip">The recording is not here any more.</p>${onward('aloudTap', 'Go on')}`) : spellWork('aloud', head, '<p class="tip" role="status">One moment …</p>');
@@ -330,6 +332,7 @@ Object.assign(spellActions, {
     if (q.live) { q.step = 'live'; q.began = Date.now(); } else if (!VOICES.can()) readLive(q, 'mic'); else if (voiceOk()) startRecording(q); else q.step = 'ask';
   },
   aloudYes() { try { localStorage.setItem(VOICE_OK, '1'); } catch {} startRecording(current()); },
+  aloudSwap() { const { items, pos } = state.session; hush(); items[pos] = { ...READ_OUT.item('hear', state), calm: true }; enterQuestion(); },
   aloudNo() { readLive(current(), 'own'); },
   aloudStop() {
     const q = current();

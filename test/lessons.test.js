@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const C = require('../core.js');
 const T = require('../topics.js');
+const M = require('../map-rules.js');
 const { LESSONS, canHelp } = require('../lessons.js');
 const { pretendChild, live, seeded, loadLessons } = require('../tools/pretend-child.js');
 loadLessons();
@@ -57,9 +58,8 @@ test('after the lesson or after the 7 days it takes two new days', () => {
   assert.equal(helps([...log, slip(6), slip(9)], 9), false); assert.equal(helps([...log, slip(9), slip(11)], 11), true);
 });
 
-test('real practices: a child who always gets this sum wrong is asked, and Today stays the same', () => {
+test('real practices: what is kept for the lessons does not change Today', () => {
   const s = C.newState(), rng = seeded(3);
-  let asked = 0;
   for (let n = 0; n < 60; n++) {
     const with_ = copy(s), without = copy(s);
     with_.lessons = [{ id: 'sub2d', date: on(n), right: 1, of: 4 }];
@@ -67,11 +67,24 @@ test('real practices: a child who always gets this sum wrong is asked, and Today
     for (const x of [copy(s), with_, without]) C.startSession(x, on(n), seeded(n)); // the first one only fills the list of levels without questions
     assert.deepEqual(with_.session, without.session, 'what is kept for the lessons changes no question');
     live(s, on(n), i => i.id !== SUB, rng);
-    if (canHelp(sub, s, on(n))) asked++;
   }
-  assert.ok(asked > 0 && s.log.some(e => e.sums), `${asked}`);
   assert.ok(s.log.every(e => !e.sums || e.sums.every(x => x === SUB)));
   assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
+});
+
+test('a child who cannot do this sum, nor what needs it, is asked soon after "where to start", and the lesson is offered', () => {
+  // When something harder is right, the sum counts as shown and is not asked
+  const hard = new Set([SUB, ...Object.keys(M.chain(C.INDEX, T.SKILL_TOPIC[SUB], 'after'))]);
+  for (const seed of [1, 2, 3, 4]) {
+    const s = C.newState(), rng = seeded(seed);
+    let first = 0, offered = 0;
+    for (let n = 0; n < 30; n++) {
+      const { items } = live(s, on(n), i => !hard.has(i.id) && !(i.kind === 'math' && hard.has(T.SKILL_TOPIC[i.id])), rng);
+      if (n > 5 && items.some(i => i.id === SUB)) first ||= n;
+      if (canHelp(sub, s, on(n))) offered++;
+    }
+    assert.ok(first && first <= 20 && offered, `seed ${seed}: day ${first}, offered ${offered} times`);
+  }
 });
 
 test('backup: the lessons are in it, older ones work, bad ones are refused, and a new start keeps them', () => {

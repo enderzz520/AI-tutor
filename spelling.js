@@ -29,16 +29,17 @@ const SPELLING = (() => {
     item.id = SENTENCES.find(s => s.level === want && !records[s.id] && !(want === 2 && s.text.includes(', ')) && !items.some(i => i.keys?.includes(s.text)))?.id ?? item.id;
   }
 
-  // seconds: what core.js thinks the practice takes
+  // seconds: what core.js thinks the practice takes, without the quiet part at the end of Today, which has its own time
   function extend(state, today, rng, seconds) {
     const { session: s } = state;
     if (!s || s.more || s.kind !== 'practice' || !WORDS_A_DAY[s.door] || s.pos || s.items[0].shown || s.items[0].ok !== undefined && !s.items[0].example) return;
     s.more = true;
     const { items } = s, words = items.filter(i => i.kind === 'word');
-    let left = LIMIT - seconds;
+    const sentence = items.findIndex(i => i.calm && i.kind === 'dict'); // a sentence at the end of a reading day: one word goes with it, and its sound when that is new
+    let left = (s.room ?? LIMIT) - seconds + (sentence < 0 ? 0 : SECONDS.word + SECONDS.sound + 2 * SECONDS.which);
     for (const i of items) if (i.kind === 'dict') harder(state, i, items);
     const pay = n => left >= n && (left -= n, true);
-    if (words.length || s.door === 'listen') { // core.js gives none when enough new things have begun today, but this door is about words
+    if (words.length || s.door === 'listen' || sentence >= 0) { // core.js gives none when enough new things have begun today, but this door is about words
       const wrong = words.filter(i => state.words[i.id]?.stage === 0).length, next = newWords(state);
       // A word that is only there to fill the time makes room for a new one
       for (const i of words) if (!OLD.has(i.id) && !state.words[i.id] || i.fill && wrong < 2) { if (next.length) { i.id = next.shift(); delete i.fill; } }
@@ -46,7 +47,7 @@ const SPELLING = (() => {
       while (items.filter(i => i.kind === 'word').length < WORDS_A_DAY[s.door]) {
         const id = due.shift() ?? (wrong < 2 ? next.shift() : null);
         if (!id || !pay(SECONDS.word)) break;
-        items.splice(items.findLastIndex(i => i.kind === 'word') + 1, 0, { kind: 'word', id, last: true });
+        items.splice(items.findLastIndex(i => i.kind === 'word') + 1 || Math.max(sentence, 0), 0, { kind: 'word', id, last: true });
       }
       for (const i of items.filter(i => i.kind === 'word')) {
         const g = GROUP_OF[i.id];
@@ -61,11 +62,6 @@ const SPELLING = (() => {
         const id = oldest(SOUND_WORDS.map(w => w.word), state.spell.built), w = SOUND_WORDS.find(w => w.word === id), at = items.findIndex(i => ['sound', 'word'].includes(i.kind));
         items.splice(at, 0, { kind: 'build', id, tiles: shuffled(rng, [...w.parts, ...w.more]), put: [] });
       }
-    }
-    // A story, if there is time left. In Today there nearly never is: when Today asks READ_OUT.forToday (read-aloud.js) for its listening, these four lines can go. The Listen door has a choice of its own for it.
-    if (pay(SECONDS.hear)) {
-      const dict = items.findIndex(i => i.kind === 'dict');
-      items.splice(dict < 0 ? items.length : dict, 0, READ_OUT.item('hear', state, rng));
     }
     if (s.door === 'listen') items.unshift({ kind: 'pick' }); // write words, listen, read aloud or read words
   }

@@ -17,9 +17,14 @@ const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return d
 const GAPS = [0, 3, 7, 14]; // days, by stage. Stage 0: got it wrong, comes back next practice.
 const KNOWN = GAPS.length - 1; // stage of things that only need a check now and then
 const LIMIT_SECONDS = 15 * 60;
-// A reading day and a language day take turns. How many of each: math counts skills (two sums each). think and challenge take turns on language days.
+const QUIET_SECONDS = 18 * 60, MOST_SECONDS = 20 * 60, QUESTIONS_KEEP = 10 * 60; // Today with a quiet part at its end: about so long, never longer than this, and so much stays for the questions when there is room
+const EASY_SECONDS = 8 * 60, EASY = { made: 2, language: 2, math: 1, word: 2 }; // the first Today after "where to start": short, and no text
+const WRITE_WEEK = 2, WRITE_GAP = 3; // Today has a step of a text after so many days, or a day sooner while there were fewer than two in a week
+const DICTATION_GAP = 4; // so many days without a sentence to write: then it comes at the end of a reading day, instead of a story, unless there was no story for 6 days
+const CHALLENGE_REST = 6, MATHS_STUCK = 2; // so many points of maths that are stuck, or few right answers in the last 6 practices, is catching up. Then so many days are between two challenge questions in Today
+// A reading day and a language day take turns. How many of each: math counts skills (two sums each). a thinking question comes on every second language day.
 const DAYS = {
-  reading: { made: 3, challenge: 1, word: 2 }, // and one short text with all its questions; the third picture question only when the text is short. When no challenge question is ready: a thinking question
+  reading: { made: 3, challenge: 1, word: 2 }, // challenge: 1 stands for puzzlesToday. And one short text with all its questions; the third picture question only when the text is short. When no challenge question is ready: a thinking question
   language: { think: 1, challenge: 1, math: 1, language: 4, made: 3, word: 2, dict: 1 },
 };
 // The doors of the home page: always open, one kind of thing each. Reading: one short text.
@@ -40,7 +45,7 @@ const FIRST_AREAS = 20; // practices after "where to start" until every part in 
 const STUCK_WITHIN = 14; // days: wrong on two of them and still not right is stuck
 const MANY_STUCK = 4; // this many: two of them a day instead of one, and nothing new but the parts of Year 2
 const CHECK_SOON = 5, CHECK_WORDS = 12; // days until a guess is asked about, and how many words stand for all the words that are a guess
-const DOOR_REST = 3, WRITE_REST = 10; // days without a door, and after a text is finished, before the home page points to it
+const DOOR_REST = 3; // days without a door before the home page points to it
 const HARDER = 1 / 3; // of the maths questions of a practice, at most, are Year 4. One new Year 4 point a day, whatever door it comes from
 const STOP_AFTER = 3; // looking for the first words to learn stops after this many "not yet"
 const START_WORDS = 4; // on each day of "where to start", at the end, two for each group of words
@@ -304,6 +309,12 @@ function pickChallenges(state, today, size, door, rng) {
   return CHALLENGES.filter(k => k.hard <= level).map(({ id }) => ({ id, rank: rank(id), date: kinds[id]?.date ?? '', by: rng() })).filter(x => door || x.rank < 5)
     .sort((a, b) => a.rank - b.rank || (a.date < b.date ? -1 : a.date > b.date ? 1 : a.by - b.by)).slice(0, size).map(x => x.id);
 }
+// How many in Today: 2 for a child who is mostly right, 1 for the others. While catching up only one every few days.
+function puzzlesToday(state, today) {
+  const last = state.log.filter(e => e.done && e.of).slice(-6), sum = k => last.reduce((n, e) => n + e[k], 0), stuck = [...stuckPoints(state, today)].filter(id => subjectOf(id) === 'maths').length;
+  if (stuck < MATHS_STUCK && !(sum('right') < sum('of') * PACE.steps[2][0])) return newTopics(state) > 2 ? 2 : 1;
+  return Object.values(state.challenge.kinds).some(r => r.date > addDays(today, -CHALLENGE_REST)) ? 0 : 1;
+}
 // told: how many hints were opened. The third one is the whole explanation, and that is not right. 3 different kinds of a level right in a row open the next level.
 // Right again on the same day changes nothing: it has to be right on another day.
 // And down again: when fewer than half of the last 5 kinds of this level (4 are enough to say so) were right without help.
@@ -418,7 +429,7 @@ function plan({ ...state }, today, rng, some) {
     .map(topic => MADE.includes(topic) ? { kind: 'made', topic, id: topic } : size.math ? { kind: 'math', topic, id: SKILL_IDS.find(id => SKILL_TOPIC[id] === topic) } : null).find(Boolean) ?? next4;
   const stuck = stuckPoints(state, today);
   // Which points may start today: first for a kind of question that has nothing else to ask, then the longest wait, then in the order of useful().
-  const amount = newTopics(state);
+  const amount = some.easy ? 1 : newTopics(state);
   // The longest wait: the lower year first, then the one whose last needed point began earliest.
   const opened = state.log.flatMap(e => e.opened ?? []), since = id => Math.max(-1, ...needs(DAILY_INDEX, id).map(i => opened.indexOf(i)));
   if (opened.length % TURN + amount >= TURN) longest = Object.entries(lists).flatMap(([kind, ids]) => ids.map(id => topicOf({ kind, id }))).filter(id => isNew(id) && DAILY_INDEX.byId[id])
@@ -451,9 +462,9 @@ function plan({ ...state }, today, rng, some) {
   const may = kind => id => { const topic = topicOf({ kind, id }); return !isNew(topic) || start.includes(topic); };
   const mix = list => list.map(id => [rng(), id]).sort((a, b) => a[0] - b[0]).map(x => x[1]), hard = list => mix(list.slice(0, 5));
   const low = id => INDEX.byId[id]?.level < 2; // Foundation and Year 1: once a harder one is right, only a check when nothing else is due
-  // Year 4: at most a third, and a point that sent the child back waits for the ones before it
+  // Year 4: at most a third (none next to a long step of writing, there are only a few questions then), and a point that sent the child back waits for the ones before it
   const back = [...MADE.flatMap(id => backTo(state, id, state.topics[id], today)), ...SKILL_IDS.flatMap(id => backTo(state, SKILL_TOPIC[id], state.math[id], today))];
-  const ready4 = (id, own) => !backTo(state, id, own, today).length, harder = Math.floor((size.made + 2 * size.math + (size.challenge ?? 0)) * HARDER);
+  const ready4 = (id, own) => !backTo(state, id, own, today).length, harder = size.short ? 0 : Math.floor((size.made + 2 * size.math + (size.challenge ?? 0)) * HARDER);
   // A guess that is due comes early, one of each kind a day. The hardest first: when that is right, the easier ones can wait, see settle.
   const guess = (ids, records) => ids.filter(id => records[id]?.guess && !shown.has(id) && records[id].stage && isDue(records[id], today)).slice(-1);
   // What is stuck rests for a day after it was wrong, unless a small lesson about it comes first today.
@@ -484,7 +495,8 @@ function estimate(items) {
   let text = null;
   return items.reduce((n, i) => {
     if (i.example) return n + SECONDS.example;
-    if (i.kind === 'lesson') return n + i.minutes * 60;
+    if (i.minutes) return n + i.minutes * 60; // a lesson, or a step of a text
+    if (READ_OUT.SECONDS[i.kind]) return n + READ_OUT.SECONDS[i.kind];
     if (i.kind !== 'read') return n + SECONDS[i.fix ? 'fix' : i.write ? 'write' : i.kind];
     const { text: whole, ask } = READ_SECONDS[TEXTS[i.id]?.[0] ?? 1], first = text !== i.id;
     text = i.id;
@@ -520,20 +532,60 @@ function lessonToday(state, today, day) {
 }
 
 // ---------- The one door after Today ----------
-// The same all day: only what was there before today counts, so it stays when it is done. A small lesson, then the next step of a text (one every two weeks, in four days), then the door that waited longest.
+// The same all day: only what was there before today counts, so it stays when it is done. A small lesson, then the door that waited longest.
+// Writing is a part of Today (writingToday). Only a text against the clock is too long for it: that one is done behind its own door.
 function nextDoor(state, today) {
-  const old = beforeToday(state, today), own = state.log.find(e => e.date === today && e.day), day = own?.day ?? nextDay(state), taken = own && day === 'language' && !lessonRests(state, today) && state.lessons.find(l => l.date === today),
+  const old = beforeToday(state, today), own = state.log.find(e => e.date === today && e.day), day = own?.day ?? nextDay(state, today), taken = own && day === 'language' && !lessonRests(state, today) && state.lessons.find(l => l.date === today),
     inToday = (taken || lessonToday(state, today, day))?.id; // once it was taken and its question was right, lessonToday has another one or none
   if (toCheck(state, today, 'today') || !state.placement.done && !own) return null; // "where to start" is enough for a day
   if (lessonList().some(l => l.id !== inToday && canHelp(l, old, today))) return 'lessons';
-  const text = state.writing.at(-1), wrote = state.log.some(e => e.door === 'write' && e.done && e.date === today);
-  if (wrote || !text || !text.date || addDays(text.date, WRITE_REST) <= today) return 'write';
+  const text = state.writing.at(-1);
+  if (text?.more?.clock && (!text.date && text.step === 3 || wroteOn(state).includes(today))) return 'write';
   const last = door => old.log.findLast(e => e.door === door && (e.done || e.seconds >= 60))?.date ?? '';
   return Object.keys(DOORS).filter(door => last(door) < addDays(today, -DOOR_REST)).sort((a, b) => last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : 0)[0] ?? null;
 }
 
-// The day after a finished reading day is a language day, and the other way round.
-const nextDay = state => state.log.filter(e => e.done && e.day).length % 2 ? 'language' : 'reading';
+// ---------- The quiet part at the end of Today: a step of a text, a story, a sentence to write, reading aloud or reading words ----------
+const wroteOn = state => state.log.filter(e => e.door === 'write' && e.done).map(e => e.date);
+// The first Today of all, and any Today on a day with "where to start"
+const easyDay = (state, today) => !state.log.some(e => e.done && e.kind === 'practice' && !e.door) || state.log.some(e => e.kind === 'check' && e.date === today);
+// The next step of a text, two or three times a week. null: not today, or it is too long for Today
+function writingToday(state, today) {
+  if (typeof WRITE_BETTER === 'undefined' || !state.placement.done || easyDay(state, today)) return null;
+  const text = state.log.findLast(e => e.day); // a text to read that was left in the middle comes again first
+  if (text?.day === 'reading' && !text.done && state.reading.now?.got.length) return null;
+  const days = [...new Set(wroteOn(state))], last = days.at(-1), few = days.filter(d => d > addDays(today, -7)).length < WRITE_WEEK;
+  if (last > addDays(today, few ? 1 - WRITE_GAP : -WRITE_GAP)) return null;
+  const step = WRITE_BETTER.nextWriting(state, today);
+  // Too long together with the lesson of today: it waits a day. A lesson does not come on two days in a row
+  return step.minutes * 60 < MOST_SECONDS && step.minutes * 60 + (!state.lessons.some(l => l.date === today) && lessonToday(state, today, 'language')?.minutes || 0) * 60 <= LIMIT_SECONDS ? step : null;
+}
+// No sentence to write for some days
+const dictationLate = (state, today) => !Object.values(state.dict.records).some(r => r.date > addDays(today, -DICTATION_GAP));
+// { seconds, item }. A long text and reading aloud together are a lot, and next to reading aloud there is no time for a sentence that is late: then a story, unless nothing was read aloud for a week
+function quietPart(state, today, day, rng) {
+  if (easyDay(state, today)) return null;
+  const step = writingToday(state, today);
+  if (step) return { seconds: step.minutes * 60, item: { kind: 'writing', id: step.id, text: `${step.say}.`, minutes: step.minutes, calm: true } };
+  const due = READ_OUT.forToday(state, today, rng), late = dictationLate(state, today), long = day === 'language' ? late : READ_SECONDS[state.reading.now ? TEXTS[state.reading.now.id][0] : state.reading.level].text >= READ_SECONDS[3].text;
+  if (!due) return null;
+  const item = due.part === 'aloud' && long && Object.values(state.spell.read).some(r => r.date > addDays(today, -6)) ? READ_OUT.item('hear', state, rng) : due.item;
+  // The sentence itself is chosen with the rest of the practice
+  if (item.kind === 'hear' && day === 'reading' && Object.values(state.spell.heard).some(r => r.date > addDays(today, -6)) && late) return { seconds: SECONDS.dict, item: { kind: 'dict', marks: [null, null, null], calm: true } };
+  return { seconds: READ_OUT.SECONDS[item.kind], item: { ...item, calm: true } };
+}
+const roomFor = seconds => Math.min(LIMIT_SECONDS, Math.max(QUIET_SECONDS - seconds, Math.min(QUESTIONS_KEEP, MOST_SECONDS - seconds)));
+// The step that Today was waiting for is done, whichever way the child came to it. Gives the questions of that Today, or null
+function wroteForToday(state, today) {
+  const s = [state.session, state.parked.today].find(s => s?.door === 'today' && s.date === today && s.items[s.pos]?.kind === 'writing');
+  if (!s) return null;
+  openDoor(state, today);
+  next(state, today);
+  return s.items;
+}
+
+// The day after a finished reading day is a language day, and the other way round. A day with writing has no text to read, and neither has an easy one.
+const nextDay = (state, today) => easyDay(state, today) || writingToday(state, today) || state.log.findLast(e => e.done && e.day)?.day === 'reading' ? 'language' : 'reading';
 
 // A text of the child's level that is not read yet, else of the nearest level. When all are read: the one from longest ago. Texts of level 4 wait until the child is there.
 function nextText({ reading: { level, texts } }, rng) {
@@ -577,18 +629,26 @@ const toCheck = (state, today, door) => door === 'today' && !state.placement.don
 
 const languageDays = state => state.log.filter(e => e.done && e.day === 'language').length;
 function startSession(state, today, rng = Math.random, door = 'today') {
-  const check = toCheck(state, today, door), items = [], day = check || door !== 'today' ? null : nextDay(state), turn = day === 'language' && (languageDays(state) % 2 ? { think: 0 } : { challenge: 0 }), size = { ...(DAYS[day] ?? DOORS[door]), ...turn };
+  const check = toCheck(state, today, door), items = [], day = check || door !== 'today' ? null : nextDay(state, today), easy = day && easyDay(state, today), quiet = day && quietPart(state, today, day, rng), room = easy ? EASY_SECONDS : roomFor(quiet?.seconds ?? 0);
+  const size = { ...(easy ? EASY : DAYS[day] ?? DOORS[door]) };
+  if (day && !easy) size.challenge = puzzlesToday(state, today);
+  if (quiet?.item.kind === 'writing') Object.assign(size, { language: 2, word: 0, dict: 0 });
+  if (quiet?.item.kind === 'dict') size.dict = 1;
   state.log.push({ date: today, seconds: 0, done: false, kind: check ? 'check' : 'practice', ...(day && { day }), ...(door !== 'today' && { door }) });
-  state.session = { date: today, door, kind: check ? 'check' : 'practice', pos: 0, items, at: state.log.length - 1 };
+  state.session = { date: today, door, kind: check ? 'check' : 'practice', pos: 0, items, at: state.log.length - 1, ...(day && { room }) }; // room: seconds for the questions before the quiet part
   if (check) {
     if (!START_ORDER.slice(0, 5).every(id => lineDone(state.placement, id))) state.session.half = true;
     items.push(placementItem(state, rng));
     return;
   }
-  const puzzles = size.challenge ? pickChallenges(state, today, size.challenge, door !== 'today', rng) : [];
+  // On every second language day a thinking question has its turn: instead of the one challenge question, or instead of the sums when there are two. Sums that were wrong go first
+  const turn = day === 'language' && !easy && languageDays(state) % 2 === 0;
+  if (turn && size.challenge === 1) size.challenge = 0;
+  const puzzles = size.challenge ? pickChallenges(state, today, size.challenge, door !== 'today', rng) : [], two = day && puzzles.length > 1;
+  if (day === 'language' && !turn || two && SKILL_IDS.some(id => state.math[id]?.stage === 0 && isDue(state.math[id], today))) size.think = 0; else if (turn && two) size.math = 0;
   if (day) dropGuesses(state, today);
   const lesson = day && !state.lessons.some(l => l.date === today) && lessonToday(state, today, day);
-  const chosen = plan(state, today, rng, day ? { ...size, helps: lesson ? lesson.helps : [], taught: lesson ? stillWrong(state, lesson) : [], ...(!puzzles.length && { think: 1 }), more: true } : size), { more } = chosen;
+  const chosen = plan(state, today, rng, day ? { ...size, helps: lesson ? lesson.helps : [], taught: lesson ? stillWrong(state, lesson) : [], ...(!puzzles.length && !easy && { think: 1 }), more: !easy, easy, short: room < QUESTIONS_KEEP } : size), { more } = chosen;
   if (day === 'reading' || door === 'reading') items.push(...readItems(state, rng));
   if (size.language) state.said = addSentences(state, items, chosen, size.language, rng);
   const made = chosen.made.filter((x, i) => door === 'maths' || !x.fill || i < 2);
@@ -611,17 +671,17 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   }
   for (const { id } of chosen.think) items.push({ kind: 'think', id, ...THINK.find(t => t.id === id).make(rng) });
   for (const { id, fill } of chosen.word) items.push({ kind: 'word', id, fill, last: true });
-  if (chosen.dict) items.push({ kind: 'dict', id: chosen.dict, marks: [null, null, null] });
+  if (quiet?.item.kind === 'dict') quiet.item.id = chosen.dict; else if (chosen.dict) items.push({ kind: 'dict', id: chosen.dict, marks: [null, null, null] });
   addExamples(state, items, chosen, rng);
-  if (lesson) addLesson(state, items, lesson);
+  if (lesson) addLesson(state, items, lesson, room);
   // Too long: the third picture question goes first, then the worked thinking question (that kind is not new), then the sums that were not wrong, then the thinking question, then English that is known.
-  const long = list => estimate(list) > LIMIT_SECONDS - (day === 'language' && list.some(i => i.kind === 'word') ? SOUND_SECONDS : 0);
+  const long = list => estimate(list) > (day ? room : LIMIT_SECONDS) - (day === 'language' && list.some(i => i.kind === 'word') ? SOUND_SECONDS : 0);
   // With a lesson, addLesson has made it short enough.
   const drop = f => { if (!lesson && long(items)) for (const x of items.filter(f)) items.splice(items.indexOf(x), 1); };
   // When there are more picture questions than usual, sums that are not due and up to 2 English questions about known things make room, if that is enough. If not, one picture question less.
   const real = kind => items.filter(i => i.kind === kind && !i.example), spare = [real('math').filter(i => i.fill), ...real('language').filter(i => i.fill || state.topics[i.id]?.stage === KNOWN).slice(-2).reverse().map(i => [i])];
-  // The picture question that goes: the last one that was not wrong is not due as a part of Year 2 and has nothing to do with the lesson of today. When there is none, one that is stuck
-  const spareMade = () => { const made = real('made').filter(i => i.id !== chosen.must && !lesson?.helps?.includes(i.id)); return made.findLast(i => state.topics[i.id]?.stage !== 0) ?? made.findLast(i => chosen.stuck.has(i.id)) ?? real('made').at(-1); };
+  // The picture question that goes: the last one that was not wrong, one that is not new before a new one. It is not due as a part of Year 2 and has nothing to do with the lesson of today. When there is none, one that is stuck
+  const spareMade = () => { const made = real('made').filter(i => i.id !== chosen.must && !lesson?.helps?.includes(i.id)); return made.findLast(i => state.topics[i.id]?.stage > 0) ?? made.findLast(i => state.topics[i.id]?.stage !== 0) ?? made.findLast(i => chosen.stuck.has(i.id)) ?? real('made').at(-1); };
   while (more && real('made').length > 2) {
     const lists = [0, 1, 2, 3].map(n => { const out = spare.slice(0, n).flat(); return items.filter(i => !out.includes(i)); }), fits = lists.find(list => !long(list));
     if (fits) { items.splice(0, items.length, ...fits); break; }
@@ -634,23 +694,31 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   drop(i => i === third || i.example && items[items.indexOf(i) + 1] === third);
   // A long text: one word less, or both wait for the language day, and then one picture question less
   if (day === 'reading') { const last = spareMade(), word = real('word').at(-1); drop(i => i === word); drop(i => i.kind === 'word'); drop(i => i === last || i.example && items[items.indexOf(i) + 1] === last); }
+  // What was right before goes first, then what is new or was wrong
+  const again = i => (state.topics[i.id]?.stage > 0 || i.fill) && i.id !== chosen.must;
+  const few = (kind, n) => { for (const x of real(kind).sort((a, b) => again(a) - again(b)).slice(n).reverse()) if (kind !== 'challenge' || estimate(items) + (quiet?.seconds ?? 0) > MOST_SECONDS) drop(i => i === x || i.example && items[items.indexOf(i) + 1] === x); };
+  // Two challenge questions: then English makes room before the sums or the thinking question, or neither of them would ever come
+  if (two) { few('language', 2); few('word', 1); few('language', 1); if (size.math) few('dict', 0); }
   drop(i => i.example && i.kind === 'think');
+  drop(i => i.kind === 'math' && i.fill && i.id !== chosen.must);
   drop(i => i.kind === 'math' && state.math[i.id]?.stage !== 0 && i.id !== chosen.must); // a sum that was wrong, or one of a part of Year 2 that is due, stays longest
   drop(i => i.kind === 'think');
   for (const known of spare.slice(1)) drop(i => known.includes(i));
   drop(i => i.kind === 'math');
-  if (!lesson && estimate(items) > LIMIT_SECONDS) items.splice(items.findLastIndex(i => i.kind === 'word'), 1); // much to write by hand: one word less
-  const opened = [...new Set(items.filter(i => !['read', 'challenge', 'lesson'].includes(i.kind)).map(topicOf).filter(chosen.isNew))];
+  // Only with a long quiet part, or two challenge questions. The second of these stays as long as the whole of Today is not too long
+  if (day) { few('language', 2); few('word', 1); few('made', 2); few('language', 1); few('word', 0); few('dict', 0); few('made', 1); few('challenge', 1); }
+  if (quiet) items.push(quiet.item);
+  const opened = [...new Set(items.filter(i => !['read', 'challenge', 'lesson'].includes(i.kind) && (!i.calm || i.kind === 'dict')).map(topicOf).filter(chosen.isNew))];
   if (opened.length) entryOf(state).opened = opened;
   LANGUAGE_TYPE.writeSome(items); // two English questions with something to write, not only to choose
 }
 
 // Something was wrong on two days: today it is taught in another way first, and then asked. The rest makes room, the most important last.
-function addLesson(state, items, { id, minutes, helps }) {
+function addLesson(state, items, { id, minutes, helps }, room) {
   const own = items.filter(i => helps.includes(i.id) && ['math', 'think', 'made', 'language'].includes(i.kind) && !i.example), first = own.filter(i => i.id === own[0]?.id), rest = items.filter(i => !first.includes(i) && !(i.example && i.id === first[0]?.id));
   items.splice(0, items.length, { kind: 'lesson', id, minutes }, ...first, ...rest);
   const spare = [i => i.kind === 'challenge', i => i.kind === 'think', i => i.kind === 'made', i => i.kind === 'word', i => i.kind === 'math', i => i.kind === 'dict', i => i.kind === 'language'];
-  for (const f of spare) while (estimate(items) > LIMIT_SECONDS) {
+  for (const f of spare) while (estimate(items) > room) {
     const x = items.findLast(i => f(i) && !i.example && !first.includes(i));
     if (!x) break;
     const at = items.indexOf(x), n = items[at - 1] && (items[at - 1].example || x.kind === 'math' && items[at - 1].id === x.id) ? 1 : 0; // sums come in twos
@@ -858,6 +926,7 @@ function likeIt(state) {
 }
 
 // Move on. Ends the session after the last question, or once time is up. A text that was begun, and the question after a mistake, can be finished.
+// The quiet part is never left out: when time is up it comes next. The practice counts as done when the child gets there, so one that is left goes on tomorrow with the next kind of day.
 function next(state, today, rng = Math.random) {
   const entry = entryOf(state), { items, kind } = state.session, p = state.placement;
   if (kind === 'check') {
@@ -868,11 +937,12 @@ function next(state, today, rng = Math.random) {
       items.push(...teachMissed(state.session, rng));
     }
   } else likeIt(state);
-  state.session.pos++;
-  if (state.session.pos < items.length && (entry.seconds < LIMIT_SECONDS || items[state.session.pos].kind === 'read' || items[state.session.pos].again || items[state.session.pos].teach)) return;
+  const at = ++state.session.pos, up = entry.seconds >= (state.session.room ?? LIMIT_SECONDS), now = items[at];
+  if (up && now && now.kind !== 'read' && !now.again && !now.teach && !now.calm) { const quiet = items.findIndex(i => i.calm); items.splice(at, quiet < 0 ? items.length : quiet - at); }
+  if (items[at] && !items[at].calm) return;
+  if (entry.day && p.tune && !entry.done) p.tune--;
   entry.done = true;
-  if (entry.day && p.tune) p.tune--;
-  state.session = null;
+  if (!items[at]) state.session = null;
 }
 
 // ---------- For the grown-ups ----------
@@ -1055,5 +1125,5 @@ function importBackup(text, lost = null) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
+  module.exports = { MOST_SECONDS, writingToday, wroteForToday, puzzlesToday, canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
 }

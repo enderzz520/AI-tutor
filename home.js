@@ -26,11 +26,23 @@ let cheer = null; // what was just finished: today, check or door
 const doneToday = door => door === 'lessons' ? state.lessons.some(l => l.date === today()) : state.log.some(e => e.done && e.date === today() && (door === 'today' ? e.day : e.door === door));
 const halfDone = door => [state.session, state.parked[door]].some(s => s?.door === door && s.date === today() && (s.pos || s.items[0].ok !== undefined));
 
+// Today is done but for the writing, the story or the reading at its end
+const calmLeft = () => [state.session, state.parked.today].some(s => s?.door === 'today' && s.date === today() && s.items[s.pos].calm);
 // First Today, then one more thing: the short test when it is there, else the door that nextDoor picks (core.js). The other doors stay open.
 function homePlan() {
   const tested = EXAM.PARTS.some(p => state.exam.tests.at(-1)?.parts[p].date === today()), exam = tested || EXAM_BOOK.isOn(state, today()) && !(addDays(EXAM_BOOK.due(state) ?? today(), 7) <= today()); // left alone for a week, it makes way
-  const first = !state.log.some(e => e.done && e.date === today() && (e.day || e.kind === 'check')), door = exam ? null : nextDoor(state, today()), over = exam ? tested : !door || doneToday(door), name = exam ? 'one short test' : DOOR_NAMES[door];
+  const first = calmLeft() || !state.log.some(e => e.done && e.date === today() && (e.day || e.kind === 'check')), door = exam ? null : nextDoor(state, today()), over = exam ? tested : !door || doneToday(door), name = exam ? 'one short test' : DOOR_NAMES[door];
   return { first, door: over ? null : door, says: first ? over ? 'Do Today first.' : `First do Today. Then do ${name}.` : over ? 'That is all for today. You can still pick a door.' : `Now do ${name}.` };
+}
+// The last thing in Today, on some days. The next step of the text opens behind the button. Left alone, it waits here today, and comes again on the next day
+const writingOver = q => q.kind === 'writing' && WRITE_BETTER.nextWriting(state, today()).doneToday;
+const writingFirst = q => work(`<div class="lesson-first">${DOOR_ART.write}<b>${q.text}</b></div>`, `<p class="big">The last thing today is writing. It takes about ${q.minutes} minutes.</p><button class="go" data-do="write">Start</button>`, 'before-lesson');
+// Called when a step of a text is finished
+function writingDone() {
+  const items = wroteForToday(state, today());
+  if (!items) return;
+  if (cheer !== 'written') cheer = 'today';
+  won = wonLine(items);
 }
 const toGo = () => { const s = [state.session, state.parked.today].find(s => s?.door === 'today'); return s.kind === 'check' ? '' : s.items.length + READ_OUT.extra(s) - s.pos - (s.items[s.pos].ok !== undefined); };
 

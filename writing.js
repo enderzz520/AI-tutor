@@ -461,7 +461,7 @@ const writingActions = {
   openSample() { sampleOpen = true; },
   closeSample() { sampleOpen = false; },
   marks: openMarks, grow: openGrow,
-  pause() { nudge = tooLittle(piece); if (nudge) return; writingEntry(state, today()).done = true; cheer = 'door'; screen = 'start'; }, // one part of the text is enough for one day
+  pause() { nudge = tooLittle(piece); if (nudge) return; writingEntry(state, today()).done = true; cheer = 'door'; screen = 'start'; writingDone(); }, // one part of the text is enough for one day
   card({ n }) { placeCard(piece, Number(n), state, today()); },
   choose({ n }) { piece[asksOf(piece)[piece.at].key] = Number(n); Object.assign(piece, { at: piece.at + 1, picks: [], crossed: [] }); if (piece.at === 2 && unitOf(piece).own === 2) { piece.at = 3; loadInk(); } },
   back() { piece.at--; },
@@ -476,7 +476,7 @@ const writingActions = {
     if (nudge) return;
     if (piece.more?.clock && piece.step < 4) { finishStep(piece, state, today()); loadInk(); return; } // like the test: it goes straight on
     if (piece.step === 2 || piece.step === 3) seenLook = null;
-    cheer = piece.step === 4 ? 'written' : `step ${piece.step}`; finishStep(piece, state, today()); screen = 'start';
+    cheer = piece.step === 4 ? 'written' : `step ${piece.step}`; finishStep(piece, state, today()); screen = 'start'; writingDone();
   },
 };
 // The Writing door on the home page

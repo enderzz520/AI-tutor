@@ -285,7 +285,7 @@ const WRITE_BETTER = (() => {
     chosen() { if (isTyped(piece)) recordOf(piece).old = choices(piece)[pick].slice(0, 900); sub = 'new'; pick = null; if (!isTyped(piece)) paper(NEW()); },
     wroteBetter() { short = isTyped(piece) ? wordsOf(recordOf(piece).now).length < 3 : fewLines(strokes.length, 'own'); if (short) return; sub = 'both'; strokes = []; },
     swap() { const r = recordOf(piece); piece.more.text = keepText(piece.more.text.replace(r.old, () => r.now)); forward(piece); },
-    againDone() { piece.more.again.date = today(); writingEntry(state, today()).done = true; again = false; cheer = 'door'; screen = 'start'; },
+    againDone() { piece.more.again.date = today(); writingEntry(state, today()).done = true; again = false; cheer = 'door'; screen = 'start'; writingDone(); },
   };
   function keepPart(how) { const p = piece, text = isTyped(p) && pick !== null ? { text: choices(p)[pick].slice(0, 300) } : {}; ((p.more ??= {}).parts ??= [])[partAt(p)] = { how, ...text }; }
   document.addEventListener('input', e => { if (e.target.id === 'better') { recordOf(piece).now = keepText(e.target.value).slice(0, 900); enough(); save(); } });

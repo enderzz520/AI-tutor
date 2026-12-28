@@ -9,7 +9,7 @@ const START = '2027-02-01', copy = structuredClone, DOORS = Object.keys(C.DOORS)
 const CHILDREN = { new: () => C.newState(), older: () => pretendChild(START), 'older, one check-up': () => { const s = C.newState(); live(s, C.addDays(START, -1), () => true, seeded(1)); return s; } };
 const real = items => items.filter(i => !i.example);
 // Answers what is on the screen
-const step = (s, ok, rng) => { const i = s.session.items[s.session.pos]; if (i.ok === undefined) { if (i.kind === 'dict') i.marks = [ok, true, true]; if (i.kind === 'read' && !ok) i.missed = 0; C.record(s, ok, START); } if (i.kind === 'read' && i.ok === false && s.session.kind === 'practice') C.readAgain(s, i); C.next(s, START, rng); };
+const step = (s, ok, rng) => { const i = s.session.items[s.session.pos]; if (i.calm) { C.next(s, START, rng); return; } if (i.ok === undefined) { if (i.kind === 'dict') i.marks = [ok, true, true]; if (i.kind === 'read' && !ok) i.missed = 0; C.record(s, ok, START); } if (i.kind === 'read' && i.ok === false && s.session.kind === 'practice') C.readAgain(s, i); C.next(s, START, rng); };
 
 for (const [name, make] of Object.entries(CHILDREN)) test(`doors, ${name} child: 5 or 6 questions of one kind, ten times in a row, right or wrong`, () => {
   for (const door of DOORS) for (const right of [true, false]) {
@@ -71,7 +71,7 @@ test('today after the first half of the start is a mixed practice, and the secon
   assert.equal(live(s, START, () => true, rng).kind, 'check');
   assert.ok(!s.log.at(-1).day, 'today is not done yet');
   const { kind, day } = live(s, START, () => true, rng);
-  assert.deepEqual([kind, day], ['practice', 'reading']);
+  assert.deepEqual([kind, day], ['practice', 'language'], 'and a short one, without a text');
   assert.equal(live(s, C.addDays(START, 1), () => true, rng).kind, 'check');
   assert.ok(s.placement.done);
 });

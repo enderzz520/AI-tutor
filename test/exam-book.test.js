@@ -80,7 +80,7 @@ test('what was wrong is asked again in a few days, what was right counts as one 
   assert.deepEqual(s.log.slice(before.log.length).map(e => [e.date, e.door, e.done, e.seconds, e.wrong]), [[DAY, 'exam', true, 700, [money]], [later(1), 'exam', true, 700, [verb]], [later(2), 'exam', true, 700, undefined]]);
   const asked = day => { const c = copy(s), kinds = []; for (const n of [0, 1]) for (const i of live(c, C.addDays(day, n), () => true, seeded(n)).items) kinds.push(i.id); return kinds; };
   assert.ok(asked(later(4)).includes(money) && asked(later(4)).includes(verb), 'new questions about both in the next two days of Today');
-  assert.equal(C.nextDay(s), C.nextDay(before), 'the days of Today take turns as before');
+  assert.equal(C.nextDay(s, later(3)), C.nextDay(before, later(3)), 'the days of Today take turns as before');
 });
 
 test('the two challenge questions go into the record of their kinds', () => {
@@ -88,7 +88,7 @@ test('the two challenge questions go into the record of their kinds', () => {
   const t = EXAM.next(s.exam, DAY, seeded(1)); doPaper(t, 'maths', DAY, x => x.id !== 'view'); BOOK.note(s);
   assert.deepEqual(s.challenge, { level: 2, run: ['spin'], kinds: { view: { date: DAY, how: 'not' }, spin: { date: DAY, how: 'alone' } } });
   const asked = n => { const c = copy(s); C.startSession(c, later(n), seeded(1)); return c.session.items.filter(i => i.kind === 'challenge').map(i => i.id); };
-  assert.deepEqual([asked(2).includes('view'), asked(3)], [false, ['view']]);
+  assert.deepEqual([asked(2).includes('view'), asked(3)[0]], [false, 'view']);
 });
 
 test('something never practised: right is a first step only, wrong comes back. A mistake that waits already does not wait longer', () => {

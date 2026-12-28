@@ -215,6 +215,13 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       if (q.has.includes('next')) return tap('[data-do=next]');
       const how = page.locator('[data-method]'); // after some mistakes: how to answer this kind of question, before the text
       if (await how.count()) { if (await how.getAttribute('data-method') === 'check') { await tap('[data-try="0"]'); await page.evaluate(() => { renderedAt = 0; }); } return tap('[data-method]'); }
+      // The quiet part at the end of Today. The writing itself is walked in writingDoor, reading aloud and reading words in read-aloud-check.js
+      if (q.kind === 'writing') {
+        await tap('.go[data-do=write]'); await page.waitForSelector('.writer, .drill, .look');
+        return page.evaluate(() => { cheer = piece.step === 4 ? 'written' : `step ${piece.step}`; finishStep(piece, state, today()); screen = 'start'; writingDone(); save(); render(); });
+      }
+      if (q.kind === 'aloud') return tap('[data-do=aloudSwap]');
+      if (q.kind === 'decode') { for (const x of ['decodeReady', 'decodeHear', 'decodeNext', right ? 'decodeRight' : 'decodeWrong']) if (await page.locator(`[data-do=${x}]`).count()) return tap(`[data-do=${x}]`); }
       if (q.kind === 'pick') return tap('[data-part=write]'); // reading aloud and reading words have their own check: read-aloud-check.js
       // Spelling and listening: with the pen, then the letters. Only the first try is wrong
       if (q.has.includes('penDone')) { await t.scribble(); return tap('[data-do=penDone]:not([disabled])'); }
@@ -282,7 +289,7 @@ async function findStart(browser, engine, size, base) {
       const { placement } = await saved();
       assert.deepEqual([placement.done, Object.keys(placement.lines).length], [false, 5]);
       // The same day goes on with a mixed practice. The second half waits for the next day.
-      await press('[data-do=start]'); assert.deepEqual(await page.evaluate(() => [state.session.kind, entryOf(state).day]), ['practice', 'reading']);
+      await press('[data-do=start]'); assert.deepEqual(await page.evaluate(() => [state.session.kind, entryOf(state).day]), ['practice', 'language']); // the first one is short and has no text
       await t.edit("s.session = null; s.log.forEach(e => { e.date = '2026-01-01'; });"); await press('[data-do=start]'); assert.equal(await page.evaluate(() => state.session.kind), 'check');
     }
     const text = await page.innerText('#app'), item = await page.evaluate(() => { const { line, level, kind, shown, given, teach } = current(); return { line, level, kind, shown, given, teach }; });
@@ -403,7 +410,7 @@ async function readingHelp(browser, engine, size, base) {
 // The text stays in its place, the first mistake gets a hint, the second one lights up the proof, the third one explains, and nothing gets lost on the way.
 async function readingDay(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press, saved, layout, shot } = t;
-  await t.edit("s.placement.done = true; s.reading.level = 3; s.reading.now = { id: 'emu', seed: 5, got: [] }; s.words.cake = { stage: 1, due: '2099-01-01' }; s.topics.mt_THl9GLxwoL = { stage: 1, due: '2020-01-01', level: 1, run: 0 };");
+  await t.edit("s.placement.done = true; s.reading.level = 3; s.reading.now = { id: 'emu', seed: 5, got: [] }; s.words.cake = { stage: 1, due: '2099-01-01' }; s.topics.mt_THl9GLxwoL = { stage: 1, due: '2020-01-01', level: 1, run: 0 }; const date = addDays(dateStr(new Date()), -1); s.log = [{ date, seconds: 600, done: true, kind: 'practice', day: 'language' }, { date, seconds: 400, done: true, kind: 'practice', door: 'write' }];"); // wrote yesterday, so today there is a text to read
   await press('[data-do=start]');
   const items = (await saved()).session.items.filter(i => !i.example), reads = items.filter(i => i.kind === 'read'), pane = () => page.evaluate(() => document.querySelector('.pane').scrollTop);
   assert.deepEqual([reads.length, items.filter(i => i.kind === 'made').length, items.filter(i => i.kind === 'challenge').length, items.filter(i => i.kind === 'word').length], [7, 2, 1, 1]);
@@ -453,7 +460,7 @@ async function readingDay(browser, engine, size, base) {
   await t.edit(YESTERDAY); await press('[data-do=start]');
   assert.deepEqual((await saved()).reading.now, before); assert.match(await page.innerText('.part'), /Question 2 of/); assert.equal(await page.innerText('.verdict'), 'Not yet.');
   await t.edit('s.log.at(-1).seconds = 900;'); await press('[data-do=start]');
-  while (await page.evaluate(() => screen === 'work')) { assert.equal(await page.evaluate(() => current().kind), 'read'); await t.step(true); }
+  while (await page.evaluate(() => screen === 'work')) { assert.ok(await page.evaluate(() => current().kind === 'read' || current().calm)); await t.step(true); }
   assert.equal(Object.keys((await saved()).reading.texts).length, 2);
   await t.close();
 }
@@ -467,12 +474,12 @@ async function languageDay(browser, engine, size, base) {
     for (const w of WORD_IDS.slice(0, 25)) s.words[w] = known;
     s.think.help = ['moreThan']; s.think.at = 2;
     s.dict.records.a1 = { ok: true, date: day(-5) }; s.dict.streak = 1;
-    s.log = [{ date: day(-9), seconds: 780, done: true, kind: 'check' }, { date: day(-5), seconds: 610, done: true, kind: 'practice', day: 'reading', think: { id: 'moreThan', ok: false }, dict: { id: 'a1', marks: [true, true, true] } }];
+    s.log = [{ date: day(-9), seconds: 780, done: true, kind: 'check' }, { date: day(-5), seconds: 610, done: true, kind: 'practice', day: 'reading', think: { id: 'moreThan', ok: false }, dict: { id: 'a1', marks: [true, true, true] } }, { date: day(-1), seconds: 400, done: true, kind: 'practice', door: 'write' }];
     if (innerWidth < innerHeight) s.log.unshift({ date: day(-16), seconds: 600, done: true, kind: 'practice' }, { date: day(-14), seconds: 640, done: true, kind: 'practice' }); // another island for the screenshots`);
   await page.tap(`[data-hero=${size.startsWith('portrait') ? 'lucy' : 'rosebud'}]`);
   await press('[data-do=start]');
   const plan = (await saved()).session.items, asked = plan.filter(i => !i.example), nth = {}, wrong = [];
-  assert.deepEqual(asked.map(i => i.kind).join(' '), 'made language language language language made math math think build sound which which word dict');
+  assert.deepEqual(asked.map(i => i.kind).join(' '), 'made language language language language made math math think build sound which which word dict hear');
   assert.equal(asked.find(i => i.kind === 'math').id, 'times5and10');
   const reload = async () => { await page.reload(); await press('[data-do=start]'); }, verdict = () => page.innerText('.verdict');
   const ask = {
@@ -1124,13 +1131,13 @@ async function writing(browser, engine, size, base) {
   await t.close();
 }
 
-// Today four times (finding the start on two days, a reading day, a language day) or every door twice, all right or all wrong, never loading the page again.
+// Today five times (finding the start on two days, the short first one, a day with writing, a reading day) or every door twice, all right or all wrong, never loading the page again.
 // Wherever there is a writing area, a finger writes, then the pen, then a finger again.
-const TODAY = ['check 1', 'reading', 'language', 'check 2'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made', challenge: 'challenge', reading: 'read', language: 'language', listen: 'pick word dict sound which build hear' };
+const TODAY = ['check 1', 'language', 'check 2', 'language 2', 'reading'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made', challenge: 'challenge', reading: 'read', language: 'language', listen: 'pick word dict sound which build hear' };
 async function everyDay(browser, engine, size, base, right, door) {
   const t = await open(browser, engine, size, base), { page, draw } = t, bad = [], kinds = {};
   for (const part of door ? [...DOORS, ...DOORS.map(d => d + ' again')] : TODAY) {
-    if (part === 'check 2') await page.evaluate(() => { for (const e of state.log) e.date = '2026-01-01'; render(); }); // the next day
+    if (!door && ['check 2', 'language 2', 'reading'].includes(part)) await page.evaluate(() => { for (const e of state.log) e.date = e.door === 'write' ? addDays(today(), -1) : '2026-01-01'; render(); }); // the next day. The writing was yesterday
     await page.evaluate(() => { renderedAt = 0; });
     await page.tap(`[data-door=${door ? part.split(' ')[0] : 'today'}]`);
     let last = -1, steps = 0;
@@ -1160,7 +1167,7 @@ async function everyDay(browser, engine, size, base, right, door) {
   const { log, placement, reading } = await t.saved();
   assert.ok(log.every(e => e.done));
   if (door) assert.deepEqual([log.map(e => e.door), placement.done, Object.keys(reading.texts).length], [[...DOORS, ...DOORS], false, 2]);
-  else assert.deepEqual([log.map(e => e.day), placement.done, Object.keys(reading.texts).length], [[undefined, 'reading', 'language', undefined], true, 1]);
+  else assert.deepEqual([log.filter(e => e.door !== 'write').map(e => e.day), log.filter(e => e.door === 'write').length, placement.done, Object.keys(reading.texts).length], [[undefined, 'language', undefined, 'language', 'reading'], 1, true, 1]);
   const made = await page.evaluate(() => canvases.size);
   if (made !== 1) bad.push(`${made} canvases made`);
   if (size === 'landscape') console.log(`${engine} every question, all ${right ? 'right' : 'wrong'}: ${JSON.stringify(kinds)}`);
@@ -1932,7 +1939,7 @@ async function teacher(t, name) {
 async function writingDoor(browser, engine, size, base) {
   for (const [name, child] of Object.entries({ 'nothing yet': null, 'many days': OPENINGS['many days'] })) {
     const t = quick(await open(browser, engine, size, base, AU, { acceptDownloads: true })), { page, press } = t;
-    if (child) await t.edit('for (const k in s) delete s[k]; Object.assign(s, arg);', child);
+    if (child) await t.edit('for (const k in s) delete s[k]; Object.assign(s, arg, { writing: [], log: arg.log.filter(e => e.door !== "write") });', child); // Today has written already: this one begins at step 1
     await t.home('Hello!', []); assert.match(await page.innerText('[data-door=write]'), /Step 1 of 4/);
     const before = await others(page);
     await warmUp(t, !child); await toPlan(t, !child);
