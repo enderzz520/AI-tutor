@@ -233,24 +233,32 @@ test('60 days with two doors before every practice: the same rules hold for ever
   }
 });
 
-test('150 days, everything right: every point with questions gets its turn, and the texts start again with the oldest', () => {
-  const { s } = sixty(() => true, 1, { days: 150 });
+test('150 days, everything right: every point with questions gets its turn, and no text comes twice while there are new ones', () => {
+  const { s, seen } = sixty(() => true, 1, { days: 150 });
   assert.deepEqual([...T.MADE, ...T.LANGUAGE_TOPICS].filter(id => !s.topics[id]), []);
-  assert.equal(Object.keys(s.reading.texts).length, 61);
+  assert.equal(Object.keys(s.reading.texts).length, Math.min(seen.reading, 97));
+});
+test('when all texts are read, the one from longest ago comes again', () => {
+  const s = C.newState(), ids = Object.keys(T.TEXTS);
+  s.placement.done = true; s.reading.level = 4;
+  ids.forEach((id, i) => { s.reading.texts[id] = { date: C.addDays('2026-01-01', (i * 7 + 5) % ids.length), right: 5, of: T.TEXTS[id][1], missed: [] }; });
+  C.startSession(s, START, seeded(1));
+  assert.equal(s.reading.now.id, ids.find(id => s.reading.texts[id].date === '2026-01-01'));
 });
 
 // ---------- Reading ----------
-test('a child who has read the 33 texts from before gets the 8 new ones first, and never one of the monthly check', () => {
-  const all = require('../reading-data-4.js'), fresh = all.filter(t => t.level === 3).map(t => t.id), exam = READING.EXAM.map(t => t.id);
+test('a child who has read the 61 texts from before gets the new ones of the level first, and never one of the monthly check', () => {
+  const all = require('../reading-data-5.js'), exam = READING.EXAM.map(t => t.id);
   assert.ok(!fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').includes('reading-data-exam'), 'the page does not even load them');
   for (const level of [1, 2, 3]) for (let seed = 1; seed <= 5; seed++) {
     const s = C.newState(), rng = seeded(seed), read = [];
     s.placement.done = true; s.reading.level = level;
+    const fresh = all.filter(t => t.level === level).map(t => t.id);
     for (const id of Object.keys(T.TEXTS)) if (!all.some(t => t.id === id)) s.reading.texts[id] = { date: '2027-01-01', right: 4, of: T.TEXTS[id][1], missed: [] };
-    assert.equal(Object.keys(s.reading.texts).length, 33);
+    assert.equal(Object.keys(s.reading.texts).length, 61);
     const old = C.importBackup(C.exportBackup(s));
-    for (let d = 0; read.length < 12; d++) read.push(...new Set(live(old, C.addDays(START, d), i => i.kind !== 'read' || i.n > 2, rng).items.filter(i => i.kind === 'read').map(i => i.id)));
-    assert.deepEqual(read.slice(0, 8).sort(), [...fresh].sort());
+    for (let d = 0; read.length < 6; d++) read.push(...new Set(live(old, C.addDays(START, d), i => i.kind !== 'read' || i.n > 1, rng).items.filter(i => i.kind === 'read').map(i => i.id)));
+    assert.ok(read.every(id => fresh.includes(id)) && new Set(read).size === 6, `${level}: ${read}`);
     assert.ok(!read.some(id => exam.includes(id)));
   }
 });
