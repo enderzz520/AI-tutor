@@ -166,7 +166,7 @@ gl[ue]|Stick the paper down with glue.
 tr[ue]|Is that story true or did you make it up?
 thr[ew]|Today I throw the ball. Yesterday I threw it.
 cl[ue]|The detective found a clue: a muddy footprint.`],
-  [2, 'u_e, ew, ue: yoo', 'When it says yoo', [['u, one letter, then a silent e', 'c[u]b[e]'], ['ew at the end', 'n[ew]'], ['ue at the end', 'resc[ue]']], 'You hear yoo, like the name of the letter u. It is often u with a silent e.', ['h[uge] ewj uje', 'c[ute] ewt oot'], `
+  [2, 'u_e, ew, ue: yoo', 'When it says yoo', [['u, one letter, then a silent e', 'c[u]b[e]'], ['ew at the end', 'n[ew]'], ['ue at the end', 'resc[ue]']], 'You hear yoo, like the name of the letter u. It is often u with a silent e. At the end it can be ew or ue.', ['h[uge] ewj uje', 'c[ute] ewt oot'], `
 [use]|You can use a towel to dry your hair.
 c[ute]|The baby penguin is so cute that everyone says aww.
 h[uge]|The elephant was so huge that it filled the garage.
@@ -182,7 +182,7 @@ gr[ou]nd|The rocket took off from the ground and went up into the air.
 r[ou]nd|A ball is round, and a box is square.
 f[ou]nd|I lost my key, but Dad found it in the car.
 m[ou]ntain|Mount Everest is the tallest mountain in the world.`],
-  [2, 'ow as in cow', 'The ow sound: ow', [['ow at the end of a word', 'c[ow]'], ['ow before n or l', 't[ow]n'], ['ow before er', 'fl[ow]er']], 'At the end, or before n, l or er, this sound is often ow.', ['t[ow]n ou aw', 'fl[ow]er ou aw'], `
+  [2, 'ow as in cow', 'The ow sound: ow', [['ow at the end of a word', 'c[ow]'], ['ow before n or el', 't[ow]n'], ['ow before er', 'fl[ow]er']], 'At the end, or before n, el or er, this sound is often ow.', ['t[ow]n ou aw', 'fl[ow]er ou aw'], `
 c[ow]|A cow says moo and gives us milk.
 d[ow]n|What goes up must come down.
 t[ow]n|Our town has one school and three shops.
@@ -214,7 +214,7 @@ c[or]ner|A square has a point at each corner.
 m[ore]|One biscuit is not enough. May I have one more?
 bef[ore]|Wash your hands before you eat, not after.
 sc[ore]|The final score was three goals to two.`],
-  [2, 'aw, au', 'The or sound: aw or au', [['aw at the end of a word', 's[aw]'], ['aw before n', 'y[aw]n'], ['au in the middle', 'astron[au]t']], 'This sound is often aw at the end of a word, and au in the middle.', ['y[aw]n or au', 'cl[aw] or au'], `
+  [2, 'aw, au', 'The or sound: aw or au', [['aw at the end of a word', 's[aw]'], ['aw before n', 'y[aw]n'], ['au in the middle', 'astron[au]t']], 'This sound is often aw at the end of a word or before n. In the middle it can be au.', ['y[aw]n or au', 'cl[aw] or au'], `
 s[aw]|I see a snake now, and last week I saw one too.
 dr[aw]|Get your pencils and draw a picture of a cat.
 str[aw]|Sip your juice through a straw.
@@ -374,7 +374,7 @@ mor[n]ing|The sun comes up in the morning.
 min[ute]|There are sixty seconds in one minute.
 mon[th]|January is the first month of the year.
 [h]our|There are sixty minutes in one hour.`],
-  [2, 'same sound 1', 'Same sound, different word: there, their', [['a place: here and there', 'th[ere]'], ['it belongs to them', 'th[eir]'], ['they are', "th[ey're]"]], 'there is a place, their means it belongs to them, they’re means they are.', ["th[ere] eir ey're", 't[oo] wo o'], `
+  [2, 'same sound 1', 'Same sound, different word: there, their', [['a place: here and there', 'th[ere]'], ['it belongs to them', 'th[eir]'], ['they are', "th[ey're]"]], 'These words sound the same. there is a place, their means it belongs to them, they’re means they are.', ["th[ere] eir ey're", 't[oo] wo o'], `
 th[ere]|Put the box over there, next to the door.
 th[eir]|We love our puppy, and they love their kitten.
 th[ey're]|My friends can't come, because they're both sick.
@@ -394,7 +394,7 @@ t[ai]l|The dog is happy and wags its tail.`],
   [3, 'same sound 3', 'Same sound, different word: blew, blue', [['a colour', 'bl[ue]'], ['what the wind did', 'bl[ew]'], ['all of it', '[wh]ole']], 'Think about the meaning first, then choose the spelling.', ['bl[ew] ue oo', '[wh]ole h w'], `
 bl[ew]|Yesterday the wind blew so hard that my hat flew off.
 [kn]ew|He was sure of the answer. He knew it was ten.
-h[o]le|The rabbit ran down a hole in the ground.
+h[o]l[e]|The rabbit ran down a hole in the ground.
 [wh]ole|He ate the whole pizza, every bit of it.
 fl[our]|We need flour, eggs and milk to bake a cake.
 p[ear]|A pear is a green fruit with a round bottom.
@@ -411,7 +411,7 @@ cou[gh]|Cover your mouth when you cough or sneeze.`],
 pa[ge]|Turn to the next page of your book.
 ca[ge]|The bird got out of its cage and flew away.
 lar[ge]|The shirts come in small, medium and large.
-oran[ge]|An orange is a round fruit, and you can make juice from it.
+or[ange]|An orange is a round fruit, and you can make juice from it.
 he[dge]|Dad cut the green hedge along our fence.
 fri[dge]|Put the milk back in the fridge to keep it cold.
 ju[dge]|In court, the judge wears a black robe and says who is right.`],
@@ -509,7 +509,7 @@ real[ly]|Is that a real spider? Is it really alive?
 gent[ly]|Pat the baby chick very gently.
 happi[ly]|They lived happily ever after.
 angri[ly]|A happy man sings happily, and an angry man shouts angrily.`],
-  [3, 'able, ible', 'Endings: able and ible', [['able after a whole word', 'break[able]'], ['ible when it is not a whole word', 'terr[ible]'], ['ible again', 'poss[ible]']], 'If you can take the ending off and a whole word is left, it is often able.', ['break[able] ible abel', 'terr[ible] able ibel'], `
+  [3, 'able, ible', 'Endings: able and ible', [['able after a whole word', 'break[able]'], ['ible when it is not a whole word', 'terr[ible]'], ['ible again', 'poss[ible]']], 'Take the ending off. If a whole word is left, it is often able. If not, it is often ible.', ['break[able] ible abel', 'terr[ible] able ibel'], `
 enjoy[able]|I enjoy the zoo. A day there is enjoyable.
 break[able]|You can break an egg easily. It is very breakable.
 comfort[able]|This chair hurts my back, but my bed is comfortable.
@@ -549,7 +549,7 @@ i[s]land|An island has water all around it.
 g[u]ess|I will not tell you the answer. You have to guess.
 g[u]itar|He plays the guitar, and it has six strings.
 autum[n]|After summer comes autumn.`],
-  [3, 'Aussie spelling 2', 'How we spell in Australia', [['our, not or', 'flav[our]'], ['re, not er', 'cent[re]'], ['y in this word', 't[y]re']], 'In Australia we write our in flavour and re in centre.', ['flav[our] or er', 'cent[re] er ar'], `
+  [3, 'Aussie spelling 2', 'How we spell in Australia', [['our, not or', 'flav[our]'], ['re, not er', 'cent[re]'], ['y in this word', 't[y]re']], 'In Australia we write our in flavour, re in centre, and a y in tyre and pyjamas.', ['flav[our] or er', 'cent[re] er ar'], `
 flav[our]|Which ice cream flavour do you like, mint or vanilla?
 harb[our]|The boats are safe in the harbour.
 cent[re]|The bullseye is in the centre of the target.
@@ -575,7 +575,7 @@ dur[ing]|Please do not talk during the film.
 how[ever]|I like dogs. However, I do not like their smell.
 in[stead]|There was no milk, so I drank water instead.
 alth[ough]|She played well, although she was tired.`],
-  [3, 'er, or, ar: people', 'People who do things: er, or, ar', [['er in most words', 'farm[er]'], ['or in some words', 'doct[or]'], ['ar in a few words', 'begg[ar]']], 'A person who does something often ends in er. After t it is often or.', ['doct[or] er ar', 'farm[er] or ar'], `
+  [3, 'er, or, ar: people', 'People who do things: er, or, ar', [['er in most words', 'farm[er]'], ['or in some words', 'doct[or]'], ['ar in a few words', 'begg[ar]']], 'A person who does something often ends in er. After t it is often or: doctor, actor.', ['doct[or] er ar', 'farm[er] or ar'], `
 farm[er]|The farmer drives a tractor and keeps cows.
 bak[er]|A person who makes bread is a baker.
 danc[er]|The dancer spun around on her toes.
@@ -600,7 +600,7 @@ fact[ory]|Dad works in a factory where cars are made.
 mem[ory]|An elephant never forgets, because it has a good memory.
 bak[ery]|A baker works in a bakery.
 batt[ery]|My torch does not work, because the battery is flat.`],
-  [4, 'sc', 'sc that says s', [['sc at the start', '[sc]ience'], ['sc in the middle', 'mu[sc]le'], ['sc before i', '[sc]issors']], 'When e or i comes after sc, the two letters often say just s.', ['[sc]issors s c', 'mu[sc]le ss s'], `
+  [4, 'sc', 'sc that says s', [['sc at the start', '[sc]ience'], ['sc in the middle', 'mu[sc]le'], ['sc before i', '[sc]issors']], 'When e or i comes after sc, you often hear just s. Muscle does it too, before an l.', ['[sc]issors s c', 'mu[sc]le ss s'], `
 [sc]ience|We did an experiment with a magnet in science.
 [sc]issors|Cut the paper with scissors.
 [sc]ent|A nice smell, like the smell of a rose, is called a scent.
@@ -648,7 +648,7 @@ const FIRST_LOOKS = {
   'er, ir, ur': ['One sound: er, ir, ur', [['er', 'h[er]'], ['ir', 'b[ir]d'], ['ur', 't[ur]n']], 'er, ir and ur sound the same. You have to remember which one each word takes.', ['b[ir]d er ur', 'n[ur]se er ir'], 'h[er] b[ir]d f[ir]st t[ur]n n[ur]se'],
   'double letters': ['Double letters', [['after a short vowel', 'ra[bb]it'], ['before y', 'ha[pp]y'], ['before le', 'li[tt]le']], 'After a short vowel, the letter in the middle is often doubled.', ['ra[bb]it b be', 'ha[pp]y p pe'], 'li[tt]le ha[pp]y ra[bb]it su[mm]er ye[ll]ow'],
   'silent letters': ['Letters you cannot hear', [['silent k', '[kn]ee'], ['silent w', '[wr]ite'], ['silent b, silent l', 'la[mb]']], 'Some letters are silent: k in kn, w in wr, b in mb and l in walk.', ['la[mb] m mn', '[kn]ee n nk'], '[kn]ee [kn]ow [wr]ite la[mb] wa[l]k'],
-  'Australian spelling': ['How we spell in Australia', [['our', 'col[our]'], ['re', 'met[re]'], ['ey', 'gr[ey]']], 'In Australia we write our in colour, re in metre and mum with a u.', ['col[our] or er', 'met[re] er ar'], 'm[u]m col[our] fav[our]ite gr[ey] met[re]'],
+  'Australian spelling': ['How we spell in Australia', [['our', 'col[our]'], ['re', 'met[re]'], ['ey', 'gr[ey]']], 'In Australia we write our in colour, re in metre, mum with a u and grey with an e.', ['col[our] or er', 'met[re] er ar'], 'm[u]m col[our] fav[our]ite gr[ey] met[re]'],
   'tch, dge': ['The ch sound: tch', [['tch after a short vowel', 'ca[tch]'], ['tch in the middle', 'ki[tch]en'], ['a says o after w', 'wa[tch]']], 'After a short vowel, the ch sound is often tch.', ['ca[tch] ch tsh', 'ki[tch]en ch tsh'], 'ca[tch] ki[tch]en wa[tch]'],
   'soft c and g': ['When g says j', [['g before i', '[g]iant'], ['g in the middle', 'ma[g]ic'], ['g before e', '[g]entle']], 'The letter g can say j when e, i or y comes after it.', ['ma[g]ic j dg', '[g]iant j dg'], '[g]iant ma[g]ic'],
   'ies, ves': ['y to ies, f to ves', [['baby: change y to i, add es', 'bab[ies]'], ['leaf: change f to v, add es', 'lea[ves]'], ['wolf does the same', 'wol[ves]']], 'For more than one, y after a letter like b becomes ies, and f often becomes ves.', ['bab[ies] ys yes', 'lea[ves] fs fes'], 'bab[ies] stor[ies] berr[ies] lea[ves] wol[ves]'],

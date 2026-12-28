@@ -1,0 +1,56 @@
+// What to say about one word, where the tip of its whole group (words-2.js) does not fit it or does not say enough. word: tip.
+// Shown after a mistake in the marked letters, and when a word that was wrong twice comes back.
+const WORD_TIPS = {
+  // the ways to spell a sound: this word goes the other way
+  pie: 'At the end of a very short word, long i can be ie: pie, tie, lie.',
+  few: 'You hear yoo at the end. In few it is ew.', new: 'You hear yoo at the end. In new it is ew.', rescue: 'You hear yoo at the end. In rescue it is ue.',
+  towel: 'Clap it: tow, el. The first part sounds like cow, so it is ow.',
+  yawn: 'Before an n at the end, this sound is often aw: yawn, lawn, dawn.', lawn: 'Before an n at the end, this sound is often aw: lawn, yawn, dawn.',
+  want: 'After w, the short o sound is an a: want, wash, watch.',
+  // words about time
+  month: 'Put your tongue between your teeth for the last sound: it is th.', hour: 'The h is silent. This hour has 60 minutes. The word our means that it belongs to us.', morning: 'Say two beats: mor, ning. The second beat starts with n.', today: 'Two small words: to and day.',
+  // same sound, different word
+  there: 'There is a place. Look: here is hiding in there.', their: 'Their means that it belongs to them. The e comes before the i.', "they're": 'They’re is short for they are. The ’ is where the a was.',
+  two: 'Two is the number 2. The w is silent. Think of twins and twice.', too: 'Too has two o’s when it means too much, or also. With one o it is a different word: I go to school.',
+  here: 'Here is this place. It is hiding in there and where.', hear: 'You hear with your ear. Look: ear is in hear.',
+  sea: 'The sea is water, and it has an a. To see with your eyes has two e’s, like two eyes.', see: 'You see with your eyes. Two e’s, like two eyes. The sea with an a is water.',
+  sun: 'The sun in the sky has a u. A son with an o is a boy.', son: 'A son is a boy, and he has an o. The sun with a u is in the sky.',
+  meat: 'Meat is food, and you eat it. Look: eat is in meat.', meet: 'When you meet somebody, two e’s stand next to each other.',
+  tail: 'A dog wags its tail, with ai. A tale with a silent e is a story.',
+  blew: 'The wind blew, with ew. Blue with ue is a colour.', knew: 'Knew comes from know, so it keeps the silent k. New without a k means not old.',
+  hole: 'The o says its name because there is a silent e at the end, as in pole. Whole with a w means all of it.', whole: 'Whole means all of it, and it starts with a silent w. A hole in the ground has no w.',
+  flour: 'Flour is for baking, and it has our in it. A flower grows, and it has a w.',
+  pear: 'You can eat a pear. Look: ear is in pear.', pair: 'A pair is two of a kind, with ai. The pear that you eat has ea.',
+  // beginnings and endings
+  pretend: 'Say two beats: pre, tend. It starts like preschool.', remember: 'Say three beats: re, mem, ber. Each beat has only one e.', remove: 're can mean away or back. re and move: move it away.',
+  gently: 'Gentle and ly: the le goes away. So it is gent and ly.', suddenly: 'Sudden and ly. Sudden has two d’s and one n.',
+  terrible: 'Take ible off, and terr is not a word. Then it is often ible.', horrible: 'Take ible off, and horr is not a word. Then it is often ible.', possible: 'Take ible off, and poss is not a word. Then it is often ible.', invisible: 'Take ible off, and invis is not a word. Then it is often ible.',
+  sailor: 'Most people words end in er. Sailor is one of the few with or: a sailor goes on the ocean, with an o.',
+  until: 'Until has only one l at the end. Till has two.', during: 'Say two beats: dur, ing. There is one r.', although: 'Al has one l, and then comes though.', however: 'Two small words: how and ever.', instead: 'In and stead. The short e sound is ea, as in bread.', together: 'Three small words: to, get, her.', already: 'Al has one l, and then comes ready.', sometimes: 'Two small words: some and times.',
+  // silent letters and letters that say something else
+  knee: 'The k in knee is silent. You write it, but you do not say it.', know: 'The k in know is silent. You write it, but you do not say it.', write: 'The w in write is silent. You write it, but you do not say it.', lamb: 'The b in lamb is silent. It comes after the m.', walk: 'The l in walk is silent, just as in talk.',
+  knife: 'The k in knife is silent.', knock: 'The first k in knock is silent.', knot: 'The k in knot is silent. Without it, it is the word not.', wrong: 'The w in wrong is silent.', wrist: 'The w in wrist is silent.', thumb: 'The b in thumb is silent. It comes after the m.', climb: 'The b in climb is silent. It comes after the m.',
+  guess: 'There is a silent u after the g.', guitar: 'There is a silent u after the g.', castle: 'The t in castle is silent. Say cas-tle in your head.', listen: 'The t in listen is silent. Say lis-ten in your head.', whistle: 'The t in whistle is silent. Say whis-tle in your head.', island: 'The s in island is silent. Say is-land in your head.', autumn: 'The n in autumn is silent. It comes after the m.',
+  science: 'The sc at the start says just s.', scissors: 'The sc at the start says just s. In the middle there is a double s.', scent: 'The sc at the start says just s. A scent is a smell.', ascend: 'The sc in the middle says just s.', muscle: 'You hear just an s, but it is sc. Say mus-cle in your head.',
+  excited: 'After the x comes a c that you do not hear.', excellent: 'After the x comes a c that you do not hear. And there are two l’s.',
+  machine: 'In machine the ch says sh.', parachute: 'In parachute the ch says sh.', chef: 'In chef the ch says sh.', echo: 'In echo the ch says k.', stomach: 'In stomach the ch says k.', chemist: 'In chemist the ch says k.', anchor: 'In anchor the ch says k.',
+  daughter: 'Daughter has aught in it, just as caught and taught do.', thought: 'Thought has ought in it, just as bought and brought do.', fought: 'Fought has ought in it, just as bought and brought do.', bought: 'If you buy it, you bought it: ought.', brought: 'If you bring it, you brought it: ought.', caught: 'If you catch it, you caught it: aught.', taught: 'If you teach it, you taught it: aught.',
+  laugh: 'The f sound at the end is gh, and the a sound is au.', rough: 'The f sound at the end is gh, and the u sound is ou.', cough: 'The f sound at the end is gh, and the o sound is ou.', enough: 'The f sound at the end is gh, and the u sound is ou.',
+  // how we spell in Australia
+  mum: 'In Australia it is mum, with a u in the middle.', colour: 'In Australia colour ends in our.', favourite: 'In Australia there is our in favourite.', grey: 'In Australia grey has an e. Think of e for elephant: elephants are grey.', metre: 'In Australia metre ends in re.',
+  flavour: 'In Australia flavour ends in our.', harbour: 'In Australia harbour ends in our.', centre: 'In Australia centre ends in re.', theatre: 'In Australia theatre ends in re.', litre: 'In Australia litre ends in re.', tyre: 'In Australia the tyre of a bike has a y.', pyjamas: 'In Australia pyjamas starts with py.',
+  // words with one odd part
+  was: 'You hear woz, but it is an a.', they: 'The end sounds like ay, but it is ey.', have: 'There is an e at the end that does nothing.', come: 'The u sound is an o, and the e at the end does nothing.', some: 'The u sound is an o, and the e at the end does nothing.', said: 'You hear sed, but it is ai in the middle.', one: 'You hear won, but it starts with an o.',
+  friend: 'The i comes before the e. A friend to the end: end is in it.', again: 'The end looks like rain: ai.', water: 'Water has one t, and it ends in er.', every: 'There is an e in the middle that you hardly hear: ev-er-y.', only: 'On and ly, but the o says its name.', does: 'Do and es. You hear duz.', very: 'One r in the middle, and a y at the end.',
+  build: 'There is a u in front of the i, and you do not hear it.', answer: 'There is a silent w after the s.', busy: 'You hear bizzy, but it is a u and one s.', sugar: 'It starts with su, but you hear sh.', surprise: 'There is an r before the p. Say sur-prise in your head.', heart: 'Hear and t. There is an ear in heart.', minus: 'Say two beats: mi, nus. It ends in us, like plus.', through: 'The end looks long, ough, but you hear only oo.',
+  because: 'You hear o in the middle, but it is au.', people: 'You hear ee, but it is eo. The o is silent.', different: 'Say every beat: dif, fer, ent. The middle one is easy to lose.', believe: 'The i comes before the e. There is a lie in believe.', special: 'The sh sound is ci.',
+  four: 'The number 4 has a u in it. For without a u is a different word: this is for you.', forty: 'Four has a u, but forty has none.', eleven: 'It ends in en: e-lev-en.', twelve: 'It ends in ve, not in f.', fifteen: 'It ends in teen, with a double e.', twenty: 'Twen and ty. Many people do not say the second t, but you write it.', hundred: 'It ends in red: hund-red.',
+  minute: 'You hear minnit, but it ends in ute.', tomorrow: 'One m and two r’s: to-mor-row.', yesterday: 'Three beats: yes, ter, day.',
+  separate: 'There is a rat in separate: sep-a-rat-e.', necessary: 'One c and two s’s, like a shirt: one collar, two sleeves.', knowledge: 'Know is inside, with its silent k. Then comes ledge.', definitely: 'Finite is inside: de-finite-ly.', experiment: 'Say every beat: ex, per, i, ment.', government: 'Govern and ment. Do not lose the n.', environment: 'There is an n before the m: environ and ment.',
+  address: 'Two d’s and two s’s.', difficult: 'Two f’s: dif-fi-cult.', beginning: 'Begin has one n at the end. In beginning there are two.', opposite: 'Two p’s and one s.', success: 'Two c’s and two s’s.', accident: 'Two c’s: ac-ci-dent.', disappoint: 'Dis and appoint: one s and two p’s.',
+  dictionary: 'It ends in ary: dic-tion-ary.', library: 'Say li-bra-ry in your head. It ends in ary, and there are two r’s.', history: 'It ends in ory. A history is full of stories: his-tory.', factory: 'It ends in ory: fact-ory.', memory: 'It ends in ory: mem-ory.', bakery: 'Bake is inside, and then comes ry.', battery: 'It ends in ery. There are two t’s: bat-tery.',
+  musician: 'Music is inside, and then comes ian.', magician: 'Magic is inside, and then comes ian.', ancient: 'The sh sound is ci: an-ci-ent.', ocean: 'The sh sound is ce: o-ce-an.', patient: 'The sh sound is ti: pa-ti-ent.',
+  // after the check by two readers: what the group says is not quite true here, or not enough
+  grass: 'Grass ends in a double s, just like glass and class.', circle: 'The first c says s, because an i comes after it. The second c says k.', question: 'You hear chun at the end, but it is tion.', orange: 'You hear inj at the end, but it is ange.', curious: 'It ends in ious: write the i, then ous.', delicious: 'The shus sound at the end is cious: c, i, then ous.', knives: 'One knife, two knives. The fe changes to ves.', shelves: 'One shelf, two shelves. The f changes to ves.', loaves: 'One loaf, two loaves. The f changes to ves.', teeth: 'One tooth, two teeth. The oo changes to ee.', feet: 'One foot, two feet. The oo changes to ee.', geese: 'One goose, two geese. The oo changes to ee.', children: 'Write child, then add ren.',
+};
+if (typeof module !== 'undefined') module.exports = { WORD_TIPS };
