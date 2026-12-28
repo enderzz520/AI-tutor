@@ -2,7 +2,7 @@ const KEY = 'ai-tutor';
 const app = document.getElementById('app');
 const today = () => dateStr(new Date());
 let state, broken = false, saveFailed = false;
-let screen = 'start', typed = '', renderedAt = 0, noVoice = false;
+let screen = 'start', typed = '', renderedAt = 0, noVoice = false, won = '';
 
 // ---------- Saving ----------
 function load() {
@@ -119,9 +119,10 @@ function readAloud(q) {
   player.play().catch(giveUp);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); }); // coming back stays quiet
-// Voices can arrive late. Clear the "no voice" note once they do.
+// Voices can arrive late. Clear the "no voice" note once they do, and show Hear it if a question can now be read.
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {
-  if (noVoice && voice()) { noVoice = false; showNoVoice(); }
+  if (noVoice && voice()) { noVoice = false; showNoVoice(); return; }
+  if (screen === 'work' && state.session && voice() && spoken(current()) && !app.querySelector('[data-do=hear]')) render();
 };
 
 // ---------- Writing on the screen ----------
@@ -235,7 +236,7 @@ app.addEventListener('contextmenu', e => { if (e.target.closest('.pad')) e.preve
 // rows: 0 is a blank box for working out, more is that many ruled lines. After the answer the writing can only be looked at.
 const pad = (rows, fixed) => fixed && !strokes.length ? '' :
   `<div class="pad ${['', 'ruled one', 'ruled'][Math.min(rows, 2)]}" ${fixed ? 'data-fixed' : ''} style="--rows:${rows || 1}"></div>`;
-const tools = text => `<div class="tools"><p>${text}</p>${checking() && ['think', 'made'].includes(current().kind) && voice() ? '<button data-do="hear">Hear it</button>' : ''}<button data-pad="undo" disabled>Undo</button><button data-pad="clear" disabled>Rub out all</button></div>`;
+const tools = text => `<div class="tools"><p>${text}</p><button data-pad="undo" disabled>Undo</button><button data-pad="clear" disabled>Rub out all</button></div>`;
 
 // ---------- Heroes and islands ----------
 const HEROES = { smarthog: 'SmartHog', rosebud: 'Rosebud', lucy: 'Lucy', marble: 'Eggyman' };
@@ -278,6 +279,8 @@ function render() {
   renderedAt = Date.now();
   const pane = app.querySelector('.pane'), before = pane && { text: pane.dataset.text, top: pane.scrollTop };
   app.innerHTML = { start: startView, work: workView, parent: parentView, lesson: lessonView, lessons: lessonsView, writing: writingView, desk: deskView }[screen]();
+  const note = screen === 'start' && won && (cheer === 'today' || cheer === 'door') ? app.querySelector('.home .card p') : null;
+  if (note) note.textContent = won;
   setUpPad();
   setUpText(before);
   scrollTo(0, 0);
@@ -286,6 +289,11 @@ function workView() {
   const q = current();
   let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, ...spellViews, language: languageView, read: readView, lesson: lessonFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button><div class="road"');
   if (checking() && state.session.pos === 0) html = html.replace(/<section class="(?:show|ask)">/, '$&<p class="start-note">We are finding your starting place. We do not say right or wrong yet.</p>');
+  if (q.kind !== 'read') {
+    const said = spoken(q);
+    const line = askLine(stepNote(state.session.pos, state.session.items.length, checking()), voice() && said ? hearHtml(said) : '');
+    if (line) html = html.replace('<section class="show">', `<section class="show">${line}`);
+  }
   return html;
 }
 const work = (show, act, kind = '') => `<div class="work ${kind}">${roadView()}<section class="show">${show}</section><section class="do">${act}</section></div>`;
@@ -304,8 +312,8 @@ const keypad = (first = '') => `<div class="keys">${first}${[1, 2, 3, 4, 5, 6, 7
 
 // Number questions: sums and thinking questions
 function mathView(q) {
-  const answered = q.ok !== undefined, slot = `<span class="slot">${answered ? q.answer : typed}</span>`;
-  const box = pad(0, answered), help = answered ? '' : tools(q.kind === 'think' ? 'Work it out in the box.' : '');
+  const answered = q.ok !== undefined, shown = answered ? (q.ok ? q.answer : (q.given ?? '')) : typed, slot = `<span class="slot blank"${answered || typed ? '' : ' aria-label="Your answer"'}>${shown}</span>`;
+  const box = pad(0, answered), help = answered ? '' : tools(q.kind === 'think' ? 'Scratch paper. Not the answer.' : '');
   const show = tryLike(q) + help + (q.kind === 'math'
     ? `<p class="sum ${q.text.length > 12 ? 'long' : ''}">${q.text.replace('?', slot)}</p>`
     : `<p class="story">${q.text}</p><p class="sum small">${q.unit === '$' ? '$ ' : ''}${slot}${q.unit === '$' ? '' : ` <span class="unit">${answered ? PICTURES.unitOf(q.unit, q.answer) : q.unit}</span>`}</p>`) + box;
@@ -322,10 +330,10 @@ function madeView(q) {
   if (q.form) return formView(q);
   const done = q.ok !== undefined, dial = q.dial !== undefined, pics = q.choices && q.choices[0].pic, given = done ? q.given : typed === '' ? null : Number(typed);
   const button = (c, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${done ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === given ? 'wrong' : ''}">${c.pic ? `<b>${PICTURES.letter(i)}</b>${c.pic}` : c.text}</button>`;
-  const slot = q.choices || dial ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${done ? q.answer : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${done ? PICTURES.unitOf(q.unit, q.answer) : q.unit}</span>` : ''}</p>`;
+  const slot = q.choices || dial ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot blank"${done || typed ? '' : ' aria-label="Your answer"'}>${done ? (q.ok ? q.answer : (q.given ?? '')) : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${done ? PICTURES.unitOf(q.unit, q.answer) : q.unit}</span>` : ''}</p>`;
   const puzzle = q.kind === 'challenge', told = q.told ?? 0, slip = done && !q.ok && (puzzle ? told < 3 && CHALLENGE.why(q, given) : MATHS_3.why(q, given));
   const hints = told && !done ? `<ol class="hints" role="status">${q.hints.slice(0, told).map(h => `<li>${keepSums(h)}</li>`).join('')}</ol>` : '', hint = puzzle ? `<button class="tip" data-do="hint">${['Hint', 'One more hint', 'Show me how'][told]}</button>` : '';
-  const kind = `sheet made ${puzzle ? 'puzzle' : ''} ${pics ? 'choose' : ''} ${done ? 'done' : ''}`, scratch = done ? '' : tools('Work it out here.') + pad(0);
+  const kind = `sheet made ${puzzle ? 'puzzle' : ''} ${pics ? 'choose' : ''} ${done ? 'done' : ''}`, scratch = done ? '' : tools('Scratch paper. Not the answer.') + pad(0);
   const drawing = done ? q.explain : dial ? MATHS_3.dial(MATHS_3.timeOn(q, typed)) : q.picture;
   const key = done ? '' : PICTURES.blockKey(q.picture, ...(q.choices || []).map(c => c.pic));
   const show = `${tryLike(q)}<p class="story">${q.text}</p>${key}
@@ -371,12 +379,16 @@ function answer(ok) {
 }
 function advance() {
   const { door, day } = entryOf(state);
+  const items = state.session?.items, kind = state.session?.kind;
   hush();
   const before = current(), wrong = before.ok === false && !before.again && MATHS_AGAIN.KINDS.has(before.kind);
   next(state, today());
   // core.js puts in a question of the same kind. The closest one is better: the same words with new numbers
   if (wrong && state.session && current()?.again) { const { items, pos } = state.session; items[pos] = MATHS_AGAIN.next(before, items) ?? items[pos]; }
-  if (!state.session) cheer = door ? 'door' : day ? 'today' : 'check';
+  if (!state.session) {
+    cheer = door ? 'door' : day ? 'today' : 'check';
+    won = kind === 'practice' ? wonLine(items) : '';
+  }
   enterQuestion();
   fetchClips();
 }
@@ -397,6 +409,7 @@ const actions = {
     stepShown = null;
     cheer = null;
     navigator.storage?.persist?.().catch(() => {}); // asks Safari not to clear the records away
+    won = '';
     openDoor(state, today(), door);
     SPELLING.extend(state, today(), Math.random, estimate(state.session.items));
     enterQuestion();
@@ -417,7 +430,7 @@ const actions = {
     finish(q.given === q.answer);
   },
   hint() { const q = current(); q.told = (q.told ?? 0) + 1; if (q.told > 2) answer(false); },
-  hear() { say([current().text], 0.8); },
+  hear() { const line = spoken(current()); if (line) say([line], 0.8); },
   unsure() { finish(false); },
   next: advance,
   redo() {
@@ -428,7 +441,7 @@ const actions = {
     enterQuestion();
   },
   peek() { current().peek = true; },
-  home() { hush(); grownup(false); screen = 'start'; },
+  home() { hush(); grownup(false); won = ''; screen = 'start'; },
   map() { grownup(true); location.href = 'map.html'; },
   clock() { location.href = 'clock.html'; }, // one clock after the other. It writes nothing into the records
   stars() { grownup(false); location.href = 'map.html'; }, // the child's own view of the map
@@ -494,7 +507,7 @@ app.addEventListener('click', e => {
   else if (action === 'copy') copyBackup();
   else if (action === 'restart') restart();
   else if (action === 'restore') restore();
-  else if (action && Date.now() - renderedAt > 350) { // a double tap must not press the next screen's button
+  else if (action && clickCounts(action, Date.now() - renderedAt, checking())) { // only the button that leaves this page waits, so a double tap cannot skip a question
     const inLesson = screen === 'lesson' || action.startsWith('lesson'); // a lesson saves only at its end
     (inLesson ? lessonActions : screen === 'writing' && action !== 'home' ? writingActions : screen === 'desk' ? deskActions : actions)[action](b.dataset);
     if (action !== 'home' && !inLesson) save();
