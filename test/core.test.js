@@ -107,7 +107,7 @@ for (const type of THINK) {
       assert.equal(q.answer, expected, q.text);
       assert.ok(Number.isInteger(q.answer) && q.answer > 0 && q.answer <= 999, q.text);
       assert.doesNotMatch(q.text + q.steps.join(' '), /\d\.\d|[-−]\d|undefined|NaN|\b[01] (stickers|marbles|cards|shells|books|stamps|friends|notebooks)/);
-      const people = [...new Set(q.text.match(/\b(Ben|Tom|Sam|Max|Emma|Jack|Grace|Ruby)\b/g) || [])];
+      const people = [...new Set(q.text.match(/\b(Mum|Dad|Grandma|Grandpa|Ben|Tom|Sam|Max|Emma|Jack|Grace|Ruby)\b/g) || [])];
       if (['moreThan', 'timesAsMany', 'sumAndGap'].includes(type.id)) assert.equal(people.length, 2, q.text);
       assert.ok(q.steps.length >= 2);
       q.steps.forEach(checkSums);
@@ -122,9 +122,9 @@ test('words: the first 100, and every word used in its own sentence', () => {
   for (const [word, sentence] of Object.entries(WORDS)) assert.match(sentence, new RegExp(`\\b${word}\\b`, 'i'));
 });
 
-test('sentences: 40, and each level has its own punctuation', () => {
-  assert.equal(SENTENCES.length, 40);
-  assert.equal(new Set(SENTENCES.map(s => s.text)).size, 40);
+test('sentences: 120, 40 of each level, and each level has its own punctuation', () => {
+  assert.deepEqual([1, 2, 3].map(l => SENTENCES.filter(s => s.level === l).length), [40, 40, 40]);
+  assert.equal(new Set(SENTENCES.map(s => s.text)).size, 120);
   for (const { level, text } of SENTENCES) {
     assert.match(text, /^“?[A-Z].*[.?!]”?$/);
     if (level === 1) assert.match(text, /^[A-Z][a-z ]*(I [a-z ]+)?\.$/);
@@ -134,7 +134,7 @@ test('sentences: 40, and each level has its own punctuation', () => {
     assert.doesNotMatch(text, /['"]/);
     // Names in dictation must have only one likely spelling.
     const people = [...text.matchAll(/(?<=[a-z,] )[A-Z][a-z]+|(?<!“)\b[A-Z][a-z]+(?= (?:and|lives|packed|said|asked)\b)/g)].map(m => m[0]);
-    for (const name of people) assert.match(name, /^(Ben|Tom|Sam|Max|Emma|Jack|Sydney|Paris|Japan|Green|River|Monday|Friday|Sunday|July)$/, text);
+    for (const name of people) assert.match(name, /^(Mum|Dad|Grandma|Grandpa|Ben|Tom|Sam|Max|Emma|Jack|Ruby|Grace|Sydney|Paris|Japan|Perth|Darwin|Hobart|Bondi|Beach|Green|River|Monday|Tuesday|Friday|Saturday|Sunday|June|July|August|October)$/, text);
   }
 });
 
@@ -275,8 +275,8 @@ test('sentences: 3 in a row right moves up, wrong ones return, skipped ones come
   assert.equal(s.dict.level, 1); // a second try does not count
   const seen = ['a1', 'a2', 'a3', go(true), go(true), go(true)];
   assert.deepEqual([seen.slice(3), s.dict.level], [['a4', 'a5', 'a6'], 2]);
-  while (seen.length < 40) seen.push(go(true));
-  assert.equal(new Set(seen).size, 40);
+  while (seen.length < 120) seen.push(go(true));
+  assert.equal(new Set(seen).size, 120);
   assert.equal(go(true), 'a1'); // longest ago
 });
 

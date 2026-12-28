@@ -288,7 +288,7 @@ test('the child map hides topics with no questions, and the check-up says what i
   Object.assign(globalThis, {
     today: () => DAY, addDays: C.addDays, KNOWN: C.KNOWN, freshNote: C.freshNote, mathsYear: C.mathsYear, SKILL_IDS: C.SKILL_IDS, WORD_IDS: C.WORD_IDS, SENTENCE_IDS: C.SENTENCE_IDS,
     CHALLENGE_GAP: C.CHALLENGE_GAP, progressOf: C.progressOf, summary: C.summary, savedCopies: () => [], scene: () => '', art: () => '', hero: 'marble',
-    broken: false, saveFailed: false, inkFailed: false, lessonsParent: () => '', examParent: () => '', examNote: () => '', LESSONS: [{ id: 'one', zh: '小课甲', helps: [] }, { id: 'two', zh: '小课乙', helps: [], subject: 'english' }], subjectOfLesson: l => l.subject ?? 'maths', writingParent: () => '', WRITE_BETTER: require('../writing-better.js'), WRITING_UNITS: require('../writing-data.js').WRITING_UNITS, exportBackup: C.exportBackup,
+    broken: false, saveFailed: false, inkFailed: false, lessonsParent: () => '', examParent: () => '', examNote: () => '', LESSONS: [{ id: 'one', zh: '小课甲', helps: [] }, { id: 'two', zh: '小课乙', helps: [], subject: 'english' }], subjectOfLesson: l => l.subject ?? 'maths', writingParent: () => '', WRITE_BETTER: require('../writing-better.js'), WRITING_UNITS: require('../writing-data.js').WRITING_UNITS, exportBackup: C.exportBackup, voiceNews: () => '', voiceParent: () => '',
     INDEX: C.INDEX, REPORT: require('../report.js'), BACKUP: { questions: () => ({}), reminder: () => '', lastSays: () => '', parent: () => '' }, TEXTS: T.TEXTS,
     MAKERS: T.MAKERS, LANGUAGE_KINDS: T.LANGUAGE_KINDS, CHALLENGES: T.CHALLENGES, ON_MAP: T.ON_MAP, makersOf: T.makersOf,
   });
