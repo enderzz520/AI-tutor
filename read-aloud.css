@@ -1,0 +1,36 @@
+/* Reading aloud, reading words, and the choice behind the Listen door. Everything is under .spell, as in spelling.css. */
+.work.spell.pick { grid-template-columns: 1fr; }
+.spell.pick .show { justify-content: center; gap: 22px; }
+.spell .parts { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.spell .parts button { position: relative; min-height: 150px; padding: 18px 22px; display: grid; align-content: center; gap: 8px; text-align: left; font-weight: 500; }
+.spell .parts b { font-size: 34px; line-height: 1.15; }
+.spell .parts span { font-size: 23px; line-height: 1.3; }
+.spell .parts small { position: absolute; top: 10px; right: 14px; padding: 2px 12px; border-radius: 12px; background: var(--go); color: #fff; font-size: 19px; font-weight: 700; }
+
+.spell.aloud .show { justify-content: flex-start; gap: 10px; padding: 12px 26px; }
+.spell.aloud h1 { align-self: stretch; font-size: 34px; text-align: left; }
+.spell .piece { align-self: stretch; text-align: left; font: 500 25px/1.38 "Edu SA Beginner"; }
+.spell .piece.big { font-size: 32px; line-height: 1.45; }
+.spell .piece p { text-align: left; padding-left: 1em; text-indent: -1em; }
+.spell .piece button { display: inline; min-height: 0; padding: 1px 2px; margin: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; font: inherit; color: inherit; text-indent: 0; }
+.spell .piece button[aria-pressed=true] { background: #ffe08a; box-shadow: 0 0 0 2px var(--again); }
+.spell .rec { font-size: 32px; line-height: 1.25; font-weight: 700; color: #a3261a; }
+.spell .rec::before { content: ""; display: inline-block; width: 20px; height: 20px; margin-right: 12px; border-radius: 50%; background: #d3392b; }
+.spell.aloud.by-line .show { justify-content: space-evenly; }
+.spell .oneline { align-self: stretch; font: 500 44px/1.35 "Edu SA Beginner"; text-align: left; }
+.spell .two { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.spell .two button { min-height: 84px; font-size: 27px; line-height: 1.2; }
+.spell .do .two { grid-template-columns: 1fr; }
+.spell .nudge { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.spell .nudge p { font-size: 21px; }
+.spell .nudge button { min-height: 56px; padding: 4px 18px; font-size: 21px; }
+.spell .bits { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.spell .bits b { padding: 4px 16px; font: 500 48px/1.3 "Edu SA Beginner"; background: #fdf3cf; border: 3px solid var(--line); border-radius: 14px; }
+.spell.decode .show, .spell.oneword .show { justify-content: center; gap: 24px; }
+.spell.decode .word, .spell.oneword .word { font-size: 100px; line-height: 1.2; }
+.spell.decode .ask { text-align: center; }
+.spell.look .words button { min-height: 52px; font-size: 30px; }
+@media (orientation: portrait) {
+  .spell .piece { font-size: 29px; }
+  .spell .piece.big { font-size: 36px; }
+}
