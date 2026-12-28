@@ -1,4 +1,4 @@
-// The same look for every answer: a green strip when it is right, then one sentence. After a mistake two sentences. The rest waits behind "Show me".
+// The same look for every answer: a green strip when it is right, then one sentence. After a mistake two sentences. The rest waits behind "Show me more".
 // It works on the finished page, so a new kind of question gets it without doing anything.
 const FEEDBACK = (() => {
   const LINES = '.slip, .steps li, .why li, .tip, .hint, .note p:not(.verdict)', CUT = /(?<=[.?!])\s+(?=[A-Z0-9“$]|<span class="eq">)/;
@@ -32,7 +32,7 @@ const FEEDBACK = (() => {
     for (const [place, css] of [['afterbegin', 'beside'], ['beforeend', '']]) {
       if (css && !box.querySelector('.verdict')) continue;
       const tall = box.querySelector('.verdict')?.offsetHeight;
-      box.insertAdjacentHTML(place, `<button type="button" class="show-me ${css}" data-show-me>Show me</button>`);
+      box.insertAdjacentHTML(place, `<button type="button" class="show-me ${css}" data-show-me>Show me more</button>`);
       if (fits() && (!css || box.querySelector('.verdict').offsetHeight <= tall)) return;
       box.querySelector('.show-me').remove();
     }

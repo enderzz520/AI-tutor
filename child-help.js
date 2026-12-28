@@ -2,7 +2,7 @@
 // a row of dots for how far it is, a friend who says who it is, and the answer box that calls when the working is on the scratch paper.
 const CHILD_HELP = (() => {
   const EAR = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M4 14H14L26 4V36L14 26H4Z" fill="currentColor"/><path d="M32 13Q37 20 32 27M38 8Q46 20 38 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
-  const SIGNS = { '+': 'plus', '−': 'take away', '×': 'times', '÷': 'shared by' };
+  const SIGNS = { '+': 'plus', '−': 'take away', '×': 'times', '÷': 'shared between' };
   // "4 + 6 = ?" is "What is 4 plus 6?"
   function saySum(text) {
     const words = tidy(text).replace(/[+−×÷]/g, s => ` ${SIGNS[s]} `), ask = /=\s*\?$/.test(words) ? `What is ${words.replace(/=\s*\?$/, '')}?` : words.replace(/\?/g, ' what number ').replace(/=/g, ' equals ') + '?';
@@ -25,8 +25,8 @@ if (typeof module !== 'undefined') module.exports = { CHILD_HELP };
 const roadDots = (done, left) => CHILD_HELP.dots(done, done + Math.max(left, 0));
 
 const restNow = q => checking() && !q.teach && q.ok === undefined ? CHILD_HELP.restDue(state.session.pos, state.session.rested ?? 0, q.kind === 'read' && state.session.items[state.session.pos - 1]?.id === q.id) : 0;
-const restView = n => work(`<div class="rest">${art('hero-' + hero)}${art('buddy-pebble')}</div>`, `<h1>Part ${CHILD_HELP.PARTS[n - 1]} of three is done.</h1><p class="big">You have answered ${state.session.pos} questions. Now we know better where to start.</p>
-  <button class="go" data-do="restOver">Go on</button><button data-do="home">Have a rest</button><p class="tip">You can come back later today. We keep your place.</p>`, 'resting');
+const restView = n => work(`<div class="rest">${art('hero-' + hero)}${art('buddy-pebble')}</div>`, `<h1>Part ${CHILD_HELP.PARTS[n - 1]} of three is done.</h1><p class="big">You have answered ${state.session.pos} questions. That helps us find where to start.</p>
+  <button class="go" data-do="restOver">Next part</button><button data-do="home">Have a rest</button><p class="tip">You can come back later today. We will keep your place.</p>`, 'resting');
 const helpActions = {
   restOver() { state.session.rested = CHILD_HELP.restDue(state.session.pos, 0); },
   hearPage() { say([hearPage()], 0.85); },

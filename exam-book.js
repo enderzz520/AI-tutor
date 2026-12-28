@@ -57,7 +57,7 @@ const EXAM_NAMES = { maths: ['Maths', '数学'], language: ['Language', '语言'
 function examCard() {
   if (!EXAM_BOOK.isOn(state, today())) return '';
   const test = EXAM.open(state.exam), did = p => test?.parts[p].done, count = EXAM.PARTS.filter(did).length, enough = EXAM.PARTS.some(p => test?.parts[p].date === today());
-  return `<button class="exam-card" data-do="exam"><span><b>Three short tests</b><small>${enough ? 'One is done today. The next one is for tomorrow.' : count ? `${count} of 3 done. ${homePlan().first ? 'After Today, do one.' : 'Now do one.'}` : `${homePlan().first ? 'After Today, do one.' : 'Now do one.'} Take your time.`}</small></span>
+  return `<button class="exam-card" data-do="exam"><span><b>Three short tests</b><small>${enough ? 'One is done today. The next one is for tomorrow.' : count ? `${count} of 3 done. ${homePlan().first ? 'After Today, do the next one.' : 'Now do the next one.'}` : `${homePlan().first ? 'After Today, do one.' : 'Now do one.'} Take your time.`}</small></span>
     <span class="papers">${EXAM.PARTS.map(p => `<span class="${did(p) ? 'did' : ''}">${did(p) ? '<i role="img" aria-label="done">✓</i> ' : ''}${EXAM_NAMES[p][0]}</span>`).join('')}</span></button>`;
 }
 

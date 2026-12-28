@@ -50,7 +50,7 @@ const GROWTH = (() => {
     if (!first && !near?.almost) return '';
     const one = first ?? near, title = !first ? 'This star is almost lit' : first.lit ? 'New star!' : 'This star grew today';
     return `<section class="grown" aria-label="What grew today">${STAR(first?.lit)}<div><h2>${title}</h2><p class="can">${NAME(one.id)}.</p><p>${one.how.replace(/ (?=[+−×÷=] )|(?<=[+−×÷=]) /g, '\u00a0')}</p>${first?.more && !second ? `<p class="more">${first.more}</p>` : ''}
-      ${second ? `<p class="also">${STAR(second.lit, 'small')}<span>${second.lit ? 'New star too' : 'This one grew too'}: ${NAME(second.id)}.</span></p>` : ''}</div></section>`;
+      ${second ? `<p class="also">${STAR(second.lit, 'small')}<span>${second.lit ? 'Another new star' : 'This one grew too'}: ${NAME(second.id)}.</span></p>` : ''}</div></section>`;
   }
   return { today, next, almost, html, NAME, STAR };
 })();
