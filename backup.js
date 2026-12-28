@@ -141,7 +141,7 @@ const BACKUP = (() => {
   // Over the road at the top of a question: what the child answers now is not being kept. app.js calls it after every save and every new screen
   function saveSign() {
     const on = saveFailed && ['work', 'lesson'].includes(screen), sign = document.getElementById('save-sign');
-    if (on && !sign) document.body.append(Object.assign(document.createElement('p'), { id: 'save-sign', textContent: 'Please get a grown-up. Your answers are not being saved.' })); else if (!on) sign?.remove();
+    if (on && !sign) document.body.append(Object.assign(document.createElement('p'), { id: 'save-sign', textContent: 'Please get a grown-up. This iPad cannot save your answers.' })); else if (!on) sign?.remove();
     document.getElementById('save-sign')?.setAttribute('role', 'alert');
   }
   // On the home page, next to the button for grown-ups: a small dot after two weeks. Nothing is said to the child
