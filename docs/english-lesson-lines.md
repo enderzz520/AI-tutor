@@ -75,7 +75,7 @@
 | en-apos-told-own | Here it is. First the owner, then an apostrophe and an s. |
 | en-apos-err-plural | That only means more than one. It does not show who owns something. |
 | en-apos-err-many | That is for more than one owner. How many are there here? |
-| en-apos-step-belongs | Look at the dark word. Does something belong to it here? |
+| en-apos-step-belongs | Look at the word that stands out. Does something belong to it here? |
 | en-apos-help-belongs | Look at the next word. Is it a thing that someone can own? |
 | en-apos-told-belongs | No. The word only tells us that there are more. |
 | en-apos-err-nothing | Read on. Is there a thing that they own? |
@@ -248,12 +248,12 @@
 | en-words-err-name | That is a name for somebody or something. We need a different job. |
 | en-words-err-doing | That tells us what somebody does. We need a different job. |
 | en-words-err-like | That tells us what somebody or something is like. We need a different job. |
-| en-words-step-job | Look at the dark word. Which job does it have in this sentence? |
+| en-words-step-job | Look at the word that stands out. Which job does it have in this sentence? |
 | en-words-help-job | Can you put the in front of it here? Or does somebody do it? |
 | en-words-told-job | This is its job in this sentence. |
-| en-words-step-alone | Now try one by yourself. What job has the dark word? |
+| en-words-step-alone | Now try one by yourself. Which job has the word that stands out? |
 | en-words-help-alone | Can you draw it, do it, or does it tell what something is like? |
-| en-words-told-alone | This is the job of the dark word. |
+| en-words-told-alone | This is the job of the word that stands out. |
 | en-words-step-next | Here is another one. Read the whole sentence. |
 | en-words-help-next | Ask three things. Who or what? What do they do? What is it like? |
 | en-words-told-next | This is the job that it has here. |
