@@ -118,7 +118,13 @@ const WRITE_BETTER = (() => {
     return { praise, next, drill: !m.stops ? 'marks' : m.parts < 2 ? story ? 'close' : 'example' : !m.aloud ? 'join' : null };
   }
 
-  const rules = { stationsOf, plannedOf, PARTS, countMarks, mainWords, sameReason, offTopic, pairOf, WHAT, NEXT, nextStep, dueAgain, againWhat, nextWriting, THREE, threeDone, threeResult };
+  // For the list of everything on the parent page: [what, how often]
+  function doneRows(pieces) {
+    const n = has => { const all = pieces.filter(p => has(p.more ?? {})).length; return all ? `${all} 篇` : ''; };
+    return [['自己圈句号、勾大写（手写的）', n(m => m.count)], ['自己找理由和结尾，或故事的几部分', n(m => m.parts?.length)], ['和两段短范文比，改好自己的一句', n(m => m.pair?.like !== undefined)], ['过了一阵，回头改旧作文', n(m => m.again?.date)], ['大人只看 3 处', n(m => m.three)]];
+  }
+
+  const rules = { doneRows, stationsOf, plannedOf, PARTS, countMarks, mainWords, sameReason, offTopic, pairOf, WHAT, NEXT, nextStep, dueAgain, againWhat, nextWriting, THREE, threeDone, threeResult };
   if (typeof document === 'undefined') return rules;
 
   // ---------- Step 4 on the screen ----------
@@ -147,29 +153,33 @@ const WRITE_BETTER = (() => {
   function forward(p) { p.at++; enter(p); }
 
   const go = (act, text, ready) => `<button class="go" data-do="${act}" ${ready === undefined ? '' : `data-ready ${ready ? '' : 'disabled'}`}>${text}</button>`, plain = (act, text) => `<button data-do="${act}">${text}</button>`;
-  const says = (head, big, how, ...buttons) => `<p class="ask">${head}</p><div role="status"><p class="big">${big}</p>${how ? `<p class="how">${how}</p>` : ''}</div>${buttons.join('')}`;
+  // The same Hear it button as everywhere (use.js). The marks . ? ! are said as words
+  const hears = html => { writerHeard = tidy(html.replace(/<b id="tally">.*?<\/b>/, '').replace(/ \. (and|or) \? \1 !/g, ' a full stop, a question mark $1 an exclamation mark')); };
+  const says = (head, big, how, ...buttons) => { hears(`${big} ${how}`); return `${head ? `<p class="ask">${head}</p>` : ''}<div role="status"><p class="big">${big}</p>${how ? `<p class="how">${how}</p>` : ''}</div>${buttons.join('')}`; };
   const more = 'Write a bit more first.';
-  const progress = p => again ? 'You wrote this a while ago.' : `Check ${p.at + 1} of ${stationsOf(p).length}`;
+  const progress = () => again ? 'You wrote this a while ago.' : '';
+  // How many parts are left, at the top, in the same words as in the practice (roadView in app.js)
+  function toGo(p) { const left = p.step === 4 && !p.date ? stationsOf(p).length - p.at : 0; return left > 0 ? `<b class="left">${left > 1 ? `${left} to go` : 'Last one'}</b>` : ''; }
 
   // Marks or sentences that are counted
   function countPanel(p, kind) {
     const n = total(kind), plan = plannedOf(p), stops = p.more?.count?.stop ?? 0;
     if (sub === 'mend') return says('Your green pen', kind === 'stop' ? 'Put in the stop that is missing.' : 'Make it a capital letter.', 'You can write on your own words now.', go('count', 'Count again'));
-    if (sub === 'mark') return says(progress(p), kind === 'stop' ? 'You are the teacher. Circle every stop.' : 'Tick the first letter of every sentence.', `${kind === 'stop' ? 'Look for . and ? and !' : 'Only tick it if it is a capital letter.'} <b id="tally">${tally(kind)}</b>`, go('counted', 'That is all'));
+    if (sub === 'mark') return says(progress(), kind === 'stop' ? 'You are the teacher. Circle every stop.' : 'Tick the first letter of every sentence.', `${kind === 'stop' ? 'Look for . and ? and !' : 'Only tick it if it is a capital letter.'} <b id="tally">${tally(kind)}</b>`, go('counted', 'That is all'));
     const low = kind === 'stop' ? n < plan : n < stops, first = kind === 'stop' ? stageOf(p) === 3 ? `A text like this needs ${plan} sentences or more.` : `You planned ${plan} sentences.` : `You found ${many(stops, STOPS.stop)}.`;
     const found = kind === 'stop' ? `You found ${many(n, STOPS.stop)}.` : `You ticked ${many(n, STOPS.cap)}.`;
-    return says(progress(p), `${first} ${found}`, low ? kind === 'stop' ? 'Read it aloud. Where does your voice stop?' : 'Which sentence begins with a small letter?' : kind === 'stop' ? 'That is enough for your plan.' : 'Every sentence begins well.',
+    return says(progress(), `${first} ${found}`, low ? kind === 'stop' ? 'Read it aloud. Where does your voice stop?' : 'Which sentence begins with a small letter?' : kind === 'stop' ? 'That is enough for your plan.' : 'Every sentence begins well.',
       ...low ? [go('mend', kind === 'stop' ? 'Put in a stop' : 'Mend a letter'), plain('forward', 'They are all there')] : [go('forward', 'Go on')]);
   }
   const tally = kind => `You ${kind === 'cap' ? 'ticked' : 'found'} ${total(kind)}.`;
   function partPanel(p) {
     const part = PARTS[unitOf(p).kind][partAt(p)], typed = isTyped(p);
     if (sub === 'add') return says(short ? more : 'No problem. Write it now.', part.name[0].toUpperCase() + part.name.slice(1), `You can begin: <i>${part.begin}</i>${typed ? '' : ' Then draw an arrow to its place.'}`, go('added', 'I wrote it'), plain('leaveOut', 'Not now'));
-    if (sub === 'same') return says(progress(p), 'Are these the same reason?', 'They use the same words.', go('forward', 'No, they are different'), plain('add', 'Yes. I will write a new one'));
-    return says(progress(p), `${typed ? 'Tap' : 'Draw a line under'} ${part.name}.`, short ? 'That was your first reason. Is there another one?' : part.how, go('found', typed ? 'This one' : 'I drew it', typed ? pick !== null : marksOf(partName(p)).length), plain('add', 'I cannot find it'));
+    if (sub === 'same') return says(progress(), 'Are these the same reason?', 'They use the same words.', go('forward', 'No, they are different'), plain('add', 'Yes. I will write a new one'));
+    return says(progress(), `${typed ? 'Tap' : 'Draw a line under'} ${part.name}.`, short ? 'That was your first reason. Is there another one?' : part.how, go('found', typed ? 'This one' : 'I drew it', typed ? pick !== null : marksOf(partName(p)).length), plain('add', 'I cannot find it'));
   }
   const nextLine = p => nextStep(p, whatOf(p), again ? 0 : recordOf(p).like);
-  const oldPanel = p => says(progress(p), nextLine(p), isTyped(p) ? 'Tap that sentence.' : 'Draw a line under that sentence.', go('chosen', 'This one', isTyped(p) ? pick !== null : marksOf(OLD()).length));
+  const oldPanel = p => says(progress(), nextLine(p), isTyped(p) ? 'Tap that sentence.' : 'Draw a line under that sentence.', go('chosen', 'This one', isTyped(p) ? pick !== null : marksOf(OLD()).length));
 
   // The writing with the marks of one kind on top. The writing itself cannot be changed here
   function markPaper(p, panel) {
@@ -189,6 +199,7 @@ const WRITE_BETTER = (() => {
   const words = text => `<p class="own-words">${text}</p>`;
   function rewriteView(p) {
     const r = recordOf(p), typed = isTyped(p), old = typed ? words(r.old) : oldRows(), done = sub === 'both';
+    hears(done ? '' : nextLine(p));
     const now = typed ? done ? words(r.now) : `<textarea id="better" aria-label="Your new sentence" maxlength="900" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Write it here.">${r.now ?? ''}</textarea>`
       : done ? inkSvg(kept.pages[NEW()], STRIP) : `<div class="pad ruled" data-sheet="${STRIP}" style="--rows:${STRIP[2]}"></div>`;
     const swap = done && typed && !again && (p.more.text ?? '').split(r.old).length === 2 ? plain('swap', 'Put it in my writing') : '';
@@ -200,6 +211,7 @@ const WRITE_BETTER = (() => {
   function pairView(p) {
     const pair = pairOf(p), shown = sub === 'told', list = [['weak', 0], ['strong', 1]];
     if (p.seed % 2) list.reverse();
+    hears(shown ? nextLine(p) : `Here are parts of two texts. Which one is more like yours? Look at one thing: ${WHAT[pair.what][unitOf(p).kind] ?? WHAT[pair.what]}`);
     return writer('pair', `<p class="says" role="status">${shown ? `The yellow part does it.` : 'Here are parts of two texts. Which one is more like yours?'}</p><p class="own-ask">${shown ? nextLine(p) : `Look at one thing: <b>${WHAT[pair.what][unitOf(p).kind] ?? WHAT[pair.what]}</b>`}</p>
       <div class="cards">${list.map(([k, n]) => `<button data-do="like" data-n="${n}" ${shown ? 'disabled' : ''} class="${shown && recordOf(p).like === n ? 'picked' : ''}">${shown ? HIGHLIGHT(pair[k]) : pair[k].replace(/\*/g, '')}</button>`).join('')}</div>
       <footer>${shown ? go('toOld', 'Show me my writing') : ''}</footer>`);
@@ -209,8 +221,8 @@ const WRITE_BETTER = (() => {
     const at = here(p), typed = isTyped(p), paperOr = panel => pageAt.startsWith('page') ? paperView(p, panel) : markPaper(p, panel);
     if (!at || at === 'look') return null; // writing.js has these two
     if (at === 'pair') return sub === 'pick' || sub === 'told' ? pairView(p) : sub === 'old' ? typed ? tapSheet(p, oldPanel(p)) : markPaper(p, oldPanel(p)) : rewriteView(p);
-    if (at === 'topic') return typeView(p, sub === 'mend' ? says(progress(p), 'Mend it now.', `Write about this: <i>${aboutOf(p).say}</i>`, go('forward', 'Go on')) : says(progress(p), 'Is your text still about this?', `<i>${offTopic(p)}</i>`, go('forward', 'Yes, it is'), plain('mend', 'No. I will mend it')));
-    if (at === 'drill') { const d = drillOf(p), panel = says(progress(p), d.find, d.how, go('forward', 'I checked this')); return typed ? typeView(p, panel) : paperView(p, panel); }
+    if (at === 'topic') return typeView(p, sub === 'mend' ? says(progress(), 'Mend it now.', `Write about this: <i>${aboutOf(p).say}</i>`, go('forward', 'Go on')) : says(progress(), 'Is your text still about this?', `<i>${offTopic(p)}</i>`, go('forward', 'Yes, it is'), plain('mend', 'No. I will mend it')));
+    if (at === 'drill') { const d = drillOf(p), panel = says(progress(), d.find, d.how, go('forward', 'I checked this')); return typed ? typeView(p, panel) : paperView(p, panel); }
     if (at.startsWith('part')) return typed ? sub === 'add' ? typeView(p, partPanel(p)) : tapSheet(p, partPanel(p)) : paperOr(partPanel(p));
     return paperOr(countPanel(p, at));
   }
@@ -307,7 +319,7 @@ const WRITE_BETTER = (() => {
     threeAgain() { desk.at = 0; },
     table() { openDesk('marks', desk.texts[0].id); },
   };
-  return { ...rules, enter, view, changed, actions, deskMore, openAgain, lostAgain, letGo, isAgain: () => again, endAgain() { again = false; }, withMarks, marksSay, betterSay, threeView };
+  return { ...rules, toGo, enter, view, changed, actions, deskMore, openAgain, lostAgain, letGo, isAgain: () => again, endAgain() { again = false; }, withMarks, marksSay, betterSay, threeView };
 })();
 
 if (typeof module !== 'undefined') module.exports = WRITE_BETTER;

@@ -108,3 +108,8 @@ test('no name in the new files is used twice on the page', () => {
   const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), files = [...page.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]), seen = {};
   for (const f of files) for (const m of fs.readFileSync(path.join(root, f), 'utf8').matchAll(/^(?:const|let|(?:async )?function|class) +([A-Za-z_$][\w$]*)/gm)) { assert.ok(!seen[m[1]], `${m[1]}: ${seen[m[1]]} and ${f}`); seen[m[1]] = f; }
 });
+test('the list on the parent page: what was done after the writing, and how often', () => {
+  assert.deepEqual(B.doneRows([]).map(r => r[1]), ['', '', '', '', '']);
+  const more = { count: { stop: 3 }, parts: [{ how: 'found' }], pair: { like: 0 }, again: { n: 4, what: 'stop', date: DAY }, three: { stops: 1 } };
+  assert.deepEqual(B.doneRows([done('snail', DAY, { more }), done('boot', DAY, { more: { count: { stop: 1 } } }), done('cake', DAY)]).map(r => r[1]), ['2 篇', '1 篇', '1 篇', '1 篇', '1 篇']);
+});
