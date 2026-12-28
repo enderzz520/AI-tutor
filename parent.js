@@ -1,9 +1,9 @@
 // The parent page. In Chinese, and only for grown-ups. What its buttons do is in app.js.
 const byId = (list, id) => list.find(x => x.id === id);
 const english = id => `<span lang="en">${INDEX.byId[id].name}</span>`;
-const topicName = id => ON_MAP.has(id) ? `<b>${english(id)}</b>：${INDEX.byId[id].zh}` : `带图题「${makersOf(id)[0].name}」`;
+const topicName = id => ON_MAP.has(id) ? `<b>${english(id)}</b>：${INDEX.byId[id].zh}` : makersOf(id).length ? `带图题「${makersOf(id)[0].name}」` : `语言题「${LANGUAGE_KINDS.find(k => k.topics.includes(id)).name}」`;
 const ASKS = { find: '直接找', infer: '推一推', order: '事情的先后', feel: '人物的心情', word: '词的意思', main: '全文主要讲什么', struct: '标题和图表的用处', craft: '作者为什么这样写', compare: '比两处内容' };
-const SESSIONS = { check: '找起点', reading: 'Today：阅读日', language: 'Today：语言日', practice: '练习' }, BEHIND = { maths: '带图数学', reading: '阅读', language: '语言', listen: '听写', write: '写作' };
+const SESSIONS = { check: '找起点', reading: 'Today：阅读日', language: 'Today：语言日', practice: '练习' }, BEHIND = { maths: '带图数学', challenge: '挑战题', reading: '阅读', language: '语言', listen: '听写', write: '写作' };
 
 // This week, next and stuck, from the same records as the map
 function progressText() {
@@ -28,6 +28,13 @@ function startText() {
   const says = (id, [second, other]) => ['find', 'infer'].includes(id) ? second ? other ? '两题都对' : '第 2 档对，第 3 档还不会' : other ? '第 1 档对，第 2 档还不会' : '两题都还不会，大人可以陪着读几篇'
     : second ? other ? '从第 3 档开始，过几天再查一次' : '从第 3 档开始，先看一道做好的' : other ? '从第 2 档开始，先看一道做好的' : '从第 1 档开始，大人可以陪着做几题';
   return `<p>${p.date} 完成。每样只问 2 题，拼写只问 4 个词，是大概的起点，头 5 次练习会再调。</p><ul>${got.map(([id, l]) => `<li>${START_LINES[id].name}：${says(id, l.got)}。</li>`).join('')}${words}</ul>`;
+}
+
+// The challenge questions, by how each kind went last time
+function challengeText() {
+  const { level, kinds } = state.challenge, done = Object.keys(kinds).length;
+  const row = (title, how) => { const names = CHALLENGES.filter(k => kinds[k.id]?.how === how).map(k => k.name); return `<li><b>${title}</b>（${names.length} 种）${names.length ? `：${names.join('、')}` : ''}</li>`; };
+  return done ? `<p>一共 24 种，做过 ${done} 种。现在出到 ${'★'.repeat(level)}，最难是 ★★★。</p><ul>${row('自己会', 'alone')}${row('有帮助才会', 'help')}${row('还不会', 'not')}</ul>` : '<p>还没有做过。</p>';
 }
 
 const openBlocks = new Set(); // stays open when the page is drawn again
@@ -57,15 +64,16 @@ function parentView() {
       <h2>学到哪了</h2>${progressText()}
       <button class="go" data-do="map">打开星图</button>
     </section>
-    ${block('maths', '数学', '算术、思考题、带图题、小课', `
+    ${block('maths', '数学', '算术、思考题、挑战题、带图题、小课', `
       <h3>算术</h3>${allKnown(SKILL_IDS, state.math) ? top : ''}
       <ul class="skills">${SKILLS.map(s => `<li><span>${s.name}</span><span>${status(state.math[s.id])}</span></li>`).join('')}</ul>
       <h3>思考题</h3>
       ${state.think.help.map(id => `<p class="warn">「${byId(THINK, id).name}」这一类需要大人一起看。</p>`).join('')}
       ${last('think', t => `${byId(THINK, t.id).name}，${t.ok ? '做对' : '做错'}`)}
+      <h3>挑战题</h3>${challengeText()}
       <h3>带图题</h3>${kinds(MAKERS)}
       ${lessonParent()}`)}
-    ${block('language', '语言', '找错词、动词、标点、大写、代词', kinds(LANGUAGE_KINDS))}
+    ${block('language', '语言', '找错词、动词、标点、连词、引号等 17 类', kinds(LANGUAGE_KINDS))}
     ${block('reading', '阅读', texts.length ? `读过 ${texts.length} 篇，共 ${Object.keys(TEXTS).length} 篇` : '还没有读过', `
       <p>现在读第 ${reading.level} 档，共 3 档。只数第一次就答对的。</p>
       ${reading.now ? `<p>还没读完：<b lang="en">${TEXTS[reading.now.id][2]}</b>，下次接着做第 ${reading.now.got.length + (reading.now.missed === undefined ? 1 : 0)} 题。</p>` : ''}

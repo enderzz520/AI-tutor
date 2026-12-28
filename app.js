@@ -276,7 +276,7 @@ function render() {
 }
 function workView() {
   const q = current();
-  return { math: mathView, think: mathView, made: madeView, word: wordView, dict: dictView, language: languageView, read: readView }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button><div class="road"');
+  return { math: mathView, think: mathView, made: madeView, challenge: madeView, word: wordView, dict: dictView, language: languageView, read: readView }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button><div class="road"');
 }
 const work = (show, act, kind = '') => `<div class="work ${kind}">${roadView()}<section class="show">${show}</section><section class="do">${act}</section></div>`;
 const checking = () => screen === 'work' && state.session.kind === 'check'; // the lesson uses the same keypad
@@ -285,7 +285,7 @@ const dontKnow = () => checking() ? '<button data-do="unsure">I don’t know yet
 // Keeps each sum in an explanation on one line.
 const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+(?: = \d+)?/g, '<span class="eq">$&</span>');
 
-const keypad = () => `<div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-key="${n}">${n}</button>`).join('')}
+const keypad = (first = '') => `<div class="keys">${first}${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-key="${n}">${n}</button>`).join('')}
       <button class="small" data-key="clear">Clear</button><button data-key="0">0</button><button class="small" data-key="back">Delete</button>
       ${checkButton(typed)}</div>`;
 
@@ -303,21 +303,24 @@ function mathView(q) {
   return work(show, keypad() + dontKnow());
 }
 
-// Questions from MAKERS, with a drawing. What is typed is the number, or the place of the choice.
+// Questions from MAKERS and challenge questions, with a drawing. What is typed is the number, or the place of the choice.
+// Challenge questions have hints. q.told: how many are open. The third one is the whole explanation, and then the question is over.
 function madeView(q) {
   const done = q.ok !== undefined, pics = q.choices && q.choices[0].pic, given = done ? q.given : typed === '' ? null : Number(typed);
   const button = (c, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${done ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === given ? 'wrong' : ''}">${c.pic ? `<b>${PICTURES.letter(i)}</b>${c.pic}` : c.text}</button>`;
   const slot = q.choices ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${done ? q.answer : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${q.unit}</span>` : ''}</p>`;
-  const kind = `sheet made ${pics ? 'choose' : ''} ${done ? 'done' : ''}`, scratch = done ? '' : tools('Work it out here.') + pad(0);
+  const puzzle = q.kind === 'challenge', told = q.told ?? 0, slip = puzzle && done && told < 3 && !q.ok && CHALLENGE.why(q, given);
+  const hints = told && !done ? `<ol class="hints" role="status">${q.hints.slice(0, told).map(h => `<li>${keepSums(h)}</li>`).join('')}</ol>` : '', hint = puzzle ? `<button class="tip" data-do="hint">${['Hint', 'One more hint', 'Show me how'][told]}</button>` : '';
+  const kind = `sheet made ${puzzle ? 'puzzle' : ''} ${pics ? 'choose' : ''} ${done ? 'done' : ''}`, scratch = done ? '' : tools('Work it out here.') + pad(0);
   const drawing = done ? q.explain : q.picture;
   const show = `<p class="story">${q.text}</p>
-    ${drawing ? `<div class="picture ${pics && !done && !q.strip ? 'side' : ''}">${drawing}</div>` : ''}
-    ${pics ? `<div class="tiles ${q.strip ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}${slot}${pics ? '' : scratch}`;
-  if (done) return work(show, `<div role="status">${q.example ? exampleSays : `<p class="verdict ${q.ok ? '' : 'again'}">${PICTURES.verdict(q, given)}</p>`}
+    ${drawing ? `<div class="picture ${pics && !done && !q.strip && !puzzle ? 'side' : ''}">${drawing}</div>` : ''}
+    ${pics ? `<div class="tiles ${q.strip || puzzle && q.picture ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}${slot}${pics ? '' : scratch}`;
+  if (done) return work(show, `<div role="status">${q.example ? exampleSays : `<p class="verdict ${q.ok ? '' : 'again'}">${told > 2 ? PICTURES.answerIs(q) : PICTURES.verdict(q, given)}</p>`}${slip ? `<p class="slip">${slip}</p>` : ''}
       <ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>${q.example ? `<p class="answer">${keepSums(PICTURES.answerIs(q))}</p>` : ''}</div>${nextButton(q)}`, kind);
-  if (!q.choices) return work(show, keypad() + dontKnow(), kind);
-  return work(show, `${pics ? `<p class="tap">Tap a picture.</p>${scratch}` : `<div class="options">${q.choices.map(button).join('')}</div>`}
-      ${checkButton(typed)}${dontKnow()}`, kind);
+  if (!q.choices) return work(show, hints + keypad(hint) + dontKnow(), kind);
+  return work(show, `${hints}${pics ? `<p class="tap">Tap a picture.</p>${scratch}` : `<div class="options">${q.choices.map(button).join('')}</div>`}
+      ${puzzle ? `<div class="both">${hint}${checkButton(typed)}</div>` : checkButton(typed)}${dontKnow()}`, kind);
 }
 
 // Listening questions: words and whole sentences
@@ -364,12 +367,12 @@ function advance() {
 // Finding where to start gives no feedback and goes straight on.
 function finish(ok) { answer(ok); if (checking()) advance(); }
 
-// The English questions and the short texts load after the start page. A start before that waits for them.
+// The English questions, the challenge questions and the short texts load after the start page. A start before that waits for them.
 let starting = null; // the door
 document.addEventListener('DOMContentLoaded', () => { if (starting) { const door = starting; starting = null; actions.start({ door }); save(); render(); } });
 const actions = {
   start({ door }) {
-    if (typeof LANGUAGE === 'undefined' || typeof READING === 'undefined') {
+    if (typeof LANGUAGE_2 === 'undefined' || typeof CHALLENGE === 'undefined' || typeof READING === 'undefined') {
       if (document.readyState === 'complete') location.reload(); // one of them did not arrive
       else starting = door;
       return;
@@ -389,6 +392,7 @@ const actions = {
     q.given = Number(typed);
     finish(q.given === q.answer);
   },
+  hint() { const q = current(); q.told = (q.told ?? 0) + 1; if (q.told > 2) answer(false); },
   hear() { say([current().text], 0.8); },
   unsure() { finish(false); },
   next: advance,

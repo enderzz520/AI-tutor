@@ -29,12 +29,12 @@ function question() {
   const show = `<p class="story">${q.text}</p>
     ${q.picture && !done ? `<div class="picture ${pics && !q.strip ? 'above' : ''}">${q.picture}</div>` : ''}${pics ? `<div class="tiles ${q.strip || q.picture ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}
     ${done ? `<div class="picture">${q.explain}</div>` : ''}${q.choices ? '' : slot}${hints}`;
-  const check = `<button class="go" data-do="check" ${answered() ? '' : 'disabled'}>Check</button>`, hint = `<button class="hint" data-do="hint">${['Hint', 'One more hint', 'Show me how'][told]}</button>`;
+  const check = `<button class="go" data-do="check" ${answered() ? '' : 'disabled'}>Check</button>`, hint = `<button class="tip" data-do="hint">${['Hint', 'One more hint', 'Show me how'][told]}</button>`;
   const act = done ? `<div role="status">${verdict()}<ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol></div><button class="go" data-do="another">Next</button>`
     : pics ? `<div class="tap">${HERO}<p>Tap a picture.</p></div>${hint}${check}`
     : q.choices ? `<div class="options">${q.choices.map(button).join('')}</div>${hint}${check}`
     : `${hint}<div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-key="${n}">${n}</button>`).join('')}<button class="small" data-key="clear">Clear</button><button data-key="0">0</button><button class="small" data-key="back">Delete</button>${check}</div>`;
-  return `<div class="work sheet ${pics ? 'choose' : ''} ${done ? 'done' : ''}"><nav><button data-do="menu">返回</button><p>${kind.name} ${stars(kind)}</p><button data-do="another">换一题</button></nav>
+  return `<div class="work sheet puzzle ${pics ? 'choose' : ''} ${done ? 'done' : ''}"><nav><button data-do="menu">返回</button><p>${kind.name} ${stars(kind)}</p><button data-do="another">换一题</button></nav>
     <section class="show" lang="en-AU">${show}</section><section class="do" lang="en-AU">${act}</section></div>`;
 }
 function render() { app.innerHTML = q ? question() : menu(); }

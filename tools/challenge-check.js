@@ -31,6 +31,7 @@ function faults() {
     const words = [...svg.querySelectorAll('text')].map(t => { const r = t.getBoundingClientRect(), h = r.height * .22; return { text: t.textContent, left: r.left + 1, right: r.right - 1, top: r.top + h, bottom: r.bottom - h }; });
     words.forEach((a, i) => words.slice(i + 1).forEach(b => { if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) bad.push(`"${a.text}" covers "${b.text}" in ${about}`); }));
   }
+  for (const b of document.querySelectorAll('.tiles button')) { const l = b.querySelector('b').getBoundingClientRect(), v = b.querySelector('svg'), m = v.getScreenCTM(), box = v.viewBox.baseVal; if (m.e < l.right && m.f < l.bottom - 4 && m.e + box.width * m.a > l.left) bad.push(`the letter ${b.textContent} is under its picture`); }
   const parts = [...document.querySelectorAll('.show > *, .do > *')].map(e => e.getBoundingClientRect()).filter(r => r.height);
   parts.forEach((a, i) => parts.slice(i + 1).forEach(b => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push('two parts of the page cover each other'); }));
   return bad;

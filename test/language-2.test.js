@@ -1,8 +1,6 @@
 // Checks the questions of language-2.js against the sentences in language-data-2.js, read here a second time in a different way.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { KINDS } = require('../language-2.js');
 const D = require('../language-data-2.js');
 const FIRST = require('../language-data.js');
@@ -103,9 +101,4 @@ test('every kind has curriculum codes, and asks about every knowledge point it l
     assert.equal(kind.topics.includes(null), !!kind.missing, 'say what the map does not have');
     for (const c of kind.codes) assert.match(c, /^AC9E[1234]L[AY]\d\d$/);
   }
-});
-
-test('these questions are not in the daily practice', () => {
-  const root = path.join(__dirname, '..');
-  for (const f of ['index.html', 'app.js', 'home.js', 'parent.js', 'core.js', 'topics.js']) assert.doesNotMatch(fs.readFileSync(path.join(root, f), 'utf8'), /language(-data)?-2|LANGUAGE_2/);
 });

@@ -1,20 +1,62 @@
-/* The challenge questions on challenge.html. Most of it comes from pictures.css. */
+/* The challenge questions in the daily practice and on challenge.html. Most of it comes from pictures.css. */
 .menu h2 { margin: 22px auto 10px; font-size: 24px; }
 .kinds small { font-size: 16px; font-weight: 500; color: var(--soft); }
-.sheet nav p { font-size: 18px; font-weight: 600; }
+.puzzle nav p { font-size: 18px; font-weight: 600; }
 .hints { list-style: none; padding: 0; display: grid; gap: 8px; }
 .hints li { text-align: left; padding: 8px 16px; background: #fdeeb5; border-radius: 14px; font-size: 21px; line-height: 1.35; }
-.sheet .do button.hint { min-height: 56px; padding: 6px; font-size: 22px; }
-.slip { margin-top: 8px; padding: 8px 14px; background: #fbeadb; border-radius: 14px; font-size: 22px; line-height: 1.35; }
-.sheet .story:only-child { font-size: 32px; }
+.puzzle .do button.tip { min-height: 56px; padding: 6px; font-size: 22px; }
+.puzzle .slip { margin-top: 8px; padding: 8px 14px; background: #fbeadb; border-radius: 14px; font-size: 22px; line-height: 1.35; }
+.puzzle .story:only-child { font-size: 32px; }
+/* The letter stands above the drawing, not under it. */
+.puzzle .strip b { left: 9px; top: 0; font-size: 20px; }
 @media (min-width: 601px) and (orientation: landscape) {
-  .sheet .keys { gap: 9px; }
-  .sheet .keys button { min-height: 58px; }
+  .puzzle .keys { gap: 9px; }
+  .puzzle .keys button { min-height: 58px; }
 }
 @media (max-width: 600px) {
   .menu h2 { font-size: 20px; }
   .kinds small { font-size: 13px; }
-  .hints li, .slip { font-size: 18px; }
-  .sheet .story:only-child { font-size: 24px; }
-  .sheet .do button.hint { min-height: 48px; font-size: 19px; }
+  .hints li, .puzzle .slip { font-size: 18px; }
+  .puzzle .strip button { padding-top: 26px; }
+  .puzzle .story:only-child { font-size: 24px; }
+  .puzzle .do button.tip { min-height: 48px; font-size: 19px; }
 }
+
+/* In the daily practice: the hints come above the keys or the choices. */
+.made.puzzle .both { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.made.puzzle .both .tip { min-height: 72px; }
+.made.puzzle .both .go { min-height: 72px; margin: 0; }
+.made.puzzle .do { padding-top: 12px; padding-bottom: 12px; gap: 25px; }
+.made.puzzle .story { font-size: 26px; line-height: 1.35; }
+.made.puzzle .show { padding-bottom: 14px; }
+.made.puzzle .pad { min-height: 86px; }
+.made.puzzle .sum { font-size: 38px; }
+.made.puzzle .keys button { min-height: 52px; }
+.made.puzzle .options { grid-template-columns: 1fr 1fr; }
+.made.puzzle .options button { font-size: 24px; }
+.made.puzzle .hints { gap: 6px; }
+.made.puzzle .hints li { padding: 4px 14px; font-size: 18px; line-height: 1.3; }
+.made.puzzle.done .verdict { font-size: 27px; }
+.made.puzzle.done .slip { font-size: 20px; line-height: 1.3; }
+.made.puzzle.done .steps { margin-top: 8px; font-size: 21px; line-height: 1.3; }
+.made.puzzle.done .steps li + li { margin-top: 4px; }
+.made.puzzle.done .do, .made.puzzle:not(.choose) .do { gap: 14px; }
+@media (min-width: 601px) {
+  .made.puzzle:not(.done) .picture { min-height: 100px; }
+  .made.puzzle:not(.done) .tiles.strip { height: 150px; }
+  .made.puzzle.done .picture { min-height: 180px; }
+}
+@media (orientation: landscape) {
+  .made.puzzle .keys { grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .made.puzzle .keys button { grid-column: span 2; }
+  .made.puzzle .keys button:is(.tip, .go) { grid-column: span 3; grid-row: 5; min-height: 64px; }
+}
+@media (orientation: portrait) {
+  .made.puzzle.choose:not(.done) .do { min-height: 0; }
+  .made.puzzle.choose:not(.done) .tap { display: none; }
+  .made.puzzle .keys .tip { grid-area: 1 / 4; }
+  .made.puzzle .keys .go { grid-area: 2 / 4 / 5; }
+}
+/* The tallest stack has nine piles to add, in one line. */
+.made.puzzle.done .do { padding-left: 18px; padding-right: 18px; }
+.made.puzzle.done .eq { font-size: 19px; }

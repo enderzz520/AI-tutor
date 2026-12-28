@@ -1,6 +1,6 @@
 # AI-tutor
 
-给孩子在家用的练习网页：iPad 出题，孩子用笔写在屏幕上。首页有一个 Today（每天的混合练习，最多 15 分钟）和六个门：带图数学、阅读、语言、听写、写作、星图，随时能进。只做数学和英文。设计和复习规则见 [docs/plan.md](docs/plan.md)。
+给孩子在家用的练习网页：iPad 出题，孩子用笔写在屏幕上。首页有一个 Today（每天的混合练习，最多 15 分钟）和七个门：带图数学、挑战题、阅读、语言、听写、写作、星图，随时能进。只做数学和英文。设计和复习规则见 [docs/plan.md](docs/plan.md)。
 
 ## 在 iPad 上用
 
@@ -27,7 +27,7 @@
 - `questions.js`：算术题和思考题的生成
 - `core.js`：每天练什么、各个门、复习规则、备份
 - `start.js`：头两天的「找起点」问什么
-- `home.js`：首页，Today 和六个门
+- `home.js`：首页，Today 和七个门
 - `english.js`：语言题和阅读短文在练习里的界面
 - `parent.js`：家长页
 - `writing-data.js`：写作的 6 个单元：范文、题目、理由。加单元只改这个文件，格式写在开头
@@ -35,10 +35,10 @@
 - `topics.js`：对照表，写明每类题练哪个知识点。加新的题，也在这里登记
 - `pictures.js`：带图的数学题，16 类，每类 3 档，图和出题在一起。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号。每天的练习从这里出 2 到 3 道
 - `pictures.html`、`pictures-page.js`、`pictures.css`：看这些题样子的页面，没有从别处链接，也不保存记录
-- `challenge.js`：挑战题 24 种，每种的想法都不同：多步和推理 10 种、图形和空间 8 种、找图形规律 6 种。每种标着难度、知识点编号和星图上缺什么，每题有三级提示，每个错项写着错在哪种想法。还没有接进每天的练习。画图的工具来自 `pictures.js`
+- `challenge.js`：挑战题 24 种，每种的想法都不同：多步和推理 10 种、图形和空间 8 种、找图形规律 6 种。每种标着难度、知识点编号和星图上缺什么，每题有三级提示，每个错项写着错在哪种想法。Today 每次出 1 道，Challenge 门一次 3 道。画图的工具来自 `pictures.js`
 - `challenge.html`、`challenge-page.js`、`challenge.css`：看这些题样子的页面，没有从别处链接，也不保存记录
 - `language.js`、`language-data.js`：语言题，8 类，每类 3 档：找错词再写对、写对错词、动词、句首和句末、名字的大写、词的种类、代词、介词。句子都是自己写的，错词由程序从对的词生成。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号
-- `language-2.js`、`language-data-2.js`：语言题的另外 9 类，**还没接进每天的练习**：撇号、完整句子和断句、列举的逗号、引号、连词、a/an 和 each/some、读音相同的词、比较的词、不规则复数。撇号和引号没有第 1 档
+- `language-2.js`、`language-data-2.js`：语言题的另外 9 类，和前 8 类一起进 Language 门和 Today：撇号、完整句子和断句、列举的逗号、引号、连词、a/an 和 each/some、读音相同的词、比较的词、不规则复数。撇号和引号没有第 1 档
 - `language.html`、`language-page.js`、`language.css`：看这些题样子的页面，没有从别处链接，也不保存记录
 - `lesson.js`：小课「两位数减法」，包括老师说的每一句话、规则和界面
 - `app.js`、`style.css`、`index.html`：界面

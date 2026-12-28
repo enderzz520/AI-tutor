@@ -1,4 +1,4 @@
-// Challenge questions: 24 kinds, and each one needs an idea of its own. The numbers stay small. For challenge.html, not in the daily practice yet.
+// Challenge questions: 24 kinds, and each one needs an idea of its own. The numbers stay small. For the daily practice (the rules are in core.js) and challenge.html.
 //
 // CHALLENGE.KINDS[i] says { id, name, group, hard, topics, missing, make }. hard: 1, 2 or 3. missing: what the knowledge map has no point for, or ''.
 // make(rng) gives one question:
@@ -79,7 +79,7 @@ const CHALLENGE = (() => {
   const coin = (x, y, c) => circle(x, y, 27, c >= 100 ? SUN : ['#d9e0e4', '#5f6f7a'], 'stroke-width="3"') + label(x, y, COINS[c], 20);
   const allWays = until(rng => {
     const set = oneOf(rng, [[10, 5], [20, 10], [20, 5], [20, 10, 5], [50, 10], [50, 20, 10], [200, 100], [20, 10, 5], [50, 20, 10]]), total = int(rng, 3, 24) * set.at(-1), list = ways(total, set), n = list.length, who = oneOf(rng, NAMES);
-    if (n < 3 || n > 7 || total > 1200) return;
+    if (n < 3 || n > 7 || total < set[0] || total > 1200) return;
     const mixed = list.filter(w => w.filter(Boolean).length === set.length).length, names = set.map(c => COINS[c]), said = names.slice(0, -1).join(', ') + ' and ' + names.at(-1);
     return { topic: 'mt_pbuhUQJjtt', key: [total, set].join(), text: `${who} has lots of ${said} coins. How many different ways can ${who} make exactly ${money(total)}? The order of the coins does not matter.`,
       picture: svg(pic(set.length * 72, 64, set.map((c, i) => coin(36 + i * 72, 32, c)).join('')), 'The coins'),

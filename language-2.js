@@ -1,5 +1,5 @@
 // Nine more kinds of English questions: apostrophes, whole sentences, commas in a list, speech marks, joining words, a/an and each/some,
-// words that sound the same, words that compare, and odd plurals. They are not in the daily practice yet, only on language.html.
+// words that sound the same, words that compare, and odd plurals. For the daily practice (see topics.js) and language.html.
 // The sentences are in language-data-2.js. A question looks the same as in language.js.
 // levels: the levels a kind has, when it has no level 1. Asked for level 1, it gives level 2.
 if (typeof module !== 'undefined') Object.assign(globalThis, { LANGUAGE: require('./language.js'), LANGUAGE_DATA_2: require('./language-data-2.js') });

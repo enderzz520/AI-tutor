@@ -140,5 +140,5 @@ test('24 kinds, each with a group, a difficulty and a knowledge point, or a note
 
 test('the sample page is not linked', () => {
   const root = path.join(__dirname, '..');
-  for (const f of ['index.html', 'app.js', 'home.js', 'parent.js', 'core.js']) assert.doesNotMatch(fs.readFileSync(path.join(root, f), 'utf8'), /challenge(-page)?\.(js|html)/);
+  for (const f of ['index.html', 'app.js', 'home.js', 'parent.js', 'core.js']) assert.doesNotMatch(fs.readFileSync(path.join(root, f), 'utf8'), /challenge-page|challenge\.html/);
 });
