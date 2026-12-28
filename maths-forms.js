@@ -154,7 +154,7 @@ const MATHS_FORMS = (() => {
         steps: [`Find two numbers next to each other. They are ${by} apart.`, `So ${down ? 'take away' : 'add'} ${by} every time: ${range(6, at).join(', ')}.`] });
     },
     tables(rng, level) {
-      const rows = some(rng, level === 1 ? [3, 4, 6, 9] : [4, 6, 7, 8, 9], 2).sort(), cols = some(rng, level === 1 ? [2, 5, 10] : level === 2 ? [3, 4, 5, 6] : [6, 7, 8, 9], 3).sort((a, b) => a - b), cells = rows.flatMap((r, y) => cols.map((c, x) => [r, c, y, x])), holes = some(rng, cells, 3);
+      const rows = some(rng, level === 1 ? [3, 4, 6, 9] : [4, 6, 7, 8, 9], 2).sort(), cols = some(rng, level === 1 ? [2, 5, 10] : level === 2 ? [3, 4, 5, 6] : [6, 7, 8, 9], 3).sort((a, b) => a - b), cells = rows.flatMap((r, y) => cols.map((c, x) => [r, c, y, x])), holes = some(rng, cells, 3).sort((a, b) => a[2] - b[2] || a[3] - b[3]);
       if (uniq(holes.map(([r, c]) => r * c)).length < 3) return null;
       const extra = [holes[0][0] + holes[0][1], holes[1][0] * (holes[1][1] + 1), holes[2][0] * holes[2][1] + 1].filter(x => !holes.some(([r, c]) => r * c === x));
       return put(rng, { form: 'table', topic: 'mt_K5jM7vlVhA', text: 'This is a piece of the times table. Put the right cards into the empty boxes.', head: ['×', ...cols.map(String)], rows: rows.map((r, y) => [String(r), ...cols.map((c, x) => { const i = holes.findIndex(h => h[2] === y && h[3] === x); return i < 0 ? String(r * c) : i; })]),

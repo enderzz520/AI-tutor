@@ -288,6 +288,8 @@ function workView() {
 const work = (show, act, kind = '') => `<div class="work ${kind}">${roadView()}<section class="show">${show}</section><section class="do">${act}</section></div>`;
 const checking = () => screen === 'work' && state.session.kind === 'check'; // the lesson uses the same keypad
 const dontKnow = () => checking() ? '<button data-do="unsure">I don’t know yet</button>' : '';
+// After a mistake in maths: the same question with new numbers, now. Next goes on as always.
+const onward = q => q.ok === false && !q.example && MATHS_AGAIN.KINDS.has(q.kind) ? `<div class="mf-onward"><button data-do="redo">Try it with new numbers</button>${nextButton(q)}</div>` : nextButton(q);
 const tryLike = q => q.again ? '<p class="try">Now try one like it.</p>' : '';
 
 // Keeps each sum in an explanation on one line.
@@ -307,7 +309,7 @@ function mathView(q) {
   if (answered) return work(show, `<div role="status">
       ${q.example ? exampleSays : `<p class="verdict ${q.ok ? '' : 'again'}">${q.ok ? 'Yes, that is right.' : `You wrote ${q.given}. The answer is ${q.answer}.`}</p>`}
       ${q.ok && !q.example ? '' : q.steps ? `<ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>` : `<p class="hint">${keepSums(q.hint)}</p>`}</div>
-      ${nextButton(q)}`);
+      ${onward(q)}`);
   return work(show, keypad() + dontKnow());
 }
 
@@ -327,7 +329,7 @@ function madeView(q) {
     ${drawing ? `<div class="picture ${pics && !done && !q.strip && !puzzle ? 'side' : ''}">${drawing}</div>` : ''}
     ${pics ? `<div class="tiles ${q.strip || puzzle && q.picture ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}${slot}${pics || dial ? '' : scratch}`;
   if (done) return work(show, `<div role="status">${q.example ? exampleSays : `<p class="verdict ${q.ok ? '' : 'again'}">${told > 2 ? PICTURES.answerIs(q) : PICTURES.verdict(q, given)}</p>`}${slip ? `<p class="slip">${slip}</p>` : ''}
-      <ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>${q.example ? `<p class="answer">${keepSums(PICTURES.answerIs(q))}</p>` : ''}</div>${nextButton(q)}`, kind);
+      <ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>${q.example ? `<p class="answer">${keepSums(PICTURES.answerIs(q))}</p>` : ''}</div>${onward(q)}`, kind);
   if (dial) return work(show, MATHS_3.keys(checkButton(typed)) + dontKnow(), kind);
   if (!q.choices) return work(show, hints + keypad(hint) + dontKnow(), kind);
   return work(show, `${hints}${pics ? `<p class="tap">Tap a picture.</p>${scratch}` : `<div class="options">${q.choices.map(button).join('')}</div>`}
@@ -339,7 +341,7 @@ function formView(q) {
   const done = q.ok !== undefined, given = done ? q.given : undefined, slip = done && !q.ok && MATHS_FORMS.why(q, given);
   const show = `${tryLike(q)}<p class="story">${q.text}</p>${q.picture ? `<div class="picture">${q.picture}</div>` : ''}${MATHS_FORMS.body(q, typed, done, given)}`;
   if (done) return work(show, `<div role="status">${q.example ? exampleSays : `<p class="verdict ${q.ok ? '' : 'again'}">${MATHS_FORMS.verdict(q, given)}</p>`}${slip ? `<p class="slip">${keepSums(slip)}</p>` : ''}
-      <ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>${q.example ? `<p class="answer">${MATHS_FORMS.answerIs(q)}</p>` : ''}</div>${nextButton(q)}`, 'sheet made done');
+      <ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>${q.example ? `<p class="answer">${MATHS_FORMS.answerIs(q)}</p>` : ''}</div>${onward(q)}`, 'sheet made done');
   return work(show, `${tools('Work it out here.')}${pad(0)}${checkButton(MATHS_FORMS.ready(q, typed))}${dontKnow()}`, 'sheet made form');
 }
 
@@ -354,8 +356,10 @@ function enterQuestion() {
   if (q.kind === 'read') freshPick(q);
   playFirst(q);
 }
+// The log keeps the first 3 questions that came after a mistake (importBackup in core.js). The others are only practice, and so are the ones after a challenge question.
 function answer(ok) {
   const q = current(), first = !state.words[q.id];
+  if (q.again && (q.kind === 'challenge' || (entryOf(state).fresh ?? []).length >= 3)) { q.ok ??= ok; return; }
   if (SPELLING.KINDS.includes(q.kind)) { SPELLING.record(state, q, ok, today()); return; }
   record(state, ok, today());
   if (q.kind === 'word' && !checking()) SPELLING.note(state, q, first, today());
@@ -363,7 +367,10 @@ function answer(ok) {
 function advance() {
   const { door, day } = entryOf(state);
   hush();
+  const before = current(), wrong = before.ok === false && !before.again && MATHS_AGAIN.KINDS.has(before.kind);
   next(state, today());
+  // core.js puts in a question of the same kind. The closest one is better: the same words with new numbers
+  if (wrong && state.session && current()?.again) { const { items, pos } = state.session; items[pos] = MATHS_AGAIN.next(before, items) ?? items[pos]; }
   if (!state.session) cheer = door ? 'door' : day ? 'today' : 'check';
   enterQuestion();
   fetchClips();
@@ -406,6 +413,13 @@ const actions = {
   hear() { say([current().text], 0.8); },
   unsure() { finish(false); },
   next: advance,
+  redo() {
+    const { items, pos } = state.session, q = MATHS_AGAIN.next(items[pos], items);
+    if (!q) return advance();
+    items.splice(pos + 1, 0, q);
+    state.session.pos++;
+    enterQuestion();
+  },
   peek() { current().peek = true; },
   home() { hush(); grownup(false); screen = 'start'; },
   map() { grownup(true); location.href = 'map.html'; },

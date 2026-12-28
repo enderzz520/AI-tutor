@@ -42,3 +42,8 @@
 .form:has(.mf-slip) .mf-lines button { min-height: 50px; }
 .form:has(.mf-slip) .mf-whys button { min-height: 64px; }
 .mf-row .mf-box { overflow-wrap: anywhere; font-size: 22px; }
+/* The two buttons after a mistake (maths-again.js) */
+.mf-onward { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mf-onward [data-do=redo] { min-height: 72px; padding: 6px 10px; font-size: 21px; line-height: 1.2; font-weight: 600; border-color: var(--go); }
+.made.done:has(.mf-table) .mf-table th, .made.done:has(.mf-table) .mf-table td { padding: 4px; }
+.made.done:has(.mf-table) .do { gap: 12px; padding-top: 14px; padding-bottom: 14px; }
