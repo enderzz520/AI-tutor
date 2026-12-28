@@ -12,7 +12,8 @@ function live(state, day, isRight, rng, stopAfter = Infinity, door = 'today') {
   for (let n = 1; state.session; n++) {
     const item = items[state.session.pos];
     if (item.ok === undefined) {
-      const ok = isRight(item);
+      // The question after a mistake has its own draw. Its right or wrong must not move the questions already chosen.
+      const ok = item.again ? false : isRight(item);
       if (item.kind === 'dict') item.marks = [true, ok, true];
       if (item.kind === 'read' && !ok) item.missed = 0;
       C.record(state, ok, day);

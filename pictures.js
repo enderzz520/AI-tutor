@@ -104,9 +104,12 @@ const PICTURES = (() => {
         + range(o, k => at(x0 + k % 5 * 17, y0 + Math.floor(k / 5) * 17 + (k > 9 ? room : 0), ONE).replace('<g', '<g class="one"')).join('') + note(w / 2, `${o} ${o === 1 ? 'one' : 'ones'}`)));
     }
     if (parts.length) rows.push(beside(parts, 28));
-    const all = below(rows, 16), w = Math.max(all.w + 16, 210); // never blown up too far
-    return pic(w, all.h + 16, at((w - all.w) / 2, 8, all.body));
+    const drawn = below(rows, 16), w = Math.max(drawn.w + 16, 210); // never blown up too far
+    return pic(w, drawn.h + 16, at((w - drawn.w) / 2, 8, drawn.body));
   }
+  // The key sits beside the question, not in the drawing. A count of the blocks must not see it.
+  const blockKey = (...parts) => parts.some(p => /class="(?:hundred|ten|one)"/.test(p || ''))
+    ? '<p class="place-key"><span><i class="flat"></i>= 100</span><span><i class="rod"></i>= 10</span><span><i class="one"></i>= 1</span></p>' : '';
   const BLOCKS = 'Number blocks: squares of a hundred, sticks of ten and single ones';
   const numberSteps = (h, t, o) => {
     const parts = [h && h * 100, t && t * 10, o].filter(Boolean);
@@ -1240,7 +1243,7 @@ const PICTURES = (() => {
   const verdict = (q, given) => isRight(q, given) ? 'Yes, that is right.' : `You ${q.choices ? 'chose' : q.dial !== undefined ? 'made' : 'wrote'} ${say(q, given)}. ${answerIs(q)}`;
   // For challenge.js, estimate.js, maths-2.js, maths-3.js and maths-4.js, which draw with the same tools.
   const TOOLS = { numberLine, texts, pics, bars, clock, digital, hops, columns, pictograph, tallyTable, THEMES, plates, ICONS, heap, titled, int, oneOf, range, sum, shuffle, some, NAMES, many, INK, PAPER, AGAIN, SKY, LEAF, SUN, CORAL, PLUM, TEAL, PINK, WOOD, BRIGHT, pic, svg, at, beside, below, rect, circle, line, path, poly, label, badge, TICK };
-  return { KINDS, TOOLS, letter, isRight, verdict, answerIs };
+  return { KINDS, TOOLS, letter, isRight, verdict, answerIs, blockKey };
 })();
 
 if (typeof module !== 'undefined') module.exports = PICTURES;

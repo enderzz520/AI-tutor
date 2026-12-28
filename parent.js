@@ -21,15 +21,16 @@ function progressText() {
 // What "where to start" found. Children who did the check-up before it keep that result.
 function startText() {
   const p = state.placement, names = list => list.map(x => `「${x}」`).join('、'), groups = p.groupsNotYet.map(g => WORD_GROUPS[g][0]), got = Object.entries(p.lines);
-  if (!p.done) return got.length ? '<p>还没做完，下次从停下的地方接着做。</p>' : '<p>还没有做。头两天的 Today 就是找起点。</p>';
+  const note = '<p>这一步是在找起点。先不说对不对。</p>';
+  if (!p.done) return note + (got.length ? '<p>还没做完，下次从停下的地方接着做。</p>' : '<p>还没有做。头两天的 Today 就是找起点。</p>');
   const words = `<li>拼写：${got.length ? '大约' : ''}会 ${got.length ? p.group : p.group - groups.length} 组。${groups.length ? `从「${groups[0]}」这一组开始练。还不会的是${names(groups)}。` : '问到的词全都会。'}</li>`;
   if (!got.length) {
     const skill = p.notYet.length ? byId(SKILLS, p.notYet[0]).name : null;
-    return `<p>${p.date} ${state.log.some(e => e.kind === 'check' && e.done) ? '完成' : '停在一半，已经答过的都算'}（以前的摸底）。</p><ul><li>算术：会 ${p.skill - p.notYet.length} 项。${skill ? `从「${skill}」开始练。还不会的是${names(p.notYet.map(id => byId(SKILLS, id).name))}。` : '问到的题全都会。'}</li>${words}</ul>`;
+    return note + `<p>${p.date} ${state.log.some(e => e.kind === 'check' && e.done) ? '完成' : '停在一半，已经答过的都算'}（以前的摸底）。</p><ul><li>算术：会 ${p.skill - p.notYet.length} 项。${skill ? `从「${skill}」开始练。还不会的是${names(p.notYet.map(id => byId(SKILLS, id).name))}。` : '问到的题全都会。'}</li>${words}</ul>`;
   }
   const says = (id, [second, other]) => ['find', 'infer'].includes(id) ? second ? other ? '两题都对' : '第 2 档对，第 3 档还不会' : other ? '第 1 档对，第 2 档还不会' : '两题都还不会，大人可以陪着读几篇'
     : second ? other ? '从第 3 档开始，过几天再查一次' : '从第 3 档开始，先看一道做好的' : other ? '从第 2 档开始，先看一道做好的' : '从第 1 档开始，大人可以陪着做几题';
-  return `<p>${p.date} 完成。每样只问 2 题，拼写只问 4 个词，是大概的起点，头 5 次练习会再调。</p><ul>${got.map(([id, l]) => `<li>${START_LINES[id].name}：${says(id, l.got)}。</li>`).join('')}${words}</ul>`;
+  return note + `<p>${p.date} 完成。每样只问 2 题，拼写只问 4 个词，是大概的起点，头 5 次练习会再调。</p><ul>${got.map(([id, l]) => `<li>${START_LINES[id].name}：${says(id, l.got)}。</li>`).join('')}${words}</ul>`;
 }
 
 // The challenge questions, by how each kind went last time
@@ -46,12 +47,15 @@ function parentView() {
   const { log, reading, placement } = state, table = (head, rows) => `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const last = (key, line) => {
     const items = log.filter(e => e[key]).slice(-6).reverse();
-    return items.length ? `<ul>${items.map(e => `<li>${e.date}：${line(e[key])}</li>`).join('')}</ul>` : '<p>还没有做过。</p>';
+    return items.length ? `<ul>${items.map(e => `<li>${e.date}：${line(e[key], e)}</li>`).join('')}</ul>` : '<p>还没有做过。</p>';
   };
   const minutes = seconds => Math.max(1, Math.round(seconds / 60)), week = log.filter(e => e.date > addDays(today(), -7) && e.seconds);
-  const status = r => !r ? '还没学' : r.stage === KNOWN ? '会了' : r.stage ? '在练' : '在练，上次做错';
+  const status = (r, id) => { const base = !r ? '还没学' : r.stage === KNOWN ? '会了' : r.stage ? '在练' : '在练，上次做错', note = id && freshNote(state, 'math', id); return note ? `${base}，${note}` : base; };
   const count = own => { const good = own.filter(r => r.stage >= MASTERED).length; return own.length ? [good && `会了 ${good} 项`, own.length > good && `在练 ${own.length - good} 项`].filter(Boolean).join('，') : '还没做过'; };
-  const kinds = list => `<ul class="skills">${list.map(k => `<li><span>${k.name}</span><span>${count(k.topics.map(id => state.topics[id]).filter(Boolean))}</span></li>`).join('')}</ul>`;
+  const kinds = (list, kind) => `<ul class="skills">${list.map(k => {
+    const notes = [...new Set(k.topics)].flatMap(id => { const note = freshNote(state, kind, id); return note ? [`${topicName(id)}：${note}`] : []; });
+    return `<li><span>${k.name}</span><span>${count(k.topics.map(id => state.topics[id]).filter(Boolean))}</span>${notes.length ? `<small>${notes.join('；')}</small>` : ''}</li>`;
+  }).join('')}</ul>`;
   const allKnown = (ids, records) => ids.every(id => records[id] && records[id].stage === KNOWN);
   const top = '<p class="top">已经到顶，需要加新内容。</p>';
   const wrongWords = WORD_IDS.filter(w => state.words[w] && state.words[w].stage === 0), words = f => WORD_IDS.filter(w => f(state.words[w])).length;
@@ -68,14 +72,14 @@ function parentView() {
     </section>
     ${block('maths', '数学', '算术、思考题、挑战题、带图题', `
       <h3>算术</h3>${allKnown(SKILL_IDS, state.math) ? top : ''}
-      <ul class="skills">${SKILLS.map(s => `<li><span>${s.name}</span><span>${status(state.math[s.id])}</span></li>`).join('')}</ul>
+      <ul class="skills">${SKILLS.map(s => `<li><span>${s.name}</span><span>${status(state.math[s.id], s.id)}</span></li>`).join('')}</ul>
       <h3>思考题</h3>
       ${state.think.help.map(id => `<p class="warn">「${byId(THINK, id).name}」这一类需要大人一起看。</p>`).join('')}
-      ${last('think', t => `${byId(THINK, t.id).name}，${t.ok ? '做对' : '做错'}`)}
+      ${last('think', (t, e) => `${byId(THINK, t.id).name}，${t.ok ? '做对' : '做错'}${freshNote(state, 'think', t.id) && e === log.findLast(x => x.think?.id === t.id) ? `，${freshNote(state, 'think', t.id)}` : ''}`)}
       <h3>挑战题</h3>${challengeText()}
-      <h3>带图题</h3>${kinds(MAKERS)}`)}
+      <h3>带图题</h3>${kinds(MAKERS, 'made')}`)}
     ${block('lessons', '小课', state.lessons.length ? `上过 ${new Set(state.lessons.map(l => l.id)).size} 节，共 ${LESSONS.length} 节` : '还没有上过', lessonsParent(table))}
-    ${block('language', '语言', '找错词、动词、标点、连词、引号等 25 类', kinds(LANGUAGE_KINDS))}
+    ${block('language', '语言', '找错词、动词、标点、连词、引号等 25 类', kinds(LANGUAGE_KINDS, 'language'))}
     ${block('reading', '阅读', texts.length ? `读过 ${texts.length} 篇，共 ${Object.keys(TEXTS).length} 篇` : '还没有读过', `
       <p>现在读第 ${reading.level} 档，共 3 档。只数第一次就答对的。</p>
       ${reading.now ? `<p>还没读完：<b lang="en">${TEXTS[reading.now.id][2]}</b>，下次接着做第 ${reading.now.got.length + (reading.now.missed === undefined ? 1 : 0)} 题。</p>` : ''}
