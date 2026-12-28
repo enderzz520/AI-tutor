@@ -48,9 +48,14 @@
   }
   /* The first check-up has "I don't know yet" as well as Hear it. The writing box and the picture give up a little, so 26px stay between the writing box and the keys. */
   @media (orientation: portrait) {
-    .work:has(.pad):has(.askline) .do:has([data-do=unsure]) { padding-top: 20px; padding-bottom: 14px; gap: 8px; }
+    .work .show:has(.pad) + .do:has([data-do=unsure]) { padding-top: 20px; padding-bottom: 14px; gap: 8px; }
     .show:has(.askline):not(:has(.start-note)):has(+ .do [data-do=unsure]) .pad { min-height: 84px; }
     .show:has(.askline):not(:has(.start-note)):has(+ .do [data-do=unsure]) .picture { min-height: 120px; }
+    /* A key to the blocks as well */
+    .show:has(.askline):has(.place-key):not(:has(.start-note)):has(+ .do [data-do=unsure]) { gap: 6px; }
+    .show:has(.askline):has(.place-key):not(:has(.start-note)):has(+ .do [data-do=unsure]) .picture { min-height: 100px; }
+    .show:has(.askline):has(.place-key):not(:has(.start-note)):has(+ .do [data-do=unsure]) .pad { min-height: 72px; }
+    .work:not(.made) .show:has(.try):has(.story) .pad { min-height: 100px; }
   }
   /* "Now try one like it" sits on a picture question that was already full. The writing box still keeps a palm's width from the buttons. */
   @media (orientation: portrait) {
@@ -73,6 +78,7 @@
   .work.listen .show [data-do=peek] { margin-bottom: 18px; }
   /* Landscape was full before that row. Short screens give the row's height back. */
   @media (max-height: 720px) {
+    .work.made:not(.done) .show:has(.try):has(.pad) .picture { min-height: 120px; }
     .work.lang .show:has(.askline) { gap: 8px; padding: 8px 16px; }
     .work.lang .show:has(.askline) .lines { gap: 8px; }
     .work.lang .show:has(.askline) .lines button { min-height: 52px; padding: 6px 40px 6px 16px; font-size: 26px; line-height: 1.2; }

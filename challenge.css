@@ -26,7 +26,7 @@
 .made.puzzle .both { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .made.puzzle .both .tip { min-height: 72px; }
 .made.puzzle .both .go { min-height: 72px; margin: 0; }
-.made.puzzle .do { padding-top: 12px; padding-bottom: 12px; gap: 25px; }
+.made.puzzle .do { padding-top: 14px; padding-bottom: 10px; gap: 26px; }
 .made.puzzle .story { font-size: 26px; line-height: 1.35; }
 .made.puzzle .show { padding-bottom: 14px; }
 .made.puzzle .pad { min-height: 86px; }
@@ -54,7 +54,7 @@
 @media (orientation: portrait) {
   /* A number challenge stacks the question, the picture and the writing box. The progress row made that stack too tall.
      The keypad still needs 24px under the writing box, so the bottom padding stays. */
-  .work.made.puzzle:not(.done) .show:has(.askline):has(.picture):has(.pad):not(:has(+ .do [data-do=unsure])) { gap: 5px; padding-top: 6px; padding-bottom: 12px; }
+  .work.made.puzzle:not(.done) .show:has(.askline):has(.picture):has(.pad):not(:has(+ .do [data-do=unsure])) { gap: 5px; padding-top: 4px; padding-bottom: 14px; }
   .made.puzzle.choose:not(.done) .do { min-height: 0; }
   .made.puzzle.choose:not(.done) .tap { display: none; }
   .made.puzzle .keys .tip { grid-area: 1 / 4; }
