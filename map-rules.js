@@ -38,9 +38,14 @@ function assumed(index, progress) {
   return out;
 }
 
+// Year 4 is a step up, so it asks more: everything needed first was really done here and right again some days later.
+// "Probably known" is not enough, and neither is a guess (known from "where to start", or right only once, see core.js).
+const STEP_UP = 4;
+const proven = r => !!r && r.stage >= MASTERED && !r.guess;
+
 // Open: it has been started (once open, never closed), or everything it needs is mastered or probably known.
 const isOpen = (index, progress, id, known = assumed(index, progress)) =>
-  !!progress[id] || needs(index, id).every(i => isMastered(progress, i) || known.has(i));
+  !!progress[id] || needs(index, id).every(i => index.byId[id].level === STEP_UP ? proven(progress[i]) : isMastered(progress, i) || known.has(i));
 
 // Helpful topics that are not mastered. Only a reminder, never in the way.
 function reminders(index, progress, id) {
@@ -89,4 +94,4 @@ function suggest(index, progress, max = 3, subject = null) {
   return bothSubjects(list, max).sort((a, b) => a.order - b.order);
 }
 
-if (typeof module !== 'undefined') module.exports = { MASTERED, indexMap, isMastered, chain, needs, assumed, isOpen, reminders, states, recommend, suggest };
+if (typeof module !== 'undefined') module.exports = { MASTERED, STEP_UP, proven, indexMap, isMastered, chain, needs, assumed, isOpen, reminders, states, recommend, bothSubjects, suggest };

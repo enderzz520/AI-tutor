@@ -112,7 +112,7 @@ test('map data: every topic and link has its words, and only Australian codes', 
     assert.deepEqual([t.zh, t.done], zh.topics[t.id]);
     assert.ok(t.name && t.desc && /[一-鿿]/.test(t.zh) && /[一-鿿]/.test(t.done), t.name);
     assert.ok(t.codes.every(c => /^AC9[EM]/.test(c)), t.name);
-    assert.ok(t.level >= 0 && t.level <= 3 && (t.year === null || t.year === t.level), t.name);
+    assert.ok(t.level >= 0 && t.level <= 4 && (t.year === null || t.year === t.level), t.name);
   }
   for (const l of map.links) assert.ok(l.reason && /[一-鿿]/.test(l.zh), `${l.from} ${l.to}`);
   assert.equal(Object.keys(zh.topics).length, map.topics.length);
