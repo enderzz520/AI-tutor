@@ -267,7 +267,7 @@ function roadView() {
   const monster = (name, n) => art(name, `class="monster ${step >= n ? 'aside' : ''} ${moved && step >= n && before < n ? 'moving' : ''}" style="--at:${at(n + .5)}"`);
   // How many are left. For the check-up a plan that is the same for every child, for the same reason.
   const left = (check ? CHECK_PLAN : items.length + READ_OUT.extra(state.session)) - step, says = left > (check ? 2 : 1) ? `${check ? 'About ' : ''}${left} to go` : left > 0 ? check ? 'Nearly done' : 'Last one' : check ? 'Nearly done' : 'Done';
-  return `<div class="road" aria-hidden="true" ${scene()}><b class="left">${says}</b>${monster('monster-t1', 3)}${monster('monster-t3', 7)}${art('buddy-pebble', 'class="pebble"')}
+  return `<div class="road" aria-hidden="true" ${scene()}><b class="left">${says}</b>${roadDots(step, left)}${monster('monster-t1', 3)}${monster('monster-t3', 7)}${art('buddy-pebble', 'class="pebble"')}
     ${art('hero-' + hero, `class="hero ${moved ? 'walk' : ''} ${hop ? 'hop' : ''}" style="--at:${at(step)};--from:${at(before)}"`)}</div>`;
 }
 
@@ -280,17 +280,20 @@ function render() {
   const pane = app.querySelector('.pane'), before = pane && { text: pane.dataset.text, top: pane.scrollTop };
   app.innerHTML = { start: startView, work: workView, parent: parentView, lesson: lessonView, lessons: lessonsView, writing: writingView, desk: deskView }[screen]();
   const note = screen === 'start' && won && (cheer === 'today' || cheer === 'door') ? app.querySelector('.home .card p') : null;
-  if (note) note.before(Object.assign(document.createElement('p'), { textContent: won })); // above what to do next
+  if (!showGrowth() && note) note.before(Object.assign(document.createElement('p'), { textContent: won })); // above what to do next
+  FEEDBACK.tidyUp(); // feedback.js
+  helpOnPage(); // child-help.js
   setUpPad();
   setUpText(before);
   scrollTo(0, 0);
 }
 function workView() {
-  const q = current();
+  const q = current(), rest = restNow(q);
+  if (rest) return restView(rest);
   let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, ...spellViews, language: languageView, read: readView, lesson: lessonFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button><div class="road"');
   if (checking() && state.session.pos === 0) html = html.replace(/<section class="(?:show|ask)">/, '$&<p class="start-note">We are finding your starting place. We do not say right or wrong yet.</p>');
   if (q.kind !== 'read') {
-    const said = hearLine(q);
+    const said = hearNow(q);
     const line = hearRow(voice() && said ? hearHtml(said) : '');
     if (line) html = html.replace('<section class="show">', `<section class="show">${line}`);
   }
@@ -319,7 +322,7 @@ function mathView(q) {
     : `<p class="story">${q.text}</p><p class="sum small">${q.unit === '$' ? '$ ' : ''}${slot}${q.unit === '$' ? '' : ` <span class="unit">${answered ? PICTURES.unitOf(q.unit, q.answer) : q.unit}</span>`}</p>`) + box;
   if (answered) return work(show, `<div role="status">
       ${q.example ? exampleSays : `<p class="verdict ${q.ok ? '' : 'again'}">${q.ok ? 'Yes, that is right.' : `You wrote ${q.given}. The answer is ${q.answer}.`}</p>`}
-      ${q.ok && !q.example ? '' : q.steps ? `<ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>` : `<p class="hint">${keepSums(q.hint)}</p>`}</div>
+      ${q.steps ? `<ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>` : `<p class="hint">${keepSums(q.hint)}</p>`}</div>
       ${nextOrRedo(q)}`);
   return work(show, keypad() + dontKnow());
 }
@@ -421,6 +424,7 @@ const actions = {
   ...examActions,
   ...spellActions,
   ...parentActions,
+  ...helpActions,
   check() {
     const q = current();
     if (q.kind === 'read') { checkRead(q); return; }
@@ -430,7 +434,7 @@ const actions = {
     finish(q.given === q.answer);
   },
   hint() { const q = current(); q.told = (q.told ?? 0) + 1; if (q.told > 2) answer(false); },
-  hear() { const line = hearLine(current()); if (line) say([line], 0.8); },
+  hear() { const line = hearNow(current()); if (line) say([line], 0.8); },
   unsure() { finish(false); },
   next: advance,
   redo() {

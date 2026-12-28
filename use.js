@@ -136,7 +136,9 @@ function gotRight(q) {
 
 // One true thing from this practice. One right answer is not the same as knowing it. Examples and wrong answers do not count.
 // A sum comes before a story, a picture, or a word.
+let wonFrom = []; // the questions of the practice that was just finished, for growth.js
 function wonLine(items) {
+  wonFrom = items;
   const real = (Array.isArray(items) ? items : []).filter(q => q && !q.example && q.ok === true);
   const last = kind => { for (let i = real.length - 1; i >= 0; i--) if (kind(real[i])) return real[i]; };
   const math = last(q => q.kind === 'math' && q.text);
@@ -503,4 +505,4 @@ function childName(topic) {
   return CHILD[name] || name || '';
 }
 
-if (typeof module !== 'undefined') module.exports = { spoken: hearLine, hearHtml, hearRow, clickCounts, wonLine, childName, ALOUD, tidy, SUM_SAY };
+if (typeof module !== 'undefined') module.exports = { spoken: hearLine, hearHtml, hearRow, clickCounts, wonLine, sumShown, gotRight, childName, ALOUD, tidy, SUM_SAY };

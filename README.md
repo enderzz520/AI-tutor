@@ -44,6 +44,11 @@ Listen and write 里先选一样：写词、听故事、Read aloud、Read words�
 - `core.js`：每天练什么、各个门、复习规则、备份
 - `start.js`：头两天的「找起点」问什么
 - `home.js`：首页，Today、八个门和 Clock
+- `growth.js`：做完 Today 以后，首页上那一两颗长大的星和一句具体的话；也算「哪颗星快亮了、还差什么」。只看记录，没有新学会的就不说学会
+- `feedback.js`：答对的绿条和一句理由；答错后先给两句，其余在「Show me」后面。每个页面画完以后统一处理
+- `child-help.js`：孩子自己用时的小帮手：首页和卡片页的 Hear it、「找起点」的三段和休息、一排点、伙伴说自己是谁、草稿有字而答案空着时答案框亮起来
+- `map-mine.js`：孩子的星图先只有「下一颗」和「已经会的」，「Show all」才是整张
+- `child.css`：上面四个文件的样式
 - `english.js`：语言题和阅读短文在练习里的界面
 - `reading-help.js`：练习里读短文时的帮手：Hear it、Read with me、点难词、同一类题老错时先看一页示范。小考的页面不载入它
 - `parent.js`、`parent.css`：家长页

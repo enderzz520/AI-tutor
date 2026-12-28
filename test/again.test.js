@@ -282,7 +282,7 @@ test('old records and a half-done session from before this question still open',
 
 test('the child map hides topics with no questions, and the check-up says what it is', () => {
   const names = ['mastered', 'learning', 'assumed', 'next', 'locked', 'none'];
-  assert.deepEqual(M.legendStates(true, names), names.filter(s => s !== 'none'));
+  assert.deepEqual(M.legendStates(true, names), names.filter(s => !['none', 'locked'].includes(s)));
   assert.deepEqual(M.legendStates(false, names), names);
 
   Object.assign(globalThis, {
