@@ -2,7 +2,7 @@
 // The numbers of a question are only on the screen, never in the lines.
 if (typeof module !== 'undefined') globalThis.KIT = require('./lesson-kit.js');
 
-const CLOCK = (() => {
+const READ_CLOCK = (() => {
   const { P, pick, int, write, choose, alone, draw, lesson, text } = KIT;
   const face = (t, tell) => draw(P.clock(t, tell, true), 'A clock'), next = h => h % 12 + 1, words = PICTURES.TOOLS.digital;
   // 735 is written 7:35
@@ -408,4 +408,4 @@ const PARTS = (() => {
     parent: ['分数要平均分；下面的数是一共分成几份，上面的数是有几份；分得越多，每份越小。', '1/4 和 1/8，哪一块大？为什么？', '1/4 大，因为只切成 4 块，每块更大。'],
   });
 })();
-if (typeof module !== 'undefined') module.exports = { CLOCK, NUMBERS, BIGADD, BIGTAKE, COMPARE, PARTS };
+if (typeof module !== 'undefined') module.exports = { READ_CLOCK, NUMBERS, BIGADD, BIGTAKE, COMPARE, PARTS };
