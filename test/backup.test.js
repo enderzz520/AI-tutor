@@ -32,6 +32,12 @@ test('handwriting: every line comes back, to a tenth of a point', () => {
   const [good] = file;
   for (const bad of [{ ...good, piece: '../x' }, { ...good, name: 'page-9' }, { ...good, lines: [['%%%', 0]] }, { ...good, lines: [['AAA=', 0]] }, { ...good, lines: 5 }, { ...good, unit: '<b>' }, null]) assert.equal(B.unpackInk([bad, good]).length, 1);
 });
+test('handwriting: the marks a child made, and the sentences written again, all come back', () => {
+  const names = ['stop', 'cap', 'part1', 'part2', 'part3', 'old', 'olda'].flatMap(k => [`${k}-0`, `${k}-7`]).concat('new-0', 'newa-0'), rows = names.map((name, n) => ({ piece: 'boot-x1', name, unit: 'boot', topic: 0, lines: Array.from({ length: n + 1 }, (_, i) => ({ p: Float32Array.from([n, i, n + .5, i + 1.5]), fix: false })) }));
+  const back = B.unpackInk(plain(B.packInk(names.map(n => `boot-x1/${n}`), rows)));
+  assert.deepEqual(back.map(b => [b.key, b.row.lines.map(l => [...l.p])]), rows.map(r => [`boot-x1/${r.name}`, r.lines.map(l => [...l.p])]));
+  for (const name of ['part4-0', 'part-0', 'stop-8', 'new-1', 'oldb-0', 'stop']) assert.equal(B.unpackInk(plain(B.packInk(['x'], [{ ...rows[0], name }]))).length, 0, name);
+});
 test('the reminder comes after more than 7 days without a backup', () => {
   const s = globalThis.state = C.newState(); delete box['ai-tutor-backup']; assert.equal(B.isLate(), false);
   s.log = [{ date: '2027-02-03' }]; assert.equal(B.isLate(), false); s.log[0].date = '2027-02-02'; assert.equal(B.isLate(), true);
