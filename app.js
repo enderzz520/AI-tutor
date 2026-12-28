@@ -307,18 +307,19 @@ function mathView(q) {
 // Questions from MAKERS and challenge questions, with a drawing. What is typed is the number, or the place of the choice.
 // Challenge questions have hints. q.told: how many are open. The third one is the whole explanation, and then the question is over.
 function madeView(q) {
-  const done = q.ok !== undefined, pics = q.choices && q.choices[0].pic, given = done ? q.given : typed === '' ? null : Number(typed);
+  const done = q.ok !== undefined, dial = q.dial !== undefined, pics = q.choices && q.choices[0].pic, given = done ? q.given : typed === '' ? null : Number(typed);
   const button = (c, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${done ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === given ? 'wrong' : ''}">${c.pic ? `<b>${PICTURES.letter(i)}</b>${c.pic}` : c.text}</button>`;
-  const slot = q.choices ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${done ? q.answer : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${q.unit}</span>` : ''}</p>`;
-  const puzzle = q.kind === 'challenge', told = q.told ?? 0, slip = puzzle && done && told < 3 && !q.ok && CHALLENGE.why(q, given);
+  const slot = q.choices || dial ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${done ? q.answer : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${q.unit}</span>` : ''}</p>`;
+  const puzzle = q.kind === 'challenge', told = q.told ?? 0, slip = done && !q.ok && (puzzle ? told < 3 && CHALLENGE.why(q, given) : MATHS_3.why(q, given));
   const hints = told && !done ? `<ol class="hints" role="status">${q.hints.slice(0, told).map(h => `<li>${keepSums(h)}</li>`).join('')}</ol>` : '', hint = puzzle ? `<button class="tip" data-do="hint">${['Hint', 'One more hint', 'Show me how'][told]}</button>` : '';
   const kind = `sheet made ${puzzle ? 'puzzle' : ''} ${pics ? 'choose' : ''} ${done ? 'done' : ''}`, scratch = done ? '' : tools('Work it out here.') + pad(0);
-  const drawing = done ? q.explain : q.picture;
+  const drawing = done ? q.explain : dial ? MATHS_3.dial(MATHS_3.timeOn(q, typed)) : q.picture;
   const show = `<p class="story">${q.text}</p>
     ${drawing ? `<div class="picture ${pics && !done && !q.strip && !puzzle ? 'side' : ''}">${drawing}</div>` : ''}
-    ${pics ? `<div class="tiles ${q.strip || puzzle && q.picture ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}${slot}${pics ? '' : scratch}`;
+    ${pics ? `<div class="tiles ${q.strip || puzzle && q.picture ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}${slot}${pics || dial ? '' : scratch}`;
   if (done) return work(show, `<div role="status">${q.example ? exampleSays : `<p class="verdict ${q.ok ? '' : 'again'}">${told > 2 ? PICTURES.answerIs(q) : PICTURES.verdict(q, given)}</p>`}${slip ? `<p class="slip">${slip}</p>` : ''}
       <ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>${q.example ? `<p class="answer">${keepSums(PICTURES.answerIs(q))}</p>` : ''}</div>${nextButton(q)}`, kind);
+  if (dial) return work(show, MATHS_3.keys(checkButton(typed)) + dontKnow(), kind);
   if (!q.choices) return work(show, hints + keypad(hint) + dontKnow(), kind);
   return work(show, `${hints}${pics ? `<p class="tap">Tap a picture.</p>${scratch}` : `<div class="options">${q.choices.map(button).join('')}</div>`}
       ${puzzle ? `<div class="both">${hint}${checkButton(typed)}</div>` : checkButton(typed)}${dontKnow()}`, kind);
@@ -406,6 +407,7 @@ const actions = {
   marked() { answer(current().marks.every(Boolean)); advance(); },
   home() { hush(); grownup(false); screen = 'start'; },
   map() { grownup(true); location.href = 'map.html'; },
+  clock() { location.href = 'clock.html'; }, // one clock after the other. It writes nothing into the records
   stars() { grownup(false); location.href = 'map.html'; }, // the child's own view of the map
 };
 // The map in Chinese only opens from the parent page, and only from there does #parent come back without holding the button.
@@ -444,9 +446,10 @@ function restart() {
   document.getElementById('restarted').textContent = '好了。下次练习就从找起点开始。';
 }
 
+MATHS_3.hands(app, () => MATHS_3.timeOn(current(), typed), t => { typed = String(t); app.querySelector('[data-do=check]').disabled = false; });
 app.addEventListener('click', e => {
   const b = e.target.closest('button, [role=button]');
-  if (!b || stroke) return; // a palm must not press a button while the pen is writing
+  if (!b || stroke || b.dataset.hand) return; // a palm must not press a button while the pen is writing
   const { key, pick: choice, mark, value, saved, pad: tool, hero: id, picture, do: action } = b.dataset;
   if (tool) {
     if (tool === 'rub') { rubbing = !rubbing; b.setAttribute('aria-pressed', rubbing); return; }

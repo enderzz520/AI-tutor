@@ -29,7 +29,7 @@
 - `questions.js`：算术题和思考题的生成
 - `core.js`：每天练什么、各个门、复习规则、备份
 - `start.js`：头两天的「找起点」问什么
-- `home.js`：首页，Today 和八个门
+- `home.js`：首页，Today、八个门和 Clock
 - `english.js`：语言题和阅读短文在练习里的界面
 - `parent.js`：家长页
 - `writing-data.js`：写作的 6 个单元：范文、题目、理由。加单元只改这个文件，格式写在开头
@@ -38,6 +38,8 @@
 - `pictures.js`：带图的数学题，16 类，每类 3 档，图和出题在一起。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号。每天的练习从这里出 2 到 3 道
 - `estimate.js`：估算题 2 类，每类 3 档，格式和带图的数学题一样：最接近哪个十或哪个百、大约是多少。不出正好在中间的数。画图的工具来自 `pictures.js`
 - `pictures.html`、`pictures-page.js`、`pictures.css`：看这些题样子的页面，没有从别处链接，也不保存记录
+- `maths-3.js`：补缺口的数学题。现在有「看钟认到几分」：认读、past 和 to、拨针、过几分钟以后是几点，3 档。每个错项写着错在哪。拨针也在这里：长针一次走 1 分钟，短针跟着走，要正好到那一分钟才算对
+- `clock.html`：首页左下角的 Clock。一个钟，点 New clock 就换一题，随便做多少。用的是 `pictures-page.js`，只记住上次选的档，不写进学习记录
 - `maths-4.js`：接着往上的数学题 10 类，每类 3 档，多数是 Year 4，画图的工具来自 `pictures.js`。知识点清单、还没有题的点和模拟的数字见 [docs/year-4.md](docs/year-4.md)
 - `maths-4.html`：看这 10 类题样子的页面，没有从别处链接，也不保存记录
 - `tools/three-children.js`：让三个假孩子练 60 天，看新知识点开得多快、什么时候到 Year 4

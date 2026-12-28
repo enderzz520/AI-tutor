@@ -59,7 +59,10 @@ button.go:disabled { background: #b8c9c4; border-color: #b8c9c4; color: #3d4f49;
 .door small { padding: 2px 12px; border-radius: 14px; font-size: 18px; }
 .door .help { background: #b34d14; }
 .door i { width: 34px; border-radius: 50%; line-height: 34px; }
-.home .grownups { position: static; width: auto; align-self: flex-end; min-height: 48px; padding: 4px 16px; }
+.home .grownups { position: static; width: auto; min-height: 48px; padding: 4px 16px; }
+.foot { display: flex; justify-content: space-between; align-items: center; }
+.home .clock { min-height: 60px; padding: 4px 26px 4px 16px; display: flex; align-items: center; gap: 12px; font-size: 24px; }
+.home .clock svg { width: 46px; }
 @media (orientation: portrait) {
   .home { padding: 20px 24px 14px; }
   .doors { flex: 4 1 440px; max-height: 580px; }

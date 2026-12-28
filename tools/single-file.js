@@ -1,5 +1,6 @@
 // Puts one page into one HTML file that works without a network. Keep the file outside this repo.
 //   node tools/single-file.js /tmp/pictures.html                     the picture questions
+//   node tools/single-file.js /tmp/clock.html clock.html             Clock, without the home page it comes from
 //   node tools/single-file.js /tmp/maths-4.html maths-4.html         the ten kinds of maths questions after those
 //   node tools/single-file.js /tmp/challenge.html challenge.html    the challenge questions
 //   node tools/single-file.js /tmp/exam.html exam.html              the monthly test. For looking only: open it with ?sample. Next to index.html it is the test of the pretend child
@@ -15,7 +16,7 @@ const types = { '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xm
 const data = f => `data:${types[path.extname(f)]};base64,${read(f).toString('base64')}`;
 const [out, page = 'pictures.html'] = process.argv.slice(2);
 if (!out) throw new Error('Say where the file goes: node tools/single-file.js <file.html> [page]');
-const sample = !['pictures.html', 'maths-4.html', 'challenge.html'].includes(page);
+const sample = !['pictures.html', 'clock.html', 'maths-4.html', 'challenge.html'].includes(page);
 let first = '';
 if (['index.html', 'exam.html'].includes(page)) first = `const ART = ${JSON.stringify(Object.fromEntries(fs.readdirSync(path.join(root, 'art')).filter(f => /\.(webp|svg)$/.test(f)).map(f => [path.parse(f).name, data(`art/${f}`)])))};\n`;
 if (sample) first += `if (!localStorage.getItem('ai-tutor')) localStorage.setItem('ai-tutor', ${JSON.stringify(JSON.stringify(pretendChild()))});\n`;

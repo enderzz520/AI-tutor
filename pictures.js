@@ -424,13 +424,14 @@ const PICTURES = (() => {
   }
   const hand = (deg, length, width, colour, name) => `<g class="${name}" transform="rotate(${r1(deg)})">${line(0, 14, 0, -length, colour, width, 'stroke-linecap="round"')}${poly([[-width * 1.1, -length + 8], [0, -length - 9], [width * 1.1, -length + 8]], [colour, colour], 2, 'stroke-linejoin="round"')}</g>`;
   // tell marks how far the minute hand has come, counting in fives around the outside
-  function clock(t, tell = false) {
+  // fine: longer marks for the minutes, and a long hand that reaches them
+  function clock(t, tell = false, fine = false) {
     const c = tell ? 152 : 124, m = minuteOf(t), spot = (deg, r) => [r * Math.sin(deg * Math.PI / 180), -r * Math.cos(deg * Math.PI / 180)];
     const wedge = tell && m ? poly([[0, 0], ...arc(66, 0, m * 6)], ['#cfe9f5', 'none'], 0) : '';
     const fives = tell ? range(Math.max(1, Math.floor(m / 5)), i => { const n = m ? (i + 1) * 5 : 0; return label(...spot(n * 6, 138), n, 19, `fill="${MINUTE}"`); }).join('') : '';
     return pic(2 * c, 2 * c, at(c, c, circle(0, 0, 118, SUN, 'stroke-width="3"') + circle(0, 0, 106, [PAPER, SUN[1]], 'stroke-width="3"') + wedge
-      + range(60, i => line(...spot(i * 6, i % 5 ? 99 : 94), ...spot(i * 6, 103), INK, i % 5 ? 1.5 : 3.5)).join('') + range(12, i => label(...spot((i + 1) * 30, 83), i + 1, 21)).join('')
-      + hand(norm(t) / 2, 35, 8, HOUR, 'hour') + hand(m * 6, 61, 5, MINUTE, 'minute') + circle(0, 0, 7, [INK, INK]) + fives));
+      + range(60, i => line(...spot(i * 6, i % 5 ? fine ? 93 : 99 : fine ? 89 : 94), ...spot(i * 6, 103), INK, i % 5 ? fine ? 2 : 1.5 : 3.5)).join('') + range(12, i => label(...spot((i + 1) * 30, fine ? 76 : 83), i + 1, 21)).join('')
+      + hand(norm(t) / 2, 35, 8, HOUR, 'hour') + hand(m * 6, fine ? 82 : 61, 5, MINUTE, 'minute') + circle(0, 0, 7, [INK, INK]) + fives));
   }
   const screen = t => pic(220, 92, rect(3, 3, 214, 80, PLUM, 'stroke-width="3" rx="18"') + rect(18, 15, 184, 56, ['#24384a', INK], 'stroke-width="2" rx="9"') + label(110, 43, digital(t), 44, 'fill="#c9f7d4" letter-spacing="2"') + path('M44 84v6M176 84v6', ['none', PLUM[1]], 7, 'stroke-linecap="round"'));
   const CLOCK = 'A clock face';
@@ -1234,11 +1235,11 @@ const PICTURES = (() => {
   const CAPITALS = new RegExp(`^(${[...NAMES, ...WEEK, ...MONTHS.map(m => m[0]), 'Line [A-D]'].join('|')})\\b`);
   const inside = text => /^[A-Z][a-z]/.test(text) && !CAPITALS.test(text) ? text[0].toLowerCase() + text.slice(1) : text;
   const isRight = (q, given) => given === q.answer; // given: the number, or the place of the choice
-  const say = (q, x) => q.choices ? q.choices[x].pic ? letter(x) : inside(q.choices[x].text) : q.unit === '$' ? `$${x}` : x;
+  const say = (q, x) => q.choices ? q.choices[x].pic ? letter(x) : inside(q.choices[x].text) : q.dial !== undefined ? digital(x) : q.unit === '$' ? `$${x}` : x;
   const answerIs = q => `The answer is ${String(say(q, q.answer)).replace(/\.$/, '')}.`;
-  const verdict = (q, given) => isRight(q, given) ? 'Yes, that is right.' : `You ${q.choices ? 'chose' : 'wrote'} ${say(q, given)}. ${answerIs(q)}`;
-  // For challenge.js, estimate.js and maths-4.js, which draw with the same tools.
-  const TOOLS = { numberLine, texts, pics, bars, clock, heap, titled, int, oneOf, range, sum, shuffle, some, NAMES, many, INK, PAPER, AGAIN, SKY, LEAF, SUN, CORAL, PLUM, TEAL, PINK, WOOD, BRIGHT, pic, svg, at, beside, below, rect, circle, line, path, poly, label, badge, TICK };
+  const verdict = (q, given) => isRight(q, given) ? 'Yes, that is right.' : `You ${q.choices ? 'chose' : q.dial !== undefined ? 'made' : 'wrote'} ${say(q, given)}. ${answerIs(q)}`;
+  // For challenge.js, estimate.js, maths-3.js and maths-4.js, which draw with the same tools.
+  const TOOLS = { numberLine, texts, pics, bars, clock, digital, hops, heap, titled, int, oneOf, range, sum, shuffle, some, NAMES, many, INK, PAPER, AGAIN, SKY, LEAF, SUN, CORAL, PLUM, TEAL, PINK, WOOD, BRIGHT, pic, svg, at, beside, below, rect, circle, line, path, poly, label, badge, TICK };
   return { KINDS, TOOLS, letter, isRight, verdict, answerIs };
 })();
 

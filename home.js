@@ -1,4 +1,4 @@
-// The home page: Today, eight doors with a picture each, and a small row of friends. Opened again after everything that is finished.
+// The home page: Today, eight doors with a picture each, a small row of friends, and Clock. Opened again after everything that is finished.
 const DOOR_ART = (() => {
   const line = (d, colour = '#4b3a2a', fill = 'none', width = 3) => `<path d="${d}" fill="${fill}" stroke="${colour}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const pencil = (x, y, size = 1) => `<g transform="translate(${x} ${y}) rotate(40) scale(${size})">${line('M-6-40H6V22L0 36L-6 22Z', '#8a6410', '#ffd65c')}${line('M-6 22H6L0 36Z', '#8a6410', '#f6e3bd')}${line('M-6-40H6V-30H-6Z', '#a33e2c', '#ef8a78')}</g>`;
@@ -16,6 +16,7 @@ const DOOR_ART = (() => {
     write: svg('#e6dff3', `<path d="M30 16H112V96H30Z" fill="#fffdf6" stroke="#4b3a2a" stroke-width="3" stroke-linejoin="round"/>${line('M30 36H112M30 56H112M30 76H112', '#9cc3d8', 'none', 2)}${line('M40 32q4-14 8-2q4 8 8-2q4-10 8 2q5 6 9-2M40 52q5-12 9-1q5 8 9-2q5-10 9 1M40 72q4-12 8-1q5 7 9-2', '#1d2f3f', 'none', 2.5)}${pencil(116, 60, 1.05)}`),
     lessons: svg('#d9ecd9', `${line('M52 88L44 102M122 88L130 102', '#8a5a2b', 'none', 5)}${line('M44 14H142V88H44Z', '#8a5a2b', '#2f6b56', 6)}<text x="108" y="60" text-anchor="middle" font-family="Edu SA Beginner" font-size="28" font-weight="700" fill="#fffdf6">1 + 2</text>${line('M84 74H130', '#a9d4bf', 'none', 3)}
       ${line('M12 102V74Q14 58 28 58Q42 58 44 74V102Z', '#4b3a2a', '#ef8a78')}${line('M38 68L62 50', '#4b3a2a', 'none', 8)}${line('M38 68L60 51.5', '#ef8a78', 'none', 4)}${line('M60 52L80 32', '#8a6410', 'none', 3)}<circle cx="28" cy="42" r="14" fill="#f6d2b0" stroke="#4b3a2a" stroke-width="3"/>${line('M14 42Q12 24 28 25Q44 24 42 42Q36 32 28 34Q18 34 14 42Z', '#4b3a2a', '#7a4a24')}<circle cx="25" cy="42" r="1.8" fill="#1d2f3f"/><circle cx="34" cy="42" r="1.8" fill="#1d2f3f"/>${line('M26 48q4 3 7 0', '#1d2f3f', 'none', 2)}`),
+    clock: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#fffdf6" stroke="#b27312" stroke-width="5"/><path d="M24 24L16 17" stroke="#bd4326" stroke-width="5" stroke-linecap="round"/><path d="M24 24L33 11" stroke="#1f6f9c" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="24" r="3" fill="#1d2f3f"/></svg>',
     map: svg('#17233f', `${line('M34 82L58 54L92 66L126 30M58 54L66 26', '#8fa8d8', 'none', 2)}${star(34, 82, 13, '#ffd65c')}${star(58, 54, 11, '#9ed3ff')}${star(92, 66, 14, '#ffd65c')}${star(126, 30, 12, '#ffc588')}${star(66, 26, 8, '#fff')}<g fill="#cfdcf5"><circle cx="24" cy="34" r="2"/><circle cx="104" cy="24" r="2"/><circle cx="136" cy="72" r="2"/><circle cx="70" cy="90" r="2"/></g>`),
   };
 })();
@@ -36,5 +37,5 @@ function startView() {
     <button class="go today" data-do="start" data-door="today">${art('hero-' + hero)}<span><b>${starting ? 'One moment …' : 'Today'}</b><small>${halfDone('today') ? 'Keep going' : check ? 'Some questions will be hard. That is OK.' : doneToday('today') ? 'Done. You can go again.' : 'A mix of everything'}</small></span></button>
     ${examCard()}
     <div class="doors">${Object.keys(DOOR_NAMES).map(door).join('')}</div>
-    ${grownups}</div>`;
+    <div class="foot"><button class="clock" data-do="clock">${DOOR_ART.clock}Clock</button>${grownups}</div></div>`;
 }

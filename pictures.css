@@ -58,6 +58,17 @@
 .sheet .do .go { min-height: 80px; }
 .sheet .verdict { font-size: 30px; line-height: 1.25; }
 .sheet .steps { font-size: 23px; }
+.sheet .slip { margin-top: 8px; padding: 8px 14px; background: #fbeadb; border-radius: 14px; font-size: 22px; line-height: 1.35; }
+/* A clock with hands to move */
+[data-dial] { touch-action: none; cursor: grab; max-width: 560px !important; } /* bigger than other drawings: a finger has to hit one minute */
+.turn { display: grid; gap: 18px; }
+.turn p { font-size: 24px; font-weight: 600; text-align: center; }
+.turn [role=group] { display: grid; grid-template-columns: 1fr 84px 84px; gap: 12px; align-items: center; font-size: 25px; font-weight: 600; }
+.turn [role=group] button { min-height: 72px; padding: 0; font-size: 38px; }
+/* Clock: one clock after the other */
+.fresh { min-height: 76px; display: flex; align-items: center; justify-content: center; gap: 14px; background: #ffe28a; border-color: #b27312; font-size: 28px; }
+.fresh svg { width: 34px !important; height: 34px !important; margin: 0 !important; fill: none !important; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.clock .picture > svg { max-width: 560px !important; }
 .tap { text-align: center; font-size: 28px; }
 .tap .hero { height: 150px; }
 
@@ -95,6 +106,11 @@
   .sheet .options button { min-height: 60px; font-size: 21px; }
   .sheet .verdict { font-size: 24px; }
   .sheet .steps { font-size: 19px; margin-top: 6px; }
+  .sheet .slip { font-size: 18px; }
+  .turn { gap: 10px; }
+  .turn p, .turn [role=group] { font-size: 19px; }
+  .turn [role=group] { grid-template-columns: 1fr 64px 64px; }
+  .turn [role=group] button { min-height: 56px; }
   .sheet .steps li + li { margin-top: 3px; }
   .picture > svg { max-height: 34dvh; }
   .done .picture > svg { max-height: 46dvh; }

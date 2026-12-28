@@ -8,6 +8,7 @@ const path = require('node:path');
 const { chromium, webkit } = require('playwright');
 const C = require('../core.js');
 const { pretendChild } = require('./pretend-child.js');
+const { setClock } = require('./set-clock.js');
 
 const root = path.join(__dirname, '..'), shots = path.join(root, 'docs', 'screenshots');
 const RECORDINGS = fs.readdirSync(path.join(root, 'audio')).filter(f => f.endsWith('.m4a')).map(f => path.join(root, 'audio', f));
@@ -185,6 +186,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
         if (order) for (const i of right ? answer : [...answer].reverse()) await tap(`[data-turn="${i}"]`);
         else await tap(choices ? `[data-choice="${right ? answer : other}"]` : `.pane .s[data-s="${right ? answer : other}"]`);
       } else if (q.choices) await tap(`[data-pick="${right ? q.answer : (q.answer + 1) % q.choices.length}"]`);
+      else if (q.dial !== undefined) await setClock(page, right ? q.answer : (q.answer + 60) % 720);
       else { assert.ok(q.answer !== undefined, JSON.stringify(q)); await t.type(right ? q.answer : q.answer + 1); }
       return tap('[data-do=check]');
     },
@@ -362,19 +364,22 @@ async function languageDay(browser, engine, size, base) {
     },
     // Questions with a drawing: a finger and the pen both write, the first one is wrong and explained, a refresh keeps the explanation
     async made(q, n) {
-      const given = n ? q.answer : q.choices ? (q.answer + 1) % q.choices.length : q.answer + 1;
+      const dial = q.dial !== undefined, given = n ? q.answer : q.choices ? (q.answer + 1) % q.choices.length : dial ? (q.answer + 60) % 720 : q.answer + 1;
       assert.equal(await page.innerText('.story'), q.text);
       assert.ok(await page.isDisabled('[data-do=check]'));
+      if (dial) await setClock(page, given); // no box for writing: the clock needs the room
+      else {
       const box = await page.locator('.pad canvas').boundingBox(), line = n => [[0, 1, 2, 3].map(k => [box.x + 30 + k * 25, box.y + box.height * n / 3 + k * 2])];
       await t.later(5000); await t.draw('touch', line(1)); const one = (await t.ink()).n;
       await t.draw('pen', line(2)); assert.ok(one > 100 && (await t.ink()).n > one + 100, 'finger and pen write');
       if (q.choices) await page.tap(`[data-pick="${given}"]`); else await t.type(given);
       assert.ok((await t.ink()).n > one, 'choosing keeps the writing');
+      }
       await t.shot(n ? 'picture-' + n : '4-picture'); await press('[data-do=check]');
       const said = await verdict();
       if (n) assert.equal(said, 'Yes, that is right.');
       else {
-        assert.match(said, /^You (chose|wrote) .+\. The answer is .+\.$/);
+        assert.match(said, /^You (chose|wrote|made) .+\. The answer is .+\.$/);
         assert.equal(await page.locator('.steps li').count(), q.steps.length); assert.ok(await page.locator('.picture svg').count());
         await t.shot('5-picture-wrong'); await reload();
         assert.equal(await verdict(), said);
@@ -602,6 +607,38 @@ async function english(browser, engine, size, base) {
   await t.close();
 }
 
+// The clock with hands to move: a finger, the pen and the buttons, one minute at a time. The page stays still, and a mistake is explained.
+async function movingHands(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page } = t;
+  const ask = (level, answer) => page.evaluate(([level, answer]) => {
+    let q; do q = MATHS_3.KINDS[0].make(Math.random, level); while (q.dial === undefined || answer && q.answer !== answer);
+    state.session = { date: today(), door: 'maths', at: 0, kind: 'practice', pos: 0, items: [{ kind: 'made', id: q.topic, level, ...q }] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice', door: 'maths' }]; screen = 'work'; typed = ''; strokes = []; stepShown = null; save(); render(); renderedAt = 0;
+    return q;
+  }, [level, answer]);
+  const now = () => page.evaluate(() => { const at = c => Number(document.querySelector(c).getAttribute('transform').match(/[\d.]+/)[0]); const t = MATHS_3.timeOn(current(), typed); return { t, fits: at('[data-dial] .hour') === t / 2 && at('[data-dial] .minute') === t % 60 * 6, top: scrollY }; });
+  const is = async (want, what) => assert.deepEqual(await now(), { t: want, fits: true, top: 0 }, what);
+  const drag = async (type, r, ...degs) => { const c = await page.evaluate(() => { const svg = document.querySelector('[data-dial]'), m = svg.getScreenCTM(), v = svg.viewBox.baseVal; return [m.e + v.width / 2 * m.a, m.f + v.height / 2 * m.d, m.a]; }); await t.draw(type, [degs.map(d => [c[0] + r * c[2] * Math.sin(d * Math.PI / 180), c[1] - r * c[2] * Math.cos(d * Math.PI / 180)])]); };
+  await ask(2, 156); await t.layout('a clock to set');
+  const wide = await page.evaluate(() => document.querySelector('[data-dial]').getScreenCTM().a * 91 * Math.PI / 30);
+  assert.ok(wide > 11, `one minute is only ${wide} px wide`);
+  assert.ok(await page.isDisabled('[data-do=check]'));
+  await drag('touch', 28, 0, 30, 61); await is(120, 'the short hand by finger');
+  await drag('touch', 80, 0, 6); await is(121, 'one minute');
+  await drag('touch', 80, 6, 100, 214); await is(156, 'the long hand by finger, and the short one goes along');
+  await page.tap('[data-hand="1"]'); await is(157, 'a button'); await page.tap('[data-hand="60"]'); await is(217, 'an hour on');
+  await t.shot('hands-1');
+  await page.tap('[data-do=check]');
+  assert.equal(await page.innerText('.verdict'), 'You made 3:37. The answer is 2:36.');
+  assert.match(await page.innerText('.slip'), /^Start with the hour\./); await t.shot('hands-2-wrong');
+  await page.reload(); await page.evaluate(() => { screen = 'work'; render(); });
+  assert.equal(await page.innerText('.verdict'), 'You made 3:37. The answer is 2:36.');
+  const { dial, answer } = await ask(3), far = (answer - dial + 720) % 720; await t.later(5000); // the clock begins at the time now. Over the 12 with the pen
+  await is(dial, 'the time now'); await drag('pen', 80, ...[0, .3, .6, 1].map(x => (dial + Math.round(x * far)) % 60 * 6)); await is(answer, 'the long hand by pen, into the next hour');
+  await page.evaluate(() => { renderedAt = 0; }); await page.tap('[data-do=check]'); assert.equal(await page.innerText('.verdict'), 'Yes, that is right.');
+  assert.deepEqual(t.errors ?? [], []);
+  await t.close();
+}
+
 // Every kind of question with a drawing, at every level: the longest words, the longest steps and a few by chance, asked and answered wrong.
 async function drawings(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page } = t, bad = [];
@@ -622,7 +659,7 @@ async function drawings(browser, engine, size, base) {
     // The drawing is there, large enough, and inside its box
     const [n, low, room] = await page.evaluate(() => { const all = [...document.querySelectorAll('.picture > svg, .tiles svg')].map(x => x.getBoundingClientRect()); const pad = document.querySelector('.pad'); return [all.length, Math.min(...all.map(r => r.height)), pad ? pad.clientHeight : null]; });
     if (n ? low < 50 : item.picture) bad.push(`${where}: drawing ${low} high`); // some questions are only numbers to choose from
-    if (!done && room < 85) bad.push(`${where}: only ${room} to write on`);
+    if (!done && item.dial === undefined && room < 85) bad.push(`${where}: only ${room} to write on`);
     if (/[一-鿿]/.test(await page.innerText('#app'))) bad.push(`${where}: Chinese words`);
   }
   assert.deepEqual(bad.slice(0, 12), [], `${engine} ${size}: ${bad.length} of ${items.length * 3}`);
@@ -1646,7 +1683,7 @@ async function writingFull(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait smallLesson
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, readingDay, languageDay, progress, fits, english, drawings, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, readingDay, languageDay, progress, fits, english, drawings, movingHands, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);
