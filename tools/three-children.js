@@ -10,19 +10,21 @@ const CHILDREN = { // how often they are right. item, its knowledge point
   '位值一直错': (_, topic) => topic === 'mt_aPBzD28_mT' ? 0 : .88,
   '会语文不会数学': i => MATHS.includes(i.kind) ? .35 : .97,
 };
+const PARTS = ['writing', 'hear', 'aloud', 'decode', 'challenge', 'word', 'dict', 'lesson'];
 const middle = list => list.map(x => x ?? Infinity).sort((a, b) => a - b)[Math.floor(list.length / 2)], mean = list => list.reduce((a, b) => a + b, 0) / (list.length || 1);
 // root: where the code is. common: only count these points, so that two versions can be compared. areas: which points make up a part
 function sixtyDays(root, right, seed, days = 60, common = null, areas = require('../topics.js').AREAS) {
-  const at = f => require(path.join(root, f)), C = at('core.js'), T = at('topics.js'), S = at('spelling.js'), M = at('map-rules.js'), { live, seeded } = at('tools/pretend-child.js');
-  const level = Object.fromEntries(at('data/map.js').topics.map(t => [t.id, t.level])), state = C.newState(), rng = seeded(seed), out = { perDay: [], areas: {}, gaps: [] }, seen = {};
+  const at = f => require(path.join(root, f)), C = at('core.js'), T = at('topics.js'), S = at('spelling.js'), R = at('read-aloud.js'), M = at('map-rules.js'), { live, seeded } = at('tools/pretend-child.js');
+  const level = Object.fromEntries(at('data/map.js').topics.map(t => [t.id, t.level])), state = C.newState(), rng = seeded(seed), out = { perDay: [], areas: {}, gaps: [], kinds: {} }, seen = {};
   const last = {}, points = y => [...T.COVERED].filter(id => id !== T.PLANNING && level[id] === y && (!common || common.has(id)));
   for (let d = 1, day = START; d <= days; d++, day = C.addDays(day, 1)) {
     const before = { ...C.progressOf(state), ...state.topics };
     const { items } = live(state, day, i => rng() < (typeof right === 'number' ? right : right(i, S.KINDS.includes(i.kind) ? null : T.topicOf(i))), rng, Infinity, 'today', true);
     const asked = items.filter(i => !S.KINDS.includes(i.kind) && !i.example && i.ok !== undefined), topics = asked.map(T.topicOf), now = C.progressOf(state), known = M.assumed(C.INDEX, now);
     const fresh = i => topics[i] && !before[topics[i]];
-    const spelling = i => S.KINDS.includes(i.kind), more = i => spelling(i) ? S.SECONDS[i.kind] : S.SECONDS.more?.[i.kind] ?? 0; // S.SECONDS.more: only in older versions
-    const done = items.filter(i => i.kind === 'lesson' || i.example || i.ok !== undefined && !i.again), seconds = C.estimate(done.filter(i => !spelling(i))) + done.reduce((n, i) => n + more(i), 0);
+    const spelling = i => S.KINDS.includes(i.kind) && !R.SECONDS[i.kind], more = i => spelling(i) ? S.SECONDS[i.kind] : 0;
+    const done = items.filter(i => i.minutes || i.example || i.ok !== undefined && !i.again), seconds = C.estimate(done.filter(i => !spelling(i))) + done.reduce((n, i) => n + more(i), 0);
+    for (const k of PARTS) out.kinds[k] = (out.kinds[k] ?? 0) + items.filter(i => i.kind === k && (i.minutes || i.ok !== undefined)).length;
     out.perDay.push({ day, asked: asked.length, fresh: asked.filter((_, i) => fresh(i)).length, points: new Set(topics.filter((_, i) => fresh(i))).size, opened: (state.log.at(-1).opened ?? []).length, minutes: seconds / 60, year4: topics.filter(t => level[t] === 4).length, opened4: new Set(topics.filter((t, i) => level[t] === 4 && fresh(i))).size, right: asked.filter(i => i.ok).length });
     for (const a in areas) if (topics.some(t => areas[a].includes(t))) out.areas[a] ??= d;
     for (const t of new Set(asked.filter(i => !i.again && ['made', 'language', 'math'].includes(i.kind)).map(T.topicOf))) if (t) { if (seen[t]) out.gaps.push(d - seen[t]); seen[t] = d; }
@@ -51,6 +53,7 @@ if (require.main === module) {
     const table = (head, row) => { for (const r of [head, head.map(() => '---'), ...jobs.map(j => [j.name, j.version, ...row(j.runs)])]) console.log(`| ${r.join(' | ')} |`); console.log(''); };
     // The middle one of the children, and the slowest one in brackets
     table(['第几次练习见到', '', ...Object.values(names)], runs => Object.keys(names).map(a => { const list = runs.map(r => r.areas[a]); return `${day(middle(list))}（${day(Math.max(...list.map(x => x ?? Infinity)))}）`; }));
+    table([`${days} 次里有几次`, '', '写作', '听力', '朗读', '读词', '挑战题', '单词', '听写', '小课'], runs => PARTS.map(k => middle(runs.map(r => r.kinds[k]))));
     table(['孩子', '', `${days} 次开的点`, '每次新点 平均／最多', '平均分钟', '最长分钟', '隔几天再见 中位／平均', '第一个 Year 4', '没开的 Year 2 / 3 / 4'], runs => {
       const all = runs.flatMap(r => r.perDay.slice(2)), gaps = runs.flatMap(r => r.gaps);
       return [middle(runs.map(r => r.perDay.reduce((n, x) => n + x.opened, 0))), `${one(mean(all.map(x => x.opened)))}／${Math.max(...all.map(x => x.opened))}`, one(mean(all.map(x => x.minutes))), one(Math.max(...all.map(x => x.minutes))), `${middle(gaps)}／${one(mean(gaps))}`, day(middle(runs.map(r => r.last[4]))), [2, 3, 4].map(y => middle(runs.map(r => r.left[y]))).join(' / ')];

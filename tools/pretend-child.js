@@ -1,10 +1,18 @@
 // A pretend child, for the checks and the sample pages: two days of "where to start", then practice on five days a week up to yesterday.
 // Mostly right, always wrong at one thing. Everything goes through core.js, so the records are like real ones.
-const C = require('../core.js'), S = require('../spelling.js');
+const C = require('../core.js'), S = require('../spelling.js'), B = require('../writing-better.js'), W = require('../writing.js');
+globalThis.WRITE_BETTER = B; // Today asks it for the step of a text
 
 const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const SPENT = { math: 24, language: 30, made: 55, think: 80, word: 45, dict: 110, read: 38, challenge: 80, sound: 20, which: 15, build: 25, hear: 90 }; // seconds for one question
+const SPENT = { math: 24, language: 30, made: 55, think: 80, word: 45, dict: 110, read: 38, challenge: 80, sound: 20, which: 15, build: 25, hear: 90, aloud: 240, decode: 100 }; // seconds for one question
 
+// The next step of a text, as the Writing door does it
+function write(state, day, rng) {
+  const p = W.openPiece(state.writing), old = !p && B.dueAgain(state.writing, day);
+  if (old) { old.more = { ...old.more, again: { n: state.writing.filter(x => x.date).length, what: B.againWhat(old), date: day } }; C.writingEntry(state, day).done = true; return; }
+  if (!p) state.writing.push(W.newPiece(W.nextUnit(state.writing), Date.parse(day), rng));
+  W.finishStep(p ?? state.writing.at(-1), state, day);
+}
 // One session from beginning to end. isRight(item) answers. stopAfter: the time runs out during that question. door: 'today' or one of DOORS.
 function live(state, day, isRight, rng, stopAfter = Infinity, door = 'today', spelling = false) {
   C.startSession(state, day, rng, door);
@@ -12,12 +20,14 @@ function live(state, day, isRight, rng, stopAfter = Infinity, door = 'today', sp
   const { items, kind } = state.session, entry = state.log.at(-1);
   for (let n = 1; state.session; n++) {
     const item = items[state.session.pos];
+    if (item.kind === 'writing') { write(state, day, rng); C.wroteForToday(state, day); continue; }
     if (item.kind === 'lesson') { state.lessons.push({ id: item.id, date: day, right: 2, of: 3 }); C.next(state, day, rng); continue; }
     if (item.ok === undefined) {
       // The question after a mistake has its own draw. Its right or wrong must not move the questions already chosen.
       const ok = item.again ? false : isRight(item);
       const first = !state.words[item.id];
       if (item.kind === 'hear') item.got = item.orders.map(() => ok);
+      if (item.kind === 'decode') item.got = item.words.map(() => ok);
       if (S.KINDS.includes(item.kind)) { S.record(state, item, ok, day); entry.seconds += SPENT[item.kind]; C.next(state, day, rng); continue; }
       if (item.kind === 'dict') item.marks = [true, ok, true];
       if (item.kind === 'read' && !ok) item.missed = 0;
