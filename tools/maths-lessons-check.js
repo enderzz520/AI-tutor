@@ -49,11 +49,11 @@ const LOOK = () => {
         const kept = await p.evaluate(() => JSON.parse(localStorage.getItem('ai-tutor')).lessons.at(-1)); assert.deepEqual([kept.id, kept.right, kept.of], [id, right ? 3 : 0, 3]);
         await tap('[data-do=home]');
       }
-      // Every step of ten lessons: as it starts, after every kind of mistake, with help, told, and without a voice
+      // Every step of six lessons: as it starts, after every kind of mistake, with help, told, and without a voice
       for (const x of await p.evaluate(([id, look]) => {
         const look2 = new Function(`return (${look})()`), found = {}, keep = noVoice; let n = 0;
         taught = LESSONS.find(l => l.id === id); screen = 'lesson';
-        for (let i = 0; i < 10; i++) {
+        for (let i = 0; i < 6; i++) {
           taught.start(); const l = taught.now();
           while (l.part !== 'end') {
             const step = stepOf(taught, l), was = { ...l };

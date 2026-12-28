@@ -11,12 +11,14 @@ const KIT = (() => {
   const until = make => { for (let i = 0; i < 2000; i++) { const q = make(); if (q) return q; } throw new Error('no question'); };
   const only = (slips, want) => slips.filter(([v], i) => v !== want && Number.isInteger(v) && v >= 0 && slips.findIndex(s => s[0] === v) === i);
   const write = (say, want, slips, other, more) => { const list = only(slips, want); return { say, want, slips: list, other, wrong: n => list.find(([v]) => v === n)?.[1] ?? other, ...more }; };
+  // Three small things stand side by side, wide drawings (wide: true) one under the other
+  const rows = (options, wide) => wide ? 'kit-one' : options.length === 3 && options.every(([, x]) => /<svg/.test(x) || String(x).replace(/&\w+;/, '=').length < 5) ? 'kit-three' : '';
   const choose = (say, options, right, slips, other, more) => ({
     say, hand: true, options, right_is: right, slips, other,
     ok: work => work.pick === right, solve: work => { work.pick = right; }, empty: work => !work.pick, after: work => { work.pick = null; },
     tap: (work, { take }) => { work.pick = take; }, wrong: work => slips.find(([v]) => v === work.pick)?.[1] ?? other,
     note: () => 'Tap one. Then check.',
-    tray: work => `<div class="kit-choices">${options.map(([v, html]) => `<button data-take="${v}" aria-pressed="${work.pick === v}">${html}</button>`).join('')}</div>`, ...more,
+    tray: work => `<div class="kit-choices ${rows(options, more?.wide)}">${options.map(([v, html]) => `<button data-take="${v}" aria-pressed="${work.pick === v}">${html}</button>`).join('')}</div>`, ...more,
   });
   // A question done alone: always a number to write. text: what the child reads. explain: how it is done
   const alone = (say, text, want, slips, other, more) => ({ ...write(say, want, slips, other, more), text, picture: l => more.look ? more.look(l.misses === 2 || l.done, l.done) : '' });

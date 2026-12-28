@@ -101,7 +101,7 @@ const AROUND = (() => {
   const opposite = p => write('around-step-opposite', p.sides[0], [[p.sides[1], 'around-err-other-side']], 'around-err-opposite', { help: 'around-help-opposite', told: 'around-told-opposite', unit: ' cm', look: (help, done) => draw(shape(pts(p), [cm(p.sides[0]), cm(p.sides[1]), done ? cm(p.sides[2]) : '?', ''], help ? [0, 2] : [2]), 'A rectangle with one side to find') });
   const count = p => write('around-step-square', 4, [[1, 'around-err-only-shown'], [2, 'around-err-only-shown']], 'around-err-square', { help: 'around-help-square', told: 'around-told-square', unit: ' sides', look: help => picture(p, help, help ? [0, 1, 2, 3] : []) });
   const NAME = { rectangle: 'This is a rectangle.', square: 'This is a square.', triangle: '', four: '' };
-  const mine = (say, p) => ({ ...p, step: () => alone(say, `${NAME[p.kind]} How far is it all the way around?`.trim(), total(p), slips(p), 'around-err-all', { ...ALL, look: help => picture(p, help), explain: [`It has ${p.sides.length} sides.`, `${eq(adding(p))}, so it is ${total(p)} cm.`] }) });
+  const mine = (say, p) => ({ ...p, step: () => alone(say, `${NAME[p.kind]} How far is it all the way around?`.trim(), total(p), slips(p), 'around-err-all', { ...ALL, look: help => picture(p, help), explain: [`It has ${p.sides.length} sides.`, `${eq(adding(p))}, so it is ${total(p)}\u00a0cm.`] }) });
   const TITLE = 'How far is it all the way around?';
   return lesson({
     id: 'around', name: 'All the way around', zh: '周长：一圈有多长', helps: ['mt_wE7-Gs9ENL', 'mt_iQYPw8bMfN'],
@@ -230,7 +230,7 @@ const STORIES = (() => {
   const slipOf = { more: 'stories-err-more', less: 'stories-err-less', many: 'stories-err-many', gap: 'stories-err-gap', share: 'stories-err-share' };
   const story = p => KIND[p.kind](p), worth = p => DO[story(p).op](p.a, p.b), said = p => `${p.a} ${story(p).op} ${p.b}`;
   const small = (pic, name) => P.svg(pic, name);
-  const paint = p => { const s = story(p), at = p.first ? ['a', 'b'] : ['b', 'a'], options = [[at[0], small(s.right, 'A drawing')], [at[1], small(s.wrong, 'A drawing')]].sort((x, y) => x[0] < y[0] ? -1 : 1); return choose('stories-step-draw', options, at[0], [], slipOf[p.kind], { help: 'stories-help-draw', told: 'stories-told-draw', look: () => '' }); };
+  const paint = p => { const s = story(p), at = p.first ? ['a', 'b'] : ['b', 'a'], options = [[at[0], small(s.right, 'A drawing')], [at[1], small(s.wrong, 'A drawing')]].sort((x, y) => x[0] < y[0] ? -1 : 1); return choose('stories-step-draw', options, at[0], [], slipOf[p.kind], { help: 'stories-help-draw', told: 'stories-told-draw', wide: true, look: () => '' }); };
   const others = p => Object.keys(DO).filter(o => o !== story(p).op && (o !== '÷' || p.a % p.b === 0));
   const sumStep = p => choose('stories-step-sum', ['+', '−', '×'].map(o => [o, `${p.a} ${o} ${p.b}`]), story(p).op, [], 'stories-err-sum', { help: { '+': 'stories-help-plus', '−': 'stories-help-minus', '×': 'stories-help-times' }[story(p).op], told: 'stories-told-sum', look: () => draw(story(p).right, 'The story as a drawing') });
   const slips = (p, want) => [...others(p).map(o => [DO[o](p.a, p.b), slipOf[p.kind]]), [want + 1, 'stories-err-close'], [want - 1, 'stories-err-close'], [want + 10, 'stories-err-close'], [want - 10, 'stories-err-close']];
@@ -288,17 +288,23 @@ const STORIES = (() => {
 const GRAPHS = (() => {
   const { P, pick, int, until, write, alone, draw, eq, lesson } = KIT;
   const show = (p, tell) => draw(p.icons ? P.pictograph(p.theme, p.cats, p.values, p.each, tell ? p.cats.slice(0, p.many) : []) : P.columns(p.theme, p.cats, p.values, p.each, tell ? p.cats.slice(0, p.many) : []), 'A graph');
+  // The second help: how to read it, not the number. A line from the top of the bar to the side, or how to count on
+  const guide = (p, i) => {
+    if (p.icons) return `${show(p)}<p class="kit-line-sum">${p.each}, ${2 * p.each}, ${3 * p.each} …</p>`;
+    const graph = P.columns(p.theme, p.cats, p.values, p.each), top = Math.ceil((Math.max(...p.values) + 1) / p.each) * p.each, y = 266 - p.values[i] / top * 220;
+    return draw({ ...graph, body: `${graph.body}<path class="guide" d="M52 ${y}H${84 + i * 104 + 32}" stroke="#b4501a" stroke-width="5" stroke-dasharray="9 7"/>` }, 'A graph');
+  };
   const cap = s => s[0].toUpperCase() + s.slice(1), unit = p => ` ${p.theme.unit}`, v = p => p.values;
   const near = (p, want, more = []) => [...more, [want + p.each, 'graphs-err-line'], [want - p.each, 'graphs-err-line']];
   const scale = p => write('graphs-step-scale', p.each, [[1, 'graphs-err-ones']], 'graphs-err-scale', { sum: 'Every line: + ', help: 'graphs-help-scale', told: 'graphs-told-scale', look: () => show(p) });
   const key = p => write('graphs-step-key', p.each, [[1, 'graphs-err-one-picture']], 'graphs-err-key', { sum: 'One picture = ', help: 'graphs-help-key', told: 'graphs-told-key', look: () => show(p) });
   const READ = p => p.icons ? { help: 'graphs-help-pictures', told: 'graphs-told-pictures' } : { help: 'graphs-help-read', told: 'graphs-told-read' };
   const readSlips = (p, i) => near(p, v(p)[i], [[v(p)[i] / p.each, p.icons ? 'graphs-err-pictures' : 'graphs-err-count-lines'], ...v(p).flatMap((x, k) => k === i ? [] : [[x, 'graphs-err-other']])]);
-  const read = (p, i = 0, say = p.icons ? 'graphs-step-pictures' : 'graphs-step-read') => write(say, v(p)[i], readSlips(p, i), 'graphs-err-read', { ...READ(p), sum: `${cap(p.cats[i])}: `, look: help => show(p, help) });
+  const read = (p, i = 0, say = p.icons ? 'graphs-step-pictures' : 'graphs-step-read') => write(say, v(p)[i], readSlips(p, i), 'graphs-err-read', { ...READ(p), sum: `${cap(p.cats[i])}: `, look: (help, done) => help && !done ? guide(p, i) : show(p, done) });
   const diffSlips = p => { const [a, b] = v(p); return [[a + b, 'graphs-err-added'], [a, 'graphs-err-one-column'], [b, 'graphs-err-one-column'], [Math.abs(a - b) / p.each, 'graphs-err-count-lines']]; };
   const differ = p => write('graphs-step-more', Math.abs(v(p)[0] - v(p)[1]), diffSlips(p), 'graphs-err-more', { help: 'graphs-help-more', told: 'graphs-told-more', sum: `${Math.max(...v(p).slice(0, 2))} − ${Math.min(...v(p).slice(0, 2))} = `, look: () => show(p, true) });
   const mine = (say, p, ask) => ({ ...p, step: () => ask === 'read'
-    ? alone(say, `How many${unit(p)} does the graph show for ${cap(p.cats[0])}?`, v(p)[0], readSlips(p, 0), 'graphs-err-read', { ...READ(p), noPad: true, look: help => show(p, help), explain: p.icons ? [`One picture is ${p.each}${unit(p)}.`, eq(`${v(p)[0] / p.each} × ${p.each} = ${v(p)[0]}`)] : [`The lines go up in ${p.each}s.`, `${cap(p.cats[0])} goes up to ${v(p)[0]}.`] })
+    ? alone(say, `How many${unit(p)} does the graph show for ${cap(p.cats[0])}?`, v(p)[0], readSlips(p, 0), 'graphs-err-read', { ...READ(p), noPad: true, look: (help, done) => help && !done ? guide(p, 0) : show(p, done), explain: p.icons ? [`One picture is ${p.each}${unit(p)}.`, eq(`${v(p)[0] / p.each} × ${p.each} = ${v(p)[0]}`)] : [`The lines go up in ${p.each}s.`, `${cap(p.cats[0])} goes up to ${v(p)[0]}.`] })
     : alone(say, `How many${unit(p)} are there for ${cap(p.cats[0])} and ${cap(p.cats[1])} together?`, v(p)[0] + v(p)[1], [[v(p)[0], 'graphs-err-one-only'], [v(p)[1], 'graphs-err-one-only'], [Math.abs(v(p)[0] - v(p)[1]), 'graphs-err-minus'], [v(p).reduce((a, b) => a + b), 'graphs-err-all-of-them']], 'graphs-err-together', { help: 'graphs-help-together', told: 'graphs-told-together', noPad: true, look: help => show(p, help), explain: [`${cap(p.cats[0])}: ${v(p)[0]}. ${cap(p.cats[1])}: ${v(p)[1]}.`, eq(`${v(p)[0]} + ${v(p)[1]} = ${v(p)[0] + v(p)[1]}`)] }) });
   const THEMES = [{ title: 'Shells found', unit: 'shells', icon: 'shell', cats: ['Monday', 'Tuesday', 'Friday', 'Sunday'] }, { title: 'Apples picked', unit: 'apples', icon: 'apple', cats: ['Monday', 'Thursday', 'Friday', 'Saturday'] }, { title: 'Fish seen', unit: 'fish', icon: 'fish', cats: ['Tuesday', 'Wednesday', 'Saturday', 'Sunday'] }];
   const W = { theme: THEMES[0], cats: ['Monday', 'Tuesday', 'Friday'], values: [6, 10, 4], each: 2, many: 1 };
@@ -323,7 +329,7 @@ const GRAPHS = (() => {
       'err-other': 'That is another bar. Look at the name under it.',
       'err-line': 'You are one line out. Go across from the top of the bar with your finger.',
       'err-read': 'Put your finger on the top of the bar. Then go across to the numbers.',
-      'help-read': 'The number stands over the bar now. Read it.',
+      'help-read': 'Follow the orange line from the top of the bar to the side. Which number is there?',
       'told-read': 'This is how many the bar shows.',
       'step-key': 'Look at the key at the bottom. How many does one picture mean?',
       'err-one-picture': 'One picture means more than one here. Read the key.',
@@ -332,7 +338,7 @@ const GRAPHS = (() => {
       'told-key': 'The key tells us what one picture means.',
       'step-pictures': 'Now count the pictures in that row. How many does the row show?',
       'err-pictures': 'You counted the pictures. Every picture means more than one.',
-      'help-pictures': 'Go along the row, and count on with the number from the key.',
+      'help-pictures': 'Go along the row, and count on for every picture. The first numbers are there for you.',
       'told-pictures': 'Count on for every picture. This is how many there are.',
       'step-more': 'Look at these two bars. What is the difference between them?',
       'err-added': 'You added them. The difference tells us how many more there are.',

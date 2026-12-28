@@ -146,8 +146,8 @@ const BIGADD = (() => {
   const whole = (p, s) => [[s.all - 10 * s.ten - 100 * s.hundred, 'bigadd-err-all-new'], [s.all - 100 * s.hundred, 'bigadd-err-new-hundred'], [s.all - 10 * s.ten, 'bigadd-err-new-ten'], [s.all + 10, 'bigadd-err-close'], [s.all + 1, 'bigadd-err-close'], [s.all - 1, 'bigadd-err-close']];
   const ALL = { help: 'bigadd-help-all', told: 'bigadd-told-all' };
   const steps = p => { const s = parts(p); return [
-    write('bigadd-step-ones', s.ones, [[s.ones % 10, 'bigadd-err-ones-only'], [Math.abs(s.x[2] - s.y[2]), 'bigadd-err-minus']], 'bigadd-err-count', { sum: `${s.x[2]} + ${s.y[2]} = `, help: 'bigadd-help-count', told: 'bigadd-told-ones', look: (help, done) => table(p, done ? 1 : 0, 2) }),
-    write(s.ten ? 'bigadd-step-tens-new' : 'bigadd-step-tens', s.tens, [[s.tens - s.ten, 'bigadd-err-new-ten'], [s.tens % 10, 'bigadd-err-tens-only']], 'bigadd-err-count', { sum: 'Tens: ', help: s.ten ? 'bigadd-help-new-ten' : 'bigadd-help-count', told: 'bigadd-told-tens', look: (help, done) => table(p, done ? 2 : 1, 1) }),
+    write('bigadd-step-ones', s.ones, [[s.ones % 10, 'bigadd-err-ones-only'], [Math.abs(s.x[2] - s.y[2]), 'bigadd-err-minus']], 'bigadd-err-count', { sum: `${s.x[2]} + ${s.y[2]} = `, help: 'bigadd-help-count', told: s.ten ? 'bigadd-told-ones' : 'bigadd-told-few', look: (help, done) => table(p, done ? 1 : 0, 2) }),
+    write(s.ten ? 'bigadd-step-tens-new' : 'bigadd-step-tens', s.tens, [[s.tens - s.ten, 'bigadd-err-new-ten'], [s.tens % 10, 'bigadd-err-tens-only']], 'bigadd-err-count', { sum: 'Tens: ', help: s.ten ? 'bigadd-help-new-ten' : 'bigadd-help-count', told: s.hundred ? 'bigadd-told-tens' : 'bigadd-told-few', look: (help, done) => table(p, done ? 2 : 1, 1) }),
     write(s.hundred ? 'bigadd-step-all-new' : 'bigadd-step-all', s.all, whole(p, s), 'bigadd-err-all', { ...ALL, look: (help, done) => table(p, done ? 3 : 2, 0) }),
   ]; };
   const mine = (say, p) => ({ ...p, step: () => { const s = parts(p); return alone(say, `${p.a} + ${p.b}`, s.all, whole(p, s), 'bigadd-err-all', { ...ALL, sum: `${p.a} + ${p.b} = `, look: (help, done) => help ? table(p, done ? 3 : 2) : '',
@@ -179,7 +179,8 @@ const BIGADD = (() => {
       'step-all': 'Now add the hundreds. Then write the whole answer.',
       'step-all-new': 'Now add the hundreds, and the new hundred too. Then write the whole answer.',
       'err-new-hundred': 'You left out the new hundred.',
-      'err-all-new': 'The ones and the tens made something new. Add the small ones at the top too.',
+      'told-few': 'There are fewer than ten here. So nothing new goes to the next place.',
+      'err-all-new': 'You left out something new. Add the small ones at the top too.',
       'err-close': 'You are very close. Check the ones and the tens again.',
       'err-all': 'Go one place at a time. First the ones, then the tens, then the hundreds.',
       'help-all': 'The ones and the tens are there already. Add the hundreds, and look at the top.',

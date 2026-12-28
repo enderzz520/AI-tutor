@@ -1,6 +1,6 @@
 # 还没有录音的句子：12 节新小课
 
-一共 445 句。现在由 iPad 自带的声音读。家长同意录音以后，用左边的名字存文件。这一页由 `node tools/lesson-lines.js` 写出，不要手改。
+一共 446 句。现在由 iPad 自带的声音读。家长同意录音以后，用左边的名字存文件。这一页由 `node tools/lesson-lines.js` 写出，不要手改。
 
 ## 看钟：半点、一刻、几分 · What time is it?
 
@@ -104,7 +104,8 @@
 | bigadd-step-all | Now add the hundreds. Then write the whole answer. |
 | bigadd-step-all-new | Now add the hundreds, and the new hundred too. Then write the whole answer. |
 | bigadd-err-new-hundred | You left out the new hundred. |
-| bigadd-err-all-new | The ones and the tens made something new. Add the small ones at the top too. |
+| bigadd-told-few | There are fewer than ten here. So nothing new goes to the next place. |
+| bigadd-err-all-new | You left out something new. Add the small ones at the top too. |
 | bigadd-err-close | You are very close. Check the ones and the tens again. |
 | bigadd-err-all | Go one place at a time. First the ones, then the tens, then the hundreds. |
 | bigadd-help-all | The ones and the tens are there already. Add the hundreds, and look at the top. |
@@ -421,7 +422,7 @@
 | graphs-err-other | That is another bar. Look at the name under it. |
 | graphs-err-line | You are one line out. Go across from the top of the bar with your finger. |
 | graphs-err-read | Put your finger on the top of the bar. Then go across to the numbers. |
-| graphs-help-read | The number stands over the bar now. Read it. |
+| graphs-help-read | Follow the orange line from the top of the bar to the side. Which number is there? |
 | graphs-told-read | This is how many the bar shows. |
 | graphs-step-key | Look at the key at the bottom. How many does one picture mean? |
 | graphs-err-one-picture | One picture means more than one here. Read the key. |
@@ -430,7 +431,7 @@
 | graphs-told-key | The key tells us what one picture means. |
 | graphs-step-pictures | Now count the pictures in that row. How many does the row show? |
 | graphs-err-pictures | You counted the pictures. Every picture means more than one. |
-| graphs-help-pictures | Go along the row, and count on with the number from the key. |
+| graphs-help-pictures | Go along the row, and count on for every picture. The first numbers are there for you. |
 | graphs-told-pictures | Count on for every picture. This is how many there are. |
 | graphs-step-more | Look at these two bars. What is the difference between them? |
 | graphs-err-added | You added them. The difference tells us how many more there are. |

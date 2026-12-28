@@ -19,7 +19,7 @@
 
 家长页最上面写着这周新会的、下一步学什么、卡住的。点「打开星图」看全部知识点和真实进度。孩子从首页的 My map 看到的是英文简单版。
 
-首页的 Lessons 是小课：先看老师做，再一起做，再自己做，最后讲给大人听。随时可以点 Stop 退出，下次从头上。上完会记下哪天上的、自己做对几题，在家长页「小课」里看，那里也写着上完可以问孩子的话。同一类题在两天里都做错，Lessons 门上会出现 For you，最多 7 天。小课不改变 Today 出什么题。
+首页的 Lessons 是小课：先看老师做，再一起做，再自己做，最后讲给大人听。数学现在有 18 节。随时可以点 Stop 退出，14 天内回来，从离开的那一步接着上。上完会记下哪天上的、自己做对几题，在家长页「小课」里看，那里也写着上完可以问孩子的话。同一类题在两天里都做错，Lessons 门上会出现 For you，最多 7 天。小课不改变 Today 出什么题。
 
 拼写和听写由网页判：听到词，先用笔写，再点屏幕上的字母拼出来（不弹出系统键盘），网页逐个字母判，写错了说错在哪几个字母、这个音怎么拼，然后盖住再写一次。没写字就不能往下走。第一次就对才算对。听写句子也先手写，再一项一项问：难词、大写、标点。一组音第一次出现时先教一页，再听词选写法。同一个词连着错两次，第二天先看、再盖住写。另外还有「把音放进格子」，和听一小段英文回答问题，文字答完才显示，最多重听两次。
 
@@ -64,6 +64,8 @@
 - `exam.html`、`exam-page.js`、`exam.css`：考试的页面，从首页的卡片进。加 `?sample` 是给大人看样子的，记录单独存
 - `exam-book.js`、`exam-home.css`：小考什么时候来、错的题怎么进练习、首页的卡片、家长页的「小考」
 - `lessons.js`：Lessons 门：卡片页、各节小课共用的界面、什么时候显示「This one can help you.」。加一节课：写一个文件，里面用 `registerLesson` 登记一条，再在 `index.html` 里载入。要填什么写在文件开头
+- `lesson-kit.js`、`lesson-maths.js`、`lesson-maths-2.js`：十二节数学小课（看钟、数列、三位数加减、比大小、分数、图形的边和角、周长、推口诀、应用题、图表、过了多久）和共用的写法。大纲在 [docs/lessons.md](docs/lessons.md)，还没录音的句子在 [docs/lesson-lines.md](docs/lesson-lines.md)
+- `maths-forms.js`、`maths-forms.css`：四种新答法：选几张卡片、排顺序、填表、找出错的那一步。`maths-again.js`：答错后「Try it with new numbers」，同一道题换新数字再做一次
 - `lesson.js`、`lesson-bar.js`、`lesson-share.js`：三节小课「两位数减法（退位）」「两步应用题画图」「一堆东西的几分之一」，各自包括老师说的每一句话、规则和界面。`lesson-common.js` 是编故事用的名字，`lessons.css` 是除第一节外的样式
 - `lesson-steps.js`、`lesson-place.js`、`lesson-times.js`、`lesson-pay.js`：后加的三节小课「位值：百、十、一」「乘法是什么」「付钱和找零」。怎么一步一步走、错了怎么办、怎么拖和点都在 `lesson-steps.js`，后三个文件只写自己的话、步骤和图。大纲见 [docs/lessons.md](docs/lessons.md)
 - `app.js`、`style.css`、`index.html`：界面
