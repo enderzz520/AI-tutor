@@ -2,7 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { JOBS, WRITING_UNITS } = require('../writing-data.js');
+const { JOBS, WRITING_UNITS, WRITING_PICTURES } = require('../writing-data.js');
+const { DRILLS } = require('../writing-drills.js');
+const { ASPECTS, wordsOf } = require('../writing-check.js');
 const W = require('../writing.js');
 const C = require('../core.js');
 const { pretendChild, seeded } = require('../tools/pretend-child.js');
@@ -10,16 +12,22 @@ const { pretendChild, seeded } = require('../tools/pretend-child.js');
 const DAY = '2026-10-05', POINT = 'mt_9P9o6d0Qm3';
 const piece = (unit, more) => ({ ...W.newPiece(unit, 1.8e12, seeded(3)), ...more });
 
-test('six units: three opinions and three stories, taking turns, easy ones first', () => {
-  assert.deepEqual(WRITING_UNITS.map(u => u.kind + u.level), ['opinion1', 'story1', 'opinion2', 'story2', 'opinion3', 'story3']);
-  assert.equal(new Set(WRITING_UNITS.map(u => u.id)).size, 6);
-  for (const u of WRITING_UNITS) {
+const READ = WRITING_UNITS.filter(u => !u.stage), ALONE = WRITING_UNITS.filter(u => u.stage);
+test('24 units, opinions and stories taking turns, less and less help. The first six are where they were', () => {
+  assert.deepEqual(WRITING_UNITS.slice(0, 6).map(u => u.id), ['snail', 'boot', 'cushions', 'cake', 'tree', 'goat']);
+  assert.deepEqual(WRITING_UNITS.map(u => u.kind), Array.from({ length: 24 }, (_, i) => i % 2 ? 'story' : 'opinion'));
+  assert.deepEqual(WRITING_UNITS.map(u => u.stage ?? 1), [...Array(10).fill(1), ...Array(8).fill(2), ...Array(6).fill(3)]);
+  assert.deepEqual(READ.map(u => u.own ?? 0), [0, 0, 0, 0, 0, 0, 1, 1, 2, 2], 'less is given from unit to unit');
+  assert.deepEqual(READ.map(u => u.level), [1, 1, 2, 2, 3, 3, 3, 3, 3, 3]);
+  assert.equal(new Set(WRITING_UNITS.map(u => u.id)).size, 24);
+  for (const u of READ) {
     const lines = u.model.flatMap(p => p.lines), size = { 1: [3, 3], 2: [5, 6], 3: [7, 10] }[u.level], paragraphs = u.model.filter(p => p.para).length;
     assert.ok(/^[a-z0-9]{1,20}$/.test(u.id) && lines.length >= size[0] && lines.length <= size[1] && u.model.length >= 3 && u.model.length <= 5, u.id);
     assert.equal(paragraphs, u.level === 3 ? 3 : 0, u.id);
     assert.ok(u.model.every(p => JOBS[p.job]) && u.model.at(-1).job === 'end' && /^Write .+\.$/.test(u.ask));
     for (const [text, tip] of lines) { assert.match(text, /[.!?]”?$|” ?said Grandpa\.$/); assert.match(tip, /[.!]$/); assert.ok(text.split(' ').length <= 18, text); }
     for (const t of u.topics) {
+      if (u.own === 2) { assert.ok(u.kind === 'story' ? t.who.length === 3 && t.where.length === 3 && !t.problems : t.sides.length === 2 && t.sides.every(s => s.say && s.idea && !s.reasons)); continue; }
       if (u.kind === 'story') assert.deepEqual([t.who.length, t.where.length, t.problems.length, t.flat.length], [3, 3, 3, 2]);
       else assert.deepEqual([t.sides.length, ...t.sides.map(s => s.reasons.length), t.off.length], [2, 3, 3, 2]);
       assert.notEqual(t.ask, u.title);
@@ -29,13 +37,22 @@ test('six units: three opinions and three stories, taking turns, easy ones first
     }
     if (u.kind === 'opinion') assert.equal(u.topics.length, 2);
   }
-  const words = fs.readFileSync(path.join(__dirname, '..', 'writing-data.js'), 'utf8').replace(/^\/\/.*$/gm, '');
-  assert.ok(!/[a-z]'[a-z]/.test(words.replace(/'[^'\n]*'/g, "''")) && !/\b(color|favorite|center|math|gray|mom)\b/i.test(words));
-  for (const name of words.match(/\b(Max|Grace|Jack|Ben|Tom|Sam|Emma|Ruby|[A-Z][a-z]+(?= (?:lost|baked|pushed|held|tickled)))\b/g)) assert.ok(['Ben', 'Tom', 'Sam', 'Max', 'Emma', 'Jack', 'Grace', 'Ruby'].includes(name), name);
+  for (const u of ALONE) {
+    assert.ok(u.prompt && /[.?]$/.test(u.prompt) && /^(Write|What|Who|Persuade) .+[.?]$/.test(u.ask) && !u.model && !u.topics, u.id);
+    if (u.stage === 2) assert.ok(u.hints.length === 3 && u.hints.every(h => /[.?]$/.test(h))); else assert.ok(!u.hints);
+    if (u.picture) assert.match(WRITING_PICTURES[u.picture], /^<svg [^>]*aria-label=/);
+    const jobs = u.sample.map(s => s[0]), n = wordsOf(u.sample.map(s => s[1]).join(' ')).length;
+    assert.deepEqual([jobs[0], jobs.at(-1)], [u.kind === 'story' ? 'start' : 'idea', 'end'], u.id);
+    assert.ok(jobs.length >= 4 && n >= 60 && n <= 215, `${u.id} ${n}`); assert.match(u.notice, /[.]$/);
+  }
+  const words = ['writing-data.js', 'writing-drills.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n').replace(/^\/\/.*$/gm, '').replace(/(title|name): '[^']*'/g, '');
+  assert.ok(!/[a-z]'[a-z]/.test(words.replace(/'[^'\n]*'/g, "''")) && !/\b(colors?|favorite|center|math|gray|mom)\b/i.test(words));
+  const names = words.match(/(?<=[a-z,] )(?!Mum|Dad|Nan|Grand|Monday|Tuesday|Wednesday|Friday|Sunday|Yes|No|Tell|Look|I\b)[A-Z][a-z]{2,}(?= [a-z]|[.!’])/g) ?? [];
+  for (const name of new Set(names)) assert.ok(['Ben', 'Tom', 'Sam', 'Max', 'Emma', 'Jack', 'Grace', 'Ruby'].includes(name), name);
 });
 
 test('one text from beginning to end, for every unit, topic and side', () => {
-  for (const u of WRITING_UNITS) for (const topic of u.topics.keys()) for (const side of [0, 1]) {
+  for (const u of READ) for (const topic of u.topics.keys()) for (const side of [0, 1]) {
     const s = C.newState(), p = piece(u.id);
     s.writing.push(p);
     const cards = W.cardsOf(p); assert.deepEqual([...cards].sort(), [...u.model.keys()]); assert.notDeepEqual(cards, [...u.model.keys()]);
@@ -45,6 +62,7 @@ test('one text from beginning to end, for every unit, topic and side', () => {
     const asks = W.asksOf(p); assert.equal(asks.length, 2);
     if (u.kind === 'story') Object.assign(p, { who: 2, where: side }); else Object.assign(p, { topic, side });
     p.at = 2;
+    if (u.own === 2) { p.at = 3; const help = W.planHelp(p); assert.ok(help.length === 4 && help.every(h => /^[A-Z].*[.?]$/.test(h)) && help.filter(h => h.includes('?')).length === 3, help.join()); continue; }
     const all = W.choicesOf(p), good = [...all.keys()].filter(i => !all[i].why); assert.deepEqual([all.length, good.length], u.kind === 'story' ? [5, 3] : [8, 3]);
     W.checkPicks(p, s, DAY); assert.equal(p.at, 2, 'nothing picked');
     for (const i of good.slice(0, W.picksNeeded(p))) W.togglePick(p, i);
@@ -76,10 +94,65 @@ test('a slip in the order or the picks counts, and is told', () => {
   W.togglePick(p, 5); W.checkPicks(p, s, DAY); assert.equal(p.at, 3); assert.equal(s.topics[POINT].stage, 0);
 });
 
+test('units 11 to 24: from the prompt straight to the plan, without reasons to pick', () => {
+  for (const u of ALONE) {
+    const s = C.newState(), p = piece(u.id); s.writing.push(p);
+    W.finishStep(p, s, DAY); assert.deepEqual([p.step, p.at], [2, 3], u.id); assert.ok(W.planHelp(p).length === 4 && W.checksOf(p).length === 4);
+    for (const step of [2, 3, 4]) { assert.equal(p.step, step); W.finishStep(p, s, DAY); }
+    assert.equal(p.date, DAY); assert.ok(!s.topics[POINT]); assert.deepEqual(C.importBackup(C.exportBackup(s)).writing, [p]);
+  }
+});
+
+test('the practices: 13 kinds, 104 questions, all played right and wrong, one right answer each', () => {
+  assert.equal(DRILLS.length, 13); assert.equal(new Set(DRILLS.map(d => d.id)).size, 13);
+  assert.deepEqual([...new Set(WRITING_UNITS.map(u => u.drill))].sort(), DRILLS.map(d => d.id).sort(), 'each kind belongs to a unit');
+  for (const a of ASPECTS) for (const id of Object.values(a.drill)) assert.ok(DRILLS.some(d => d.id === id));
+  const seen = new Set();
+  for (const d of DRILLS) {
+    assert.ok(d.name && d.teach && d.eg.length === 2 && d.find && d.how && d.ask.length === 8 && d.own.length === 2 && d.own.every(o => o.length === 2), d.id);
+    for (const [i, q] of d.ask.entries()) {
+      const where = `${d.id} ${i}`;
+      assert.equal(['pick', 'tap', 'order'].filter(k => q[k]).length, 1, where);
+      assert.ok(q.q && q.hint && /[.?!]”?$/.test(q.hint) && /[.?!]$/.test(q.why) && q.q.length < 160, where);
+      const key = JSON.stringify([q.q, q.pick, q.tap, q.order]); assert.ok(!seen.has(key), where); seen.add(key);
+      if (q.tap) assert.equal([q.tap].flat().join('\n').match(typeof q.tap === 'string' ? /\*[^* ]+\*/g : /^\*/gm).length, 1, where);
+      else assert.ok((q.pick ?? q.order).length >= 3 && new Set(q.pick ?? q.order).size === (q.pick ?? q.order).length, where);
+      const at = () => { const p = piece('snail', { more: { drill: { id: d.id, from: i < 4 ? 0 : 4, got: Array(i % 4).fill(true), slips: 0, own: false, done: false } } }); assert.equal(W.drillQuestion(p), q); return p; };
+      for (const seed of [1, 2, 3]) {
+        const bits = W.bitsOf(q, seed), n = q.order?.length ?? 1; assert.equal(bits.filter(b => b.n === 0).length, 1, where); assert.ok(bits.every(b => b.text && !b.text.includes('*')));
+        if (q.order) assert.notDeepEqual(bits.map(b => b.n), q.order.map((_, i) => i), 'not in order already');
+        const good = at(); for (let k = 0; k < n; k++) assert.equal(W.drillTap(good, k, k), k + 1 < n ? 'part' : 'right'); assert.equal(good.more.drill.got.at(-1), true);
+        for (const b of bits.filter(b => b.n)) {
+          const p = at(); assert.equal(W.drillTap(p, b.n), 'again'); assert.equal(W.drillTap(p, b.n), 'told'); assert.deepEqual([p.more.drill.got.at(-1), p.more.drill.got.length], [false, i % 4 + 1]);
+          const late = at(); W.drillTap(late, b.n); for (let k = 0; k < n; k++) W.drillTap(late, k, k); assert.equal(late.more.drill.got.at(-1), false, 'right on the second try is not right on the first');
+        }
+      }
+    }
+  }
+});
+
+test('the practice of the next text: the one of the unit, other questions the second time, or what the table asks for', () => {
+  const done = (unit, more) => piece(unit, { step: 4, date: DAY, more }), all = n => Object.fromEntries(ASPECTS.map(a => [a.id, n]));
+  const p = piece('jobs'), old = drill => done('cushions', { drill: { id: drill, from: 0, got: [true], slips: 0, own: true, done: true } });
+  assert.deepEqual([W.chooseDrill([p], p).id, W.chooseDrill([p], p).from], ['example', 0]);
+  assert.equal(W.chooseDrill([old('example'), p], p).from, 4); assert.equal(W.chooseDrill([old('example'), old('example'), p], p).from, 0);
+  assert.equal(W.chooseDrill([done('tree', { marks: { ...all(2), words: 0 } }), p], p).id, 'words');
+  assert.equal(W.chooseDrill([done('tree', { marks: { ...all(1), ideas: 0 } }), p], p).id, 'example'); const s = piece('lost'); assert.equal(W.chooseDrill([done('tree', { marks: { ...all(1), ideas: 0 } }), s], s).id, 'detail');
+  assert.equal(W.chooseDrill([done('tree', { marks: all(2) }), p], p).id, 'example', 'all good: the one of the unit');
+  assert.equal(W.chooseDrill([done('tree', { marks: { words: 0 } }), p], p).id, 'example', 'half of a table says nothing');
+  const { paras, ...six } = all(1); assert.ok(W.marked(done('snail', { marks: six })) && !W.marked(done('tree', { marks: six })), 'three sentences have no paragraphs');
+});
+
+test('a few lines are not a text, but whoever wrote is never stopped', () => {
+  assert.ok(W.fewLines(1, 'text') && W.fewLines(5, 'text') && W.fewLines(4, 'plan'));
+  // The fewest lines a real text can have: three sentences of three words in joined letters, one line for each word and one for each full stop
+  assert.ok(!W.fewLines(3 * (3 + 1), 'text')); assert.ok(!W.fewLines(4 * 2, 'plan'));
+});
+
 test('the next unit: in order, then the one done longest ago', () => {
   const pieces = [], order = [];
-  for (let i = 0; i < 8; i++) { const unit = W.nextUnit(pieces); order.push(unit); pieces.push(piece(unit)); assert.equal(W.openPiece(pieces), pieces.at(-1)); pieces.at(-1).date = DAY; assert.equal(W.openPiece(pieces), null); }
-  assert.deepEqual(order, ['snail', 'boot', 'cushions', 'cake', 'tree', 'goat', 'snail', 'boot']);
+  for (let i = 0; i < 26; i++) { const unit = W.nextUnit(pieces); order.push(unit); pieces.push(piece(unit)); assert.equal(W.openPiece(pieces), pieces.at(-1)); pieces.at(-1).date = DAY; assert.equal(W.openPiece(pieces), null); }
+  assert.deepEqual(order, [...WRITING_UNITS.map(u => u.id), 'snail', 'boot']);
   assert.equal(W.openPiece([piece('gone')]), null, 'a unit that is no longer there');
 });
 
@@ -118,6 +191,6 @@ test('writing does not change what Today or any other door asks', () => {
 
 test('the page loads the writing files, and nothing is sent anywhere', () => {
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), page = read('index.html');
-  assert.ok(page.indexOf('writing-data.js') < page.indexOf('"writing.js"') && page.indexOf('"writing.js"') < page.indexOf('app.js') && page.includes('writing.css'));
-  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|https?:|marble_island/.test(read('writing.js')));
+  assert.ok(['writing-data.js', 'writing-drills.js', 'writing-check.js'].every(f => page.indexOf(f) > 0 && page.indexOf(f) < page.indexOf('"writing.js"')) && page.indexOf('"writing.js"') < page.indexOf('app.js') && page.includes('writing.css'));
+  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|https?:|marble_island/.test(read('writing.js') + read('writing-check.js') + read('writing-drills.js')));
 });

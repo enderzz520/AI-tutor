@@ -73,8 +73,95 @@
 .small-plan { display: grid; gap: 8px; }
 .small-plan p { font-size: 17px; line-height: 1.35; }
 .step-4 aside { gap: 20px; }
+.step-3 aside .long { font-size: 18px; line-height: 1.3; }
 .step-4 .how { margin-top: 10px; font-size: 21px; }
 .step-4 aside .go { padding: 8px; }
+
+/* style.css has a .try of its own, with small letters */
+.writer .bit.try { font-size: inherit; font-weight: inherit; line-height: inherit; }
+.writer .cards .try { font-size: 23px; font-weight: 500; line-height: 1.3; }
+
+/* The practice before the text */
+.writer .count, .writer .time { margin-left: auto; font-weight: 600; }
+.writer .time + .go { margin-left: 0; }
+.writer .eg { display: grid; gap: 14px; font: 500 32px/1.35 "Edu SA Beginner"; }
+.writer .eg span { display: inline-block; padding: 6px 18px; border-radius: 14px; background: #f4ece0; }
+.writer .eg .better span { background: #d9efd0; }
+.writer .own-ask { flex: none; padding: 10px 32px 0; font-size: 26px; line-height: 1.35; }
+.writer .own-ask i { font: 500 32px/1.3 "Edu SA Beginner"; background: #d9efd0; padding: 2px 10px; border-radius: 10px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.writer.drill.own .sheet-side { margin: 0; padding: 14px 32px 24px; }
+.writer.drill .cards { align-content: center; }
+.writer.drill .cards button, .writer.drill .cards.one button { font-size: 25px; font-weight: 500; text-align: left; }
+.writer.drill .cards.one.short button { font-size: 30px; font-weight: 600; text-align: center; }
+.writer.drill .cards.one { grid-template-columns: minmax(0, 860px); grid-auto-rows: minmax(64px, 96px); }
+.writer.drill .cards .good, .writer .taps .good { background: #d9efd0; border-color: var(--go); color: var(--ink); }
+.writer .taps { flex: 1; min-height: 0; padding: 16px 40px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 14px 10px; }
+.writer .taps button { min-height: 68px; padding: 6px 16px; font: 500 34px/1.2 "Edu SA Beginner"; }
+.writer .why { flex: none; max-width: 900px; margin: 0 auto; padding: 4px 32px 14px; font-size: 24px; line-height: 1.35; }
+
+/* Only a prompt */
+.writer .tip { font-size: 21px; color: var(--soft); }
+.writer.look .tip { font-size: inherit; color: inherit; }
+.writer.prompt .middle, .writer.mode .middle { padding: 12px 40px; gap: 18px; }
+.writer.prompt .big, .writer.mode .big, .writer.drill .big { max-width: 28em; font-size: 28px; }
+.writer .scene svg { display: block; width: 100%; border-radius: 16px; border: 2px solid var(--line); }
+.writer.prompt .scene { width: min(100%, 500px); }
+.writer .hints { width: min(100%, 760px); display: grid; gap: 14px; }
+.writer .hints > * { min-height: 76px; display: flex; align-items: center; justify-content: center; padding: 10px 24px; font-size: 24px; line-height: 1.3; }
+.writer .hints p { background: #fdeeb5; border-radius: 16px; }
+.writer .two { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+.writer.mode .middle button { width: 400px; }
+.writer.sample .model { flex: 1; min-height: 0; padding: 12px 32px 4px; display: flex; flex-direction: column; justify-content: center; gap: 8px; font-size: 20px; line-height: 1.4; }
+.writer.sample .model > div { display: grid; grid-template-columns: 130px 1fr; gap: 14px; align-items: center; padding: 7px 16px; border-radius: 14px; background: var(--job); }
+.writer.sample .model > .try { align-self: auto; font-size: inherit; font-weight: 400; line-height: inherit; }
+.writer.sample .model b { font-size: 18px; }
+.writer.sample .look-at { flex: none; padding: 6px 32px 16px; font-weight: 700; font-size: 21px; }
+
+/* With the keyboard. --seen: what the keyboard of the iPad leaves free */
+.writer.typing { height: min(100dvh, var(--seen, 100dvh)); overflow: hidden; }
+.writer.typing aside { overflow-y: auto; justify-content: safe center; }
+.writer.typing textarea { flex: 1; min-height: 0; width: 100%; padding: 14px 20px; resize: none; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: 500 28px/1.5 "Edu SA Beginner"; -webkit-user-select: text; user-select: text; }
+.writer.typing .sheet-side { gap: 10px; }
+.writer.typing .tools { min-height: 52px; }
+.writer.typing .tools p { font-size: 20px; }
+.writer .nudge { color: var(--again); }
+.writer .look-panel { display: grid; gap: 8px; }
+.writer .look-panel q, .writer.desk q { padding: 6px 10px; border-radius: 10px; background: #d9efd0; font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; }
+.writer .look-panel q::before, .writer .look-panel q::after { content: none; }
+.writer .look-panel .mend { margin-top: 10px; }
+.writer .look-panel .mend ~ q { background: #fdeeb5; }
+.writer.step-4 .look-panel .how { margin: 0; font-size: 19px; line-height: 1.3; }
+.writer aside > button { padding: 8px; min-height: 60px; font-size: 21px; }
+.writer aside .grownups { position: static; min-height: 52px; font-size: 16px; }
+.writer.paper-and-plan aside .scene svg { border-radius: 10px; }
+.ink.plain-ink { background: #fff; }
+
+/* The desk: for grown-ups, and first and newest side by side */
+.writer.desk { font-size: 19px; }
+.writer.desk .sheet-text { overflow: auto; -webkit-overflow-scrolling: touch; }
+.writer.desk .sheet-text .ink { margin-bottom: 10px; }
+.typed { padding: 14px 18px; white-space: pre-wrap; overflow-wrap: anywhere; background: #fff; border: 2px solid var(--line); border-radius: 12px; color: var(--ink); font: 500 23px/1.5 "Edu SA Beginner"; }
+.writer .marking { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 470px; }
+.writer .marking .sheet-text { padding: 14px; }
+.writer .marking aside { min-height: 0; padding: 12px 18px; display: flex; flex-direction: column; justify-content: center; gap: 10px; background: var(--panel); border-left: 2px solid var(--line); }
+.writer .marking .how { font-size: 18px; line-height: 1.45; }
+.writer .marking .how q { display: block; margin-top: 4px; }
+.writer .marking .zh, .writer .marking .small { color: var(--soft); font-size: 16px; }
+.writer .levels { display: grid; gap: 10px; }
+.writer .levels button { padding: 8px 14px; font-size: 18px; font-weight: 500; line-height: 1.4; text-align: left; }
+.writer .levels button[aria-pressed=true] { background: #fdeeb5; border-color: var(--go); }
+.writer .levels span { display: block; margin-top: 3px; color: #2a5f86; font-size: 17px; }
+.writer .levels i { font-style: normal; font-weight: 700; }
+.writer .marking .all { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.writer .marking .all button { min-height: 44px; padding: 4px 10px; font-size: 16px; font-weight: 500; }
+.writer .two-texts { flex: 1; min-height: 0; padding: 12px 18px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.writer .two-texts section { min-height: 0; display: flex; flex-direction: column; }
+.writer .two-texts h2 { margin: 0 0 8px; font-size: 21px; }
+.writer .two-texts h2 small { color: var(--soft); font-weight: 500; }
+.writer .two-texts .sheet-text { flex: 1; min-height: 0; }
+.writer .change { flex: none; margin: 0; padding: 12px 24px 16px; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; font-size: 19px; }
+.writer.grow p.change { font-weight: 700; }
+.writer .change em { color: var(--go); font-style: normal; font-weight: 700; }
 
 @media (orientation: portrait) {
   .look .model { margin: 0 0 300px; }
@@ -88,6 +175,15 @@
   .paper-and-plan .small-plan .ink { width: auto; height: 84px; aspect-ratio: 480 / 180; }
   .sheet-side { margin: 0; }
   .step-4 aside { min-height: 220px; gap: 12px; padding: 12px 40px; }
+  .writer.drill .cards.one { grid-auto-rows: minmax(76px, 120px); }
+  .writer.sample .model { font-size: 22px; gap: 14px; }
+  .writer.paper-and-plan aside:has(.scene) { flex-flow: row wrap; align-items: center; }
+  .writer.paper-and-plan aside:has(.scene) > p { width: 100%; }
+  .writer.paper-and-plan aside .scene { width: 266px; }
+  .writer.paper-and-plan aside > .plain-ink { width: auto; height: 150px; aspect-ratio: 720 / 540; }
+  .writer.typing aside { max-height: 46%; overflow: hidden; }
+  .writer .marking { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+  .writer .marking aside { border-left: 0; border-top: 2px solid var(--line); padding: 14px 40px; }
 }
 
 /* Parent page */
@@ -100,3 +196,4 @@
 .parent .small-plan { grid-template-columns: 1fr 1fr; gap: 10px 18px; }
 .sheets { display: grid; gap: 14px; max-width: 720px; }
 .piece button { margin-top: 14px; }
+.parent .writing > div > button { margin: 6px 6px 14px 0; }

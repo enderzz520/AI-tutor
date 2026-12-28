@@ -1,0 +1,152 @@
+// Reads a typed text by fixed rules, on this iPad, without any AI. And the table that a grown-up fills in for a text. The screens are in writing.js.
+// The most important rule: never tell a child that something is wrong when it is right. When a rule cannot be sure, it says nothing.
+// test/writing-check.test.js runs it over more than 60 made-up texts. Add a text there before changing a rule here.
+const SPEECH_WORDS = 'said|asked|yelled|shouted|cried|whispered|called|replied|answered|laughed|screamed|roared|thought|wondered|muttered|sang|begged|growled|sighed|went|says|goes|squeaked|gasped|groaned|moaned|snapped|explained|added|told|exclaimed|giggled|hissed|barked|croaked|hooted|boomed|came';
+const SAYS = 'said|asked|yelled|shouted|cried|whispered|called|replied|answered|screamed|muttered|exclaimed|says';
+const TYPOS = Object.assign(Object.create(null), Object.fromEntries(`becuase because|becasue because|becouse because|becos because|becoz because|becaus because|beacause because|beacuse because|becase because|bcause because|wos was|wuz was|woz was|sed said|siad said|sayed said|whent went|wich which|wiht with|whith with|thay they|thier their|freind friend|frend friend|freinds friends|frends friends|peple people|peopel people|pepole people|poeple people|skool school|shcool school|scholl school|scool school|littel little|litle little|favrite favourite|favourit favourite|favorite favourite|faverite favourite|realy really|reely really|relly really|verry very|agen again|untill until|befor before|alot |shoud should|shud should|coud could|woud would|wud would|thort thought|thougt thought|brang brought|brort brought|cort caught|beutiful beautiful|beatiful beautiful|butiful beautiful|tommorow tomorrow|tomorow tomorrow|tommorrow tomorrow|yesturday yesterday|yestoday yesterday|suprise surprise|suprised surprised|diffrent different|difrent different|intresting interesting|intrested interested|animel animal|animels animals|evry every|evrybody everybody|evryone everyone|evrything everything|sumthing something|somthing something|sombody somebody|sumone someone|enuff enough|enuf enough|definately definitely|exited |exsited excited|exiting |docter doctor|teecher teacher|techer teacher|pepper |color colour|colors colours|coloring colouring|arnt aren’t|dont don’t|didnt didn’t|doesnt doesn’t|isnt isn’t|wasnt wasn’t|couldnt couldn’t|wouldnt wouldn’t|shouldnt shouldn’t|havent haven’t|hasnt hasn’t|hadnt hadn’t|werent weren’t|cant can’t|wont won’t|ive I’ve|im I’m|theyre they’re|youre you’re|thats that’s|scard scared|jumpt jumped|runing running|swiming swimming|comming coming|writting writing|stoped stopped|triped tripped|hoping |happend happened|cryed cried|tryed tried|eated ate|runned ran|goed went|catched caught|throwed threw|hungrey hungry|birday birthday|brithday birthday|chrismas Christmas|chrissmas Christmas|elefant elephant|libary library|libery library|sandwhich sandwich|allways always|awsome awesome|sudenly suddenly|suddenley suddenly|finaly finally|firends friends|firend friend`.split('|').map(x => { const [bad, ...good] = x.split(' '); return [bad, good.join(' ')]; }).filter(([, good]) => good)));
+TYPOS.alot = 'a lot';
+const NAMES_OF_DAYS = Object.fromEntries(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'january', 'february', 'september', 'october', 'november', 'december', 'christmas', 'australia'].map(x => [x, x[0].toUpperCase() + x.slice(1)]));
+const AFTER_A = 'apple|egg|elephant|orange|umbrella|animal|ant|idea|island|octopus|owl|icecream|ice|angry|amazing|awesome|enormous|evil|alien|old|empty|ugly|interesting|insect|eagle|astronaut|adventure|easy|excited|engine|aeroplane|emu|oven|apron|arm|ear|eye|onion|igloo|invisible|unhappy';
+// Small signs that the marks < > & would mean something to the page or to a backup. So the look-alikes are kept
+const keepText = text => text.replace(/[<>&]/g, c => ({ '<': '‹', '>': '›', '&': '＆' })[c]).slice(0, 15000);
+const wordsOf = text => text.match(/[\p{L}\p{N}]+(?:[’'‘-][\p{L}\p{N}]+)*/gu) ?? [];
+const plainWord = w => w.toLowerCase().replace(/[‘']/g, '’');
+
+// The sentences of a text: { text, closed: has a mark at the end, quoted: the mark is inside talking marks }. A title and a name at the end are left out.
+function sentencesOf(text) {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean), ended = l => /[.!?…:][”"’')\]]*$/.test(l);
+  if (lines.length > 1 && !ended(lines[0]) && wordsOf(lines[0]).length <= 8 && !/^[a-z]/.test(lines[1])) lines.shift();
+  if (lines.length > 1 && !ended(lines.at(-1)) && wordsOf(lines.at(-1)).length <= 4 && ended(lines.at(-2))) lines.pop();
+  const joined = lines.reduce((all, l) => { if (all.length && !ended(all.at(-1))) all[all.length - 1] += ' ' + l; else all.push(l); return all; }, []), out = [];
+  for (const line of joined) {
+    let from = 0;
+    for (const m of line.matchAll(/([.!?…]+)([”"’')\]]*)(\s+|$)/g)) {
+      const before = line.slice(from, m.index), rest = line.slice(m.index + m[0].length), low = /^[a-z]/.test(rest), told = low ? new RegExp(`^(?:[\\p{L}’'-]+ ){0,3}(?:${SPEECH_WORDS})\\b`, 'u').test(rest) : new RegExp(`^(?:[\\p{L}’'-]+ ){1,2}(?:${SAYS})\\b`, 'u').test(rest);
+      if (m[1] === '.' && (/\b(?:Mr|Mrs|Ms|Dr|St|vs|e\.g|i\.e|P\.S)$/.test(before) || /\bNo$/.test(before) && /^\d/.test(rest)
+        || low && (/(?:^|[\s.])(?:\p{L}|[^aeiouy\W]{2,3}|etc|Co|Ave)$/iu.test(before)))) continue; // Mr. Hill, No. 7, 10 a.m. because, Elm Rd. near
+      if (/(?:^|\s)\d+$/.test(before) && (low || /^\d+$/.test(before.trim()))) continue; // 1. in a list
+      if (rest && (/^(?:…|\.{2,})$/.test(m[1]) && !/^[“"A-Z]/.test(rest) || m[2] && (low || told) || told && low && !m[1].endsWith('.'))) continue; // “Stop!” said Tom. Bang! went the door.
+      out.push({ text: line.slice(from, m.index + m[1].length + m[2].length).trim(), closed: true, quoted: !!m[2] });
+      from = m.index + m[0].length;
+    }
+    if (line.slice(from).trim()) out.push({ text: line.slice(from).trim(), closed: false, quoted: false });
+  }
+  return out.filter(s => wordsOf(s.text).length);
+}
+// A poem: short lines, most of them without a mark. Its lines need no full stops
+const textLines = text => text.split('\n').map(l => l.trim()).filter(Boolean);
+const isPoem = text => { const l = textLines(text); return l.length >= 4 && l.every(x => wordsOf(x).length <= 9) && l.filter(x => !/[.!?…][”"’']*$/.test(x)).length * 2 >= l.length; };
+const SIGNED = /^(?:love|lots of love|from|written by|by|yours|your|with love|best wishes|thank you|thanks)\b/i;
+const shorten = (text, most = 90) => text.length <= most ? text : text.slice(0, text.lastIndexOf(' ', most)) + ' …';
+const firstWord = s => plainWord(wordsOf(s.text)[0]);
+// Talk is not counted: what somebody says may be as short, long or strange as it likes
+const noTalk = text => text.replace(/“[^”]*”|"[^"]*"/g, ' ');
+
+// Everything that is surely wrong or surely worth a look, the most important first: { key, quote, say, help }. help: after the child looked and did not find it
+function fixesOf(text, { least = 3, ask = '' } = {}) {
+  const all = sentencesOf(text), out = [], words = wordsOf(text), poem = isPoem(text), lastLine = textLines(text).at(-1) ?? '', add = (key, quote, say, help) => { if (!out.some(f => f.key === key)) out.push({ key: key.slice(0, 100), quote: shorten(quote), say, help }); };
+  if (!all.length) return out;
+  // Too little for what was asked
+  if (!poem && (text.match(/[.!?]+/g) ?? []).length + textLines(text).length - 1 < least && words.length < least * 5) add('short', '', `Can you tell us more? ${ask}`, 'What happened next? Or why do you think so? Tell us more.');
+  // Two sentences or more without any mark
+  for (const s of all) { const n = wordsOf(noTalk(s.text)).length; if (n > 45 && !poem && !s.text.includes(':')) add(`long:${shorten(s.text, 40)}`, s.text, `This part has ${n} words and no stop. Read it out loud. Where do you stop?`, 'Put a full stop there. Then begin the next word with a capital letter.'); }
+  // A small letter at the beginning
+  all.forEach((s, i) => {
+    const first = wordsOf(s.text)[0], before = all[i - 1];
+    if (!/^[a-z]/.test(s.text) || /^[a-z][A-Z]/.test(s.text) || before && (before.quoted || !before.text.endsWith('.') || /…$|\.\.$/.test(before.text) || wordsOf(before.text).length <= 2 || firstWord(before) === plainWord(first))) return;
+    add(`capital:${shorten(s.text, 40)}`, s.text, 'Look at the first letter of this sentence.', `A sentence begins with a capital letter: ${first[0].toUpperCase() + first.slice(1)}.`);
+  });
+  const end = text.trim();
+  const last = all.at(-1);
+  if (/[\p{L}\p{N},]$/u.test(end) && end.endsWith(last.text) && !poem && !/(?:the end|to be continued)$/i.test(end) && !SIGNED.test(lastLine) && !SIGNED.test(last.text) && !/^(?:\d+[.)]|[-•*])/.test(lastLine)) add('end', last.text.split(' ').slice(-8).join(' '), 'Look at the end of your last sentence.', 'It needs a mark: . or ? or !');
+  // i for I
+  const small = /(?:^|[\s“"])(i[’'](?:m|ll|ve|d)|i(?= (?:am|like|love|have|had|was|went|can|will|want|think|thought|saw|got|do|did|don[’']?t|could|would|should|said|ran|made|found|play|played|know|feel|felt|need|hope|wish|woke|took|put|ate|asked|told|looked|never|always|just|really|also)\b))(?=\s)/u.exec(text);
+  if (small && !/^i\b/.test(text)) add('i', nearby(text, small.index + small[0].length - small[1].length), 'One small word needs a capital letter here.', `When you write about yourself, it is always a capital letter: ${'I' + small[1].slice(1)}.`);
+  // Spelling. A word alone in marks is meant to look like that
+  for (const m of text.matchAll(/[A-Za-z]+(?:[’'][A-Za-z]+)*/g)) {
+    const w = m[0], low = w.toLowerCase(), alone = /[“"'‘]/.test(text[m.index - 1] ?? '') && /[”"'’]/.test(text[m.index + w.length] ?? '');
+    if (alone) continue;
+    if (w !== low && !(w === w[0].toUpperCase() + low.slice(1) && all.some(s => s.text.replace(/^[“"']/, '').startsWith(w)))) continue;
+    const american = ['color', 'colors', 'coloring', 'favorite'].includes(low);
+    if (TYPOS[low] && !(w !== low && ['im', 'ive'].includes(low))) add(`typo:${low}`, nearby(text, m.index), american ? `One word here has the American spelling: ${w}` : `One word here is not spelled right yet: ${w}`, american ? `In Australia we write ${TYPOS[low]}.` : `Write it like this: ${TYPOS[low]}.`);
+    if (Object.hasOwn(NAMES_OF_DAYS, w)) add(`name:${w}`, nearby(text, m.index), 'One name here needs a capital letter.', `Write it like this: ${NAMES_OF_DAYS[w]}.`);
+  }
+  for (const m of text.matchAll(/\b(could|should|would|must) of (been|gone|done|had|made|won|got|seen|come|told|known|taken|eaten|said)\b/gi)) add(`of:${m[0].toLowerCase()}`, nearby(text, m.index), 'Read these words slowly. Which word is not right?', `We say “${m[1]} have ${m[2]}”.`);
+  for (const m of text.matchAll(/\btheir (is|are|was|were) (?:a|an|the|no|some|many|lots|two|three|so)\b/gi)) add(`their:${m[1]}`, nearby(text, m.index), 'Look at “their”. Does it mean “belongs to them” here?', `Write “there ${m[1]}”.`);
+  for (const m of text.matchAll(new RegExp(`(?<![\\p{L}’'-])a (${AFTER_A})(?![\\p{L}’'-])`, 'gu'))) add(`an:${m[1]}`, nearby(text, m.index), `Say “a ${m[1]}” out loud. Is it a or an?`, `Before a, e, i, o and u sounds we write an: an ${m[1]}.`);
+  const twice = /(?<![\p{L}’'-])(the|a) \1(?![\p{L}’'-])/u.exec(text);
+  if (twice) add(`twice:${twice[1]}`, nearby(text, twice.index), 'Read this slowly. Is there one word too many?', `“${twice[1]}” is there two times. Take one away.`);
+  for (const s of all) if (/^(?:Do|Did|Are|Have) you\b|^Why (?:do|does|did|is|are|don’t|don't|can’t|can't)\b/.test(s.text) && !(/^Why/.test(s.text) && /\S+ \S+ (?:is|was) /.test(s.text.slice(8))) && /[^.]\.$/.test(s.text) && !/[“”":;]/.test(s.text)) add(`ask:${shorten(s.text, 40)}`, s.text, 'Is this a question? Look at the mark at the end.', 'A question ends with a question mark: ?');
+  // From here on nothing is wrong. It could be better.
+  const real = all.filter(s => wordsOf(s.text).length > 2).length;
+  if (real >= 5 && words.length <= real * 7 && !/\b(because|but|so|when|if|while|until|although|after|before|since|as|that|which|who|then)\b/i.test(text)) add('join', '', 'I cannot find because, but, so or when in your writing.', 'Pick two short sentences and join them with one of these words.');
+  const outside = all.map(s => ({ ...s, talk: /^[“"'‘]/.test(s.text) }));
+  for (let i = 0; i + 2 < all.length; i++) {
+    const three = outside.slice(i, i + 3), w = firstWord(three[0]);
+    if (three.every(s => !s.talk && firstWord(s) === w && wordsOf(s.text).length >= 3)) { add(`same:${w}`, three.map(s => shorten(s.text, 34)).join(' / '), `Three sentences one after the other begin with “${wordsOf(three[0].text)[0]}”.`, 'Begin one of them in a new way. You could start with the time or the place.'); break; }
+  }
+  const mine = wordsOf(noTalk(text)).map(plainWord);
+  for (const [w, ideas] of [['went', 'ran, crept, raced, climbed'], ['nice', 'kind, soft, tasty, sunny'], ['said', 'whispered, yelled, asked']]) { const n = mine.filter(x => x === w).length; if (n >= (w === 'said' ? 4 : 3)) add(`tired:${w}`, '', `You used “${w}” ${n} times.`, `Could one of them be a stronger word? Like: ${ideas}.`); }
+  if (words.length >= 80 && all.length >= 6 && !text.trim().includes('\n')) add('para', '', 'Your writing is all in one part.', 'Find a new time, a new place or a new reason. Press return two times before it.');
+  return out;
+}
+// A few words around a place in the text
+function nearby(text, at) {
+  const line = text.slice(text.lastIndexOf('\n', at - 1) + 1).split('\n')[0], x = at - (text.lastIndexOf('\n', at - 1) + 1);
+  let from = Math.max(0, x - 30), to = Math.min(line.length, x + 40);
+  if (from) from = line.indexOf(' ', from) + 1;
+  if (from > x) from = x;
+  if (to < line.length) to = Math.max(line.lastIndexOf(' ', to), x + 1);
+  return `${from ? '… ' : ''}${line.slice(from, to)}${to < line.length ? ' …' : ''}`;
+}
+
+const STRONG_WORDS = 'crept|raced|whispered|tiptoed|leapt|grabbed|stomped|dashed|slithered|zoomed|crawled|gobbled|yelled|screamed|sprinted|galloped|wobbled|tumbled|splashed|crashed|exploded|sneaked|snuck|glared|giggled|roared|howled|squeaked|bounced|climbed|chased|shivered|trembled|gulped|swooped|scrambled|peeked|peered|rushed|smashed|sparkled|stumbled|vanished|whizzed|growled|groaned|gasped|scampered|squeezed|twirled|munched';
+// What was done well, with the child's own sentence: [{ quote, say }]. The last one is always there.
+function praisesOf(text) {
+  const all = sentencesOf(text), out = [], find = (test, say) => { for (const s of all) { const m = test.exec(s.text); if (m && wordsOf(s.text).length <= 40 && !out.some(p => p.quote === shorten(s.text))) { out.push({ quote: shorten(s.text), say: typeof say === 'function' ? say(m) : say }); return; } } };
+  if (!all.length) return out;
+  find(/\bfor example\b.{8,}/i, 'You gave an example. That helps us believe you.');
+  find(/\b(?:as (?:big|small|tall|loud|quiet|quick|fast|soft|hard|cold|hot|white|black|red|flat|slow|heavy|light|brave|shiny|bright|dark|round|thin|strong|tiny) as an? \w+)(?=[.,!?]|$| and | but )/i, m => `“${m[0]}” helps us see it.`);
+  find(new RegExp(`(?<!\\b(?:a|an|the|my|his|her|our|their|very|is|was|were|are|got) )(?<![\\p{L}’'-])(?:${STRONG_WORDS})\\b`, 'u'), m => `“${m[0]}” is a strong word.`);
+  find(/\S+ \S+ because (?!of )\S+ \S+/i, 'You used “because” to tell us why.');
+  find(new RegExp(`^(?!.*\\b(?:sign|book|film|movie|song|called|note|label|like)\\b).*(?:[“"][^”"]*[,.!?][”"].*\\b(?:${SAYS})\\b|\\b(?:${SAYS}), [“"])`), 'You let somebody talk.');
+  find(/\S+ \S+ \S+, but \S+ \S+/i, 'You joined two ideas with “but”.');
+  find(/^(?=(?:\S+ ){8,})(?!.*\?).*?\b(when|if) \S+ \S+/i, m => `You used “${m[1].toLowerCase()}” to make a longer sentence.`);
+  // Always one more: the longest finished sentence, or in a poem the first line. It says only what is surely true
+  const lines = isPoem(text) ? [{ text: textLines(text)[0] }] : all.filter(s => s.closed && wordsOf(s.text).length <= 40), best = [...lines.length ? lines : all].sort((a, b) => wordsOf(b.text).length - wordsOf(a.text).length)[0];
+  if (!out.some(p => p.quote === shorten(best.text))) out.push({ quote: shorten(best.text), say: 'I like this part.' });
+  return out;
+}
+// Only a few words, or the same ones again and again. A child who really wrote something is never stopped
+const fewWords = text => new Set(wordsOf(text).map(plainWord)).size < 6;
+
+// ---------- The table for grown-ups ----------
+// Seven things that the national writing test also looks at, each in three steps, in our own words. of: what it looks like, in Chinese and as a line of English.
+// best, good and next: what a grown-up can say to the child, when it is the best of the text at the third step, or at the second. drill: the little practice for it, by the kind of the next text
+const TABLE_LEVELS = ['起步', '不错', '很好'];
+const ASPECTS = [
+  { id: 'ideas', name: '想法', drill: { opinion: 'example', story: 'detail' }, good: ['You have an idea, and I can follow it.', '你有自己的想法，我看得懂。'], best: ['Your ideas are great. I wanted to read more.', '你的想法很棒，我还想往下看。'], next: ['Next time, let’s tell the reader a bit more.', '下一篇，我们多讲一点细节或例子。'],
+    opinion: ['看法后面有没有理由？理由有没有例子？', ['只说喜欢或不喜欢，没有理由', 'I like dogs. Dogs are good.'], ['有理由，但没有多讲', 'Dogs are good pets because they play with you.'], ['理由后面还有例子，能说服人', 'Dogs are good pets because they play with you. Ours plays ball with me until it is dark.']],
+    story: ['有没有出一件麻烦事？读起来有没有画面？', ['一件接一件地记，没有麻烦事', 'We went to the park. We played. We went home.'], ['有麻烦事，但一下就过去了', 'We lost the ball. Then we found it.'], ['麻烦事清楚，写了怎么解决，有细节', 'The ball rolled into the drain. Sam lay on his tummy and hooked it with a stick.']] },
+  { id: 'structure', name: '结构', drill: { opinion: 'close', story: 'close' }, good: ['I can find your beginning.', '我能找到你的开头。'], best: ['Your writing has a beginning, a middle and an end.', '你的文章有头、有中间、有结尾。'], next: ['Next time, let’s plan the beginning, the middle and the end.', '下一篇，我们先想好开头、中间和结尾。'],
+    opinion: ['找一找：开头说看法，中间讲理由，最后有结尾。', ['想到哪写到哪，找不到开头和结尾', 'Dogs run fast. I have a hat. Dogs are fun.'], ['有看法和理由，但结尾突然停了', 'I think … First, … Also, …'], ['看法、理由、结尾都有', 'I think … First, … Also, … So please …']],
+    story: ['找一找：谁和哪里，出了什么事，怎么办，最后怎样。', ['想到哪写到哪，看不出先后', 'He ran. There was a dragon. He had a dog.'], ['有开头和麻烦事，但结尾突然停了', 'One day … But then …'], ['开头、麻烦事、想办法、结尾都有', 'One day … But then … So he … At last …']] },
+  { id: 'words', name: '用词', drill: { opinion: 'words', story: 'words' }, good: ['Some of your words are very clear.', '有几个词用得很具体。'], best: ['You used strong words.', '你用的词很有力。'], next: ['Next time, let’s swap one tired word.', '下一篇，我们换掉一个用腻了的词。'],
+    both: ['看动词和形容词：是不是总用 went、said、nice、good？', ['总是那几个词', 'He went to the nice park. It was nice.'], ['有几个具体的词', 'He ran to the big green park.'], ['用词准，看得见、听得到', 'He raced to the park and splashed through the puddles.']] },
+  { id: 'sentences', name: '句子', drill: { opinion: 'join', story: 'join' }, good: ['You joined some sentences well.', '有几句连得很好。'], best: ['Your sentences are good to read out loud.', '你的句子读起来很顺。'], next: ['Next time, let’s join two short sentences.', '下一篇，我们把两个短句连成一句。'],
+    both: ['有没有用 because、but、so、when 连起来？长短一样吗？', ['都很短，或者用 and 一直连下去', 'I ran and I fell and I cried and I went home.'], ['有些句子连得好', 'I fell because I ran too fast.'], ['有长有短，开头也不一样', 'When the bell rang, I raced outside. Oh no! My hat was gone.']] },
+  { id: 'paras', name: '分段', drill: { opinion: 'para', story: 'para' }, good: ['You made paragraphs.', '你分了段。'], best: ['I can see where every new part begins.', '每一段从哪里开始，看得很清楚。'], next: ['Next time, let’s begin a new paragraph for a new part.', '下一篇，换一个意思就另起一段。'],
+    both: ['有没有分成几段？分的地方对不对？（¶ 表示另起一段）', ['从头到尾连在一起，或一句一行', 'We drove all day. We slept. The next day we swam.'], ['分了段，但有的地方该分没分', 'We drove all day.<br>We slept. The next day we swam.'], ['换了时间、地点或理由，就另起一段', 'We drove all day. We slept.<br>The next day, we swam.']] },
+  { id: 'marks', name: '标点和大写', drill: { opinion: 'marks', story: 'marks' }, good: ['Most of your sentences have capital letters and full stops.', '大部分句子有大写和句号。'], best: ['Your capital letters and full stops are right.', '大写和句号都对。'], next: ['Next time, let’s check every capital letter and full stop.', '下一篇，我们检查每个大写和句号。'],
+    both: ['每句开头是大写吗？每句最后有 . ? ! 吗？', ['很多句子没有大写或句号', 'we saw a frog it was green'], ['大部分句子有', 'We saw a frog. it was green.'], ['几乎都对，还用对了逗号、问号、引号里的一种', '“Is that a frog?” asked Mum.']] },
+  { id: 'spelling', name: '拼写', drill: { opinion: 'spell', story: 'spell' }, good: ['You spelled the everyday words right.', '常见的词都拼对了。'], best: ['You spelled lots of words right.', '很多词都拼对了。'], next: ['Next time, let’s fix two tricky words.', '下一篇，我们改对两个难词。'],
+    both: ['常见的词拼对了吗？看不准的，可以先跳到下一样再回来。', ['常见的词也常常错，要猜才懂', 'I wos hapy wen my frend came.'], ['常见的词对，难的词照声音拼', 'I was happy when my friend came. It was exsiting.'], ['常见的词都对，难的词大多也对', 'I was happy when my friend came. It was exciting.']] },
+];
+// What the table says when all is tapped. The first of the best and the first of the weakest count; the order of ASPECTS is the order of what helps most
+function resultOf(marks, kind = 'opinion') {
+  const own = ASPECTS.filter(a => marks[a.id] !== undefined), level = a => marks[a.id], top = Math.max(...own.map(level)), low = Math.min(...own.map(level));
+  const best = top ? own.find(a => level(a) === top) : null, next = low < 2 ? own.find(a => level(a) === low && a !== best) : null; // never the same one for both
+  return { best, say: best && (top === 2 ? best.best : best.good), next, drill: next?.drill[kind] ?? null };
+}
+
+if (typeof module !== 'undefined') module.exports = { sentencesOf, wordsOf, fixesOf, praisesOf, fewWords, keepText, ASPECTS, TABLE_LEVELS, resultOf, TYPOS };

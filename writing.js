@@ -1,16 +1,42 @@
 // The Writing door. One text takes four short sittings: look at a model, plan, write, check. The words are in writing-data.js.
 // The rules come first and need no page, so Node can test them. Then the store for the handwriting, the screens, and the part of the parent page.
-// Putting the parts in order and picking what fits are marked. What the child writes never is.
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./writing-data.js'), { repeatable: require('./core.js').repeatable, recordPlanning: require('./core.js').recordPlanning, writingEntry: require('./core.js').writingEntry });
+// Putting the parts in order and picking what fits are marked. What the child writes gets no mark: a typed text is read by the fixed rules of writing-check.js,
+// one good thing and one thing to mend at a time, and a grown-up can fill in a table for any text.
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./writing-data.js'), require('./writing-drills.js'), require('./writing-check.js'), { repeatable: require('./core.js').repeatable, recordPlanning: require('./core.js').recordPlanning, writingEntry: require('./core.js').writingEntry });
 
 // ---------- Rules ----------
 const WRITE_STEPS = ['Look', 'Plan', 'Write', 'Check'], MOST_PAGES = 8;
 const unitOf = p => WRITING_UNITS.find(u => u.id === p.unit);
 // step: 1 to 4. at: how far in this step. seen: sentences of the model that were tapped. placed, slips: parts in order so far, wrong tries for the next one.
 // topic and side, or who and where: places in the lists of the unit. picks, crossed: reasons (or the problem) that are picked, or were wrong. missed: a slip in this step.
+// more: what came later. drill: the little practice before the text, { id, from: its first question, got: [right on the first try?], slips, own, done }. mode: pen or type. text: what was typed
+//   looks: how often the page looked at the typed text. skip: what it must not say again. marks: the table of a grown-up, 0 to 2 for each of ASPECTS. clock: seconds, when written like the test
 // pages: how many. ink: names of the pages that were saved in IndexedDB. date: the day it was finished
 const newPiece = (unit, now, rng = Math.random) => ({ id: `${unit}-${now.toString(36)}`, unit, seed: Math.floor(rng() * 1e9), step: 1, at: 0, seen: [], placed: 0, slips: 0, missed: false,
   topic: null, side: null, who: null, where: null, picks: [], crossed: [], pages: 1, ink: [], date: null });
+const stageOf = p => unitOf(p)?.stage ?? 1, moreOf = p => p.more ??= {};
+const drillOf = p => DRILLS.find(d => d.id === p.more?.drill?.id), DRILL_ASKS = 4;
+const drillOpen = p => p.step === 1 && !!drillOf(p) && !p.more.drill.done;
+const aspectsOf = p => ASPECTS.filter(a => a.id !== 'paras' || unitOf(p)?.level === 3), marked = p => !!p.more?.marks && aspectsOf(p).every(a => p.more.marks[a.id] !== undefined);
+// The practice for a text: what the table of the text before asks for, else the one of the unit. The second time it has other questions.
+function chooseDrill(pieces, p) {
+  const old = pieces.filter(x => x !== p), last = old.findLast(x => x.date), id = last && marked(last) && resultOf(last.more.marks, unitOf(p).kind).drill || unitOf(p).drill;
+  return { id, from: DRILL_ASKS * (old.filter(x => x.more?.drill?.id === id && x.more.drill.got.length).length % 2), got: [], slips: 0, own: false, done: false };
+}
+const drillQuestion = p => drillOf(p).ask[p.more.drill.from + p.more.drill.got.length];
+// The pieces of a question as they lie on the screen: [{ text, n }]. pick: 0 is right. order: n is its place. tap: the one with the star has n 0
+function bitsOf(q, seed) {
+  if (q.tap) { const star = /^\*|\*/; return (typeof q.tap === 'string' ? q.tap.split(' ') : q.tap).map((text, i) => ({ text: text.replace(/\*/g, ''), n: star.test(text) ? 0 : i + 1 })); }
+  const list = q.pick ?? q.order;
+  for (let s = seed; ; s++) { const all = mixed(list.length, s); if (q.pick || all.some((x, i) => x !== i)) return all.map(n => ({ text: list[n], n })); }
+}
+// One tap in the practice. placed: parts in order so far. Gives back 'right', 'part', 'again' or 'told' (the second wrong try: the answer is shown)
+function drillTap(p, n, placed = 0) {
+  const d = p.more.drill, q = drillQuestion(p);
+  if (q.order ? n === placed : n === 0) { if (q.order && placed + 1 < q.order.length) return 'part'; d.got.push(!d.slips); d.slips = 0; return 'right'; }
+  if (++d.slips < 2) return 'again';
+  d.got.push(false); d.slips = 0; return 'told';
+}
 // The text that is not finished yet
 const openPiece = pieces => { const p = pieces.at(-1); return p && !p.date && unitOf(p) ? p : null; };
 // The first unit that is not done. After all of them, the one that was done longest ago.
@@ -41,7 +67,7 @@ const choicesOf = p => {
   return story(p) ? [...all(t.problems, ''), ...all(t.flat, 'Nothing goes wrong here.')]
     : [...t.sides.flatMap((s, i) => all(s.reasons, i === p.side ? '' : 'This helps the other side.')), ...all(t.off, 'True, but it does not help.')];
 };
-const picksNeeded = p => story(p) ? 1 : 2;
+const picksNeeded = p => story(p) || unitOf(p).own ? 1 : 2; // own: 1 in unit 7 and 8, the second reason is the child's own. 2 in unit 9 and 10, nothing to pick
 function placeCard(p, part, state, today) {
   if (part < p.placed) return;
   if (part !== p.placed) { p.slips = Math.min(p.slips + 1, 2); p.missed = true; return; }
@@ -61,16 +87,21 @@ function checkPicks(p, state, today) {
 }
 function finishStep(p, state, today) {
   writingEntry(state, today).done = true;
-  if (p.step === 4) p.date = today; else Object.assign(p, { step: p.step + 1, at: 0, slips: 0, missed: false });
+  if (p.step === 4) p.date = today; else Object.assign(p, { step: p.step + 1, at: p.step === 1 && stageOf(p) > 1 ? 3 : 0, slips: 0, missed: false }); // no reasons to pick after unit 10
 }
 const PLAN_BOXES = {
   opinion: [['My idea', 'I think …'], ['Reason 1', 'First, …'], ['Reason 2', 'Also, …'], ['The end', 'So please …']],
   story: [['Who and where', 'One day, …'], ['The problem', 'But then …'], ['What they try', 'First, …'], ['The end', 'At last, …']],
 };
+const PLAN_ASKS = {
+  opinion: ['What do you think?', 'What is your best reason?', 'What is another reason? Think of an example.', 'What do you ask people to do?'],
+  story: ['Who is it about? Where are they?', 'What goes wrong?', 'What do they do about it?', 'How does it end?'],
+};
 // What the child has picked, next to each box of the plan
 function planHelp(p) {
+  if (stageOf(p) > 1) return PLAN_ASKS[unitOf(p).kind];
   const t = topicOfPiece(p), [one, two] = p.picks.map(i => choicesOf(p)[i].text), who = t.who?.[p.who];
-  return story(p) ? [`${who[0].toUpperCase()}${who.slice(1)}, ${t.where[p.where]}.`, one, 'What do they do about it?', 'How does it end?'] : [t.sides[p.side].idea, one, two, 'What do you ask people to do?'];
+  return story(p) ? [`${who[0].toUpperCase()}${who.slice(1)}, ${t.where[p.where]}.`, one ?? 'What goes wrong?', 'What do they do about it?', 'How does it end?'] : [t.sides[p.side].idea, one ?? 'What is your best reason?', two ?? 'What is another reason? Think of your own.', 'What do you ask people to do?'];
 }
 const CHECKS = p => [
   ['Does every sentence begin with a capital letter?', 'Point to the first letter of each one.'],
@@ -78,8 +109,24 @@ const CHECKS = p => [
   story(p) ? ['Can you find the problem? Can you find the ending?', 'If one is missing, write it now.'] : ['Can you find two reasons?', 'If one is missing, write it now.'],
   ['Read it to yourself in a quiet voice. Can you make one sentence clearer?', 'Rub out some words and write better ones.'],
 ];
+// The same, and the practice of this text. A typed text has been read for capital letters and marks already.
+function checksOf(p) {
+  const all = CHECKS(p).slice(p.more?.mode === 'type' ? 2 : 0), d = drillOf(p);
+  if (p.more?.mode === 'type') all[all.length - 1] = [all.at(-1)[0], 'Take out some words and type better ones.'];
+  return d ? [...all.slice(0, -1), [d.find, d.how], all.at(-1)] : all;
+}
+const leastOf = p => ({ 1: 3, 2: 5, 3: 6 })[unitOf(p).level], MOST_LOOKS = 10;
+// What the page says about a typed text now: one good thing, and one thing to mend or null. again: this was said before, so the help comes too
+function lookAt(p) {
+  const { text = '', skip = [], looks = 0 } = p.more, good = praisesOf(text), fix = looks < MOST_LOOKS ? fixesOf(text, { least: leastOf(p), ask: unitOf(p).ask }).find(f => !skip.includes(f.key)) ?? null : null;
+  return { good: good[looks % (good.length || 1)] ?? null, fix };
+}
+// Only a few lines were drawn. Nobody can write a sentence with so few, not even in joined letters, so a child who wrote is never stopped.
+const FEW_LINES = { text: 10, plan: 8, own: 4 }, fewLines = (n, kind) => n < FEW_LINES[kind];
+// Like the test: 5 minutes to think, 30 to write, 5 to check. When the time is over the child may go on; it is only written down.
+const CLOCK = { think: 300, write: 1800, fix: 300 }, clockPart = p => ['', 'think', 'write', 'fix'][p.step - 1];
 
-if (typeof module !== 'undefined') module.exports = { WRITE_STEPS, newPiece, openPiece, nextUnit, cardsOf, asksOf, choicesOf, picksNeeded, placeCard, togglePick, checkPicks, finishStep, planHelp, CHECKS, PLAN_BOXES, unitOf };
+if (typeof module !== 'undefined') module.exports = { WRITE_STEPS, newPiece, openPiece, nextUnit, cardsOf, asksOf, choicesOf, picksNeeded, placeCard, togglePick, checkPicks, finishStep, planHelp, CHECKS, checksOf, PLAN_BOXES, unitOf, stageOf, chooseDrill, drillQuestion, bitsOf, drillTap, drillOpen, drillOf, aspectsOf, marked, lookAt, fewLines, leastOf, CLOCK, clockPart };
 
 // ---------- The handwriting on this iPad ----------
 // IndexedDB, because localStorage is too small for it. One record for every page: 'piece/page-0' or 'piece/plan-0'. Nothing is ever deleted or sent.
@@ -120,7 +167,7 @@ async function saveInk() {
     if (unsaved.get(key) === page) unsaved.delete(key);
     if (inkFailed) { inkFailed = false; showInkWarning(); }
     const p = state.writing.find(p => p.id === id);
-    if (p && !p.ink.includes(name)) { p.ink.push(name); save(); navigator.storage?.persist?.().catch(() => {}); } // asks Safari not to clear it away
+    if (p && !p.ink.includes(name) && name !== WARM) { p.ink.push(name); save(); navigator.storage?.persist?.().catch(() => {}); } // asks Safari not to clear it away
   }
   saving = false;
 }
@@ -132,15 +179,24 @@ async function readInk(id) {
 
 // ---------- What is on the screen ----------
 let piece = null, kept = null, pageAt = '', rubbing = false, tipAt = null; // kept: { state, pages: { name: strokes }, lost: [names] }
-const needsInk = p => p.step > 2 || p.step === 2 && p.at === 3;
+const WARM = 'warm-0'; // the child's own sentence of the practice. It is not in the list `ink` of the records
+const ownOpen = p => drillOpen(p) && p.more.drill.got.length === DRILL_ASKS && !tried;
+const typing = p => p.step > 2 && p.more?.mode === 'type';
+let tried = null; // the answer that is on the screen: { q, bits, placed, how, n }
+let begun = false, nudge = false, seenLook = null, sampleOpen = false; // begun: the first card of the practice was read. seenLook: what the page said last about the typed text
+const needsInk = p => p.step > 2 || p.step === 2 && p.at === 3 || ownOpen(p);
 const hasInk = name => kept?.pages[name]?.length > 0;
 const PLANS = [0, 1, 2, 3].map(i => `plan-${i}`);
-const inkReady = () => piece.step === 2 ? PLANS.every(hasInk) : Object.keys(kept.pages).some(n => n.startsWith('page') && hasInk(n));
+const planNames = p => stageOf(p) === 3 ? [PLANS[0]] : PLANS; // like the test: one empty page to think on
+const linesOn = names => names.reduce((n, name) => n + (kept.pages[name]?.length ?? 0), 0), pageNames = () => Object.keys(kept.pages).filter(n => n.startsWith('page'));
+const tooLittle = p => typing(p) ? fewWords(p.more.text ?? '') : p.step === 2 ? stageOf(p) < 3 && fewLines(linesOn(PLANS), 'plan') : p.step === 3 && fewLines(linesOn(pageNames()), 'text');
+const inkReady = () => ownOpen(piece) ? hasInk(WARM) : typing(piece) ? !!piece.more.text?.trim() : piece.step === 2 ? planNames(piece).every(hasInk) : Object.keys(kept.pages).some(n => n.startsWith('page') && hasInk(n));
 
 function openWriting() {
   piece = openPiece(state.writing);
-  if (!piece) state.writing.push(piece = newPiece(nextUnit(state.writing), Date.now()));
-  screen = 'writing'; tipAt = null; cheer = null;
+  if (!piece) { state.writing.push(piece = newPiece(nextUnit(state.writing), Date.now())); moreOf(piece).drill = chooseDrill(state.writing, piece); }
+  if (drillOpen(piece) && !piece.more.drill.got.length && !piece.more.drill.slips) piece.more.drill = chooseDrill(state.writing, piece); // a grown-up may have filled in the table since
+  screen = 'writing'; tipAt = null; cheer = null; tried = null; begun = false; nudge = false; seenLook = null; sampleOpen = false;
   saveInk();
   if (needsInk(piece)) loadInk();
 }
@@ -151,7 +207,7 @@ function loadInk() {
     p.pages = Math.max(p.pages, ...Object.keys(pages).filter(n => n.startsWith('page')).map(n => Number(n.slice(5)) + 1));
   }, () => { mine.state = 'failed'; }).then(() => {
     if (kept !== mine || screen !== 'writing') return;
-    if (mine.state === 'ready') showPage(p.step === 2 ? PLANS.find(n => !hasInk(n)) ?? PLANS[0] : `page-${p.step === 3 ? p.pages - 1 : 0}`);
+    if (mine.state === 'ready') showPage(ownOpen(p) ? WARM : p.step === 2 ? planNames(p).length === 1 ? PLANS[0] : PLANS.find(n => !hasInk(n)) ?? PLANS[0] : `page-${p.step === 3 ? p.pages - 1 : 0}`);
     render();
   });
 }
@@ -161,8 +217,13 @@ function inkChanged() {
   kept.pages[pageAt] = strokes;
   unsaved.set(`${piece.id}/${pageAt}`, { piece, name: pageAt, strokes });
   saveInk();
-  const ready = app.querySelector('[data-ready]');
+  enough();
+}
+// The button works as soon as something is there, and "Write a bit more first" goes away when there is enough
+function enough() {
+  const ready = app.querySelector('[data-ready]'), note = app.querySelector('.nudge');
   if (ready) ready.disabled = !inkReady();
+  if (nudge && note && !tooLittle(piece)) { const u = unitOf(piece); nudge = false; note.textContent = piece.step === 3 ? `${u.prompt ? `${u.prompt} ` : ''}${u.ask}` : 'Good. Go on.'; note.classList.remove('nudge'); }
 }
 const strokeKind = () => screen !== 'writing' ? {} : rubbing ? { rub: true } : piece.step === 4 ? { fix: true } : {};
 // The rubber takes away every line it touches. from, to: where it was and where it is now
@@ -185,7 +246,7 @@ function toBox(target) {
 }
 
 // ---------- Pictures of the handwriting ----------
-const PAGE = [720, 540, 6], BOX = [480, 180, 2], FIX = '#1b7a4b'; // width, height and lines of the paper. FIX: the pen of step 4
+const PAGE = [720, 540, 6], BOX = [480, 180, 2], STRIP = [720, 270, 3], FIX = '#1b7a4b'; // width, height and lines of the paper. FIX: the pen of step 4
 const LINES_ON = [.1, .4, .7]; // as in style.css: top line, middle line, the line to write on
 function linePath(all) {
   const pts = all.filter((p, i) => !i || i === all.length - 1 || i % 2 === 0 || all.length < 12), r = p => p.map(n => Math.round(n * 10) / 10).join(' ');
@@ -197,14 +258,80 @@ const inkSvg = (strokes = [], [w, h, rows]) => `<svg class="ink" viewBox="0 0 ${
 // ---------- Screens ----------
 const INK_WARNING = 'Your writing is not being saved. Please get a grown-up. Do not close this page.';
 function showInkWarning() { const w = document.getElementById('ink-warning'); if (w) { w.hidden = !inkFailed; drawPad(); } }
-const writer = (kind, body, right = '') => `<div class="writer ${kind}"><header class="bar"><button data-do="home">Home</button><p><b>Step ${piece.step} of 4</b> ${WRITE_STEPS[piece.step - 1]}</p>${right}</header>
+const writer = (kind, body, right = '') => `<div class="writer ${kind}"><header class="bar"><button data-do="home">Home</button><p>${drillOpen(piece) ? '<b>Warm up</b> 3 minutes' : `<b>Step ${piece.step} of 4</b> ${WRITE_STEPS[piece.step - 1]}`}</p>${piece.more?.clock ? `<p class="time" id="time">${timeText(piece)}</p>` : ''}${right}</header>
   <div class="notes"><p class="warn" role="alert" id="ink-warning" ${inkFailed ? '' : 'hidden'}>${INK_WARNING}</p>${needsInk(piece) && kept?.lost.length ? '<p class="warn">Some of your writing is not on this iPad any more. Please tell a grown-up.</p>' : ''}</div>${body}</div>`;
 function writingView() {
   const p = piece, u = unitOf(p);
   if (needsInk(p) && kept.state !== 'ready') return writer('wait', kept.state === 'loading' ? '<div class="middle"><p class="big">One moment …</p></div>'
     : '<div class="middle"><p class="big">This iPad cannot open your writing. Please get a grown-up.</p><button class="go" data-do="retry">Try again</button></div>');
-  return [() => p.at ? orderView(p, u) : lookView(p, u), () => p.at < 2 ? chooseView(p) : p.at === 2 ? pickView(p) : planView(p), () => paperView(p, writePanel(p, u)), () => paperView(p, checkPanel(p))][p.step - 1]();
+  if (drillOpen(p)) return drillView(p);
+  if (sampleOpen) return sampleView(u);
+  return [() => u.stage ? promptView(p, u) : p.at ? orderView(p, u) : lookView(p, u), () => p.at < 2 ? chooseView(p) : p.at === 2 ? pickView(p) : planView(p),
+    () => !p.more?.mode && !pageNames().some(hasInk) ? modeView() : typing(p) ? typeView(p, typePanel(p, u)) : paperView(p, writePanel(p, u)), () => typing(p) ? typeView(p, checkPanel(p)) : paperView(p, checkPanel(p))][p.step - 1]();
 }
+// ---------- The practice before the text ----------
+const ownSentence = p => drillOf(p).own[p.more.drill.from ? 1 : 0];
+const finishedPieces = () => state.writing.filter(p => p.date);
+const lookBack = () => finishedPieces().length > 1 ? '<button class="go back-to" data-do="grow">My writing</button>' : '';
+function drillView(p) {
+  const d = drillOf(p), { got, own: wrote } = p.more.drill;
+  if (!got.length && !begun) return writer('drill', `<div class="middle"><p class="big"><b>${d.name}</b></p><p class="big">${d.teach}</p><div class="eg"><p><span>${d.eg[0]}</span></p><p class="better"><span>${d.eg[1]}</span></p></div><button class="go" data-do="begin">Start</button></div>`, lookBack());
+  if (ownOpen(p)) return writer('drill own', `<p class="says ${nudge ? 'again' : ''}" role="status">${nudge ? 'Write a bit more first.' : wrote ? 'Here is one way to do it. Does yours do the same?' : 'Now you try.'}</p><p class="own-ask">${wrote ? `<i>${ownSentence(p)[1]}</i>` : ownSentence(p)[0]}</p>
+    <section class="sheet-side">${wrote ? '' : inkTools('<p></p>')}<div class="pad ruled" ${wrote ? 'data-fixed' : ''} data-sheet="${STRIP}" style="--rows:${STRIP[2]}"></div></section>`, `<button class="go" data-do="${wrote ? 'warm' : 'wrote'}" ${wrote ? '' : 'data-ready'} ${inkReady() ? '' : 'disabled'}>${wrote ? 'Go on' : 'I wrote it'}</button>`);
+  const { q, bits, placed, how } = tried ??= { q: drillQuestion(p), bits: bitsOf(drillQuestion(p), p.seed + p.more.drill.from + got.length), placed: 0, how: p.more.drill.slips ? 'again' : '' };
+  const over = ['right', 'told'].includes(how), n = got.length + !over, words = typeof q.tap === 'string';
+  const says = how === 'right' ? 'Yes!' : how === 'told' ? 'Look at the right answer.' : how === 'again' ? `Not yet. ${q.hint}` : q.q;
+  const done = b => over ? q.order ? true : b.n === 0 : q.order && b.n < placed;
+  const shown = over && q.order ? [...bits].sort((a, b) => a.n - b.n) : bits;
+  return writer(`drill ${q.order ? 'order' : ''}`, `<p class="says ${how === 'again' ? 'again' : ''}" role="status">${says}</p>${how ? `<p class="own-ask">${over ? '' : q.q}</p>` : ''}
+    <div class="${words ? 'taps' : `cards one ${q.pick && q.pick.every(x => x.length < 14) ? 'short' : ''}`}">${shown.map(b => `<button data-do="try" data-n="${b.n}" ${over || q.order && b.n < placed ? 'disabled' : ''} class="${done(b) ? 'good' : ''}">${q.order && done(b) ? `<i>${b.n + 1}</i>` : ''}${b.text}</button>`).join('')}</div>
+    ${over ? `<p class="why">${q.why}</p>` : ''}<footer>${over ? '<button class="go" data-do="nextAsk">Next</button>' : ''}</footer>`, `<p class="count">${n} of ${DRILL_ASKS}</p>`);
+}
+// ---------- Only a prompt ----------
+const pictureOfUnit = u => u.picture ? `<div class="scene">${WRITING_PICTURES[u.picture]}</div>` : '';
+const JOB_CARDS = { idea: 'The idea', reason: 'A reason', end: 'The ending', start: 'Who and where', trouble: 'The problem', try: 'What they try' };
+function promptView(p, u) {
+  if (u.stage === 3) return writer('prompt', `<div class="middle">${pictureOfUnit(u)}<p class="big"><b>${u.prompt}</b><br>${u.ask}</p><p class="tip">Think about: ${u.kind === 'story' ? 'who, where, the problem, how it ends' : 'your idea, your reasons, your examples, the ending'}.<br>Plan first. Write in sentences. Check your spelling and marks.</p>
+    <p class="tip">Like a real test: 5 minutes to think, 30 minutes to write, 5 minutes to check.</p><div class="two"><button class="go" data-do="clock">Start the clock</button><button data-do="toPlan">Write without a clock</button></div></div>`);
+  const left = u.hints.length - p.seen.length;
+  return writer('prompt', `<div class="middle"><p class="big"><b>${u.prompt}</b></p><div class="hints">${u.hints.map((h, i) => p.seen.includes(i) ? `<p>${h}</p>` : `<button data-do="tip" data-n="${i}">Think about this: ${i + 1}</button>`).join('')}</div>
+    ${left ? '<p class="tip">Tap each one. Think of an answer.</p>' : '<button class="go" data-do="toPlan">I have an idea</button>'}</div>`);
+}
+const sampleView = u => writer('sample', `<section class="model">${u.sample.map(([job, text]) => `<div class="${job}"><b>${JOB_CARDS[job]}</b><div>${text.split('\n').map(t => `<p>${t}</p>`).join('')}</div></div>`).join('')}</section><p class="look-at">${u.notice}</p>`, '<button class="go" data-do="closeSample">Back to my writing</button>');
+// ---------- With the keyboard ----------
+const modeView = () => writer('mode', `<div class="middle"><p class="big">How do you want to write today?</p><button class="go" data-do="mode" data-n="pen">With my pencil</button><button data-do="mode" data-n="type">With the keyboard</button><p class="tip">In the Year 3 test, you write with a pencil.</p></div>`);
+const countText = text => { const w = wordsOf(text).length; return `${w} ${w === 1 ? 'word' : 'words'}`; };
+const typeView = (p, panel) => writer(`paper-and-plan typing step-${p.step}`, `<aside>${panel}</aside><section class="sheet-side"><div class="tools"><p id="count">${countText(p.more.text ?? '')}</p>${p.step === 3 && !p.more.text?.trim() ? '<button data-do="mode" data-n="">Use my pencil</button>' : ''}</div>
+  <textarea id="typed" aria-label="Your writing" maxlength="15000" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Write here.">${p.more.text ?? ''}</textarea></section>`, p.step === 3 ? readyButton('I have finished writing') : '');
+function lookPanel(p) {
+  const { good, fix, again } = seenLook ??= { ...lookAt(p), again: false };
+  return `<div role="status" class="look-panel">${good ? `<p class="ask">Good:</p><q>${good.quote}</q><p class="how">${good.say}</p>` : ''}
+    ${fix ? `<p class="ask mend">Make this better:</p>${fix.quote ? `<q>${fix.quote}</q>` : ''}<p class="how"><b>${fix.say}</b>${again ? ` ${fix.help}` : ''}</p>` : '<p class="how"><b>I cannot find anything else. Now you look.</b></p>'}</div>
+    ${fix ? `<button class="go" data-do="look">Look again</button>${again ? '<button data-do="leave">Leave it like this</button>' : ''}` : '<button class="go" data-do="checked">Go on</button>'}`;
+}
+if (typeof document !== 'undefined') document.addEventListener('input', e => {
+  if (e.target.id !== 'typed') return;
+  moreOf(piece).text = keepText(e.target.value);
+  document.getElementById('count').textContent = countText(piece.more.text);
+  enough();
+  save();
+});
+// The keyboard of the iPad covers half of the page. The page gets as low as the part that can be seen
+globalThis.visualViewport?.addEventListener('resize', () => { document.documentElement.style.setProperty('--seen', `${Math.round(visualViewport.height)}px`); if (screen === 'writing') scrollTo(0, 0); });
+// ---------- The clock ----------
+function timeText(p) {
+  const part = clockPart(p), left = CLOCK[part] - p.more.clock[part];
+  return !part ? '' : left <= 0 ? 'Time is up. You can go on.' : `${left < 60 ? 'Less than 1 minute' : `${Math.ceil(left / 60)} minutes`} left`;
+}
+let clockAt = Date.now();
+if (typeof document !== 'undefined') setInterval(() => {
+  const now = Date.now(), step = Math.min((now - clockAt) / 1000, 2), part = piece?.more?.clock && clockPart(piece);
+  clockAt = now;
+  if (screen !== 'writing' || document.hidden || !part || piece.date) return;
+  piece.more.clock[part] += step;
+  const box = document.getElementById('time'), text = timeText(piece);
+  if (box && box.textContent !== text) box.textContent = text;
+}, 1000);
 const linesOf = u => u.model.flatMap(part => part.lines.map(([text, tip]) => ({ text, tip, job: part.job })));
 function lookView(p, u) {
   const all = linesOf(u), now = all[tipAt], left = all.length - p.seen.length;
@@ -228,7 +355,7 @@ function chooseView(p) {
   return writer('choose', `<p class="says">${ask}</p><div class="cards one">${of.map((text, i) => `<button data-do="choose" data-n="${i}">${text}</button>`).join('')}</div><footer>${p.at ? goBack : ''}</footer>`);
 }
 function pickView(p) {
-  const all = choicesOf(p), need = picksNeeded(p), idea = story(p) ? 'A good story has a problem. Pick one.' : `${topicOfPiece(p).sides[p.side].idea} Pick 2 reasons that help.`;
+  const all = choicesOf(p), need = picksNeeded(p), idea = story(p) ? 'A good story has a problem. Pick one.' : `${topicOfPiece(p).sides[p.side].idea} ${picksNeeded(p) === 1 ? 'Pick 1 reason that helps. You will think of another one.' : 'Pick 2 reasons that help.'}`;
   return writer('pick', `<p class="says ${p.missed ? 'again' : ''}" role="status">${p.missed ? 'Not yet. Look at the notes and pick again.' : idea}</p>${p.missed ? `<p class="idea">${idea}</p>` : ''}
     <div class="cards">${mixed(all.length, p.seed).map(i => { const out = p.crossed.includes(i); return `<button data-do="pick" data-n="${i}" aria-pressed="${p.picks.includes(i)}" ${out ? 'disabled' : ''}>${all[i].text}${out ? `<small>${all[i].why}</small>` : ''}</button>`; }).join('')}</div>
     <footer>${goBack}<button class="go" data-do="checkPicks" ${p.picks.length < need ? 'disabled' : ''}>Check</button></footer>`);
@@ -236,15 +363,21 @@ function pickView(p) {
 const inkTools = text => `<div class="tools">${text}<button data-pad="rub" aria-pressed="${rubbing}">Rubber</button><button data-pad="undo">Undo</button></div>`;
 const readyButton = text => `<button class="go" data-do="step" data-ready ${inkReady() ? '' : 'disabled'}>${text}</button>`;
 function planView(p) {
-  const help = planHelp(p);
-  return writer('plan', `${inkTools('<p>Write a few words in each box.</p>')}
+  const help = planHelp(p), u = unitOf(p);
+  if (stageOf(p) === 3) return writer('paper-and-plan', `<aside><p class="ask">${u.prompt}</p>${pictureOfUnit(u)}<p class="ask">${u.ask}</p><p class="how">Plan it here. Use words, lines or little pictures.</p></aside><section class="sheet-side">${inkTools('<p>My plan</p>')}
+    <div class="pad" data-sheet="${PAGE}" style="--rows:1"></div></section>`, readyButton('My plan is ready'));
+  return writer('plan', `${inkTools(nudge ? '<p class="nudge" role="alert">Write a bit more first.</p>' : '<p>Write a few words in each box.</p>')}
     <div class="boxes">${PLAN_BOXES[unitOf(p).kind].map(([name], i) => `<section><p><b>${name}</b> ${help[i]}</p><div class="box ruled ${PLANS[i] === pageAt ? 'pad' : ''}" data-box="${PLANS[i]}" data-sheet="${BOX}" style="--rows:${BOX[2]}">${inkSvg(kept.pages[PLANS[i]], BOX)}</div></section>`).join('')}</div>`, readyButton('My plan is ready'));
 }
-const writePanel = (p, u) => `<p class="ask">${u.ask}</p><div class="small-plan">${PLAN_BOXES[u.kind].map(([name, begin], i) => `<section><p><b>${name}</b> ${begin}</p>${inkSvg(kept.pages[PLANS[i]], BOX)}</section>`).join('')}</div>`;
+const moreFirst = '<p class="ask nudge" role="alert">Write a bit more first.</p>';
+const planOf = (p, names = PLAN_BOXES[unitOf(p).kind]) => stageOf(p) === 3 ? inkSvg(kept.pages[PLANS[0]], PAGE).replace('class="ink"', 'class="ink plain-ink"') : `<div class="small-plan">${names.map(([name, begin], i) => `<section><p><b>${name}</b> ${stageOf(p) > 1 || unitOf(p).own ? '' : begin}</p>${inkSvg(kept.pages[PLANS[i]], BOX)}</section>`).join('')}</div>`;
+const writePanel = (p, u) => `${nudge ? moreFirst : `<p class="ask ${u.prompt ? 'long' : ''}">${u.prompt ? `${u.prompt} ` : ''}${u.ask}</p>`}${pictureOfUnit(u)}${planOf(p)}`;
+const typePanel = writePanel;
 function checkPanel(p) {
-  const all = CHECKS(p), now = all[p.at];
-  return `<p class="ask">${now ? `Check ${p.at + 1} of ${all.length}` : 'You checked it all.'}</p><div role="status"><p class="big">${now ? now[0] : 'Now show it to a grown-up.'}</p>${now ? `<p class="how">${now[1]}</p>` : ''}</div>
-    ${now ? '<button class="go" data-do="checked">I checked this</button>' : '<button class="go" data-do="step">I am finished</button>'}`;
+  if (typing(p) && !p.at) return lookPanel(p);
+  const all = checksOf(p), at = p.at - typing(p), now = all[at], first = finishedPieces()[0], u = unitOf(p);
+  return `<p class="ask">${now ? `Check ${at + 1} of ${all.length}` : 'You checked it all.'}</p><div role="status"><p class="big">${now ? now[0] : 'Now show it to a grown-up.'}</p>${now ? `<p class="how">${now[1]}</p>` : ''}</div>
+    ${now ? '<button class="go" data-do="checked">I checked this</button>' : `<button class="go" data-do="step">I am finished</button>${u.sample ? '<button data-do="openSample">See one way to do it</button>' : ''}${first ? '<button data-do="grow">See my first one</button>' : ''}<button class="grownups" data-hold="marks">Grown-ups: hold for 3 seconds</button>`}`;
 }
 function paperView(p, panel) {
   const n = Number(pageAt.slice(5)), tabs = Array.from({ length: p.pages }, (_, i) => `<button data-do="page" data-n="${i}" aria-pressed="${i === n}" aria-label="Page ${i + 1}">${i + 1}</button>`).join('');
@@ -256,24 +389,101 @@ const writingActions = {
   retry: loadInk,
   tip({ n }) { tipAt = Number(n); if (!piece.seen.includes(tipAt)) piece.seen.push(tipAt); },
   toOrder() { piece.at = 1; },
+  toPlan() { finishStep(piece, state, today()); loadInk(); },
+  clock() { piece.more = { ...piece.more, clock: { think: 0, write: 0, fix: 0 } }; writingActions.toPlan(); },
+  begin() { begun = true; },
+  try({ n }) { const how = drillTap(piece, Number(n), tried.placed); Object.assign(tried, { how: how === 'part' ? '' : how, placed: tried.placed + (how === 'part') }); },
+  nextAsk() { tried = null; if (ownOpen(piece)) loadInk(); },
+  wrote() { nudge = fewLines(strokes.length, 'own'); if (!nudge) piece.more.drill.own = true; },
+  warm() { piece.more.drill.done = true; strokes = []; },
+  mode({ n }) { if (n) moreOf(piece).mode = n; else delete piece.more.mode; if (n === 'pen') showPage('page-0'); },
+  look() { const before = seenLook?.fix?.key; piece.more.looks = (piece.more.looks ?? 0) + 1; seenLook = lookAt(piece); seenLook.again = !!before && seenLook.fix?.key === before; },
+  leave() { (piece.more.skip ??= []).push(seenLook.fix.key); writingActions.look(); },
+  openSample() { sampleOpen = true; },
+  closeSample() { sampleOpen = false; },
+  marks: openMarks, grow: openGrow,
   card({ n }) { placeCard(piece, Number(n), state, today()); },
-  choose({ n }) { piece[asksOf(piece)[piece.at].key] = Number(n); Object.assign(piece, { at: piece.at + 1, picks: [], crossed: [] }); },
+  choose({ n }) { piece[asksOf(piece)[piece.at].key] = Number(n); Object.assign(piece, { at: piece.at + 1, picks: [], crossed: [] }); if (piece.at === 2 && unitOf(piece).own === 2) { piece.at = 3; loadInk(); } },
   back() { piece.at--; },
   pick({ n }) { togglePick(piece, Number(n)); },
   checkPicks() { checkPicks(piece, state, today()); if (needsInk(piece)) loadInk(); },
-  page({ n }) { showPage(`page-${n}`); },
-  addPage() { showPage(`page-${piece.pages++}`); },
+  page({ n }) { nudge = false; showPage(`page-${n}`); },
+  addPage() { nudge = false; showPage(`page-${piece.pages++}`); },
   checked() { piece.at++; },
-  step() { cheer = piece.step === 4 ? 'written' : `step ${piece.step}`; finishStep(piece, state, today()); screen = 'start'; },
+  step() {
+    nudge = [2, 3].includes(piece.step) && tooLittle(piece);
+    if (nudge) return;
+    if (piece.more?.clock && piece.step < 4) { finishStep(piece, state, today()); loadInk(); return; } // like the test: it goes straight on
+    if (piece.step === 2 || piece.step === 3) seenLook = null;
+    cheer = piece.step === 4 ? 'written' : `step ${piece.step}`; finishStep(piece, state, today()); screen = 'start';
+  },
 };
 // The Writing door on the home page
 const writingDoor = () => { const p = openPiece(state.writing); return !p && doneToday('write') ? '<i role="img" aria-label="done today">✓</i>' : `<small>Step ${p?.step ?? 1} of 4</small>`; };
 
+// ---------- The desk: the table for grown-ups, and the first text next to the newest ----------
+// Its own screen, so a grown-up who reads here adds no practice time. id: the text. at: which of its aspects. from: the screen before
+let desk = null;
+const lastText = () => { const open = openPiece(state.writing); return open?.step === 4 ? open : finishedPieces().at(-1) ?? null; };
+async function openDesk(what, id) {
+  const p = what === 'marks' ? state.writing.find(p => p.id === id) ?? lastText() : null, done = finishedPieces(), now = openPiece(state.writing);
+  const texts = p ? [p] : [done[0], now?.step === 4 && done[0] !== now ? now : done.at(-1)].filter(Boolean);
+  const mine = desk = { what, from: desk && screen === 'desk' ? desk.from : screen, texts, at: 0, pages: null };
+  if (p) mine.at = marked(p) ? aspectsOf(p).length : Math.max(0, aspectsOf(p).findIndex(a => p.more?.marks?.[a.id] === undefined));
+  screen = 'desk';
+  const pages = await Promise.all(texts.map(t => readInk(t.id).catch(() => null)));
+  if (desk !== mine || screen !== 'desk') return;
+  mine.pages = pages; render();
+}
+function openMarks({ id } = {}) { openDesk('marks', id); }
+function openGrow() { openDesk('grow'); }
+// One text as it was written: the pages, or the typed words
+function sheetOf(p, pages) {
+  const names = Object.keys(pages ?? {}).filter(n => n.startsWith('page') && pages[n].length).sort();
+  if (p.more?.mode === 'type') return `<div class="typed" lang="en">${p.more.text ?? ''}</div>`;
+  return names.length ? names.map(n => inkSvg(pages[n], PAGE)).join('') : `<p class="none">${desk.from === 'writing' && desk.what === 'grow' ? 'This writing is not on this iPad.' : '这台设备上找不到这篇的字。'}</p>`;
+}
+const LINES = text => text.replace('<br>', ' <i>¶</i> ');
+function deskView() {
+  const { what, texts, at, pages, from } = desk, grown = what === 'marks' || from === 'parent', back = '<button data-do="closeDesk">' + (grown ? '返回' : 'Go back') + '</button>';
+  const page = (title, body, kind = '') => `<div class="writer desk ${kind}" ${grown ? 'lang="zh-CN"' : ''}><header class="bar">${back}<p><b>${title}</b></p></header>${body}</div>`;
+  if (!texts.length) return page(grown ? '写作对照表' : 'My writing', `<div class="middle"><p class="big">${grown ? '还没有写到最后一步的文章。写完一篇，再来这里对照。' : 'There is no writing yet.'}</p></div>`);
+  if (!pages) return page(grown ? '正在打开……' : 'One moment …', '');
+  if (what === 'grow') {
+    const [a, b] = texts, both = b && marked(a) && marked(b), names = grown ? ['第一篇', '最近一篇'] : ['My first writing', 'My newest writing'];
+    return page(grown ? '第一篇和最近一篇' : 'Look how you write now', `<div class="two-texts">${texts.slice(0, b && a !== b ? 2 : 1).map((t, i) => `<section><h2>${names[i]} <small>${t.date ?? ''}</small></h2><div class="sheet-text">${sheetOf(t, pages[i])}</div></section>`).join('')}</div>
+      ${grown ? both && a !== b ? `<ul class="change">${ASPECTS.filter(x => a.more.marks[x.id] !== undefined && b.more.marks[x.id] !== undefined).map(x => { const [m, n] = [a, b].map(t => t.more.marks[x.id]); return `<li><b>${x.name}</b> ${TABLE_LEVELS[m]} → ${TABLE_LEVELS[n]}${n > m ? ' <em>进步了</em>' : ''}</li>`; }).join('')}</ul>` : `<p class="change">${a === b || !b ? '写完第二篇，就能并排看了。' : '两篇都点过对照表，这里会显示每一方面怎么变。'}</p>` : '<p class="change">What do you do better now?</p>'}`, 'grow');
+  }
+  const p = texts[0], kind = unitOf(p)?.kind ?? 'story', list = aspectsOf(p), a = list[at], marks = p.more?.marks ?? {};
+  let side;
+  if (a) {
+    const [look, ...levels] = a[kind] ?? a.both;
+    side = `<p class="ask">${at + 1} / ${list.length}　${a.name}</p><p class="how">${look}</p><div class="levels">${levels.map(([zh, en], i) => `<button data-do="mark" data-n="${i}" aria-pressed="${marks[a.id] === i}"><b>${TABLE_LEVELS[i]}</b>：${zh}<span lang="en">${LINES(en)}</span></button>`).join('')}</div>
+      ${at ? '<button class="plain-button" data-do="lastMark">上一样</button>' : ''}`;
+  } else {
+    const { best, say: praise, next } = resultOf(marks, kind), say = ([en, zh]) => `<q lang="en">${en}</q><span class="zh">${zh}</span>`;
+    side = `<p class="ask">${best ? `这篇最好的是：${best.name}` : '写完整整一篇，本身就值得夸'}</p><p class="how">可以对孩子说：${say(praise ?? ['You finished a whole text. Well done!', '你写完了整整一篇，真棒！'])}</p>
+      <p class="ask">${next ? `下一篇只练一样：${next.name}` : '每一样都很好'}</p><p class="how">${next ? `可以对孩子说：${say(next.next)}` : '下一篇照常练新的技巧。'}</p>
+      ${next ? '<p class="how">下一篇开头的小练习，已经换成这一样。别的错先不提。</p>' : ''}
+      <ul class="all">${list.map((x, i) => `<li><button data-do="toMark" data-n="${i}">${x.name}：${TABLE_LEVELS[marks[x.id]]}</button></li>`).join('')}</ul><button class="go" data-do="closeDesk">好了</button>`;
+  }
+  return page('写作对照表', `<div class="marking"><section class="sheet-text">${p.more?.mode === 'type' ? `<p class="none">${wordsOf(p.more.text ?? '').length} 个词，大约 ${sentencesOf(p.more.text ?? '').length} 句</p>` : ''}${sheetOf(p, pages[0])}</section>
+    <aside>${side}${a && !at ? '<p class="small">每样点一下，一共两分钟。参照 NAPLAN 写作看的几方面，由我们简化，不是考试分数。拿不准就选中间。</p>' : ''}</aside></div>`);
+}
+const deskActions = {
+  closeDesk() { const { from } = desk; desk = null; if (from === 'writing') openWriting(); else screen = from; },
+  mark({ n }) { const p = desk.texts[0]; (moreOf(p).marks ??= {})[aspectsOf(p)[desk.at].id] = Number(n); desk.at = marked(p) ? aspectsOf(p).length : desk.at + 1; },
+  lastMark() { desk.at--; },
+  toMark({ n }) { desk.at = Number(n); },
+};
+
 // ---------- The parent page (in Chinese) ----------
-const pieceTitle = ({ unit, topic }) => { const u = WRITING_UNITS.find(u => u.id === unit); return u ? u.kind === 'story' ? `故事（范文：<span lang="en">${u.title}</span>）` : `劝说文${topic === null ? '' : `：<span lang="en">${u.topics[topic]?.ask ?? ''}</span>`}` : '写作'; };
+const pieceTitle = ({ unit, topic }) => { const u = WRITING_UNITS.find(u => u.id === unit); return u ? u.prompt ? `${u.kind === 'story' ? '故事' : '劝说文'}：<span lang="en">${u.prompt} ${u.stage === 3 ? u.ask : ''}</span>` : u.kind === 'story' ? `故事（范文：<span lang="en">${u.title}</span>）` : `劝说文${topic === null ? '' : `：<span lang="en">${u.topics[topic]?.ask ?? ''}</span>`}` : '写作'; };
 const pieceRow = (p, note) => `<details class="piece" data-piece="${p.id}"><summary><b>${pieceTitle(p)}</b><span>${note}</span></summary><div>正在打开……</div></details>`;
 const writingParent = () => `
-  <p>一篇分四次做：看范文、写提纲、写正文、自己检查。网页不打分，也不说写得对不对。绿色的字是检查时改的。</p>
+  <p><b>每写完一篇，花两分钟点一张对照表。</b>点完告诉你哪里最好、下一篇只练哪一样，下一篇的小练习也跟着换。没点也能继续写。</p>
+  <button class="go" data-do="marks">对照表（最近一篇）</button> <button data-do="grow">第一篇和最近一篇并排看</button>
+  <p>一共 24 篇，越往后给的帮助越少，最后 6 篇像考试，可以计时 40 分钟。一篇分四次做：小练习和看题、写提纲、写正文、自己检查。可以用笔写，也可以打字；打的字，网页会查大写、句号和常见错词，有把握才说。用笔写的网页看不懂，要靠对照表。绿色的字是检查时改的。</p>
   <h3>一起看的时候</h3>
   <p><b>先说一处写得好的，再一起改一处。不用每个错都圈出来。</b>可以这样开头：</p>
   <ul lang="en"><li>I like the part where …</li><li>Your best sentence is this one, because …</li><li>Can we make this sentence clearer? What could we add?</li></ul>
@@ -281,7 +491,7 @@ const writingParent = () => `
   ${state.writing.length ? '' : '<p>还没有写过。</p>'}
   ${[...state.writing].reverse().map(p => pieceRow(p, p.date ? `${p.date} 写完` : p === openPiece(state.writing) ? `做到第 ${p.step} 步，共 4 步` : '没写完')).join('')}
   <div id="other-writing"></div>
-  <p>字只存在这台设备的浏览器里，不上传，「备份」里也没有。清除 Safari 的网站数据，或很久没有打开这个网页，字可能会没了。想留下来的，请存成图片。</p>`;
+  <p>手写的字只存在这台设备的浏览器里，不上传，「备份」里也没有；打的字和对照表在「备份」里。清除 Safari 的网站数据，或很久没有打开这个网页，字可能会没了。想留下来的，请存成图片。</p>`;
 // Handwriting that no record points to, after an old backup was put back
 async function otherWriting() {
   const box = document.getElementById('other-writing'), rows = {};
@@ -296,20 +506,27 @@ async function openPieceRow(row) {
   let pages;
   try { pages = await readInk(id); } catch { box.innerHTML = '<p class="warn">这篇的字现在读不出来。没有删除，请关掉网页再打开试试。</p>'; return; }
   shownPieces[id] = pages;
+  const typed = p?.more?.mode === 'type' && p.more.text?.trim(), clock = p?.more?.clock, exam = p && stageOf(p) === 3, min = (part, name) => `${name} ${Math.round(clock[part] / 60)} 分钟${clock[part] > CLOCK[part] ? '（超过了时间）' : ''}`;
   const lost = (p?.ink ?? []).filter(n => !pages[n]), sheets = Object.keys(pages).filter(n => n.startsWith('page') && pages[n].length).sort(), plans = PLANS.some(n => pages[n]?.length);
   box.innerHTML = `${lost.length ? `<p class="warn">有 ${lost.length} 页在这台设备上找不到了。可能清除过网站数据，或记录是从另一台设备恢复来的。</p>` : ''}
-    ${plans ? `<h3>提纲</h3><div class="small-plan">${PLAN_BOXES[kind].map(([name], i) => `<section><p lang="en"><b>${name}</b></p>${inkSvg(pages[PLANS[i]], BOX)}</section>`).join('')}</div>` : ''}
+    ${clock ? `<p>计时：${min('think', '想')}，${min('write', '写')}，${min('fix', '改')}。考试是 5、30、5 分钟。</p>` : ''}
+    ${pages[WARM]?.length ? `<h3>写前的小练习：<span lang="en">${drillOf(p ?? {})?.name ?? ''}</span></h3><div class="sheets">${inkSvg(pages[WARM], STRIP)}</div>` : ''}
+    ${plans && exam ? `<h3>提纲</h3><div class="sheets">${inkSvg(pages[PLANS[0]], PAGE).replace('class="ink"', 'class="ink plain-ink"')}</div>` : plans ? `<h3>提纲</h3><div class="small-plan">${PLAN_BOXES[kind].map(([name], i) => `<section><p lang="en"><b>${name}</b></p>${inkSvg(pages[PLANS[i]], BOX)}</section>`).join('')}</div>` : ''}
     ${sheets.length ? `<h3>正文</h3><div class="sheets">${sheets.map(n => inkSvg(pages[n], PAGE)).join('')}</div>` : ''}
-    ${plans || sheets.length ? `<button data-picture="${id}">存成图片</button><p role="status"></p>` : lost.length ? '' : '<p>还没有写字。</p>'}`;
+    ${typed ? `<h3>正文（打字）</h3><div class="typed" lang="en">${p.more.text}</div>` : ''}
+    ${p?.step === 4 ? `<button data-do="marks" data-id="${id}">${marked(p) ? '看对照表' : '点对照表'}</button>` : ''}
+    ${plans || sheets.length ? `<button data-picture="${id}">存成图片</button><p role="status"></p>` : lost.length || typed ? '' : '<p>还没有写字。</p>'}`;
 }
 // Plan and pages in one tall picture
 function pictureOf(id, pages) {
   const kind = WRITING_UNITS.find(u => u.id === id.split('-')[0])?.kind ?? 'story', p = state.writing.find(p => p.id === id), sheets = Object.keys(pages).filter(n => n.startsWith('page') && pages[n].length).sort();
-  const w = 720, half = 350, box = half * BOX[1] / BOX[0], top = 56, h = top + 2 * (box + 36) + 12 + sheets.length * (PAGE[1] + 16), c = document.createElement('canvas'), k = Math.min(2, Math.sqrt(16e6 / (w * h))), x = c.getContext('2d'); // an iPad makes no picture above 16.7 million points
+  const exam = p && stageOf(p) === 3; // its plan is one page
+  if (exam && pages[PLANS[0]]?.length) sheets.unshift(PLANS[0]);
+  const w = 720, half = 350, box = half * BOX[1] / BOX[0], top = 56, h = top + (exam ? 0 : 2 * (box + 36) + 12) + sheets.length * (PAGE[1] + 16), c = document.createElement('canvas'), k = Math.min(2, Math.sqrt(16e6 / (w * h))), x = c.getContext('2d'); // an iPad makes no picture above 16.7 million points
   c.width = Math.floor(w * k); c.height = Math.floor(h * k); x.scale(k, k);
   x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
   x.fillStyle = '#1d2f3f'; x.font = '600 22px system-ui, sans-serif';
-  x.fillText(kind === 'story' ? 'My story' : p && unitOf(p) && p.topic !== null ? topicOfPiece(p).ask : 'My writing', 8, 34, 560);
+  x.fillText(kind === 'story' ? 'My story' : p && unitOf(p) && p.topic !== null ? topicOfPiece(p).ask : (p && unitOf(p)?.prompt) || 'My writing', 8, 34, 560);
   x.textAlign = 'right'; x.fillText(p?.date ?? '', w - 8, 34); x.textAlign = 'left';
   const paper = (strokes, left, up, wide, [sw, sh, rows]) => {
     x.save(); x.translate(left, up); x.scale(wide / sw, wide / sw);
@@ -320,7 +537,7 @@ function pictureOf(id, pages) {
     x.restore();
   };
   x.font = '600 17px system-ui, sans-serif';
-  PLAN_BOXES[kind].forEach(([name], i) => { const left = i % 2 * (half + 20), up = top + (i >> 1) * (box + 36); x.fillText(name, left + 4, up + 18); paper(pages[PLANS[i]], left, up + 26, half, BOX); });
+  if (!exam) PLAN_BOXES[kind].forEach(([name], i) => { const left = i % 2 * (half + 20), up = top + (i >> 1) * (box + 36); x.fillText(name, left + 4, up + 18); paper(pages[PLANS[i]], left, up + 26, half, BOX); });
   sheets.forEach((n, i) => paper(pages[n], 0, h - (sheets.length - i) * (PAGE[1] + 16), w, PAGE));
   return c;
 }

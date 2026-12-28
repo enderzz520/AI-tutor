@@ -273,7 +273,7 @@ const current = () => state.session.items[state.session.pos];
 function render() {
   renderedAt = Date.now();
   const pane = app.querySelector('.pane'), before = pane && { text: pane.dataset.text, top: pane.scrollTop };
-  app.innerHTML = { start: startView, work: workView, parent: parentView, lesson: lessonView, lessons: lessonsView, writing: writingView }[screen]();
+  app.innerHTML = { start: startView, work: workView, parent: parentView, lesson: lessonView, lessons: lessonsView, writing: writingView, desk: deskView }[screen]();
   setUpPad();
   setUpText(before);
   scrollTo(0, 0);
@@ -393,6 +393,8 @@ const actions = {
     fetchClips();
   },
   write: openWriting,
+  marks: openMarks, // the table for grown-ups about a text (writing.js)
+  grow: openGrow,
   ...examActions,
   check() {
     const q = current();
@@ -490,7 +492,7 @@ app.addEventListener('click', e => {
   else if (action === 'restore') restore();
   else if (action && Date.now() - renderedAt > 350) { // a double tap must not press the next screen's button
     const inLesson = screen === 'lesson' || ['lesson', 'lessons'].includes(action); // a lesson saves only at its end
-    (inLesson ? lessonActions : screen === 'writing' && action !== 'home' ? writingActions : actions)[action](b.dataset);
+    (inLesson ? lessonActions : screen === 'writing' && action !== 'home' ? writingActions : screen === 'desk' ? deskActions : actions)[action](b.dataset);
     if (action !== 'home' && !inLesson) save();
     render();
   }
@@ -512,7 +514,7 @@ app.addEventListener('pointerdown', e => {
   const b = e.target.closest('[data-hold]');
   if (!b) return;
   b.classList.add('holding');
-  hold = setTimeout(() => { hush(); screen = 'parent'; render(); }, 3000);
+  hold = setTimeout(() => { hush(); if (b.dataset.hold === 'marks') openMarks(); else screen = 'parent'; render(); }, 3000);
 });
 for (const type of ['pointerup', 'pointercancel', 'pointerout']) app.addEventListener(type, release);
 app.addEventListener('contextmenu', e => { if (e.target.closest('[data-hold]')) e.preventDefault(); });
