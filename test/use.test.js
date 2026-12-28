@@ -142,13 +142,19 @@ test('the line after practice comes from a real right answer, and a sum is said 
   assert.equal(wonLine([{ kind: 'word', id: 'because', ok: true }]), 'Today you spelled because.');
   assert.equal(wonLine([{ kind: 'language', name: 'verb', text: 'Which word is the doing word?', ok: true }]), '');
   assert.equal(wonLine([{ kind: 'read', ok: true }, { kind: 'dict', ok: true }]), '');
-  const story = { kind: 'think', id: 'gainLose', text: 'Emma has 20 stickers.', unit: 'stickers', answer: 27, ok: true };
-  assert.equal(wonLine([story]), 'Today you worked out 27 stickers.');
-  assert.equal(wonLine([{ ...story, unit: '$', answer: 6 }]), 'Today you worked out $6.');
-  assert.equal(wonLine([{ kind: 'think', text: 'A story.', unit: 'stickers', answer: 4, ok: true, example: true }, story]), 'Today you worked out 27 stickers.');
-  const made = { kind: 'made', text: 'How many apples are in the bag?', ok: true };
-  assert.equal(wonLine([made]), 'Today you worked out how many apples are in the bag.');
-  assert.equal(wonLine([{ kind: 'challenge', text: 'Which one is the odd one out?', ok: true }]), 'Today you worked out which one is the odd one out.');
+  // The question itself, when it makes sense away from the page. Names, days and I keep their capital
+  const made = (text, topic = '') => wonLine([{ kind: 'made', topic, text, ok: true }]);
+  assert.equal(made('The bag is open. How many apples are in the bag?'), 'Today you worked out how many apples are in the bag.');
+  assert.equal(made('How many shells were found on Monday?'), 'Today you worked out how many shells were found on Monday.');
+  assert.equal(made('How many Fridays are there in June?'), 'Today you worked out how many Fridays there are in June.');
+  assert.equal(made('Which is heavier, the cat or the hat?'), 'Today you worked out which is heavier, the cat or the hat.');
+  // Otherwise what it was about
+  assert.equal(made('Pickles the dog is 12 months old. Is that a good guess?', 'mt_-P1kdZhHbL'), 'Today you got a question about weight right.');
+  for (const text of ['Which one is right?', 'What is the answer?', 'Fill the table.', 'How many apples does Ruby give away?', 'What time does the clock show?']) assert.equal(made(text, 'mt_-P1kdZhHbL'), 'Today you got a question about weight right.', text);
+  assert.equal(made('Fill the table.'), '', 'nothing to say about it');
+  const story = { kind: 'think', id: 'gainLose', text: 'Emma has 20 stickers. Emma gets 9 more, then gives 2 to a friend. How many stickers does Emma have now?', unit: 'stickers', answer: 27, ok: true };
+  assert.equal(wonLine([story]), 'Today you got a question about adding and taking away right.');
+  assert.equal(wonLine([{ ...story, example: true }, { kind: 'word', id: 'because', ok: true }]), 'Today you spelled because.');
   for (const skill of SKILLS) {
     assert.ok(SUM_SAY[skill.id], skill.id);
     const q = { kind: 'math', id: skill.id, ok: true, ...skill.make(seeded(4)) };
@@ -157,10 +163,14 @@ test('the line after practice comes from a real right answer, and a sum is said 
     assert.doesNotMatch(line, /You can /);
     assert.ok(!line.includes('?'), line);
   }
-  for (const kind of THINK) {
-    const q = { kind: 'think', id: kind.id, ok: true, ...kind.make(seeded(2)) };
-    assert.match(wonLine([q]), new RegExp('Today you worked out ' + (q.unit === '$' ? '\\$' : '') + q.answer));
+  // Every picture, challenge and thinking question at every level has a sentence that can be read
+  const lines = new Set(), rng = seeded(8);
+  for (const [name, kinds] of [['made', MAKERS], ['challenge', CHALLENGE.KINDS], ['think', THINK]]) for (const kind of kinds) for (const level of [1, 2, 3]) for (let n = 0; n < 12; n++) {
+    const q = kind.make(rng, level), line = wonLine([{ kind: name, id: name === 'made' ? q.topic : kind.id, ...q, ok: true }]);
+    assert.match(line, /^Today you (worked out (how|which|what|who) [^?]+|got a question about [^?.]+ right)\.$/, `${name} ${kind.id} ${q.topic}: ${q.text}`);
+    assert.ok(line.length <= 91, line); lines.add(line);
   }
+  for (const line of lines) assert.doesNotMatch(line, /worked out .*\b(do|does|did|this|these|it|its|one|ones|missing|closest to)\b|\b(jack|ruby|emma|monday|friday)\b/, line);
 });
 
 test('every star the child can open has a short I can sentence, and the parent name stays available', () => {

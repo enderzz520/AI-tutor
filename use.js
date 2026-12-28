@@ -92,16 +92,41 @@ function sumShown(text) {
   return String(text || '').replace(/\s*=\s*\?\s*$/, '').replace(/\?/g, 'what').trim();
 }
 
-function storyBit(q) {
-  if (q.unit === '$') return '$' + q.answer;
-  if (q.unit) return q.answer + ' ' + q.unit;
-  return String(q.answer);
-}
+// What a question was about, in words that fit between "a question about" and "right". So never "turning a tile" or "where things are". By knowledge point, and for the thinking and challenge questions by kind.
+const ABOUT = {
+  mt_THl9GLxwoL: 'tens and ones', mt_aPBzD28_mT: 'hundreds, tens and ones', mt_8gy7uxRlF6: 'hundreds and tens', mt_ewmuMMPAzP: 'adding and taking away', mt_VFsuftfvYM: 'numbers up to 1000',
+  mt_W3VOAuFwVw: 'number patterns', mt_OkSJfrmFb_: 'counting in 10s', mt_g3W0mdADVu: 'halves and quarters', 'mt_gC-6JXAG5S': 'halves, quarters and eighths', mt_hyvHv2BCwb: 'fair shares', 'mt_cFltwUQi-d': 'fractions', 'mt_-hTTat0mBR': 'halves',
+  mt_AF2BeFQwfX: 'money', mt_pbuhUQJjtt: 'dollars and cents', mt_iQYPw8bMfN: 'money', mt_0XxyaQLRhn: 'clocks', mt_HNOPGJYiRK: 'clocks', mt_4emC463IyW: 'time', mt_IL86kadLSS: 'clocks',
+  mt_sBcRdUfAzV: 'shapes', mt_zuOGOGFAKb: 'shapes', mt_fEuoBYw6bU: 'shapes', mt_Mnodea7mG_: 'solid shapes', mt_UooUHC_V7U: 'solid shapes', mt_Xt1cRqaBOW: 'shapes', mt_MFfYcnv6Tv: 'square corners',
+  mt_KaF0SQvaiu: 'length', mt_6oxQPNLHNv: 'measuring', mt_4lp_b5Pzik: 'jugs and cups', mt_c29FaCTNsx: 'a graph', mt_VhBH8wrFC6: 'a graph', mt_r8XnXwRA6g: 'a graph',
+  'mt_iFFKZd-Vgv': 'chance', mt_TdV9YGJEoY: 'places on a grid', mt_ezc2m_0dzN: 'take-away sums', mt_ehGS_uVSJv: 'adding and taking away', mt_3JgrHY221M: 'a missing number', mt_oIzycTBeE4: 'the equals sign', mt_XuHmIn2xje: 'a missing number',
+  mt_PZ909yPrEC: 'times sums', mt_VAWV_l7J0D: 'adding and taking away', mt_yTWxkzzoOZ: 'a two-step story', mt_gtTl3R5buH: 'times sums', 'mt_iNdrM2-oJf': 'fair shares', 'mt_Zdv-b-iW5K': 'times and sharing',
+  mt_M5PPDJStGm: 'counting numbers', mt_M2v1A9OEuM: 'counting numbers', mt_U0waNfD8PB: 'numbers in order', mt_AQcVRBddko: 'numbers in order', mt_19j_5AuuQI: 'number lines', mt_F_zEAJ8VIo: 'numbers up to 1000', mt_9L3NQqgqRd: 'numbers up to 120', mt_MHaiUd2FLA: 'big numbers',
+  mt_61Pa4Eksva: 'a map', mt_w4cUnN_SsQ: 'a map', mt_HX8VtJRt0Y: 'a map', mt_tVvZVWO5d6: 'the calendar', mt_bj1YCgNWUx: 'days and months', mt_EXlmTURK_o: 'days and months',
+  'mt_-P1kdZhHbL': 'weight', mt_zd0YkB3xNj: 'weight', mt_bnwHo5wfCD: 'weight', mt_hR2Y7NhMSY: 'folded shapes', mt_hRZyKvz1KN: 'folded shapes', mt_own_nearest: 'numbers that are close', 'mt_QaYfeVL-0C': 'good guesses',
+  mt_UNzojLkNdm: 'clocks', mt_a1FdAsRKOF: 'fraction sums', mt_AYzE1EAvI0: 'fractions', mt_e7tLi9SCIE: 'measuring', mt_u23IGDxOpk: 'lines', mt_GRWwTDZ3wD: 'rows of dots', mt_zOWwLxa77y: 'times and sharing',
+  mt_oDU_8zMZjp: 'big sums', mt_w6MxaaoMXZ: 'the times tables', mt_QpJydot2Kh: 'graphs', mt_jY7uf0Cb7o: 'digits', mt_lC_Q5mSL_I: 'big numbers', mt_K5jM7vlVhA: 'the times tables', mt_18fK9sQdIz: 'times sums', mt_MCu_SNg_OW: 'fair shares',
+  mt_ndGqFPWyen: 'fractions', mt_Ep7TDFuYUa: 'fractions', mt_YzM5goBctT: 'tenths', mt_TqDq6jyOmL: 'tenths and hundredths', 'mt_wE7-Gs9ENL': 'the outside of a shape', mt_y1n0Zwhoca: 'squares in a shape', mt_8OAGVdeTJ_: 'angles', mt_h0CVtqI2xo: 'angles',
+  mt_4m8BimI4G5: 'am and pm', 'mt_AR-K72OIIO': 'a two-step story', mt_CDa5AVakLE: 'adding and taking away', 'mt_p-nbe0w_lf': 'a long number story', mt_aHAM29nidj: 'counting in 3s', 'mt_Xp-rj46S2w': 'equal shares', mt_izien3ZX51: '10 more and 10 less',
+  mt_Lb2ZnMdkYR: 'times sums', mt_pjfmCMMPjO: 'times and sharing', mt_DOe893F6gN: 'measuring', mt_K3R0yaHVcx: 'measuring', mt_zQfWqImxva: 'steps to follow', mt_QqG6IdmTSE: 'tens, hundreds and thousands', mt_JwP9QFv6gQ: 'very big numbers',
+};
+const ABOUT_THINK = { gainLose: 'adding and taking away', moreThan: 'more and less', groupsPlus: 'equal groups', shareRest: 'fair shares', change: 'money', time: 'time', pattern: 'number patterns', enoughSeats: 'boats and seats', backwards: 'a secret number', timesAsMany: 'times sums', sumAndGap: 'more and less', legs: 'hens and sheep' };
+const ABOUT_CHALLENGE = { backwards: 'a hidden number', ways: 'coins', both: 'two clues', spare: 'a two-step story', enough: 'things in order', crossout: 'clues', cheapest: 'the lowest price', cycle: 'patterns', twice: 'two groups', gaps: 'gaps', view: 'cubes', hidden: 'hidden cubes',
+  jigsaw: 'a puzzle piece', halves: 'halves of a shape', spin: 'a turning tile', space: 'squares in a shape', around: 'the outside of a shape', punch: 'folded paper', latin: 'a picture puzzle', overlay: 'a picture puzzle', odd: 'the odd one out', changes: 'patterns', pairs: 'shapes that change', walkers: 'patterns' };
 
-function stemOf(text) {
-  let s = tidy(text).replace(/[.?!].*$/, '').trim();
-  if (s.length > 70) s = s.slice(0, 67).replace(/\s+\S*$/, '') + '…';
-  return s ? s[0].toLowerCase() + s.slice(1) : '';
+// The question in the text, when it also makes sense away from the page: "how many muffins are left". Otherwise nothing.
+// Left out: words that point at the page (this, these, it, the shape), and word order that is only right in a question (does, is the, are the).
+const ONLY_THERE = /\b(this|that|these|those|it|its|I|you|they|both|ones?|now|here|next|missing|first|second|third|other|same|match(es)?|fits?|shows?|finds?|called|coloured|numbers?|sum|sums|words|line|lines|shape|shapes|clocks?|picture|pictures|piece|pieces|part|parts|cuts?|square|squares|arrow|graph|table|plant|dots|jar|altogether|angle|blocks|column|lists?|sentence|unit|likely|best|of the four)\b/i;
+const ONLY_ASKED = /\b(do|does|did|can|could|will|would|should|has|have|had)\b|^what (is|are)\b|^(where|when) |^how (much|many) [a-z ]*\b(is|are) (the|a|an|[A-Z])|^how (far|long|big|high|old|tall|heavy|wide|likely)\b|closest to$|^how many \w+ (is|of)\b|^what day\b/;
+function askedIn(text) {
+  const last = tidy(text).split(/(?<=[.?!])\s+/).filter(s => /^(How|Which|What|Where|Who|When)\b.*\?$/.test(s)).at(-1);
+  if (!last) return '';
+  const s = last[0].toLowerCase() + last.slice(1, -1).replace(' are there in ', ' there are in '); // only the first word: names, days and I keep their capital
+  return s.length > 70 || ONLY_THERE.test(s) || ONLY_ASKED.test(s) ? '' : s;
+}
+function gotRight(q) {
+  const asked = askedIn(q.text), about = q.kind === 'think' ? ABOUT_THINK[q.id] : q.kind === 'challenge' ? ABOUT_CHALLENGE[q.id] : ABOUT[q.topic ?? q.id];
+  return asked ? 'Today you worked out ' + asked + '.' : about ? 'Today you got a question about ' + about + ' right.' : '';
 }
 
 // One true thing from this practice. One right answer is not the same as knowing it. Examples and wrong answers do not count.
@@ -111,10 +136,8 @@ function wonLine(items) {
   const last = kind => { for (let i = real.length - 1; i >= 0; i--) if (kind(real[i])) return real[i]; };
   const math = last(q => q.kind === 'math' && q.text);
   if (math) return 'Today you worked out ' + sumShown(math.text) + '.';
-  const think = last(q => q.kind === 'think' && q.answer != null);
-  if (think) return 'Today you worked out ' + storyBit(think) + '.';
-  const made = last(q => (q.kind === 'made' || q.kind === 'challenge') && q.text);
-  if (made) return 'Today you worked out ' + stemOf(made.text) + '.';
+  const story = last(q => q.kind === 'think' && gotRight(q)) ?? last(q => (q.kind === 'made' || q.kind === 'challenge') && gotRight(q));
+  if (story) return gotRight(story);
   const word = last(q => q.kind === 'word' && q.id);
   if (word) return 'Today you spelled ' + word.id + '.';
   return '';

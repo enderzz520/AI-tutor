@@ -44,9 +44,11 @@
     .work.lang.kind-cap.done .do { padding-top: 8px; padding-bottom: 12px; gap: 8px; }
     .work.lang.kind-cap.done .why { margin-top: 8px; }
   }
-  /* The first check-up puts the keys 2px too close to the writing box. A little more room above the keys, and the same amount less above "I don't know yet", so the page stays the same height. */
+  /* The first check-up has "I don't know yet" as well as Hear it. The writing box and the picture give up a little, so 26px stay between the writing box and the keys. */
   @media (orientation: portrait) {
-    .work.made:has(.pad):has(.askline) .do:has([data-do=unsure]) { padding-top: 18px; gap: 8px; }
+    .work:has(.pad):has(.askline) .do:has([data-do=unsure]) { padding-top: 20px; padding-bottom: 14px; gap: 8px; }
+    .show:has(.askline):not(:has(.start-note)):has(+ .do [data-do=unsure]) .pad { min-height: 84px; }
+    .show:has(.askline):not(:has(.start-note)):has(+ .do [data-do=unsure]) .picture { min-height: 120px; }
   }
   /* "Now try one like it" sits on a picture question that was already full. The writing box still keeps a palm's width from the buttons. */
   @media (orientation: portrait) {
