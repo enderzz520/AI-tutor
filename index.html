@@ -28,6 +28,53 @@
   @media (orientation: portrait) {
     .show:has(.askline):has(+ .do [data-do=unsure]) { gap: 8px; padding-top: 8px; padding-bottom: 6px; }
   }
+  /* A long story and the keys do not fit under the progress row on a portrait screen. */
+  @media (orientation: portrait) {
+    .work:not(.puzzle):has(.askline):has(.story):not(:has([data-do=unsure])) .do { padding-top: 16px; padding-bottom: 14px; }
+  }
+  /* Four long sentences and a two-line note do not fit under the progress row. */
+  @media (orientation: portrait) {
+    .work.lang.kind-sent.done .show:has(.askline) { gap: 8px; padding: 8px 28px; }
+    .work.lang.kind-sent.done .lines { gap: 6px; }
+    .work.lang.kind-sent.done .do { padding-top: 8px; padding-bottom: 12px; gap: 8px; }
+    .work.lang.kind-sent.done .why { margin-top: 8px; }
+  }
+  /* A place, a month and a common word: three reasons do not fit under the sentences. */
+  @media (orientation: portrait) {
+    .work.lang.kind-cap.done .do { padding-top: 8px; padding-bottom: 12px; gap: 8px; }
+    .work.lang.kind-cap.done .why { margin-top: 8px; }
+  }
+  /* The first check-up puts the keys 2px too close to the writing box. A little more room above the keys, and the same amount less above "I don't know yet", so the page stays the same height. */
+  @media (orientation: portrait) {
+    .work.made:has(.pad):has(.askline) .do:has([data-do=unsure]) { padding-top: 18px; gap: 8px; }
+  }
+  /* "Now try one like it" sits on a picture question that was already full. The writing box still keeps a palm's width from the buttons. */
+  @media (orientation: portrait) {
+    .work.made:not(.done) .show:has(.try):has(.askline):has(.pad) { gap: 6px; padding-top: 6px; padding-bottom: 14px; }
+    .work.made:not(.done) .show:has(.try):has(.pad) .picture { min-height: 110px; }
+    .work.made:not(.done) .show:has(.try):has(.pad) .pad { min-height: 80px; }
+  }
+  /* The progress row used up the 24px a palm needs between the writing box and Undo.
+     The scratch-paper line is taller than the buttons, so they sit on the bottom of that row. */
+  .show:has(.askline):has(.pad):not(:has(+ .do [data-do=unsure])) .tools:has([data-pad]) { align-items: flex-end; margin-bottom: 18px; }
+  .work.made .show:has(.askline):has(.pad):not(:has(+ .do [data-do=unsure])) .tools:has([data-pad]) { margin-bottom: 20px; }
+  /* A check-up keeps the unsure button, so its row is shorter. The buttons still need 24px. */
+  .show:has(.askline):has(.pad):has(+ .do [data-do=unsure]) .tools:has([data-pad]) { align-items: flex-end; margin-bottom: 20px; }
+  /* No voice: the grown-up button sits just above the writing box. */
+  .work.listen .show [data-do=peek] { margin-bottom: 18px; }
+  /* Landscape was full before that row. Short screens give the row's height back. */
+  @media (max-height: 720px) {
+    .work.lang .show:has(.askline) { gap: 8px; padding: 8px 16px; }
+    .work.lang .show:has(.askline) .lines { gap: 8px; }
+    .work.lang .show:has(.askline) .lines button { min-height: 52px; padding: 6px 40px 6px 16px; font-size: 26px; line-height: 1.2; }
+    .work.lang .show:has(.askline) .ask { font-size: 22px; line-height: 1.25; }
+    .work.lang .show:has(.askline) .paper { padding: 10px 16px; font-size: 32px; }
+    .work.made .show:has(.askline) { gap: 6px; padding: 6px 16px 8px; }
+    .work.made:not(.done) .show:has(.askline) .picture { min-height: 100px; flex-grow: 1; }
+    .work.made .show:has(.askline) .story { font-size: 22px; line-height: 1.25; }
+    .work.made .show:has(.askline) .pad { min-height: 86px; }
+    .work.made .show:has(.askline):has(.pad):not(:has(+ .do [data-do=unsure])) .tools:has([data-pad]) { margin-bottom: 20px; }
+  }
 </style>
 </head>
 <body>

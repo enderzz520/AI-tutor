@@ -122,7 +122,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) hush(
 // Voices can arrive late. Clear the "no voice" note once they do, and show Hear it if a question can now be read.
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {
   if (noVoice && voice()) { noVoice = false; showNoVoice(); return; }
-  if (screen === 'work' && state.session && voice() && spoken(current()) && !app.querySelector('[data-do=hear]')) render();
+  if (screen === 'work' && state.session && voice() && hearLine(current()) && !app.querySelector('[data-do=hear]')) render();
 };
 
 // ---------- Writing on the screen ----------
@@ -290,7 +290,7 @@ function workView() {
   let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, ...spellViews, language: languageView, read: readView, lesson: lessonFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button><div class="road"');
   if (checking() && state.session.pos === 0) html = html.replace(/<section class="(?:show|ask)">/, '$&<p class="start-note">We are finding your starting place. We do not say right or wrong yet.</p>');
   if (q.kind !== 'read') {
-    const said = spoken(q);
+    const said = hearLine(q);
     const line = askLine(stepNote(state.session.pos, state.session.items.length, checking()), voice() && said ? hearHtml(said) : '');
     if (line) html = html.replace('<section class="show">', `<section class="show">${line}`);
   }
@@ -430,7 +430,7 @@ const actions = {
     finish(q.given === q.answer);
   },
   hint() { const q = current(); q.told = (q.told ?? 0) + 1; if (q.told > 2) answer(false); },
-  hear() { const line = spoken(current()); if (line) say([line], 0.8); },
+  hear() { const line = hearLine(current()); if (line) say([line], 0.8); },
   unsure() { finish(false); },
   next: advance,
   redo() {

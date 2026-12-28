@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spoken, hearHtml, stepNote, askLine, clickCounts, wonLine, childName, LEAK, tidy, SUM_SAY } = require('../use.js');
+const { spoken, hearHtml, stepNote, askLine, clickCounts, wonLine, childName, ALOUD, tidy, SUM_SAY } = require('../use.js');
 const { SKILLS, THINK } = require('../questions.js');
 const { MAKERS } = require('../topics.js');
 const { KINDS: LANG } = require('../language.js');
@@ -22,12 +22,18 @@ const lum = hex => { const n = parseInt(hex.slice(1), 16); return 0.2126 * lin((
 const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 const words = s => s.trim().split(/\s+/).filter(Boolean);
 const banned = /\b(rote|commutative|associative|syllables?|fluently?|decompose|cardinality|phonemes?|graphemes?|morphemes?|modality|clauses?|digraphs?|algorithms?|statistical|categorical|distributions?|attributes?|improper|equivalent|subitising|subitizing)\b/i;
-const LEAK_IDS = ['spfind', 'spfix', 'end', 'sent', 'apos', 'list', 'speech', 'cap', 'homo'];
+const ALOUD_IDS = ['verb', 'class', 'pron', 'prep', 'conj', 'art', 'comp', 'plural', 'same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc'];
+const QUIET_IDS = ['spfind', 'spfix', 'end', 'sent', 'apos', 'list', 'speech', 'cap', 'homo'];
 
 function levelsOf(kind) { return kind.levels || [1, 2, 3]; }
 
 test('a sum is never read out, and every other kind is, including the explanation after a wrong answer', () => {
-  assert.deepEqual([...LEAK].sort(), [...LEAK_IDS].sort());
+  assert.deepEqual([...ALOUD].sort(), [...ALOUD_IDS].sort());
+  for (const id of QUIET_IDS) assert.equal(ALOUD.has(id), false, id);
+  assert.equal(spoken({ kind: 'language', name: 'paras', text: 'Fix the paragraph.', sentence: 'The dogs ran.', choices: [{ text: 'dogs' }] }), 'Fix the paragraph.');
+  assert.equal(spoken({ kind: 'which', text: 'Which spelling?', choices: [{ text: 'ee' }] }), '');
+  assert.equal(spoken({ kind: 'hear', text: 'What did you hear?', choices: [{ text: 'a lunchbox' }] }), '');
+  assert.equal(spoken({ kind: 'build', text: 'Put the sounds.', id: 'street' }), '');
   for (const skill of SKILLS) for (let i = 0; i < 4; i++) {
     const q = { kind: 'math', id: skill.id, ...skill.make(seeded(i + 9)) };
     assert.equal(spoken(q), '', skill.id);
@@ -40,7 +46,7 @@ test('a sum is never read out, and every other kind is, including the explanatio
     if (kind.startsWith('language')) q.kind = 'language';
     const said = spoken(q);
     assert.ok(!said.includes('<svg') && !said.includes('<img'), kind);
-    if (q.kind === 'language' && LEAK.has(q.name)) {
+    if (q.kind === 'language' && !ALOUD.has(q.name)) {
       assert.equal(said, tidy(q.text), q.name);
       const answer = q.choices?.[q.answer]?.text;
       if (answer && !tidy(q.text).includes(tidy(answer))) assert.ok(!said.includes(tidy(answer)), q.name + ' leaks ' + answer);
@@ -195,7 +201,7 @@ test('text contrast is at least 4.5 to 1, measured in sRGB', () => {
 test('the page wires the speaker, the blank, the tap and the progress without touching a sum, a word or a recording', () => {
   const app = read('app.js'), css = read('style.css'), html = read('index.html'), map = read('map.js'), mapHtml = read('map.html'), use = read('use.js');
   assert.match(app, /clickCounts\(action, Date\.now\(\) - renderedAt, checking\(\)\)/);
-  assert.match(app, /hear\(\) \{ const line = spoken\(current\(\)\); if \(line\) say\(\[line\], 0\.8\); \}/);
+  assert.match(app, /hear\(\) \{ const line = hearLine\(current\(\)\); if \(line\) say\(\[line\], 0\.8\); \}/);
   assert.match(app, /class="slot blank"/);
   assert.match(app, /aria-label="Your answer"/);
   assert.match(app, /q\.ok \? q\.answer : \(q\.given \?\? ''\)/);
@@ -207,8 +213,13 @@ test('the page wires the speaker, the blank, the tap and the progress without to
   assert.match(app, /won = ''/);
   assert.doesNotMatch(app, /state\.won/);
   assert.doesNotMatch(app, />Hear it</);
-  assert.match(app, /Hear it again/);
-  assert.match(app, /function wordView|function dictView/);
+  const spell = read('spelling-page.js');
+  assert.match(spell, /class="hear" data-do="again" aria-label="Hear it">Hear it</);
+  assert.match(spell, /function wordView/);
+  assert.match(spell, /function dictView/);
+  assert.match(spell, /class="slot blank"/);
+  assert.match(read('writing.js'), /heard = tidy\(/);
+  assert.match(map, /From: Marble Skill Taxonomy \(v1\), changed\. /);
   assert.match(css, /\.slot \{[^}]*border-bottom: 5px solid var\(--ink\)/);
   assert.match(css, /\.work \.slot\.blank, \.work\.lang \.paper \.slot \{[^}]*border: 3px solid var\(--ink\)/);
   assert.match(css, /\.work \.slot\.blank:empty::before, \.work\.lang \.paper \.slot:empty::before \{ content: "Your answer"; color: #3a4a54;/);

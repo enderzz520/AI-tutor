@@ -604,7 +604,7 @@ if (child) {
   document.querySelectorAll('.filter button').forEach((b, i) => { b.textContent = ['All', 'Maths', 'English'][i]; });
   $('next-title').textContent = 'Tap one to read it'; $('fold').textContent = 'Hide the list'; $('home').textContent = '← Back to the stars';
   document.querySelector('.lines .solid').textContent = 'must come first'; document.querySelector('.lines .dashed').textContent = 'helps';
-  document.querySelector('.source').firstChild.textContent = ''; document.querySelector('[data-credits]').textContent = 'About the map';
+  document.querySelector('.source').firstChild.textContent = 'From: Marble Skill Taxonomy (v1), changed. '; document.querySelector('[data-credits]').textContent = 'About the map';
   $('sky').setAttribute('aria-label', 'My map: the first things at the bottom, the later ones at the top');
 }
 const shut = text => { document.body.className = 'shut'; $('now').textContent = text; };

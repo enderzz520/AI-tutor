@@ -1,7 +1,9 @@
 // What a child hears, how a fast tap counts, and the words on the child's map.
 // Nothing here makes a sound. The page speaks, and only when this iPad has a voice.
 
-const LEAK = new Set(['spfind', 'spfix', 'end', 'sent', 'apos', 'list', 'speech', 'cap', 'homo']);
+// Language kinds whose whole sentence was checked and does not give the answer away.
+// A kind that is not in this list, including any kind added later, is read as the instruction only.
+const ALOUD = new Set(['verb', 'class', 'pron', 'prep', 'conj', 'art', 'comp', 'plural', 'same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc']);
 const LEAVES = new Set(['next', 'right', 'wrong', 'marked', 'step', 'toOrder', 'choose', 'checked']);
 const SUM_SAY = {
   within10: 'add and take away small numbers',
@@ -28,9 +30,10 @@ function tidy(text) {
   return String(text ?? '').replace(/<[^>]+>/g, ' ').replace(/[“”]/g, '').replace(/[‘’]/g, "'").replace(/\*/g, '').replace(/___+/g, ' blank ').replace(/\s+/g, ' ').trim();
 }
 
-// The words for the speaker. A sum is silent. A spelling, punctuation or sentence-break question speaks only the instruction, until it is wrong.
-function spoken(q) {
-  if (!q || q.kind === 'math' || q.kind === 'word' || q.kind === 'dict' || q.kind === 'read') return '';
+// The words for the speaker. A sum is silent. Spelling and listening already have their own button, and it says the word, not a choice.
+// A language kind that is not on the checked list speaks only the instruction, until it is wrong.
+function hearLine(q) {
+  if (!q || q.kind === 'math' || q.kind === 'word' || q.kind === 'dict' || q.kind === 'read' || q.kind === 'sound' || q.kind === 'which' || q.kind === 'build' || q.kind === 'hear') return '';
   if (q.ok === false && !q.example) {
     const bits = [];
     if (q.kind === 'think') bits.push('You wrote ' + q.given + '. The answer is ' + q.answer + '.');
@@ -38,7 +41,7 @@ function spoken(q) {
     else if (q.hint) bits.push(q.hint);
     return tidy(bits.join(' '));
   }
-  if (q.kind === 'language' && LEAK.has(q.name)) return tidy(q.text);
+  if (q.kind === 'language' && !ALOUD.has(q.name)) return tidy(q.text);
   const bits = [];
   if (q.text) bits.push(q.text);
   if (q.kind === 'language' && q.sentence) bits.push(q.sentence);
@@ -462,4 +465,4 @@ function childName(topic) {
   return CHILD[name] || name || '';
 }
 
-if (typeof module !== 'undefined') module.exports = { spoken, hearHtml, stepNote, askLine, clickCounts, wonLine, childName, LEAK, tidy, SUM_SAY };
+if (typeof module !== 'undefined') module.exports = { spoken: hearLine, hearHtml, stepNote, askLine, clickCounts, wonLine, childName, ALOUD, tidy, SUM_SAY };

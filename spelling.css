@@ -19,6 +19,13 @@
 /* Letters to tap */
 .work.spell.typing { grid-template-columns: 1fr; }
 .spell.typing .show { justify-content: space-between; gap: 10px; padding: 10px 24px 14px; }
+/* A check-up puts "I don't know yet" under the keys. The short landscape screen was 2px too tall. */
+.spell.typing .show:has([data-do=unsure]) { gap: 8px; }
+/* The corrected word is typed under the sentence. A short screen cannot hold the writing box and the keys as well. */
+@media (max-height: 720px) {
+  .spell.typing .show:has(.paper):has([data-do=unsure]) .pad { min-height: 70px; }
+  .spell.typing .show:has(.paper) [data-do=unsure] { min-height: 48px; padding: 4px 20px; }
+}
 .spell.typing .tools { margin: 0; }
 .spell.typing .tools p { font-size: 26px; line-height: 1.25; }
 .spell.typing .pad { flex: 1 1 0; min-height: 90px; max-height: 210px; }
@@ -33,8 +40,16 @@
 .spell.typing .paper b, .spell.typing .paper u { color: var(--again); }
 .spell.typing .slot { min-width: 3em; }
 .spell.typing .copyword { font: 500 64px/1.2 "Edu SA Beginner"; }
+/* No voice, and the word is already on the screen: a short landscape page cannot hold the big copy. */
+.spell.typing .warn ~ .copyword { font-size: 40px; line-height: 1.15; }
+/* No voice, and the passage is on the screen: the choices were past the bottom. */
+.spell.hear .warn ~ .sentence ~ .options button { min-height: 52px; padding: 4px 12px; font-size: 24px; }
 .spell.typing .typerow { align-self: stretch; display: flex; gap: 14px; }
 .spell.typing .typed { flex: 1; min-width: 0; height: 76px; padding: 0 16px; font: 500 50px/72px "Edu SA Beginner"; letter-spacing: .06em; text-align: left; white-space: nowrap; overflow: hidden; background: #fff; border: 2px solid var(--line); border-radius: 14px; }
+.spell.typing .typed.blank { border: 3px solid var(--ink); border-radius: 12px; }
+.spell.typing .typed.blank:empty::before { content: "Your answer"; color: #3a4a54; font: 700 22px/72px system-ui, sans-serif; letter-spacing: 0; }
+.spell .slot.blank { min-width: 1.6em; padding: 0 .25em; border: 3px solid var(--ink); border-radius: 12px; background: #fff; }
+.spell.which .slot.blank:empty::before { content: none; }
 .spell.typing .typerow .go { min-width: 170px; min-height: 76px; font-size: 30px; padding: 8px; }
 .spell .letters { align-self: stretch; display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; }
 .spell .letters button { min-height: 62px; padding: 0; font: 500 38px/1 "Edu SA Beginner"; }

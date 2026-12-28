@@ -34,7 +34,7 @@
 .made.puzzle .keys button { min-height: 52px; }
 .made.puzzle .options { grid-template-columns: 1fr 1fr; }
 .made.puzzle .options button { font-size: 24px; }
-.made.puzzle .hints { gap: 6px; }
+.made.puzzle .hints { gap: 6px; margin: 0; }
 .made.puzzle .hints li { padding: 4px 14px; font-size: 18px; line-height: 1.3; }
 .made.puzzle.done .verdict { font-size: 27px; }
 .made.puzzle.done .slip { font-size: 20px; line-height: 1.3; }
@@ -52,6 +52,9 @@
   .made.puzzle .keys button:is(.tip, .go) { grid-column: span 3; grid-row: 5; min-height: 64px; }
 }
 @media (orientation: portrait) {
+  /* A number challenge stacks the question, the picture and the writing box. The progress row made that stack too tall.
+     The keypad still needs 24px under the writing box, so the bottom padding stays. */
+  .work.made.puzzle:not(.done) .show:has(.askline):has(.picture):has(.pad):not(:has(+ .do [data-do=unsure])) { gap: 5px; padding-top: 6px; padding-bottom: 12px; }
   .made.puzzle.choose:not(.done) .do { min-height: 0; }
   .made.puzzle.choose:not(.done) .tap { display: none; }
   .made.puzzle .keys .tip { grid-area: 1 / 4; }

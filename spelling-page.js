@@ -2,7 +2,7 @@
 // and the page says what is right. Nobody can go on without writing, and nobody marks their own word.
 const nice = text => text.replaceAll("'", '’');
 const inBold = marked => nice(marked).replace(/\[(.*?)\]/g, '<b>$1</b>');
-const hearButton = '<button data-do="again">Hear it again</button>';
+const hearButton = '<button class="hear" data-do="again" aria-label="Hear it">Hear it</button>';
 const lettersOf = (list, off) => list.map(([l, fits]) => fits ? nice(l) : `<i class="${off}">${nice(l)}</i>`).join('');
 const onward = (action, text) => `<button class="go" data-do="${action}">${text}</button>`;
 // No voice on this iPad: a grown-up reads. hidden: what to read
@@ -25,7 +25,7 @@ const letterKeys = () => `<div class="letters">${[..."abcdefghijklmnopqrstuvwxyz
 function lettersView(q, ask, more = '', hear = true) {
   const copy = (q.tries?.length ?? 0) > 1; // the third time the word may be copied
   return spellWork('typing', `<div class="tools"><p>${copy ? 'Copy the word.' : q.retry ? 'Now type it again.' : ask}</p>${hear ? hearButton : ''}</div>${hear ? voiceNote(q, q.kind === 'word' ? `${q.id}. ${WORDS[q.id]}` : wanted(q)) : ''}${more}${copy ? `<p class="copyword">${nice(wanted(q))}</p>` : pad(1, true)}
-    <div class="typerow"><p class="typed" aria-live="polite">${nice(typed)}</p><button class="go" data-do="spellCheck" ${typed ? '' : 'disabled'}>Check</button></div>${letterKeys()}${dontKnow()}`);
+    <div class="typerow"><p class="typed${typed ? '' : ' blank'}" aria-live="polite"${typed ? '' : ' aria-label="Your answer"'}>${nice(typed)}</p><button class="go" data-do="spellCheck" ${typed ? '' : 'disabled'}>Check</button></div>${letterKeys()}${dontKnow()}`);
 }
 function fixView(q) {
   const want = wanted(q), wrote = q.tries.at(-1), { wrote: mine, word } = SPELLING.compare(wrote, want);
@@ -60,7 +60,7 @@ function dictView(q) {
   const step = dictStep(q), words = SPELLING.wordsOf(q.id), hard = SPELLING.hardWords(q.id), bare = i => words[i].toLowerCase();
   if (step === 'word') {
     const now = spellStage(q), want = wanted(q), ahead = hard.slice(q.step ?? 0);
-    const line = `<p class="gap">${words.map((w, i) => SPELLING.same(w, want) ? '<span class="slot"></span>' : ahead.some(h => SPELLING.same(h, w)) ? '…' : bare(i)).join(' ')}</p>`;
+    const line = `<p class="gap">${words.map((w, i) => SPELLING.same(w, want) ? '<span class="slot blank" aria-label="Your answer"></span>' : ahead.some(h => SPELLING.same(h, w)) ? '…' : bare(i)).join(' ')}</p>`;
     if (now === 'type') return lettersView(q, `${strokes.length ? 'Look at your writing. ' : ''}Type the missing word.`, line, false);
     if (now === 'fix') return fixView(q);
     return spellWork('fix', `<p class="word">${nice(want)}</p>${pad(3, true)}`, `<p class="verdict" role="status">${q.tries.length > 1 ? 'Now you have it.' : 'Yes, that is right.'}</p>${onward('dictNext', 'Go on')}`);
@@ -86,7 +86,7 @@ function soundView(q) {
 function whichView(q) {
   const { word, marked, wrong } = SOUNDS[q.id].asks[q.n], ways = [marked.match(/\[(.*)\]/)[1], ...wrong], done = q.ok !== undefined, given = done ? q.given : typed === '' ? null : Number(typed);
   const [before, after] = marked.split(/\[.*\]/), over = done ? `<b>${nice(ways[0])}</b>` : given === null ? '' : nice(ways[q.order[given]]);
-  return spellWork('which', `<div class="tools"><p>Listen. Which spelling is in this word?</p>${hearButton}</div>${voiceNote(q, `${word}. ${WORDS[word]}`)}<p class="word">${nice(before)}<span class="slot">${over}</span>${nice(after)}</p>${done ? `<p class="sentence">${nice(WORDS[word])}</p>` : ''}`,
+  return spellWork('which', `<div class="tools"><p>Listen. Which spelling is in this word?</p>${hearButton}</div>${voiceNote(q, `${word}. ${WORDS[word]}`)}<p class="word">${nice(before)}<span class="slot${over ? '' : ' blank'}"${over ? '' : ' aria-label="Your answer"'}>${over}</span>${nice(after)}</p>${done ? `<p class="sentence">${nice(WORDS[word])}</p>` : ''}`,
     `<div class="options">${q.order.map((w, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${done ? 'disabled' : ''} class="${done && w === 0 ? 'right' : done && given === i ? 'wrong' : ''}">${nice(ways[w])}</button>`).join('')}</div>`
     + (done ? `<div role="status"><p class="verdict ${q.ok ? '' : 'again'}">${q.ok ? 'Yes, that is right.' : `It is ${nice(ways[0])}.`}</p><p class="tip">${nice(SOUNDS[q.id].tip)}</p></div>${onward('next', 'Next')}` : checkButton(typed)));
 }
@@ -105,7 +105,7 @@ function buildView(q) {
 // ---------- Listen, then answer ----------
 const PLAYS = 3; // the first time and two more
 function hearView(q) {
-  const t = LISTENING.find(t => t.id === q.id), n = q.given === undefined ? q.got.length : q.got.length - 1, hear = `<button data-do="again" ${(q.plays ?? 0) >= PLAYS ? 'disabled' : ''}>Hear it again (${Math.max(0, PLAYS - (q.plays ?? 0))} left)</button>`, note = voiceNote(q, t.text);
+  const t = LISTENING.find(t => t.id === q.id), n = q.given === undefined ? q.got.length : q.got.length - 1, hear = `<button class="hear" data-do="again" aria-label="Hear it" ${(q.plays ?? 0) >= PLAYS ? 'disabled' : ''}>Hear it (${Math.max(0, PLAYS - (q.plays ?? 0))} left)</button>`, note = voiceNote(q, t.text);
   const ear = `<svg class="ear" viewBox="0 0 100 100" aria-hidden="true"><path d="M30 42a22 22 0 1 1 42 9c-5 9-14 11-16 21c-2 12-18 14-23 4M42 43a10 10 0 1 1 18 6c-4 4-8 5-9 11" fill="none" stroke="#17624f" stroke-width="7" stroke-linecap="round"/></svg>`;
   if (q.told) return spellWork('hear', `<h1>${nice(t.title)}</h1><p class="heard">${t.text}</p>`, `<div role="status"><p class="verdict ${q.got.every(Boolean) ? '' : 'again'}">${q.got.filter(Boolean).length} of ${q.got.length} right</p><p class="tip">This is what you heard. You can read it now.</p></div>${onward('hearDone', 'Next')}`);
   if (!q.ready) return spellWork('hear', `<h1>${nice(t.title)}</h1>${ear}<p class="ask">Listen well. Then there are ${t.ask.length} questions.</p>${note}`, `${hear}${onward('ready', 'I am ready')}`);
