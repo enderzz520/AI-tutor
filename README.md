@@ -76,6 +76,10 @@ Listen and write 里先选一样：写词、听故事、Read aloud、Read words�
 - `language-4.js`、`language-data-4.js`：考试常考的语言题 5 类，每类 3 档，也进 Language 门和 Today：谁的东西（所有格撇号）、时态前后一致、复合句和句中逗号、代词指谁、一段话里改错
 - `language-fix.js`：「一段话里改错」的界面：点出错的词，再从四个里选对的。点错最多一次还算对
 - `language-more.js`、`language-more-2.js`、`language-more-3.js`：最常考的 10 类补的句子和第 4 档。小考不载入这三个文件，所以做到一半的小考不受影响
+- `language-words.js`、`language-texts.js`：再补的词汇题和「一段话里改错」的短文（信、通知、日记、说明、故事）。词汇 7 类每档至少 60 题，改错每档至少 30 段，撇号和引号各有两三句的小段落
+- `language-gloss.js`：词汇题里每个词的意思。孩子选错时，先说选的那个词是什么意思
+- `language-why.js`：动词、代词、介词、连词、同音词、比较、复数、时态这些题，每个错项错在哪；常见的错法不够四个时补上第四个
+- `language-type.js`：第 3 档起一部分题自己打字，不是点选；每次练习里最多把两道点选改成打字；拼写错了说规则；没有第 4 档的题退回第 3 档。小考不载入这五个文件
 - `language.html`、`language-page.js`、`language.css`：看这些题样子的页面，没有从别处链接，也不保存记录
 - `exam.js`：每月小考，三张小卷，每次题型和档次一样、题目不一样，也负责算分和比较两次。蓝图和规则见 [docs/exam.md](docs/exam.md)
 - `exam.html`、`exam-page.js`、`exam.css`：考试的页面，从首页的卡片进。加 `?sample` 是给大人看样子的，记录单独存
@@ -85,7 +89,7 @@ Listen and write 里先选一样：写词、听故事、Read aloud、Read words�
 - `maths-forms.js`、`maths-forms.css`：四种新答法：选几张卡片、排顺序、填表、找出错的那一步。`maths-again.js`：答错后「Try it with new numbers」，同一道题换新数字再做一次
 - `lesson.js`、`lesson-bar.js`、`lesson-share.js`：三节小课「两位数减法（退位）」「两步应用题画图」「一堆东西的几分之一」，各自包括老师说的每一句话、规则和界面。`lesson-common.js` 是编故事用的名字，`lessons.css` 是除第一节外的样式
 - `lesson-steps.js`、`lesson-place.js`、`lesson-times.js`、`lesson-pay.js`：后加的三节小课「位值：百、十、一」「乘法是什么」「付钱和找零」。怎么一步一步走、错了怎么办、怎么拖和点都在 `lesson-steps.js`，后三个文件只写自己的话、步骤和图。大纲见 [docs/lessons.md](docs/lessons.md)
-- `lesson-english.js`、`lesson-english.css`：英文小课 6 节：一句话到哪里结束、撇号两种用法、过去式、引号、同音词、名词动词形容词。用 iPad 自带的声音，等录音的句子列在 [docs/english-lesson-lines.md](docs/english-lesson-lines.md)
+- `lesson-english.js`、`lesson-english.css`：英文小课 10 节：一句话到哪里结束、撇号两种用法、过去式、引号、同音词、名词动词形容词、连词、代词、复数、比较。用 iPad 自带的声音，等录音的句子列在 [docs/english-lesson-lines.md](docs/english-lesson-lines.md)
 - `app.js`、`style.css`、`index.html`：界面
 - `reading-data.js`、`reading-data-2.js`、`reading-data-3.js`、`reading-data-4.js`、`reading-data-5.js`：阅读短文 97 篇和 607 道题（五个文件各 12 篇 70 题、12 篇 73 题、9 篇 56 题、28 篇 196 题、36 篇 212 题），分 4 档，每题写着正确答案、证据句和每个错项错在哪。它们都在每天的练习里，`topics.js` 的 `TEXTS` 列着每篇的档、题数和标题
 - `reading-words.js`：每篇 3 到 5 个难词和按文中意思写的解释。`reading-nudges.js`：第一次答错后问孩子的一句话，不说答案。`reading-methods.js`：9 类题的方法示范，每类 2 个，各带一道试做题

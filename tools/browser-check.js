@@ -229,7 +229,8 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
         const { answer, order, choices, all } = q.read, other = [0, 1, 2, 3, 4].find(i => i !== answer && i !== q.missed && i < (choices ?? all));
         if (order) for (const i of right ? answer : [...answer].reverse()) await tap(`[data-turn="${i}"]`);
         else await tap(choices ? `[data-choice="${right ? answer : other}"]` : `.pane .s[data-s="${right ? answer : other}"]`);
-      } else if (q.choices) await tap(`[data-pick="${right ? q.answer : (q.answer + 1) % q.choices.length}"]`);
+      } else if (q.type) for (const key of q.choices[right ? q.answer : (q.answer + 1) % q.choices.length].text) await tap(`[data-press="${key === ' ' ? 'space' : key}"]`); // an English question that is typed
+      else if (q.choices) await tap(`[data-pick="${right ? q.answer : (q.answer + 1) % q.choices.length}"]`);
       else if (q.form) for (const x of formTaps(q, right)) await tap(`[data-form="${x}"]`);
       else if (q.dial !== undefined) await setClock(page, right ? q.answer : (q.answer + 60) % 720);
       else { assert.ok(q.answer !== undefined, JSON.stringify(q)); await t.type(right ? q.answer : q.answer + 1); }
@@ -474,9 +475,9 @@ async function languageDay(browser, engine, size, base) {
       assert.equal(await page.innerText('p.ask'), q.text); assert.ok(await page.isDisabled('[data-do=check]'));
       if (n) await layout('language'); else await t.shot('language-1-question');
       await t.step(n > 0);
-      assert.match(await verdict(), n ? /^Yes, that is right\.$/ : /^(You chose|Not that one)/);
+      assert.match(await verdict(), n ? /^Yes, that is right\.$/ : /^(You chose|You typed|Not that one)/);
       assert.ok(await page.locator('.why li').count());
-      if (n) await layout('language answered'); else { await t.shot('language-2-wrong'); await reload(); assert.match(await verdict(), /^(You chose|Not that one)/); wrong.push(q.id); }
+      if (n) await layout('language answered'); else { await t.shot('language-2-wrong'); await reload(); assert.match(await verdict(), /^(You chose|You typed|Not that one)/); wrong.push(q.id); }
       await t.step(true);
     },
     // Questions with a drawing: a finger and the pen both write, the first one is wrong and explained, a refresh keeps the explanation
@@ -757,7 +758,7 @@ async function english(browser, engine, size, base) {
     return [...new Set([long(q => (q.sentence ?? q.choices.map(c => c.text).join('')).length), long(q => q.steps.join('').length + Math.max(0, ...q.choices.map(c => c.slip?.length ?? 0))), some[0]])].map(q => ({ kind: 'language', id: q.topic, name: k.id, level, ...q }));
   })));
   for (const item of items) {
-    const where = `${item.name} ${item.level}: ${item.sentence ?? item.text}`, given = (item.answer + 1) % item.choices.length;
+    const where = `${item.name} ${item.level}: ${item.sentence ?? item.text}`, other = (item.answer + 1) % item.choices.length, given = item.type ? item.choices[other].text : other;
     await show(item, where, { typed: String(given) });
     if (item.write) { if (item.tap) await show(item, where + ' write', { given, ok: false }); await show(item, where + ' compare', { given, ok: false, shown: true, tries: [item.write] }); await t.compare('.show > .word'); await show(item, where + ' type', { given, shown: true }); await show(item, where + ' not yet', { given, ok: false, shown: true, tries: ['x'] }); } else await show(item, where + ' wrong', { given, ok: false });
   }
