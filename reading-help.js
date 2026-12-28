@@ -33,7 +33,7 @@ const HEARING = {
   stop() { hush(); if (heard.mode === 'hear') Object.assign(heard, { talking: false, turn: null, now: null }); else heard = null; },
 };
 function showHeard(scroll) {
-  const bar = app.querySelector('.listen'), pane = app.querySelector('.pane');
+  const bar = app.querySelector('.read .listen'), pane = app.querySelector('.pane');
   if (!bar) return;
   const button = (what, says) => `<button data-hear="${what}">${says}</button>`, stop = button('stop', 'Stop'), { mode, talking, at } = heard ?? {};
   bar.innerHTML = checking() || !voice() ? ''
