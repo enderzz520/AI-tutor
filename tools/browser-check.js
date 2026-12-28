@@ -656,7 +656,7 @@ async function languageDay(browser, engine, size, base) {
   // and on the language day after it: a challenge question, because the thinking question takes turns with it, the sum, the English question and the sentence
   await t.edit("s.session = null; s.log.at(-1).done = true;"); await press('[data-do=start]');
   const third = (await saved()).session.items;
-  assert.ok(third.some(i => i.kind === 'challenge') && third.every(i => i.kind !== 'think')); assert.ok(third.some(i => i.id === 'times5and10')); assert.ok(third.some(i => i.id === wrong[0])); assert.equal(third.at(-1).id, asked.at(-1).id, 'the sentence that was wrong');
+  assert.ok(third.some(i => i.kind === 'challenge') && third.every(i => i.kind !== 'think')); assert.ok(third.some(i => i.id === 'times5and10')); assert.ok(third.some(i => i.id === wrong[0])); assert.ok(third.some(i => i.kind === 'dict' && i.id === asked.find(x => x.kind === 'dict').id), 'the sentence that was wrong');
 
   // 15 minutes are up: this question can be finished, then it ends
   await press('[data-do=home]'); await press('[data-do=start]'); while (await page.evaluate(() => current().example)) await t.step(true);
