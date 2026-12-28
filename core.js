@@ -512,8 +512,9 @@ const beforeToday = ({ log, lessons }, today) => ({ log: log.filter(e => e.date 
 // Of the lessons that can help with what is still wrong: one that was not passed yet, then the one that helps with most of it.
 const LESSON_REST = 4, LESSON_AGAIN = 60; // days between two lessons in Today: every second language day at most. The same one twice in 60 days, then a grown-up has to help
 const stillWrong = (state, { helps }) => { const all = { ...state.topics, ...state.math, ...thinkRecords(state) }; return helps.filter(id => all[id]?.stage === 0); };
+const lessonRests = (state, today) => state.lessons.some(l => l.date < today && l.date > addDays(today, -LESSON_REST));
 function lessonToday(state, today, day) {
-  if (day === 'reading' || state.lessons.some(l => l.date < today && l.date > addDays(today, -LESSON_REST))) return null;
+  if (day === 'reading' || lessonRests(state, today)) return null;
   const old = beforeToday(state, today), passed = l => Number(old.lessons.some(x => x.id === l.id && x.passed)), wrong = l => stillWrong(state, l).length;
   return lessonList().filter(l => canHelp(l, old, today) && wrong(l) && old.lessons.filter(x => x.id === l.id && x.date > addDays(today, -LESSON_AGAIN)).length < 2).sort((a, b) => passed(a) - passed(b) || wrong(b) - wrong(a))[0] ?? null;
 }
@@ -521,7 +522,8 @@ function lessonToday(state, today, day) {
 // ---------- The one door after Today ----------
 // The same all day: only what was there before today counts, so it stays when it is done. A small lesson, then the next step of a text (one every two weeks, in four days), then the door that waited longest.
 function nextDoor(state, today) {
-  const old = beforeToday(state, today), own = state.log.find(e => e.date === today && e.day), inToday = lessonToday(state, today, own?.day ?? nextDay(state))?.id;
+  const old = beforeToday(state, today), own = state.log.find(e => e.date === today && e.day), day = own?.day ?? nextDay(state), taken = own && day === 'language' && !lessonRests(state, today) && state.lessons.find(l => l.date === today),
+    inToday = (taken || lessonToday(state, today, day))?.id; // once it was taken and its question was right, lessonToday has another one or none
   if (toCheck(state, today, 'today') || !state.placement.done && !own) return null; // "where to start" is enough for a day
   if (lessonList().some(l => l.id !== inToday && canHelp(l, old, today))) return 'lessons';
   const text = state.writing.at(-1), wrote = state.log.some(e => e.door === 'write' && e.done && e.date === today);
