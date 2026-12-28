@@ -796,7 +796,7 @@ function importBackup(text) {
     reading: raw.reading === undefined ? newState().reading : reading(obj(raw.reading)), // newer
     said: list(raw.said ?? [], x => { need(typeof x === 'string' && x.length < 200 && !/[<>&]/.test(x)); return x; }), // newer
     echo: list(raw.echo ?? [], x => { need(typeof x === 'string' && x.length < 200 && !/[<>&]/.test(x)); return x; }), // newer: sentences of the question after a mistake
-    lessons: list(raw.lessons ?? [], l => ({ id: match(obj(l).id, /^[a-z0-9-]{1,20}$/), date: date(l.date), right: place(l.right), of: place(l.of) })), // newer
+    lessons: list(raw.lessons ?? [], l => ({ id: match(obj(l).id, /^[a-z0-9-]{1,20}$/), date: date(l.date), right: place(l.right), of: place(l.of), ...(l.passed === true && { passed: true }) })), // newer. passed: the last two alone were right at once
     writing: list(raw.writing ?? [], piece), // newer
     spell: SPELLING.clean(raw.spell), // newer. What it does not know is left out, the rest still comes back
     exam: raw.exam === undefined ? newState().exam : EXAM.clean(raw.exam, { need, obj, int, bool, date, list }), // newer
