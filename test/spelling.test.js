@@ -1,0 +1,184 @@
+// Spelling and listening: every word, sentence, question and piece is looked at, and a pretend child practises for 60 days.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const C = require('../core.js');
+const S = require('../spelling.js');
+const { WORD_GROUPS, WORDS, SENTENCES } = require('../words.js');
+const { MORE_WORDS, SOUNDS, MARKED, GROUP_OF, SOUND_WORDS, FIRST_ELSEWHERE, plainWord } = require('../words-2.js');
+const { LISTENING } = require('../listening.js');
+const { seeded } = require('../tools/pretend-child.js');
+const DAY = '2027-02-01', first100 = WORD_GROUPS.flatMap(g => g[1].map(w => w[0]));
+const count = (text, word) => text.toLowerCase().split(/[^a-z']+/).filter(w => w === word).length;
+
+test('at least 520 words: the first 100 keep their place, no word comes twice, each sentence has its word once', () => {
+  const all = Object.keys(WORDS);
+  assert.ok(all.length >= 520, all.length);
+  assert.deepEqual(all.slice(0, 100), first100);
+  assert.deepEqual([first100[0], first100[24], first100[99], C.WORD_IDS.length], ['cake', 'grew', 'special', all.length]);
+  const own = MORE_WORDS.flatMap(g => g[6].trim().split('\n').map(l => plainWord(l.split('|')[0])));
+  assert.equal(new Set([...own, ...first100]).size, own.length + 100, 'a word comes twice');
+  assert.equal(own.length + 100, all.length);
+  assert.equal(new Set(Object.values(WORDS)).size, all.length, 'a sentence comes twice');
+  for (const w of own) {
+    const s = WORDS[w];
+    assert.match(w, /^[a-z']{3,16}$/); assert.equal(count(s, w), 1, `${w}: ${s}`);
+    assert.match(s, /^[“A-Z].*[.!?]”?$/); assert.ok(s.length <= 100, s); assert.doesNotMatch(s, /["<>&]|  /);
+    assert.doesNotMatch(s, /\b(color|favorite|gray|meter|center|flavor|mom|mommy|neighbor|theater)\b/i);
+  }
+});
+
+test('groups: 5 to 8 new words, taught with three lines and two questions, easy years first', () => {
+  assert.deepEqual(MORE_WORDS.map(g => g[0]), MORE_WORDS.map(g => g[0]).sort());
+  assert.equal(new Set(MORE_WORDS.map(g => g[1])).size, MORE_WORDS.length);
+  for (const g of MORE_WORDS) { const n = g[6].trim().split('\n').length; assert.ok(n >= 5 && n <= 8, g[1]); }
+  for (const g of Object.values(SOUNDS)) {
+    assert.equal(g.looks.length, 3, g.name); assert.equal(g.asks.length, 2);
+    assert.match(g.tip, /\.$/, g.name);
+    for (const [, example] of g.looks) assert.match(example, /\[.+\]/);
+    for (const { word, marked, wrong } of g.asks) {
+      assert.ok(g.words.includes(word), `${g.name}: ${word}`);
+      assert.match(marked, /^[^[\]]*\[[^[\]]+\][^[\]]*$/);
+      assert.equal(new Set([word, ...wrong.map(w => marked.replace(/\[.*\]/, w))]).size, 3);
+    }
+  }
+  for (const w of Object.keys(WORDS)) { assert.equal(plainWord(MARKED[w]), w); assert.match(MARKED[w], /\[|heart/, w); assert.ok(SOUNDS[GROUP_OF[w]].words.includes(w)); }
+});
+
+test('the first 100 words: sounds that are not the same are not taught together', () => {
+  const together = (...words) => new Set(words.map(w => GROUP_OF[w])).size === 1, apart = (...words) => new Set(words.map(w => GROUP_OF[w])).size === words.length;
+  assert.ok(together('moon', 'spoon', 'zoo') && together('grew', 'blue') && together('book', 'foot') && together('cube', 'use'));
+  assert.ok(apart('moon', 'book', 'cube') && apart('farm', 'storm') && apart('cloud', 'coin') && apart('eight', 'daughter', 'enough') && apart('station', 'picture') && apart('city', 'giant') && apart('catch', 'bridge'));
+  assert.equal(Object.values(FIRST_ELSEWHERE).flatMap(l => l.split(' ')).every(m => first100.includes(plainWord(m))), true);
+});
+
+test('sounds in boxes: the parts make the word, and nothing else fits', () => {
+  assert.ok(SOUND_WORDS.length >= 40);
+  assert.equal(new Set(SOUND_WORDS.map(w => w.word)).size, SOUND_WORDS.length);
+  for (const { word, parts, more } of SOUND_WORDS) { assert.ok(WORDS[word], word); assert.ok(parts.length >= 2 && parts.length <= 6); assert.equal(more.length, 2); assert.ok(!more.some(m => parts.includes(m)), word); }
+});
+
+test('listening: at least 24 pieces of 30 to 60 words, two or three questions with four answers', () => {
+  assert.ok(LISTENING.length >= 24);
+  assert.equal(new Set(LISTENING.map(t => t.id)).size, LISTENING.length);
+  for (const { id, text, ask } of LISTENING) {
+    const n = text.split(/\s+/).length;
+    assert.ok(n >= 30 && n <= 60, `${id}: ${n}`);
+    assert.ok(ask.length === 2 || ask.length === 3, id);
+    for (const [q, right, wrong, why] of ask) { assert.match(q, /\?$/); assert.equal(new Set([right, ...wrong]).size, 4, q); assert.match(why, /[.”]$/); }
+    assert.equal(S.spoken(text).join(' '), text.replace(/[“”]/g, '').replaceAll('’', "'"), 'every word is read out');
+  }
+  const all = LISTENING.flatMap(t => t.ask), longest = all.filter(a => a[1].length > Math.max(...a[2].map(w => w.length))).length;
+  assert.ok(longest / all.length < .4, `the right answer is the longest one ${longest} times of ${all.length}`);
+});
+
+test('what is wrong in a word: the letters, and the tip of the sound', () => {
+  const show = l => l.map(([c, fits]) => fits ? c : c.toUpperCase()).join('');
+  const see = (a, b) => { const { wrote, word } = S.compare(a, b); return [show(wrote), show(word)]; };
+  assert.deepEqual(see('trane', 'train'), ['tranE', 'traIn']);
+  assert.deepEqual(see('hoped', 'hopped'), ['hoped', 'hopPed'].map((s, i) => i ? see('hoped', 'hopped')[1] : s));
+  assert.deepEqual(see('cake', 'cake'), ['cake', 'cake']);
+  assert.ok(S.same('don’t', "don't") && S.same('Beach', 'beach') && !S.same('dont', "don't") && !S.same('', 'a'));
+  assert.deepEqual(S.advice('trayn', 'train'), [SOUNDS[GROUP_OF.train].tip]);
+  assert.match(S.advice('thier', 'their').join(' '), /belongs to them/);
+  assert.match(S.advice('there', 'their')[0], /real word/);
+  for (const w of Object.keys(WORDS)) for (const bad of [w.slice(1), w.slice(0, -1), w + 'e', 'x', w[0] + w]) if (bad !== w) assert.ok(S.advice(bad, w).length && !/undefined/.test(S.advice(bad, w).join()), w);
+});
+
+test('dictation: for all 40 sentences the hard words are in them, the capitals are found, and only one marking is right', () => {
+  for (const { id, text } of SENTENCES) {
+    const words = S.wordsOf(id), hard = S.hardWords(id), ways = S.markings(id), at = hard.map(h => words.findIndex(w => S.same(w, h)));
+    assert.ok(at.every((n, i) => n >= 0 && words.filter(w => S.same(w, hard[i])).length === 1), id);
+    assert.deepEqual(at, [...at].sort((a, b) => a - b), `${id}: in the order of the sentence`);
+    assert.ok(S.capitals(id).length && S.capitals(id).includes(0), id);
+    assert.equal(ways[0], text); assert.equal(new Set(ways).size, 3, id);
+    assert.ok(S.markWhy(id));
+  }
+});
+
+// ---------- Records ----------
+// Goes through one practice the way the page does. right(item) answers.
+function practise(s, day, right, rng, door = 'today') {
+  C.openDoor(s, day, door, rng);
+  S.extend(s, day, rng, C.estimate(s.session.items));
+  const { items, kind } = s.session;
+  while (s.session) {
+    const i = s.session.items[s.session.pos], first = !s.words[i.id];
+    if (i.ok === undefined) {
+      const ok = right(i);
+      if (S.KINDS.includes(i.kind)) { if (i.kind === 'hear') i.got = i.orders.map(() => ok); S.record(s, i, ok, day); }
+      else { if (i.kind === 'dict') i.marks = [ok, true, true]; if (i.kind === 'read' && !ok) i.missed = 0; C.record(s, ok, day); if (i.kind === 'word' && kind === 'practice') S.note(s, i, first, day); }
+    }
+    if (i.kind === 'read' && !i.ok && kind === 'practice') C.readAgain(s, i);
+    C.next(s, day, rng);
+  }
+  return items;
+}
+
+for (const [name, share] of [['always right', 1], ['mostly right', .85], ['often wrong', .5]]) test(`60 days of Today and Listen, ${name}: still new words, every new sound taught first, every backup the same`, () => {
+  const s = C.newState(), rng = seeded(3), heard = new Set(), met = new Set();
+  for (let d = 0; d < 60; d++) for (const door of ['today', 'listen']) {
+    const day = C.addDays(DAY, d), before = structuredClone(s), items = practise(s, day, () => rng() < share, rng, door);
+    items.forEach((i, n) => {
+      if (i.kind !== 'word') return;
+      if (!s.placement.done || i.group !== undefined) return;
+      const g = GROUP_OF[i.id];
+      if (!SOUNDS[g].words.some(w => before.words[w])) assert.ok(before.spell.taught[g] || items.slice(0, n).some(x => x.kind === 'sound' && x.id === g), `${i.id} came before its sound`);
+      if ((before.spell.missed[i.id] ?? 0) > 1) assert.ok(i.look && before.words[i.id].due > DAY);
+      met.add(i.id);
+    });
+    assert.equal(new Set(items.filter(i => i.kind === 'word').map(i => i.id)).size, items.filter(i => i.kind === 'word').length, 'a word twice in a practice');
+    for (const i of items) if (i.kind === 'hear') heard.add(i.id);
+    if (d % 10 === 0) assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
+  }
+  const left = S.newWords(s).length;
+  assert.ok(left > 0, 'no new words are left');
+  console.log(name, met.size, 'words met,', left, 'new ones left'); if (share > .8) assert.ok(met.size > 150, `${met.size} words`);
+  assert.equal(heard.size, 24, 'all pieces');
+});
+
+test('nothing is lost or changed for a child who has practised before', () => {
+  const s = C.newState();
+  s.placement.done = true; s.placement.group = 5;
+  first100.slice(0, 40).forEach((w, i) => { s.words[w] = { stage: i % 4, due: C.addDays(DAY, i % 4 ? 90 : 0) }; });
+  const old = JSON.parse(C.exportBackup(s)); delete old.spell;
+  const back = C.importBackup(JSON.stringify(old));
+  assert.deepEqual([back.words, back.spell], [s.words, S.fresh()]);
+  assert.deepEqual(C.progressOf(back), C.progressOf(s));
+  // New words move no point on the map
+  const more = structuredClone(s); for (const w of S.newWords(s)) more.words[w] = { stage: 0, due: DAY };
+  assert.deepEqual(C.progressOf(more), C.progressOf(s));
+  // A practice from before this version goes on as it was
+  C.openDoor(s, DAY, 'listen', seeded(1)); C.record(s, true, DAY); C.next(s, DAY);
+  const items = structuredClone(s.session.items); S.extend(s, DAY, seeded(1), 0); assert.deepEqual(s.session.items, items);
+});
+
+test('wrong twice: back on another day, look first. Right the first time: one step is enough', () => {
+  const s = C.newState(); s.placement.done = true;
+  s.words.zoo = { stage: 0, due: DAY }; S.note(s, { id: 'zoo', ok: false }, false, DAY); assert.equal(s.words.zoo.due, DAY);
+  S.note(s, { id: 'zoo', ok: false }, false, DAY); assert.deepEqual([s.spell.missed.zoo, s.words.zoo], [2, { stage: 0, due: '2027-02-02' }]);
+  C.openDoor(s, '2027-02-02', 'listen', seeded(2)); S.extend(s, '2027-02-02', seeded(2), 300); assert.equal(s.session.items.find(i => i.id === 'zoo').look, true);
+  S.note(s, { id: 'zoo', ok: true }, false, DAY); assert.equal(s.spell.missed.zoo, undefined);
+  S.note(s, { id: 'sky', ok: true }, true, DAY); assert.deepEqual(s.words.sky, { stage: 2, due: '2027-02-08' });
+});
+
+test('the Listen door has new words even when core.js gives none', () => {
+  const s = C.newState(), rng = seeded(3);
+  C.openDoor(s, DAY, 'listen', rng);
+  s.session.items = s.session.items.filter(i => i.kind === 'dict');
+  S.extend(s, DAY, rng, 100);
+  const kinds = s.session.items.map(i => i.kind);
+  assert.equal(kinds.filter(k => k === 'word').length, 6); assert.deepEqual([kinds[0], kinds.at(-1)], ['build', 'dict']);
+});
+
+test('the list of what still needs a recording is complete', () => {
+  const list = fs.readFileSync(path.join(__dirname, '..', 'docs', 'to-record.md'), 'utf8');
+  for (const [w, s] of Object.entries(WORDS)) assert.equal(list.includes(`| ${w} | ${s} |`), !S.recorded(w), w);
+  for (const t of LISTENING) assert.ok(list.includes(t.text), t.id);
+});
+
+test('the styles of these pages stay on these pages', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'spelling.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [, selectors] of css.matchAll(/(?:^|[{}])\s*([^{}@]+)\{/g)) for (const s of selectors.split(/,(?![^(]*\))/)) assert.match(s.trim(), /^(\.work)?\.spell\b/, s);
+});

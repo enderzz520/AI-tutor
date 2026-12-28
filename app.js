@@ -74,11 +74,11 @@ function say(texts, rate) {
   });
   speaking.forEach(u => speechSynthesis.speak(u));
 }
-const sentence = q => SENTENCES.find(s => s.id === q.id).text;
 function readBySystem(q) {
   if (q.kind === 'word') say([q.id, WORDS[q.id], q.id], 0.8);
+  else if (q.kind === 'hear') say(SPELLING.spoken(LISTENING.find(t => t.id === q.id).text), 0.85);
   else if (q.kind === 'lesson') say([taught.lines[q.id]], 0.6);
-  else { const text = sentence(q).replace(/[“”]/g, '').replace(/’/g, "'"); say([text, text], 0.6); } // speech marks are not read out
+  else { const text = SPELLING.textOf(q.id).replace(/[“”]/g, '').replace(/’/g, "'"); say([text, text], 0.6); } // speech marks are not read out
 }
 
 // The recordings in audio/ are read first. The system voice steps in when one cannot be loaded or played.
@@ -95,13 +95,14 @@ async function fetchClip(id) {
   } catch { clips[id] = null; }
 }
 function fetchClips() {
-  if (state.session) for (const q of state.session.items.slice(state.session.pos)) if (q.kind === 'word' || q.kind === 'dict') fetchClip(q.id);
+  if (state.session) for (const q of state.session.items.slice(state.session.pos)) if ((q.kind === 'word' || q.kind === 'dict') && SPELLING.recorded(q.id)) fetchClip(q.id);
 }
 // Safari only lets sound start straight from a tap, so nothing may be awaited before play().
 function readAloud(q) {
   hush();
   noVoice = false;
   if (navigator.webdriver) return;
+  if (q.kind === 'hear' || q.kind === 'word' && !SPELLING.recorded(q.id)) { readBySystem(q); return; }
   if (clips[q.id] === null) { fetchClip(q.id); readBySystem(q); return; } // the next tap may have the recording
   const turn = playing = {};
   const giveUp = () => {
@@ -280,7 +281,7 @@ function render() {
 }
 function workView() {
   const q = current();
-  let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, word: wordView, dict: dictView, language: languageView, read: readView }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button><div class="road"');
+  let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, ...spellViews, language: languageView, read: readView }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button><div class="road"');
   if (checking() && state.session.pos === 0) html = html.replace(/<section class="(?:show|ask)">/, '$&<p class="start-note">We are finding your starting place. We do not say right or wrong yet.</p>');
   return html;
 }
@@ -332,27 +333,6 @@ function madeView(q) {
       ${puzzle ? `<div class="both">${hint}${checkButton(typed)}</div>` : checkButton(typed)}${dontKnow()}`, kind);
 }
 
-// Listening questions: words and whole sentences
-function listenView(q, ask, hidden, rows) {
-  return work(`${tools(ask)}
-      ${noVoice ? `<p class="warn">This iPad cannot read aloud. Ask a grown-up to read it to you.</p>
-        ${q.peek ? `<p class="sentence">${hidden}</p>` : '<button data-do="peek">Grown-up: see what to read</button>'}` : ''}${pad(rows)}`,
-    `<button data-do="again">Hear it again</button><button class="go" data-do="show">Show the answer</button>${dontKnow()}`, 'listen');
-}
-function wordView(q) {
-  if (!q.shown) return listenView(q, 'Listen. Write the word.', `${q.id}. ${WORDS[q.id]}`, 1);
-  return work(`<p class="word">${q.id}</p><p class="sentence">${WORDS[q.id]}</p>${pad(1, true)}`,
-    `<p class="big">Look at your word. Is it the same?</p>
-      <button class="go" data-do="right">Right</button><button data-do="wrong">Not yet</button>`, 'listen');
-}
-function dictView(q) {
-  if (!q.shown) return listenView(q, 'Listen. Write the whole sentence.', sentence(q), 3);
-  const asks = ['Is every word right?', 'Are the capital letters right?', 'Is the punctuation right?'];
-  return work(`<p class="whole">${sentence(q)}</p>${pad(3, true)}`, asks.map((ask, i) => `<div class="mark" role="group" aria-label="${ask}"><p>${ask}</p>
-      ${[[true, 'Right'], [false, 'Not yet']].map(([v, label]) => `<button data-mark="${i}" data-value="${v}" aria-pressed="${q.marks[i] === v}">${label}</button>`).join('')}</div>`).join('')
-    + `<button class="go" data-do="marked" ${q.marks.includes(null) ? 'disabled' : ''}>Next</button>`, 'listen');
-}
-
 // ---------- Actions ----------
 function enterQuestion() {
   typed = '';
@@ -361,9 +341,14 @@ function enterQuestion() {
   screen = 'work';
   const q = current();
   if (q.kind === 'read') freshPick(q);
-  if (q.kind === 'word' || q.kind === 'dict') { if (!q.shown) readAloud(q); }
+  playFirst(q);
 }
-function answer(ok) { record(state, ok, today()); }
+function answer(ok) {
+  const q = current(), first = !state.words[q.id];
+  if (SPELLING.KINDS.includes(q.kind)) { SPELLING.record(state, q, ok, today()); return; }
+  record(state, ok, today());
+  if (q.kind === 'word' && !checking()) SPELLING.note(state, q, first, today());
+}
 function advance() {
   const { door, day } = entryOf(state);
   hush();
@@ -389,6 +374,7 @@ const actions = {
     stepShown = null;
     cheer = null;
     openDoor(state, today(), door);
+    SPELLING.extend(state, today(), Math.random, estimate(state.session.items));
     enterQuestion();
     fetchClips();
   },
@@ -396,10 +382,11 @@ const actions = {
   marks: openMarks, // the table for grown-ups about a text (writing.js)
   grow: openGrow,
   ...examActions,
+  ...spellActions,
   check() {
     const q = current();
     if (q.kind === 'read') { checkRead(q); return; }
-    if (!typed) return;
+    if (!typed || checkSpelling(q)) return;
     if (q.kind === 'language') { checkLanguage(q); return; }
     q.given = Number(typed);
     finish(q.given === q.answer);
@@ -408,12 +395,7 @@ const actions = {
   hear() { say([current().text], 0.8); },
   unsure() { finish(false); },
   next: advance,
-  again() { readAloud(current()); },
   peek() { current().peek = true; },
-  show() { hush(); current().shown = true; },
-  right() { answer(true); advance(); }, // for English spelling this comes too late when the wrong word was not found
-  wrong() { answer(false); advance(); },
-  marked() { answer(current().marks.every(Boolean)); advance(); },
   home() { hush(); grownup(false); screen = 'start'; },
   map() { grownup(true); location.href = 'map.html'; },
   clock() { location.href = 'clock.html'; }, // one clock after the other. It writes nothing into the records
@@ -459,7 +441,7 @@ MATHS_3.hands(app, () => MATHS_3.timeOn(current(), typed), t => { typed = String
 app.addEventListener('click', e => {
   const b = e.target.closest('button, [role=button]');
   if (!b || stroke || b.dataset.hand) return; // a palm must not press a button while the pen is writing
-  const { key, pick: choice, mark, value, saved, pad: tool, hero: id, picture, do: action } = b.dataset;
+  const { key, pick: choice, saved, pad: tool, hero: id, picture, do: action } = b.dataset;
   if (tool) {
     if (tool === 'rub') { rubbing = !rubbing; b.setAttribute('aria-pressed', rubbing); return; }
     if (tool === 'undo') strokes = past.pop() ?? strokes.slice(0, -1); else { strokes = []; past = []; }
@@ -477,12 +459,6 @@ app.addEventListener('click', e => {
     typed = choice;
     for (const x of app.querySelectorAll('[data-pick]')) x.setAttribute('aria-pressed', x === b);
     app.querySelector('[data-do=check]').disabled = false;
-  } else if (mark) {
-    const { marks } = current();
-    marks[mark] = value === 'true';
-    for (const x of app.querySelectorAll(`[data-mark="${mark}"]`)) x.setAttribute('aria-pressed', x === b);
-    app.querySelector('[data-do=marked]').disabled = marks.includes(null);
-    save();
   } else if (saved) {
     document.getElementById('paste').value = localStorage.getItem(saved);
     document.getElementById('restored').textContent = '已放入。点「粘贴恢复」才会生效。';

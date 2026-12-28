@@ -111,7 +111,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
           if (!c.matches('.fixed') && rows > 1 && r.height / rows < (document.querySelector('.warn') ? 50 : 80)) out.push('lines too close: ' + r.height / rows);
           for (const el of document.querySelectorAll('button, .show p')) {
             const b = el.getBoundingClientRect(), gap = Math.max(b.left - r.right, r.left - b.right, b.top - r.bottom, r.top - b.bottom);
-            if (gap < (el.matches('button') ? 24 : 0)) out.push(`too close to the writing area (${gap}): ${el.textContent}`);
+            if (gap < (!el.matches('button') ? 0 : c.matches('.fixed') ? 8 : 24)) /* 24 only while there is something to write */ out.push(`too close to the writing area (${gap}): ${el.textContent}`);
           }
         }
         const read = document.querySelector('.work.read');
@@ -164,6 +164,12 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (data[(y * c.width + x) * 4 + 3]) { n++; l = Math.min(l, x); r = Math.max(r, x); top = Math.min(top, y); b = Math.max(b, y); }
       return { n, shape: (r - l) / (b - top), inside: l > 0 && top > 0 && r < c.width - 1 && b < c.height - 1, sharp: Math.abs(c.width / c.clientWidth - devicePixelRatio) < .02 };
     }),
+    // Enough ink for any word or sentence
+    scribble: async () => {
+      const box = await page.locator('.pad canvas').boundingBox();
+      await t.draw('pen', [0, 1, 2].map(n => Array.from({ length: 20 }, (_, i) => [box.x + 30 + i * 12, box.y + box.height * (n + 1) / 4 + (i % 2) * 20])));
+    },
+    letters: async word => { for (const l of word) await page.tap(`[data-letter="${l}"]`); },
     type: async n => { for (const d of String(n)) await page.tap(`[data-key="${d}"]`); },
     // Works out a sum from the text on screen, not from the app's own answer.
     solve: async () => {
@@ -177,12 +183,21 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
     // Answers the question on the screen, one step at a time, right or wrong. Goes on after an answer.
     step: async right => {
       const q = await page.evaluate(() => { renderedAt = 0; const { picture, explain, ...q } = current(), r = q.kind === 'read' && readQuestion(q);
-        return { ...q, has: ['next', 'show', 'right', 'marked'].filter(x => app.querySelector(`[data-do=${x}]`)), ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
+        return { ...q, has: ['next', 'cover', 'wrote', 'spellCheck', 'dictNext', 'dictDone', 'capsCheck', 'seen', 'buildCheck', 'ready', 'hearNext', 'hearDone'].filter(x => app.querySelector(`[data-do=${x}]`)), want: q.write || ['word', 'dict'].includes(q.kind) ? wanted(q) : '', caps: q.kind === 'dict' ? SPELLING.capitals(q.id) : [], parts: q.kind === 'build' ? partsOf(q) : [], ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
       const tap = sel => page.locator(sel).first().tap();
       if (q.has.includes('next')) return tap('[data-do=next]');
-      if (q.has.includes('show')) return tap('[data-do=show]');
-      if (q.has.includes('right')) return tap(right ? '[data-do=right]' : '[data-do=wrong]');
-      if (q.has.includes('marked')) { for (const i of [0, 1, 2]) await tap(`[data-mark="${i}"][data-value=${right}]`); return tap('[data-do=marked]'); }
+      // Spelling and listening: with the pen, then the letters. Only the first try is wrong
+      if (q.has.includes('wrote')) { await t.scribble(); return tap('[data-do=wrote]:not([disabled])'); }
+      if (q.has.includes('spellCheck')) { await t.letters(right || q.tries?.length ? q.want : q.want + 'e'); return tap('[data-do=spellCheck]'); }
+      if (q.has.includes('capsCheck')) { for (const i of right ? q.caps : [1]) await tap(`[data-cap="${i}"]`); return tap('[data-do=capsCheck]'); }
+      if (q.has.includes('buildCheck')) {
+        const free = q.tiles.map((_, i) => i), put = q.parts.map(p => free.splice(free.findIndex(i => q.tiles[i] === p), 1)[0]);
+        for (const i of right ? put : [...put.slice(0, -1), free[0]]) await tap(`[data-tile="${i}"]`);
+        return tap('[data-do=buildCheck]');
+      }
+      for (const x of ['cover', 'dictNext', 'dictDone', 'seen', 'ready', 'hearNext', 'hearDone']) if (q.has.includes(x)) return tap(`[data-do=${x}]`);
+      const order = q.kind === 'hear' ? q.orders[q.got.length] : ['dict', 'which'].includes(q.kind) ? q.order : null;
+      if (order) { await tap(`[data-pick="${order.findIndex(w => (w === 0) === right)}"]`); return tap('[data-do=check]'); }
       if (q.read) {
         const { answer, order, choices, all } = q.read, other = [0, 1, 2, 3, 4].find(i => i !== answer && i !== q.missed && i < (choices ?? all));
         if (order) for (const i of right ? answer : [...answer].reverse()) await tap(`[data-turn="${i}"]`);
@@ -341,7 +356,7 @@ async function languageDay(browser, engine, size, base) {
   await page.tap(`[data-hero=${size.startsWith('portrait') ? 'lucy' : 'rosebud'}]`);
   await press('[data-do=start]');
   const plan = (await saved()).session.items, asked = plan.filter(i => !i.example), nth = {}, wrong = [];
-  assert.deepEqual(asked.map(i => i.kind).join(' '), 'made language language language language made challenge math math think word word dict');
+  assert.deepEqual(asked.map(i => i.kind).join(' '), 'made language language language language made challenge math math think sound which which word word dict');
   assert.equal(asked.find(i => i.kind === 'math').id, 'times5and10');
   const reload = async () => { await page.reload(); await press('[data-do=start]'); }, verdict = () => page.innerText('.verdict');
   const ask = {
@@ -416,10 +431,29 @@ async function languageDay(browser, engine, size, base) {
       assert.ok(!(await page.innerText('.work')).toLowerCase().includes(q.id), 'the word must stay hidden');
       await layout('word');
       if (!n) { await t.write(q.id); await t.shot('8-spelling'); }
-      await press('[data-do=show]');
-      assert.equal(await page.innerText('.word'), q.id);
-      if (!n) await t.shot('9-spelling-answer');
-      await press(n ? '[data-do=right]' : '[data-do=wrong]');
+      else { assert.ok(await page.isDisabled('[data-do=wrote]'), 'nothing written: it does not go on'); await t.scribble(); }
+      await press('[data-do=wrote]:not([disabled])');
+      assert.ok(await page.isDisabled('[data-do=spellCheck]')); assert.ok(!(await page.innerText('.work')).toLowerCase().includes(q.id), 'still hidden');
+      await layout('letters');
+      await t.letters(n ? q.id : q.id + 'e'); if (!n) await t.shot('9-spelling-letters');
+      await press('[data-do=spellCheck]');
+      assert.equal(await verdict(), n ? 'Yes, that is right.' : 'Not yet.');
+      if (!n) {
+        assert.deepEqual([await page.locator('.off').innerText(), await page.locator('.pair .word').nth(1).innerText()], ['e', q.id]);
+        await t.shot('9-spelling-answer'); await reload(); assert.equal(await verdict(), 'Not yet.');
+        assert.deepEqual([(await saved()).words[q.id].stage, (await saved()).session.items.find(i => i.id === q.id).ok], [0, false]);
+      }
+      while (await page.evaluate(id => state.session && current().id === id, q.id)) await t.step(true);
+    },
+    // The sound of the new words, which spelling, sounds in boxes, a story to listen to: right and wrong are in the child's walk of the Listen door
+    async sound(q) { assert.equal(await page.locator('.looks .word b').count() > 2, true); await t.shot('sound-look'); await t.step(true); },
+    async which(q, n) { await layout('which'); await t.step(n > 0); assert.equal(await verdict() === 'Yes, that is right.', n > 0); await layout('which done'); await t.step(true); },
+    async build(q) { await t.shot('sound-boxes'); await t.step(false); assert.equal(await verdict(), 'Not yet. Look at the word.'); await layout('boxes done'); await t.step(true); },
+    async hear(q) {
+      const text = await page.evaluate(id => LISTENING.find(l => l.id === id).text, q.id), hidden = async () => assert.ok(!(await page.innerText('.work')).includes(text.slice(0, 25)), 'the story stays hidden');
+      await hidden(); await t.shot('listen-story'); await t.step(true); await hidden(); await layout('story question');
+      while (await page.evaluate(() => !current().told)) { await t.step(true); await layout('story'); }
+      assert.ok((await page.innerText('.heard')).includes(text.slice(0, 25))); await t.step(true);
     },
     // Whole sentence
     async dict() {
@@ -428,16 +462,19 @@ async function languageDay(browser, engine, size, base) {
       assert.equal(await page.evaluate(() => window.spoken.length), 0);
       await t.write('We had soup', 'for lunch.');
       await t.shot('10-sentence');
-      await press('[data-do=show]');
+      await press('[data-do=wrote]:not([disabled])');
+      for (const word of ['soup', 'lunch']) {
+        assert.ok(!(await page.innerText('.gap')).includes(word)); await layout('sentence letters');
+        await t.letters(word); await press('[data-do=spellCheck]'); await press('[data-do=dictNext]');
+      }
+      await page.tap('[data-cap="0"]'); await press('[data-do=capsCheck]'); assert.equal(await verdict(), 'Yes, that is right.');
+      await reload(); assert.equal(await verdict(), 'Yes, that is right.'); await press('[data-do=dictNext]');
+      await t.step(false); assert.equal(await verdict(), 'Not that one.'); await press('[data-do=dictNext]');
       assert.equal(await page.innerText('.whole'), 'We had soup for lunch.');
       await t.shot('11-sentence-answer');
       assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('.whole')).fontFamily), /Edu SA Beginner/);
-      assert.ok(await page.isDisabled('[data-do=marked]'));
-      await page.tap('[data-mark="0"][data-value=true]'); await page.tap('[data-mark="1"][data-value=true]');
-      await reload();
-      assert.equal(await page.locator('[aria-pressed=true]').count(), 2);
-      await page.tap('[data-mark="2"][data-value=false]');
-      await press('[data-do=marked]');
+      assert.deepEqual((await saved()).session.items.find(i => i.kind === 'dict').marks, [true, true, false]);
+      await press('[data-do=dictDone]');
     },
   };
   for (const [i, q] of plan.entries()) {
@@ -547,7 +584,7 @@ async function progress(browser, engine, size, base) {
 async function fits(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, layout } = t;
   const show = async (item, where) => {
-    await page.evaluate(item => { state.session = { date: today(), door: 'today', at: 0, kind: 'practice', pos: 0, items: [item] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }]; screen = 'work'; typed = '888'; strokes = []; stepShown = null;
+    await page.evaluate(item => { state.session = { date: today(), door: 'today', at: 0, kind: 'practice', pos: 0, items: [item] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }]; screen = 'work'; typed = String(item.given ?? 888); strokes = []; stepShown = null;
       const { ok, shown } = item; delete item.ok; delete item.shown; render(); // written first, then answered
       if (ok !== undefined || shown) { strokes = [{ pts: [[20, 20], [60, 60]] }]; item.ok = ok; item.shown = shown; render(); } }, item);
     await layout(where);
@@ -557,8 +594,24 @@ async function fits(browser, engine, size, base) {
     return [...SKILLS.map(s => ({ kind: 'math', id: s.id, ...longest(s.make) })), ...THINK.map(s => ({ kind: 'think', id: s.id, ...longest(s.make) }))];
   });
   for (const item of items) { await show(item, item.id); await show({ ...item, ok: false, given: 888 }, item.id + ' wrong'); }
-  for (const id of await page.evaluate(() => SENTENCE_IDS)) for (const shown of [false, true]) await show({ kind: 'dict', id, shown, marks: [null, null, null] }, id);
-  for (const id of await page.evaluate(() => WORD_IDS)) await show({ kind: 'word', id, shown: true }, id);
+  for (const id of await page.evaluate(() => SENTENCE_IDS)) {
+    await show({ kind: 'dict', id, marks: [null, null, null] }, id);
+    const hard = await page.evaluate(id => SPELLING.hardWords(id).length, id), mark = { kind: 'dict', id, wrote: true, order: [0, 1, 2], given: 1 };
+    for (let step = 0; step < hard; step++) await show({ ...mark, step, marks: [null, null, null] }, `${id} word ${step}`);
+    for (const [n, marks] of [[0, [true, false, null]], [1, [true, false, false]], [2, [false, false, false]]]) await show({ ...mark, step: hard + n, marks }, `${id} step ${n}`);
+  }
+  for (const id of await page.evaluate(() => Object.keys(WORDS))) {
+    const wrong = id + 'eee';
+    await show({ kind: 'word', id, wrote: true, tries: [wrong], ok: false }, id + ' wrong');
+    if (id.length > 8 || id === 'cat') for (const more of [{ look: true }, { wrote: true }, { wrote: true, tries: [wrong, wrong], retry: 2, ok: false }, { wrote: true, tries: [wrong, id], ok: false }]) await show({ kind: 'word', id, ...more }, id + JSON.stringify(more));
+  }
+  for (const id of await page.evaluate(() => Object.keys(SOUNDS))) { await show({ kind: 'sound', id }, 'sound ' + id); for (const n of [0, 1]) await show({ kind: 'which', id, n, order: [1, 0, 2], answer: 1, given: 0, ok: false }, `which ${id} ${n}`); }
+  for (const { word, parts, more } of await page.evaluate(() => SOUND_WORDS)) for (const ok of [undefined, false]) await show({ kind: 'build', id: word, tiles: [...parts, ...more], put: parts.map((_, i) => i), ok }, 'boxes ' + word);
+  for (const { id, ask } of await page.evaluate(() => LISTENING)) {
+    const base = { kind: 'hear', id, plays: 1, orders: ask.map(() => [0, 1, 2, 3]) };
+    await show({ ...base, got: [] }, id); for (const n of ask.keys()) { await show({ ...base, ready: true, got: Array(n).fill(true) }, `${id} ask ${n}`); await show({ ...base, ready: true, got: Array(n + 1).fill(false), given: 1 }, `${id} why ${n}`); }
+    await show({ ...base, ready: true, told: true, got: ask.map(() => false) }, id + ' told');
+  }
   // What the system voice reads aloud has no speech marks
   const spoken = await page.evaluate(() => { window.spoken.length = 0; SENTENCE_IDS.forEach(id => readBySystem({ kind: 'dict', id })); return window.spoken; });
   assert.equal(spoken.length, 80);
@@ -576,7 +629,7 @@ async function fits(browser, engine, size, base) {
 
   // No recording and no English voice: say so, and let a grown-up read
   const q = await open(browser, engine, size, base, [{ name: 'ZH', lang: 'zh-CN' }]);
-  await q.edit("s.placement.done = true; s.log = [{ date: dateStr(new Date()), seconds: 0, done: false, kind: 'practice' }]; s.session = { date: dateStr(new Date()), door: 'today', at: 0, kind: 'practice', pos: 0, items: [{ kind: 'dict', id: 'c3', marks: [null, null, null] }] };");
+  await q.edit("s.placement.done = true; s.log = [{ date: dateStr(new Date()), seconds: 0, done: false, kind: 'practice' }]; s.session = { date: dateStr(new Date()), door: 'today', at: 0, kind: 'practice', pos: 0, more: true, items: [{ kind: 'dict', id: 'c3', marks: [null, null, null] }] };");
   await q.page.evaluate(() => { audioMode = 'refuse'; });
   await q.press('[data-do=start]');
   assert.match(await q.page.innerText('.warn'), /cannot read aloud/);
@@ -584,6 +637,8 @@ async function fits(browser, engine, size, base) {
   await q.press('[data-do=peek]');
   assert.match(await q.page.innerText('.sentence'), /Come and look/);
   await q.layout('no voice, shown');
+  for (const item of [{ kind: 'word', id: 'neighbour' }, { kind: 'word', id: 'neighbour', wrote: true }, { kind: 'word', id: 'neighbour', wrote: true, tries: ['x', 'x'], retry: 2, ok: false }, { kind: 'build', id: 'street', tiles: ['s', 't', 'r', 'ee', 't', 'ea', 'd'], put: [] }, { kind: 'which', id: 'ee, ea', n: 0, order: [1, 0, 2], answer: 1 }, { kind: 'hear', id: 'lunchbox', plays: 1, got: [], orders: [[0, 1, 2, 3], [0, 1, 2, 3]] }, { kind: 'hear', id: 'lunchbox', plays: 1, ready: true, got: [], orders: [[0, 1, 2, 3], [0, 1, 2, 3]] }])
+    for (const peek of [false, true]) { await q.page.evaluate(item => { state.session.items = [item]; strokes = item.wrote ? [{ pts: [[20, 20], [60, 60]] }] : []; typed = ''; noVoice = true; render(); }, { ...item, peek }); await q.layout(`no voice ${JSON.stringify(item)} ${peek}`); }
   await q.close();
 }
 
@@ -771,7 +826,7 @@ async function sound(browser, engine, size, base) {
   page.on('request', r => { if (r.url().includes('/audio/')) asked.push(path.basename(r.url())); });
   const items = [{ kind: 'math', id: 'add20', text: '8 + 5 = ?', answer: 13, hint: '8 + 2 = 10' }, { kind: 'word', id: 'neighbour' }, { kind: 'word', id: 'right', last: true }, { kind: 'dict', id: 'c3', marks: [null, null, null] }];
   const reset = async (mode, list = items) => {
-    await t.edit("s.placement.done = true; s.log = [{ date: dateStr(new Date()), seconds: 0, done: false, kind: 'practice' }]; s.session = { date: dateStr(new Date()), door: 'today', at: 0, kind: 'practice', pos: 0, items: arg };", list);
+    await t.edit("s.placement.done = true; s.log = [{ date: dateStr(new Date()), seconds: 0, done: false, kind: 'practice' }]; s.session = { date: dateStr(new Date()), door: 'today', at: 0, kind: 'practice', pos: 0, more: true, items: arg };", list);
     await page.evaluate(mode => { audioMode = mode; }, mode);
   };
   const last = async () => (await t.heard()).at(-1);
@@ -788,8 +843,8 @@ async function sound(browser, engine, size, base) {
   await t.type(13); await press('[data-do=check]');
   assert.ok(await tap('[data-do=next]')); assert.equal(await last(), 'ahead neighbour'); assert.equal(await quiet(), false);
   assert.ok(await tap('[data-do=again]')); assert.equal(await count(), 2); assert.equal(await last(), 'ahead neighbour');
-  await press('[data-do=show]'); assert.equal(await quiet(), true);
-  assert.ok(await tap('[data-do=right]')); assert.equal(await last(), 'ahead right');
+  await t.scribble(); await press('[data-do=wrote]:not([disabled])'); assert.equal(await quiet(), true);
+  await t.letters('neighbour'); await press('[data-do=spellCheck]'); assert.ok(await tap('[data-do=next]')); assert.equal(await last(), 'ahead right');
 
   // Going to the background stops it. Coming back stays quiet.
   const hide = hidden => page.evaluate(hidden => { Object.defineProperty(document, 'hidden', { value: hidden, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
@@ -798,7 +853,7 @@ async function sound(browser, engine, size, base) {
 
   // Changing question and going back to the start page stop it at once
   await press('[data-do=again]'); assert.equal(await quiet(), false);
-  await page.evaluate(() => { state.session.items[2].shown = true; state.session.items[3].kind = 'math'; state.session.items[3].text = '1 + 1 = ?'; actions.right(); render(); });
+  await page.evaluate(() => { state.session.items[3].kind = 'math'; state.session.items[3].text = '1 + 1 = ?'; answer(true); actions.next(); render(); });
   assert.equal(await quiet(), true);
   await page.evaluate(() => { readAloud({ kind: 'word', id: 'right' }); }); assert.equal(await quiet(), false);
   await page.evaluate(() => { actions.home(); render(); }); assert.equal(await quiet(), true);
@@ -825,7 +880,7 @@ async function sound(browser, engine, size, base) {
     assert.deepEqual(await spoken(), Array(2).fill('Come and look at this, said Emma.'));
     assert.equal(await page.locator('.warn').count(), 0);
   }
-  await reset('stuck', items.slice(3)); await press('[data-do=start]'); await press('[data-do=show]');
+  await reset('stuck', items.slice(3)); await press('[data-do=start]'); await t.scribble(); await press('[data-do=wrote]:not([disabled])');
   await page.waitForTimeout(5200); assert.deepEqual(await spoken(), []);
 
   // Safari's engine can open every recording, straight from the server and downloaded ahead. Loaded only, never played.
@@ -843,7 +898,7 @@ async function sound(browser, engine, size, base) {
 async function writing(browser, engine, size, base) {
   const t = await open(browser, engine, size, base, AU, { deviceScaleFactor: 2 }), { page, press, ink, draw } = t;
   const start = async items => {
-    await t.edit("s.placement.done = true; s.log = [{ date: dateStr(new Date()), seconds: 0, done: false, kind: 'practice' }]; s.session = { date: dateStr(new Date()), door: 'today', at: 0, kind: 'practice', pos: 0, items: arg };", items);
+    await t.edit("s.placement.done = true; s.log = [{ date: dateStr(new Date()), seconds: 0, done: false, kind: 'practice' }]; s.session = { date: dateStr(new Date()), door: 'today', at: 0, kind: 'practice', pos: 0, more: true, items: arg };", items);
     await press('[data-do=start]');
   };
   const sum = { kind: 'math', id: 'add20', text: '8 + 5 = ?', answer: 13, hint: '8 + 2 = 10' };
@@ -899,7 +954,8 @@ async function writing(browser, engine, size, base) {
   }
 
   // Next to the answer, and fixed
-  await press('[data-do=show]');
+  await press('[data-do=wrote]:not([disabled])');
+  while (await page.evaluate(() => dictStep(current()) !== 'end')) await t.step(true);
   const [answer, mine] = [await page.locator('.whole').boundingBox(), await page.locator('.pad canvas').boundingBox()];
   assert.ok(answer.y >= 0 && answer.y + answer.height <= mine.y && mine.y + mine.height <= SIZES[size].height, 'answer above, writing below');
   const shown = await ink();
@@ -912,12 +968,11 @@ async function writing(browser, engine, size, base) {
   // Only the usual records are stored
   const stored = await page.evaluate(async () => [Object.keys(localStorage), sessionStorage.length, (await indexedDB.databases()).length, localStorage.getItem('ai-tutor')]);
   assert.deepEqual(stored.slice(0, 3), [['ai-tutor'], 0, 0]);
-  assert.deepEqual(Object.keys(JSON.parse(stored[3]).session.items[0]).sort(), ['id', 'kind', 'marks', 'shown']);
+  assert.deepEqual(Object.keys(JSON.parse(stored[3]).session.items[0]).sort(), ['caps', 'given', 'id', 'kind', 'marks', 'order', 'step', 'wrote']);
   assert.ok(stored[3].length < 1500);
 
   // Next question: empty, and a finger right after the pen still leaves nothing
-  for (const i of [0, 1, 2]) await page.tap(`[data-mark="${i}"][data-value=true]`);
-  await press('[data-do=marked]');
+  await press('[data-do=dictDone]');
   assert.equal((await ink()).n, 0);
   await draw('pen', [await line(0)]); await press('[data-pad=clear]');
   await draw('touch', [await line(0)]);
@@ -931,7 +986,7 @@ async function writing(browser, engine, size, base) {
   assert.equal((await ink()).n, 0);
   await draw('touch', [await line(0)]);
   assert.ok((await ink()).n > 500);
-  await press('[data-do=again]'); await press('[data-do=show]'); await press('[data-do=right]');
+  await press('[data-do=again]'); while (await page.evaluate(() => state.session.pos === 1)) await t.step(true);
 
   // Working out a sum is optional
   await t.write('8 + 5');
@@ -947,7 +1002,7 @@ async function writing(browser, engine, size, base) {
 
 // Today four times (finding the start on two days, a reading day, a language day) or every door twice, all right or all wrong, never loading the page again.
 // Wherever there is a writing area, a finger writes, then the pen, then a finger again.
-const TODAY = ['check 1', 'reading', 'language', 'check 2'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made', challenge: 'challenge', reading: 'read', language: 'language', listen: 'word dict' };
+const TODAY = ['check 1', 'reading', 'language', 'check 2'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made', challenge: 'challenge', reading: 'read', language: 'language', listen: 'word dict sound which build hear' };
 async function everyDay(browser, engine, size, base, right, door) {
   const t = await open(browser, engine, size, base), { page, draw } = t, bad = [], kinds = {};
   for (const part of door ? [...DOORS, ...DOORS.map(d => d + ' again')] : TODAY) {
@@ -956,7 +1011,7 @@ async function everyDay(browser, engine, size, base, right, door) {
     await page.tap(`[data-door=${door ? part.split(' ')[0] : 'today'}]`);
     let last = -1, steps = 0;
     while (await page.evaluate(() => screen === 'work')) {
-      assert.ok(++steps < 160, 'never ends');
+      assert.ok(++steps < 260, 'never ends');
       const { kind, pos, day, layoutAt } = await page.evaluate(() => ({ kind: current().kind, pos: state.session.pos, day: entryOf(state).door ?? entryOf(state).day ?? 'check', layoutAt: `${current().line ?? current().id} ${current().name ?? ''} ${current().level ?? ''}` }));
       assert.ok(part.startsWith(day));
       if (door) assert.ok(DOOR_KINDS[day].split(' ').includes(kind), `${kind} behind the door ${day}`);
@@ -973,7 +1028,7 @@ async function everyDay(browser, engine, size, base, right, door) {
           if (after < before + 100) bad.push(`${part} ${pos} ${kind}: line ${i + 1}, ${type}, left no ink`);
           before = after;
         }
-      } else if (await page.evaluate(() => !!current().shown) && !(await t.ink())?.n) bad.push(`${part} ${pos} ${kind}: writing gone next to the answer`);
+      } else if (await page.locator('.pad canvas.fixed').count() && !(await t.ink())?.n) bad.push(`${part} ${pos} ${kind}: writing gone next to the answer`);
       await t.step(right);
     }
     if (door) await t.home('Well done!', part.endsWith('again') ? DOORS : DOORS.slice(0, DOORS.indexOf(part) + 1)); else await t.home(part.startsWith('check') ? 'Good work!' : 'You made it! Today is done.', []);

@@ -1,0 +1,179 @@
+// The screens for spelling and listening. The rules are in spelling.js. First the child writes with the pen, then types the word with the letters on the screen,
+// and the page says what is right. Nobody can go on without writing, and nobody marks their own word.
+const nice = text => text.replaceAll("'", '’');
+const inBold = marked => nice(marked).replace(/\[(.*?)\]/g, '<b>$1</b>');
+const hearButton = '<button data-do="again">Hear it again</button>';
+const lettersOf = (list, off) => list.map(([l, fits]) => fits ? nice(l) : `<i class="${off}">${nice(l)}</i>`).join('');
+const onward = (action, text) => `<button class="go" data-do="${action}">${text}</button>`;
+// No voice on this iPad: a grown-up reads. hidden: what to read
+const voiceNote = (q, hidden) => !noVoice ? '' : `<p class="warn">This iPad cannot read aloud. Ask a grown-up to read it to you.</p>${q.peek ? `<p class="sentence">${nice(hidden)}</p>` : '<button data-do="peek">Grown-up: see what to read</button>'}`;
+
+// ---------- Writing first, then typing ----------
+// How much ink is enough: about the length of the letters. A dot or a dash is not writing.
+const inkLength = () => strokes.reduce((n, { pts }) => n + pts.slice(1).reduce((m, p, i) => m + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0), 0);
+const toWrite = q => q.kind === 'dict' ? SPELLING.textOf(q.id) : q.write ?? q.id;
+const wroteEnough = q => inkLength() >= toWrite(q).replace(/[^a-z]/gi, '').length * (q.kind === 'dict' ? 14 : 25);
+const typeButton = q => `<button class="go" data-do="wrote" ${wroteEnough(q) ? '' : 'disabled'}>${q.kind === 'dict' ? 'I wrote it' : 'Now type it'}</button>`;
+const spellWork = (kind, show, act) => `<div class="work spell ${kind}">${roadView()}<section class="show">${show}</section>${act === undefined ? '' : `<section class="do">${act}</section>`}</div>`;
+// type: letters to tap. fix: what was wrong. ok: it is right now. tries: what was typed so far, retry: the word is covered and comes again
+const typing = q => { const { tries = [] } = q; return !tries.length || q.retry === tries.length ? 'type' : SPELLING.same(tries.at(-1), wanted(q)) ? 'ok' : 'fix'; };
+const wanted = q => q.kind === 'dict' ? SPELLING.hardWords(q.id)[q.step ?? 0] : q.write ?? q.id;
+
+const letterKeys = () => `<div class="letters">${[..."abcdefghijklmnopqrstuvwxyz'"].map(l => `<button data-letter="${l}" ${l === "'" ? 'aria-label="apostrophe"' : ''}>${nice(l)}</button>`).join('')}<button class="back" data-letter="back">Delete</button></div>`;
+function typeView(q, ask, more = '', hear = true) {
+  const copy = (q.tries?.length ?? 0) > 1; // the third time the word may be copied
+  return spellWork('typing', `<div class="tools"><p>${copy ? 'Copy the word.' : q.retry ? 'Now type it again.' : ask}</p>${hear ? hearButton : ''}</div>${hear ? voiceNote(q, q.kind === 'word' ? `${q.id}. ${WORDS[q.id]}` : wanted(q)) : ''}${more}${copy ? `<p class="copyword">${nice(wanted(q))}</p>` : pad(1, true)}
+    <div class="typerow"><p class="typed" aria-live="polite">${nice(typed)}</p><button class="go" data-do="spellCheck" ${typed ? '' : 'disabled'}>Check</button></div>${letterKeys()}${dontKnow()}`);
+}
+function fixView(q) {
+  const want = wanted(q), wrote = q.tries.at(-1), { wrote: mine, word } = SPELLING.compare(wrote, want);
+  return spellWork('fix', `<div class="pair"><p><small>You typed</small><span class="word">${lettersOf(mine, 'off')}</span></p><p><small>The word is</small><span class="word">${lettersOf(word, 'here')}</span></p></div>${q.kind === 'word' ? `<p class="sentence">${nice(WORDS[q.id])}</p>` : ''}`,
+    `<div role="status"><p class="verdict again">Not yet.</p>${SPELLING.advice(wrote, want).map(s => `<p class="tip">${nice(s)}</p>`).join('')}</div>${onward('cover', 'Cover it. Try again.')}`);
+}
+// The first try counts. What comes after it is for learning.
+function spellCheck(q) {
+  const first = !q.tries?.length, right = SPELLING.same(typed, wanted(q));
+  q.tries = [...q.tries ?? [], typed.slice(0, 20)];
+  typed = '';
+  if (q.kind === 'dict') { if (first) q.marks[0] = (q.marks[0] ?? true) && right; }
+  else if (q.ok === undefined) finish(right);
+}
+
+// ---------- One word ----------
+function wordView(q) {
+  if (q.look) return spellWork('again-look', `<p class="ask">This word was tricky. Look at it well.</p><p class="word">${inBold(MARKED[q.id])}</p><p class="sentence">${nice(WORDS[q.id])}</p>`, `<p class="tip">${nice(SOUNDS[GROUP_OF[q.id]].tip)}</p>${hearButton}${onward('cover', 'Cover it')}`);
+  if (!q.wrote && !q.shown) return work(`${tools(q.retry ? 'Listen. Write it again.' : 'Listen. Write the word.')}${voiceNote(q, `${q.id}. ${WORDS[q.id]}`)}${pad(1)}`, `${hearButton}${typeButton(q)}${dontKnow()}`, 'listen');
+  const now = typing(q);
+  if (now === 'type') return typeView(q, 'Now type your word.');
+  if (now === 'fix') return fixView(q);
+  return spellWork('fix', `<p class="word">${inBold(MARKED[q.id])}</p><p class="sentence">${nice(WORDS[q.id])}</p>${pad(1, true)}`,
+    `<div role="status"><p class="verdict">${q.ok ? 'Yes, that is right.' : 'Now you have it.'}</p><p class="tip">Does your writing say the same?</p></div>${onward('next', 'Next')}`);
+}
+
+// ---------- A whole sentence: its hard words, then its capital letters, then its other marks ----------
+const DICT_AFTER = ['caps', 'marks', 'end'];
+const dictStep = q => DICT_AFTER[(q.step ?? 0) - SPELLING.hardWords(q.id).length] ?? 'word';
+function dictView(q) {
+  if (!q.wrote && !q.shown) return work(`${tools('Listen. Write the whole sentence.')}${voiceNote(q, SPELLING.textOf(q.id))}${pad(3)}`, `${hearButton}${typeButton(q)}`, 'listen');
+  const step = dictStep(q), words = SPELLING.wordsOf(q.id), hard = SPELLING.hardWords(q.id), bare = i => words[i].toLowerCase();
+  if (step === 'word') {
+    const now = typing(q), want = wanted(q), ahead = hard.slice(q.step ?? 0);
+    const line = `<p class="gap">${words.map((w, i) => SPELLING.same(w, want) ? '<span class="slot"></span>' : ahead.some(h => SPELLING.same(h, w)) ? '…' : bare(i)).join(' ')}</p>`;
+    if (now === 'type') return typeView(q, 'Look at your writing. Type the missing word.', line, false);
+    if (now === 'fix') return fixView(q);
+    return spellWork('fix', `<p class="word">${nice(want)}</p>${pad(3, true)}`, `<p class="verdict" role="status">${q.tries.length > 1 ? 'Now you have it.' : 'Yes, that is right.'}</p>${onward('dictNext', 'Go on')}`);
+  }
+  if (step === 'caps') {
+    const mine = q.caps ?? [], want = SPELLING.capitals(q.id), over = q.marks[1] !== null;
+    return spellWork('fix caps', `<p class="ask">${over ? 'These words need a capital letter.' : 'Which words need a capital letter? Tap them all.'}</p><p class="paper words">${words.map((w, i) => `<button data-cap="${i}" aria-pressed="${mine.includes(i)}" ${over ? 'disabled' : ''} class="${!over ? '' : want.includes(i) ? 'right' : mine.includes(i) ? 'wrong' : ''}">${over ? w : bare(i)}</button>`).join(' ')}</p>${pad(3, true)}`,
+      over ? `<div role="status"><p class="verdict ${q.marks[1] ? '' : 'again'}">${q.marks[1] ? 'Yes, that is right.' : 'Not quite.'}</p><p class="tip">The first word of a sentence, names, days, months and the word I need a capital letter.</p></div>${onward('dictNext', 'Go on')}` : `<button class="go" data-do="capsCheck" ${mine.length ? '' : 'disabled'}>Check</button>`);
+  }
+  if (step === 'marks') {
+    const ways = SPELLING.markings(q.id), over = q.marks[2] !== null, given = over ? q.given : typed === '' ? null : Number(typed);
+    return spellWork('fix marks', `<p class="ask">Which one has the right marks?</p><div class="lines">${q.order.map((w, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${over ? 'disabled' : ''} class="${!over ? '' : w === 0 ? 'right' : given === i ? 'wrong' : ''}">${ways[w]}</button>`).join('')}</div>`,
+      over ? `<div role="status"><p class="verdict ${q.marks[2] ? '' : 'again'}">${q.marks[2] ? 'Yes, that is right.' : 'Not that one.'}</p><p class="tip">${SPELLING.markWhy(q.id)}</p></div>${onward('dictNext', 'Go on')}` : `<button class="go" data-do="check" ${typed ? '' : 'disabled'}>Check</button>`);
+  }
+  return spellWork('fix', `<p class="whole">${SPELLING.textOf(q.id)}</p>${pad(3, true)}`, `<ul class="ticks" role="status">${['Tricky words', 'Capital letters', 'Marks'].map((name, i) => `<li class="${q.marks[i] ? 'yes' : 'no'}">${q.marks[i] ? '✓' : '✗'} ${name}</li>`).join('')}</ul><p class="tip">Read the sentence. Then look at your writing.</p>${onward('dictDone', 'Next')}`);
+}
+
+// ---------- The page that teaches a sound, and which spelling is it ----------
+function soundView(q) {
+  const { title, looks, tip } = SOUNDS[q.id];
+  return spellWork('sound', `<h1>${nice(title)}</h1><div class="looks">${looks.map(([when, example]) => `<div><p>${nice(when)}</p><p class="word">${inBold(example)}</p><button data-do="hearWord" data-word="${plainWord(example)}">Hear</button></div>`).join('')}</div>`, `<p class="tip">${nice(tip)}</p>${onward('seen', 'I am ready')}`);
+}
+function whichView(q) {
+  const { word, marked, wrong } = SOUNDS[q.id].asks[q.n], ways = [marked.match(/\[(.*)\]/)[1], ...wrong], done = q.ok !== undefined, given = done ? q.given : typed === '' ? null : Number(typed);
+  const [before, after] = marked.split(/\[.*\]/), over = done ? `<b>${nice(ways[0])}</b>` : given === null ? '' : nice(ways[q.order[given]]);
+  return spellWork('which', `<div class="tools"><p>Listen. Which spelling is in this word?</p>${hearButton}</div>${voiceNote(q, `${word}. ${WORDS[word]}`)}<p class="word">${nice(before)}<span class="slot">${over}</span>${nice(after)}</p>${done ? `<p class="sentence">${nice(WORDS[word])}</p>` : ''}`,
+    `<div class="options">${q.order.map((w, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${done ? 'disabled' : ''} class="${done && w === 0 ? 'right' : done && given === i ? 'wrong' : ''}">${nice(ways[w])}</button>`).join('')}</div>`
+    + (done ? `<div role="status"><p class="verdict ${q.ok ? '' : 'again'}">${q.ok ? 'Yes, that is right.' : `It is ${nice(ways[0])}.`}</p><p class="tip">${nice(SOUNDS[q.id].tip)}</p></div>${onward('next', 'Next')}` : checkButton(typed)));
+}
+
+// ---------- Sounds in boxes ----------
+const partsOf = q => SOUND_WORDS.find(w => w.word === q.id).parts;
+function buildView(q) {
+  const parts = partsOf(q), done = q.ok !== undefined;
+  const boxes = parts.map((p, i) => { const mine = q.tiles[q.put[i]]; return `<button data-box-n="${i}" ${done || mine === undefined ? 'disabled' : ''} class="${done ? mine === p ? 'right' : 'wrong' : ''}">${mine ?? ''}</button>`; }).join('');
+  return spellWork('build', `<div class="tools"><p>Listen. Put one sound in each box.</p>${hearButton}</div>${voiceNote(q, `${q.id}. ${WORDS[q.id]}`)}<div class="boxes">${boxes}</div>
+    ${done ? `<p class="told">${parts.map(p => `<b>${p}</b>`).join(' + ')} = ${q.id}</p><p class="sentence">${nice(WORDS[q.id])}</p>` : `<div class="soundtiles">${q.tiles.map((t, i) => `<button data-tile="${i}" ${q.put.includes(i) ? 'disabled' : ''}>${t}</button>`).join('')}</div>`}`,
+    done ? `<div role="status"><p class="verdict ${q.ok ? '' : 'again'}">${q.ok ? 'Yes, that is right.' : 'Not yet. Look at the word.'}</p><p class="tip">Point to each sound and say it. Then say them fast.</p></div>${onward('next', 'Next')}`
+      : `<p class="tip">Say the word slowly. You hear ${parts.length} sounds. Tap a box to take a letter out.</p><button class="go" data-do="buildCheck" ${q.put.length === parts.length ? '' : 'disabled'}>Check</button>`);
+}
+
+// ---------- Listen, then answer ----------
+const PLAYS = 3; // the first time and two more
+function hearView(q) {
+  const t = LISTENING.find(t => t.id === q.id), n = q.given === undefined ? q.got.length : q.got.length - 1, hear = `<button data-do="again" ${(q.plays ?? 0) >= PLAYS ? 'disabled' : ''}>Hear it again (${Math.max(0, PLAYS - (q.plays ?? 0))} left)</button>`, note = voiceNote(q, t.text);
+  const ear = `<svg class="ear" viewBox="0 0 100 100" aria-hidden="true"><path d="M30 42a22 22 0 1 1 42 9c-5 9-14 11-16 21c-2 12-18 14-23 4M42 43a10 10 0 1 1 18 6c-4 4-8 5-9 11" fill="none" stroke="#17624f" stroke-width="7" stroke-linecap="round"/></svg>`;
+  if (q.told) return spellWork('hear', `<h1>${nice(t.title)}</h1><p class="heard">${t.text}</p>`, `<div role="status"><p class="verdict ${q.got.every(Boolean) ? '' : 'again'}">${q.got.filter(Boolean).length} of ${q.got.length} right</p><p class="tip">This is what you heard. You can read it now.</p></div>${onward('hearDone', 'Next')}`);
+  if (!q.ready) return spellWork('hear', `<h1>${nice(t.title)}</h1>${ear}<p class="ask">Listen well. Then there are ${t.ask.length} questions.</p>${note}`, `${hear}${onward('ready', 'I am ready')}`);
+  const [ask, right, wrong, why] = t.ask[n], ways = [right, ...wrong], done = q.given !== undefined, given = done ? q.given : typed === '' ? null : Number(typed), ok = q.got[n];
+  return spellWork('hear', `<p class="count">Question ${n + 1} of ${t.ask.length}</p><p class="ask">${ask}</p>${note}<div class="options">${q.orders[n].map((w, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${done ? 'disabled' : ''} class="${done && w === 0 ? 'right' : done && given === i ? 'wrong' : ''}">${ways[w]}</button>`).join('')}</div>`,
+    done ? `<div role="status"><p class="verdict ${ok ? '' : 'again'}">${ok ? 'Yes, that is right.' : 'Not that one.'}</p><p class="tip">${why}</p></div>${onward('hearNext', 'Next')}` : `${hear}${checkButton(typed)}`);
+}
+
+// ---------- What is read aloud ----------
+const SPOKEN = { word: q => q, dict: q => q, build: q => ({ kind: 'word', id: q.id }), which: q => ({ kind: 'word', id: SOUNDS[q.id].asks[q.n].word }), hear: q => q };
+function playItem(q) {
+  if (q.kind === 'hear') { if ((q.plays ?? 0) >= PLAYS) return; q.plays = (q.plays ?? 0) + 1; }
+  readAloud(SPOKEN[q.kind](q));
+}
+// When a question comes on the screen. A story is not read again just because the child came back to it.
+const playFirst = q => { if (SPOKEN[q.kind] && (q.kind === 'hear' ? !q.plays : q.ok === undefined && !q.shown && !q.wrote)) playItem(q); };
+
+const spellViews = { word: wordView, dict: dictView, sound: soundView, which: whichView, build: buildView, hear: hearView };
+const spellActions = {
+  again() { playItem(current()); },
+  hearWord({ word }) { say([word], 0.7); },
+  seen() { answer(true); advance(); },
+  wrote() { const q = current(); if (!wroteEnough(q)) return; hush(); q.wrote = true; delete q.peek; typed = ''; },
+  cover() { const q = current(); delete q.peek; if (q.look) { delete q.look; playItem(q); } else {
+    q.retry = q.tries.length;
+    typed = '';
+    if (q.kind !== 'dict' && q.retry === 1) { q.wrote = q.shown = false; strokes = []; if (q.kind === 'word') playItem(q); } // once more with the pen, too
+  } },
+  spellCheck() { if (typed) spellCheck(current()); },
+  dictNext() {
+    const q = current();
+    q.step = (q.step ?? 0) + 1;
+    delete q.tries; delete q.retry;
+    typed = '';
+    if (dictStep(q) === 'marks') q.order ??= [0, 1, 2].map(i => [Math.random(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  },
+  capsCheck() { const q = current(), want = SPELLING.capitals(q.id); if (q.caps?.length) q.marks[1] = want.length === q.caps.length && want.every(i => q.caps.includes(i)); },
+  dictDone() { answer(current().marks.every(Boolean)); advance(); },
+  buildCheck() { const q = current(); if (q.put.length === partsOf(q).length) answer(partsOf(q).every((p, i) => p === q.tiles[q.put[i]])); },
+  ready() { hush(); current().ready = true; },
+  hearNext() { const q = current(); delete q.given; typed = ''; if (q.got.length === q.orders.length) q.told = true; },
+  hearDone() { answer(current().got.every(Boolean)); advance(); },
+};
+// A tapped choice of these kinds is checked here. Says whether it was one of them.
+function checkSpelling(q) {
+  if (q.kind === 'dict') { q.given = Number(typed); q.marks[2] = q.order[q.given] === 0; }
+  else if (q.kind === 'hear') { q.given = Number(typed); q.got.push(q.orders[q.got.length][q.given] === 0); hush(); }
+  else return false;
+  return true;
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-letter], [data-tile], [data-box-n], [data-cap]');
+  if (!b || b.disabled || stroke || screen !== 'work') return;
+  const { letter, tile, boxN, cap } = b.dataset, q = current();
+  if (letter) {
+    typed = letter === 'back' ? typed.slice(0, -1) : (typed + letter).slice(0, 16);
+    app.querySelector('.typed').textContent = nice(typed);
+    app.querySelector('[data-do=spellCheck]').disabled = !typed;
+    return;
+  }
+  if (tile) { if (q.put.length < partsOf(q).length && !q.put.includes(+tile)) q.put.push(+tile); }
+  else if (boxN) q.put.splice(+boxN, 1);
+  else { const i = +cap; q.caps = (q.caps ?? []).includes(i) ? q.caps.filter(x => x !== i) : [...q.caps ?? [], i]; }
+  save();
+  const at = renderedAt;
+  render();
+  renderedAt = at;
+  app.querySelector(cap ? `[data-cap="${cap}"]` : tile ? `[data-tile="${tile}"]` : `[data-box-n="${boxN}"]`)?.focus({ preventScroll: true });
+});
+// The button to go on opens as soon as there is enough ink, and closes again when it is rubbed out
+const inkButton = () => { const b = app.querySelector('[data-do=wrote]'); if (b) b.disabled = !wroteEnough(current()); };
+for (const type of ['pointerup', 'pointercancel', 'click']) document.addEventListener(type, () => setTimeout(inkButton));

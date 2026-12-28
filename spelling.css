@@ -1,0 +1,90 @@
+/* Spelling and listening. Everything here is under .spell, so no other page can change. */
+.work.spell { grid-template-columns: 1fr 340px; grid-template-rows: auto 1fr; }
+.spell .show { padding: 16px 28px; gap: 14px; touch-action: manipulation; }
+.spell .do { padding: 20px 24px; gap: 16px; }
+.spell .do button { padding: 10px; }
+.spell .ask, .spell .count { align-self: stretch; text-align: left; font-weight: 600; font-size: 28px; line-height: 1.3; }
+.spell .count { font-size: 20px; color: var(--soft); }
+.spell h1 { font: 500 44px/1.2 "Edu SA Beginner"; }
+.spell .tip { font-size: 25px; line-height: 1.35; font-weight: 500; }
+.spell .verdict { font-size: 32px; line-height: 1.25; }
+.spell .verdict + .tip, .spell .tip + .tip { margin-top: 10px; }
+.spell .word b, .spell .told b { color: var(--go); font-weight: 700; }
+.spell .right { border-color: var(--go); background: #e4f3e6; color: var(--ink); }
+.spell .wrong { border-color: var(--again); background: #fbeadb; color: var(--ink); }
+.spell [aria-pressed=true]:not(.right, .wrong) { background: #fdeeb5; border-color: var(--go); }
+.spell .options { align-self: stretch; display: grid; gap: 12px; }
+.spell .options button { min-height: 72px; padding: 8px 16px; font-size: 28px; line-height: 1.25; }
+
+/* Letters to tap */
+.work.spell.typing { grid-template-columns: 1fr; }
+.spell.typing .show { justify-content: space-between; gap: 10px; padding: 10px 24px 14px; }
+.spell.typing .tools { margin: 0; }
+.spell.typing .tools p { font-size: 26px; line-height: 1.25; }
+.spell.typing .pad { flex: 1 1 0; min-height: 90px; max-height: 210px; }
+.spell.typing .paper, .spell.typing .gap { width: 100%; margin: 0; font: 500 32px/1.35 "Edu SA Beginner"; text-align: left; }
+.spell.typing .warn ~ .pad { min-height: 50px; }
+/* No voice on this iPad: a grown-up reads, and there is more on the screen */
+.spell .warn, .spell .warn ~ .sentence { font-size: 22px; line-height: 1.25; margin: 0; }
+.spell .warn ~ [data-do=peek] { min-height: 60px; padding: 6px 20px; }
+.spell .warn ~ .boxes button { width: 80px; min-height: 80px; }
+.spell .warn ~ .soundtiles button { min-height: 70px; }
+.spell .warn ~ .options button { min-height: 62px; }
+.spell.typing .paper b, .spell.typing .paper u { color: var(--again); }
+.spell.typing .slot { min-width: 3em; }
+.spell.typing .copyword { font: 500 64px/1.2 "Edu SA Beginner"; }
+.spell.typing .typerow { align-self: stretch; display: flex; gap: 14px; }
+.spell.typing .typed { flex: 1; min-width: 0; height: 76px; padding: 0 16px; font: 500 50px/72px "Edu SA Beginner"; letter-spacing: .06em; text-align: left; white-space: nowrap; overflow: hidden; background: #fff; border: 2px solid var(--line); border-radius: 14px; }
+.spell.typing .typerow .go { min-width: 170px; min-height: 76px; font-size: 30px; padding: 8px; }
+.spell .letters { align-self: stretch; display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; }
+.spell .letters button { min-height: 62px; padding: 0; font: 500 38px/1 "Edu SA Beginner"; }
+.spell .letters .back { grid-column: span 3; font: 600 24px/1 system-ui, -apple-system, sans-serif; }
+
+/* What was wrong */
+.spell .pair { align-self: stretch; display: grid; gap: 14px; }
+.spell .pair p { padding: 8px 20px; background: #fff; border: 2px solid var(--line); border-radius: 16px; }
+.spell .pair small { display: block; font-size: 20px; color: var(--soft); text-align: left; }
+.spell .pair .word { display: block; font-size: 72px; line-height: 1.25; }
+.spell i { font-style: normal; border-radius: 8px; }
+.spell .off { color: var(--again); background: #fbeadb; text-decoration: underline 5px; }
+.spell .here { color: var(--go); background: #dff1e2; text-decoration: underline 5px; }
+.spell.fix .pad { flex: 1 1 0; min-height: 110px; }
+
+/* The page of a sound */
+.spell .looks { align-self: stretch; display: grid; gap: 12px; }
+.spell .looks div { display: grid; grid-template-columns: 1fr 1.15fr auto; align-items: center; gap: 16px; padding: 8px 18px; background: #fff; border: 2px solid var(--line); border-radius: 18px; }
+.spell .looks p:first-child { font-size: 24px; line-height: 1.3; text-align: left; }
+.spell .looks .word { font-size: 60px; }
+.spell .looks button { min-height: 60px; padding: 6px 20px; }
+.spell.which .word { font-size: 84px; }
+.spell.which .slot { min-width: 1.6em; border-bottom-width: 6px; }
+.spell.which .options button { font: 500 40px/1.1 "Edu SA Beginner"; min-height: 76px; }
+
+/* Sounds in boxes */
+.spell .boxes, .spell .soundtiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.spell .boxes button { width: 106px; min-height: 106px; padding: 0; font: 500 52px/1 "Edu SA Beginner"; border: 4px solid var(--ink); }
+.spell .boxes button:disabled { color: var(--ink); }
+.spell .boxes .right { border-color: var(--go); } .spell .boxes .wrong { border-color: var(--again); }
+.spell .soundtiles button { min-width: 92px; min-height: 84px; padding: 0 16px; font: 500 44px/1 "Edu SA Beginner"; background: #fdf3cf; }
+.spell .soundtiles button:disabled { opacity: .3; }
+.spell .told { font: 500 48px/1.2 "Edu SA Beginner"; }
+
+/* A whole sentence, and a piece to listen to */
+.spell .words { display: flex; flex-wrap: wrap; gap: 10px; align-self: stretch; }
+.spell .words button { min-height: 60px; padding: 4px 14px; font: 500 34px/1.2 "Edu SA Beginner"; }
+.spell .words button:disabled { color: var(--ink); }
+.spell .lines { align-self: stretch; display: grid; gap: 14px; }
+.spell .lines button { min-height: 80px; padding: 10px 20px; font: 500 32px/1.3 "Edu SA Beginner"; text-align: left; }
+.spell .lines button:disabled { color: var(--ink); }
+.spell .ticks { margin: 0; padding: 0; list-style: none; font-size: 26px; font-weight: 600; }
+.spell .ticks li + li { margin-top: 8px; }
+.spell .yes { color: var(--go); } .spell .no { color: var(--again); }
+.spell .ear { width: 150px; height: 150px; }
+.spell .heard { font: 500 30px/1.45 "Edu SA Beginner"; text-align: left; }
+@media (orientation: portrait) {
+  .work.spell { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
+  .spell .do { min-height: 250px; padding: 20px max(28px, 10vw) 26px; }
+  .work.spell.typing { grid-template-rows: auto 1fr; }
+  .spell .letters button { min-height: 74px; }
+  .spell.typing .pad { max-height: 260px; }
+}
