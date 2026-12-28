@@ -1,6 +1,7 @@
 // Check-up, review rules and backup. No DOM here, so Node can test it. See docs/plan.md for the rules.
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), require('./topics.js'), require('./map-rules.js'), require('./start.js'));
 if (typeof module !== 'undefined') globalThis.READING = require('./reading.js'); // it needs start.js
+if (typeof module !== 'undefined') globalThis.EXAM = require('./exam.js');
 
 const INDEX = indexMap(MAP, COVERED);
 const DAILY_INDEX = indexMap(MAP, new Set([...COVERED].filter(id => id !== PLANNING))); // for choosing the questions of the day: the Writing door must not change them
@@ -48,6 +49,7 @@ const newState = () => ({
   session: null, // what is on the screen: { date, door, kind, pos, items, at }. door: 'today' or one of DOORS. at: its place in the log
   parked: {}, // the ones that were left for another door, by door
   writing: [], // the child's texts, one after the other. Only what was tapped; the handwriting is in IndexedDB. See newPiece in writing.js
+  exam: { tests: [], open: false, later: null }, // the monthly tests, see exam.js. open: a grown-up said now. later: not before this day
 });
 const entryOf = state => state.log[state.session.at];
 
@@ -508,7 +510,7 @@ function summary(state, today) {
 }
 
 // Look for the start again. Practice history, sentences, pictures, English questions and the texts stay.
-const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, reading: state.reading, said: state.said, writing: state.writing, log: state.log });
+const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, reading: state.reading, said: state.said, writing: state.writing, exam: state.exam, log: state.log });
 
 // ---------- Backup ----------
 const exportBackup = ({ session, parked, ...rest }) => JSON.stringify(rest);
@@ -564,10 +566,11 @@ function importBackup(text) {
     reading: raw.reading === undefined ? newState().reading : reading(obj(raw.reading)), // newer
     said: list(raw.said ?? [], x => { need(typeof x === 'string' && x.length < 200 && !/[<>&]/.test(x)); return x; }), // newer
     writing: list(raw.writing ?? [], piece), // newer
+    exam: raw.exam === undefined ? newState().exam : EXAM.clean(raw.exam, { need, obj, int, bool, date, list }), // newer
     log: list(raw.log, e => {
       need(isObj(e) && Number.isFinite(e.seconds) && e.seconds >= 0);
       const entry = { date: date(e.date), seconds: e.seconds, done: bool(e.done), kind: id(e.kind, ['check', 'practice']) };
-      if (e.door !== undefined) entry.door = id(e.door, [...Object.keys(DOORS), 'write']); // newer
+      if (e.door !== undefined) entry.door = id(e.door, [...Object.keys(DOORS), 'write', 'exam']); // newer
       if (e.day !== undefined) entry.day = id(e.day, Object.keys(DAYS)); // newer
       if (e.think !== undefined) entry.think = { id: id(obj(e.think).id, THINK_IDS), ok: bool(e.think.ok) };
       if (e.dict !== undefined) { entry.dict = { id: id(obj(e.dict).id, SENTENCE_IDS), marks: list(e.dict.marks, bool) }; need(entry.dict.marks.length === 3); }
@@ -583,5 +586,5 @@ function importBackup(text) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { DAYS, DOORS, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable };
+  module.exports = { DAYS, DOORS, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT };
 }

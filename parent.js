@@ -3,7 +3,7 @@ const byId = (list, id) => list.find(x => x.id === id);
 const english = id => `<span lang="en">${INDEX.byId[id].name}</span>`;
 const topicName = id => ON_MAP.has(id) ? `<b>${english(id)}</b>：${INDEX.byId[id].zh}` : `带图题「${makersOf(id)[0].name}」`;
 const ASKS = { find: '直接找', infer: '推一推', order: '事情的先后', feel: '人物的心情', word: '词的意思', main: '全文主要讲什么', struct: '标题和图表的用处', craft: '作者为什么这样写', compare: '比两处内容' };
-const SESSIONS = { check: '找起点', reading: 'Today：阅读日', language: 'Today：语言日', practice: '练习' }, BEHIND = { maths: '带图数学', reading: '阅读', language: '语言', listen: '听写', write: '写作' };
+const SESSIONS = { check: '找起点', reading: 'Today：阅读日', language: 'Today：语言日', practice: '练习' }, BEHIND = { maths: '带图数学', reading: '阅读', language: '语言', listen: '听写', write: '写作', exam: '小考' };
 
 // This week, next and stuck, from the same records as the map
 function progressText() {
@@ -76,6 +76,7 @@ function parentView() {
       <h3>听写整句</h3>${SENTENCE_IDS.every(id => state.dict.records[id]?.ok) ? top : `<p>现在在第 ${state.dict.level} 级，共 3 级。</p>`}
       ${last('dict', d => d.marks.every(Boolean) ? '全对' : ['单词', '大写', '标点'].filter((_, i) => !d.marks[i]).join('、') + '有错')}`)}
     ${block('writing', '写作', state.writing.some(p => p.date) ? `写完 ${state.writing.filter(p => p.date).length} 篇` : state.writing.length ? '正在写第一篇' : '还没有写过', writingParent())}
+    ${block('exam', '小考', examNote(), examParent())}
     ${block('log', '最近的练习', log.length ? `最近一次 ${log.at(-1).date}` : '还没有练习记录', log.length ? table(['日期', '内容', '用时', '结果'],
       log.slice(-12).reverse().map(e => [e.date, e.door ? BEHIND[e.door] : SESSIONS[e.day ?? e.kind], `${minutes(e.seconds)} 分钟`, e.done ? '做完' : '没做完'])) : '')}
     ${block('backup', '备份和恢复', '建议每周备份一次', `

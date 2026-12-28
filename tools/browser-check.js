@@ -60,7 +60,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
   page.on('pageerror', e => problems.push(e.message));
   page.on('request', r => { if (!r.url().replace('blob:', '').startsWith(base)) problems.push('outside request ' + r.url()); });
   // Only go on when the scripts of the page have run
-  const ready = () => page.waitForFunction(() => { try { return document.readyState === 'complete' && (!document.getElementById('app') || !!state); } catch { return false; } });
+  const ready = () => page.waitForFunction(() => { try { return document.readyState === 'complete' && (!document.getElementById('app') || !!document.querySelector('.exam-page, .exam') || !!state); } catch { return false; } });
   for (const name of ['goto', 'reload']) { const go = page[name].bind(page); page[name] = async (...args) => { const r = await go(...args); await ready(); return r; }; }
   const t = {
     page,
@@ -934,6 +934,80 @@ async function doorToDoor(browser, engine, size, base) {
   await t.close();
 }
 
+// The monthly test, from every opening: a grown-up brings it on or it comes by itself, half a paper, the page closed, one paper a day, the parent page, and an old backup.
+async function monthlyTest(browser, engine, size, base) {
+  const seeds = [], day = n => C.addDays(C.dateStr(new Date()), n);
+  for (const [name, child] of Object.entries(OPENINGS)) {
+    const t = await open(browser, engine, size, base), { page, press, saved } = t, many = name === 'many days', tap = css => page.locator(css).first().tap();
+    const snap = async what => { if (process.env.EXAM_SHOTS && many) { await page.evaluate(() => Promise.all([...document.images].map(i => i.decode().catch(() => {})))); await page.screenshot({ path: path.join(process.env.EXAM_SHOTS, `${engine}-${size}-${what}.png`), fullPage: true }); } };
+    const leave = async css => { await Promise.all([page.waitForURL(/index\.html|:\d+\/$/), tap(css)]); await page.waitForFunction(() => { try { return document.readyState === 'complete' && !!state; } catch { return false; } }); };
+    const toTest = async () => { await page.waitForTimeout(360); await Promise.all([page.waitForURL(/exam\.html/), tap('.exam-card')]); await page.waitForSelector('.cards'); };
+    if (child) await t.edit('for (const k in s) delete s[k]; Object.assign(s, arg);', child);
+    const before = await saved();
+    await t.home('Hello!'); assert.equal(await page.locator('.exam-card').count(), many ? 1 : 0, `${name}: the card`);
+    if (!many) {
+      await t.openParent(); assert.match(await page.innerText('.block.exam'), /第一次在找起点做完、又练过 3 天以后出现|下一次/);
+      await press('[data-do=examNow]'); assert.equal(await page.locator('[data-do=examLater]').count(), 1); await press('[data-do=home]');
+    } else { // put off, and brought back
+      await t.openParent(); await press('[data-do=examLater]'); await press('[data-do=home]'); assert.equal(await page.locator('.exam-card').count(), 0);
+      await t.openParent(); assert.match(await page.innerText('.block.exam'), new RegExp(`推迟了，${day(7)}`)); await press('[data-do=examNow]'); await press('[data-do=home]');
+    }
+    await t.home('Hello!'); await snap('1-home');
+    await toTest(); await snap('2-papers');
+    assert.deepEqual(await page.locator('.cards button').evaluateAll(b => b.map(x => x.disabled)), [false, true, true], 'one after the other');
+    await tap('[data-part=maths]');
+    const give = async n => { const { q } = await page.evaluate(() => { const { q } = item(); return { q: { answer: q.answer, choices: q.choices?.length } }; }); if (q.choices) await tap(`[data-pick="${n % 3 ? q.answer : (q.answer + 1) % q.choices}"]`); else for (const k of String(n % 3 ? q.answer : q.answer + 1)) await tap(`[data-key="${k}"]`); };
+    for (let n = 0; n < 7; n++) { await give(n); await tap('[data-do=next]'); }
+    // The page is closed in the middle, and opened again from the home page
+    const half = (await saved()).exam.tests[0].parts.maths.given; assert.equal(half.filter(g => g !== null).length, 7);
+    await page.goto('about:blank').catch(() => {}); await page.goto(base); assert.match(await page.innerText('.exam-card'), /One a day/);
+    await toTest(); assert.match(await page.innerText('[data-part=maths]'), /7 of 16 done[\s\S]*Keep going/); await tap('[data-part=maths]');
+    assert.match(await page.innerText('.exam nav'), /Question 8 of 16/); assert.deepEqual((await saved()).exam.tests[0].parts.maths.given, half);
+    for (let n = 7; n < 16; n++) { await give(n); await tap('[data-do=next]'); }
+    await tap('[data-do=hand]'); assert.match(await page.innerText('h1'), /You got 10 of 16/); await snap('3-over');
+    await tap('[data-do=fix]'); await snap('4-look'); for (let n = 0; n < 6; n++) await tap('[data-do=nextfix]');
+    assert.match(await page.innerText('h1'), /enough for today/); assert.deepEqual(await page.locator('.cards button').evaluateAll(b => b.map(x => x.disabled)), [false, true, true], 'one paper a day'); await snap('5-enough');
+    await leave('[data-do=home]'); await t.home('Hello!'); assert.match(await page.innerText('.exam-card'), /One is done today/); await snap('6-home-one-done');
+    // Nothing from before is lost, what was wrong waits for a few days, and Today goes on
+    const now = await saved(), test = now.exam.tests[0]; seeds.push(test.seed);
+    if (before) {
+      assert.deepEqual(now.log.slice(0, before.log.length), before.log);
+      for (const k of ['math', 'words', 'topics']) for (const id in before[k]) assert.ok(now[k][id], `${id} got lost`);
+      for (const k of ['placement', 'think', 'dict', 'math', 'words', 'reading', 'said', 'writing']) assert.deepEqual(now[k], C.importBackup(JSON.stringify(before))[k], `${name}: ${k}`);
+    }
+    assert.equal(now.log.at(-1).door, 'exam'); assert.ok(now.log.at(-1).wrong.length >= 4); for (const id of now.log.at(-1).wrong) assert.equal(now.topics[id].stage, 0);
+    await press('[data-door=today]'); assert.ok(await page.evaluate(() => !!current())); await press('[data-do=home]');
+    if (many) {
+      // The other two papers, on two other days. Then a second test, four weeks later
+      const rest = async () => { for (const p of ['language', 'reading']) {
+        await t.edit("for (const p of Object.values(s.exam.tests.at(-1).parts)) if (p.date) p.date = arg;", day(-1));
+        await toTest(); await tap(`[data-part=${p}]`); await page.evaluate(p => { paper().forEach(({ q }, n) => { if (n % 4) EXAM.answer(sheet, p, n, q.write ? q.tap ? { at: q.answer, word: q.write } : q.write : q.answer); }); save(); }, p);
+        await tap('[data-do=list]'); await tap('[data-do=hand]'); await tap('[data-do=menu]'); if (p === 'reading') { assert.match(await page.innerText('h1'), /All three are done/); await snap('7-all-done'); } await leave('[data-do=home]');
+      } };
+      await rest(); await t.home('Hello!'); assert.equal(await page.locator('.exam-card').count(), 0, 'the card goes away');
+      await t.edit("for (const p of Object.values(s.exam.tests[0].parts)) p.date = arg;", day(-28));
+      assert.equal(await page.locator('.exam-card').count(), 1, 'four weeks later');
+      await toTest(); await tap('[data-part=maths]'); await page.evaluate(() => { paper().forEach(({ q }, n) => { if (n !== 6) EXAM.answer(sheet, 'maths', n, q.answer); }); }); await tap('[data-do=list]'); await tap('[data-do=hand]'); await tap('[data-do=menu]'); await leave('[data-do=home]');
+      await rest(); assert.deepEqual((await saved()).exam.tests.map(x => x.seed), [test.seed, test.seed + 1]);
+      await t.openParent(); const text = await page.innerText('.block.exam');
+      for (const part of ['做过 2 次', '47 题对了', '比上次', '每一次', '15 / 16', '上次 10', '找零钱']) assert.ok(text.includes(part), `${part}: ${text}`);
+      assert.ok(!/undefined|null|NaN|mt_/.test(text)); await t.layout('parent page with two tests'); await snap('8-parent');
+      await page.locator('.block.exam').screenshot({ path: path.join(process.env.EXAM_SHOTS ?? require('node:os').tmpdir(), `${engine}-${size}-9-parent-part.png`) });
+      // The questions themselves, and back
+      await page.waitForTimeout(360); await Promise.all([page.waitForURL(/exam\.html#/), tap('[data-do=examSee][data-see*=maths]')]); await page.waitForSelector('.verdict'); await snap('10-see');
+      await leave('[data-do=home]'); await page.waitForSelector('.parent');
+      // The backup has the tests. One from before the tests works too
+      await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
+      const backup = await page.inputValue('#backup'); assert.equal(JSON.parse(backup).exam.tests.length, 2);
+      page.on('dialog', d => d.accept());
+      const { exam, ...old } = JSON.parse(backup);
+      for (const [from, n] of [[JSON.stringify(old), 0], [backup, 2]]) { await page.fill('#paste', from); await press('[data-do=restore]'); assert.equal(await page.innerText('#restored'), '已恢复。'); assert.equal((await saved()).exam.tests.length, n); await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; })); }
+    }
+    await t.close();
+  }
+  assert.equal(new Set(seeds).size, seeds.length, 'every new iPad gets another test');
+}
+
 // A line that is cut off half way must never block the next line or the buttons.
 async function cutOff(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, ink } = t, bad = [];
@@ -1398,7 +1472,7 @@ async function writingFull(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // one part at a time: node tools/browser-check.js webkit portrait smallLesson
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, readingDay, languageDay, progress, fits, english, drawings, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, doorToDoor, cutOff, heroes, smallLesson, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, readingDay, languageDay, progress, fits, english, drawings, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, cutOff, heroes, smallLesson, writingDoor, writingUnits, writingTrouble, writingFull].filter(f => !onlyPart || f.name === onlyPart).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

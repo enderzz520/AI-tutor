@@ -18,6 +18,7 @@ function load() {
     const good = s => s?.date === today() && s.door && state.log[s.at];
     if (good(session)) state.session = session;
     state.parked = Object.fromEntries(Object.entries(parked).filter(([, s]) => good(s)));
+    if (EXAM_BOOK.note(state)) save();
   } catch {
     state = newState();
     // Unreadable records are set aside, never thrown away.
@@ -381,6 +382,7 @@ const actions = {
     fetchClips();
   },
   write: openWriting,
+  ...examActions,
   check() {
     const q = current();
     if (q.kind === 'read') { checkRead(q); return; }

@@ -30,6 +30,7 @@ function startView() {
       <div class="heroes" role="group" aria-label="Pick a friend">${Object.entries(HEROES).map(([id, name]) => `<button data-hero="${id}" aria-pressed="${id === hero}" aria-label="${name}">${art('hero-' + id)}</button>`).join('')}</div></header>
     ${broken || saveFailed || inkFailed ? '<p class="warn">Please get a grown-up before you start. This iPad has a problem with saved work.</p>' : ''}
     <button class="go today" data-do="start" data-door="today">${art('hero-' + hero)}<span><b>${starting ? 'One moment …' : 'Today'}</b><small>${halfDone('today') ? 'Keep going' : check ? 'Some questions will be hard. That is OK.' : doneToday('today') ? 'Done. You can go again.' : 'A mix of everything'}</small></span></button>
+    ${examCard()}
     <div class="doors">${Object.keys(DOOR_NAMES).map(door).join('')}</div>
     ${grownups}</div>`;
 }

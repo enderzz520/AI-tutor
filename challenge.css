@@ -1,0 +1,20 @@
+/* The challenge questions on challenge.html. Most of it comes from pictures.css. */
+.menu h2 { margin: 22px auto 10px; font-size: 24px; }
+.kinds small { font-size: 16px; font-weight: 500; color: var(--soft); }
+.sheet nav p { font-size: 18px; font-weight: 600; }
+.hints { list-style: none; padding: 0; display: grid; gap: 8px; }
+.hints li { text-align: left; padding: 8px 16px; background: #fdeeb5; border-radius: 14px; font-size: 21px; line-height: 1.35; }
+.sheet .do button.hint { min-height: 56px; padding: 6px; font-size: 22px; }
+.slip { margin-top: 8px; padding: 8px 14px; background: #fbeadb; border-radius: 14px; font-size: 22px; line-height: 1.35; }
+.sheet .story:only-child { font-size: 32px; }
+@media (min-width: 601px) and (orientation: landscape) {
+  .sheet .keys { gap: 9px; }
+  .sheet .keys button { min-height: 58px; }
+}
+@media (max-width: 600px) {
+  .menu h2 { font-size: 20px; }
+  .kinds small { font-size: 13px; }
+  .hints li, .slip { font-size: 18px; }
+  .sheet .story:only-child { font-size: 24px; }
+  .sheet .do button.hint { min-height: 48px; font-size: 19px; }
+}
