@@ -102,6 +102,9 @@ const SKILL_TOPIC = {
   times2d1d: 'mt_DyGBW3ZHh3', // written multiplication
   fractions: 'mt_cFltwUQi-d', // fractions of amounts
 };
+// Points that the same sums practise too. They go up and down with those sums, and need no questions of their own.
+const ALSO_PRACTISES = ['mt_s2mfRBoTal', 'mt__t4afSyZRm']; // number bonds to 20, and adding and subtracting within 20 fluently
+const SKILL_ALSO = { add20: ALSO_PRACTISES, sub20: ALSO_PRACTISES };
 const THINK_TOPIC = {
   gainLose: 'mt_yTWxkzzoOZ', moreThan: 'mt_yTWxkzzoOZ', // two-step word problems, adding and taking away
   groupsPlus: 'mt_Zdv-b-iW5K', shareRest: 'mt_Zdv-b-iW5K', // word problems with equal groups and sharing
@@ -134,7 +137,7 @@ const ON_MAP = new Set(MAP.topics.map(t => t.id));
 const makersOf = topic => MAKERS.filter(k => k.topics.includes(topic));
 const MADE = [...new Set(MAKERS.flatMap(k => k.topics))]; // points with questions from MAKERS, on the map or not
 const PLANNING = 'mt_9P9o6d0Qm3'; // the Writing door: putting a text in order and picking what fits. The text itself is never marked, so no other point of writing moves
-const COVERED = new Set([PLANNING, ...MADE, ...LANGUAGE_TOPICS, ...READING_TOPICS, ...[SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC].flatMap(Object.values)].filter(id => ON_MAP.has(id))); // points on the map with questions
+const COVERED = new Set([PLANNING, ...MADE, ...LANGUAGE_TOPICS, ...READING_TOPICS, ...ALSO_PRACTISES, ...[SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC].flatMap(Object.values)].filter(id => ON_MAP.has(id))); // points on the map with questions
 
 const topicOf = ({ kind, id, topic }) => kind === 'challenge' ? null : kind === 'made' || kind === 'language' ? id : kind === 'read' ? topic : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind][id];
 
@@ -160,4 +163,4 @@ function makeLanguage(topic, level, rng, banned, spoken = []) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { LANGUAGE_KINDS, LANGUAGE_TOPICS, CHALLENGES, ALSO_FIRST, TEXTS, READING_TOPICS, makeLanguage, MAKERS, OFF_MAP, LATE, SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, PLANNING, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };
+if (typeof module !== 'undefined') module.exports = { LANGUAGE_KINDS, LANGUAGE_TOPICS, CHALLENGES, ALSO_FIRST, TEXTS, READING_TOPICS, makeLanguage, MAKERS, OFF_MAP, LATE, SKILL_TOPIC, SKILL_ALSO, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC, WORD_TOPIC, PLANNING, ON_MAP, MADE, COVERED, makersOf, topicOf, makeQuestion };

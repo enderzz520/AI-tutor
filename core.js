@@ -186,7 +186,7 @@ function progressOf(state) {
   const guessed = r => r.guess || !!start && r.stage >= MASTERED && addDays(r.due, -GAPS[r.stage]) <= start; // older records do not say so, but nothing done since the start is a guess too
   for (const [ids, records, table] of [[SKILL_IDS, state.math, SKILL_TOPIC], [WORD_IDS, state.words, WORD_TOPIC], [THINK_IDS, thinkRecords(state), THINK_TOPIC]]) {
     const groups = {};
-    for (const id of ids) if (table[id]) (groups[table[id]] ??= []).push(records[id]);
+    for (const id of ids) for (const topic of [table[id], ...(table === SKILL_TOPIC && SKILL_ALSO[id] || [])]) if (topic) (groups[topic] ??= []).push(records[id]);
     for (const [topic, list] of Object.entries(groups)) {
       const has = list.filter(Boolean).sort((a, b) => b.stage - a.stage), at = has[Math.ceil(list.length * 0.8) - 1];
       if (has.length) add(topic, { stage: at ? at.stage : Math.min(has[0].stage, 1), due: has.map(r => r.due).sort()[0], guess: has.some(guessed) });
@@ -587,6 +587,20 @@ function summary(state, today) {
   };
 }
 
+// Which year the maths is in now: { main, up, next, left }. main: the year with the most points being learnt. up: Year 4 points that began in the last two weeks.
+// next: the one that opens next, by the same rules as the practice. left: how many points still come before it.
+function mathsYear(state, today) {
+  const progress = progressOf(state), maths = INDEX.topics.filter(t => t.subject === 'maths' && COVERED.has(t.id)), count = {};
+  if (!maths.some(t => progress[t.id])) return null;
+  const learning = maths.filter(t => progress[t.id] && !isMastered(progress, t.id)), fresh = recommend(DAILY_INDEX, progress, Infinity, 'maths');
+  for (const t of learning.length ? learning : fresh) count[t.level] = (count[t.level] ?? 0) + 1;
+  const main = Object.keys(count).map(Number).sort((a, b) => count[b] - count[a] || b - a)[0] ?? Math.max(...maths.filter(t => progress[t.id]).map(t => t.level));
+  const up = [...new Set(state.log.filter(e => e.date > addDays(today, -14)).flatMap(e => e.opened ?? []))].filter(id => isHarder(id) && progress[id]);
+  const waiting = maths.filter(t => isHarder(t.id) && !progress[t.id]).map(t => ({ id: t.id, left: needs(DAILY_INDEX, t.id).filter(i => !proven(progress[i])).length })).sort((a, b) => a.left - b.left);
+  const easy = fresh.find(t => !isHarder(t.id)), next = easy ? { id: easy.id, left: 0 } : waiting[0];
+  return { main, up, next: next?.id ?? null, left: next?.left ?? 0 };
+}
+
 // Look for the start again. Practice history, sentences, pictures, challenge questions, English questions and the texts stay.
 const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, challenge: state.challenge, reading: state.reading, said: state.said, lessons: state.lessons, writing: state.writing, exam: state.exam, log: state.log });
 
@@ -672,5 +686,5 @@ function importBackup(text) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
+  module.exports = { mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
 }

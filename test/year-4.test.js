@@ -1,0 +1,145 @@
+// Slowly harder: when Year 4 begins, how much of it there is, the way back, and how many new points a practice may bring.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const C = require('../core.js');
+const T = require('../topics.js');
+const M = require('../map-rules.js');
+const MAP = require('../data/map.js');
+const { KINDS } = require('../maths-4.js');
+const { live, seeded } = require('../tools/pretend-child.js');
+const { sixtyDays, CHILDREN, SEEDS } = require('../tools/three-children.js');
+
+const START = '2027-02-01', on = n => C.addDays(START, n), level = id => C.INDEX.byId[id]?.level;
+const YEAR_4 = [...T.COVERED].filter(id => level(id) === 4), needs = id => M.needs(C.INDEX, id);
+const sure = { stage: 3, due: on(40), level: 1, run: 0 };
+const ready = () => { const s = C.newState(); s.placement.done = true; s.placement.date = C.addDays(START, -60); return s; };
+
+test('every Year 4 point with questions waits for a point of Year 3, and only being right later on opens it', () => {
+  assert.equal(YEAR_4.length, 11);
+  for (const id of YEAR_4) {
+    assert.ok(needs(id).some(i => level(i) >= 3), id);
+    const all = r => Object.fromEntries(needs(id).map(i => [i, r]));
+    assert.ok(!M.isOpen(C.INDEX, {}, id) && !M.isOpen(C.INDEX, all({ stage: 1 }), id));
+    assert.ok(!M.isOpen(C.INDEX, all({ stage: 3, guess: true }), id), 'known from the start is not enough');
+    assert.ok(M.isOpen(C.INDEX, all({ stage: 2 }), id));
+    assert.ok(M.isOpen(C.INDEX, { [id]: { stage: 0 } }, id), 'once open it never closes');
+  }
+});
+
+test('a guess is a guess until it was right in a check, in new records and in older ones', () => {
+  const s = ready(), id = needs(YEAR_4.find(id => id === 'mt_h0CVtqI2xo'))[0], guess = () => C.progressOf(s)[id].guess;
+  s.topics[id] = { stage: 3, due: C.addDays(s.placement.date, 14), level: 1, run: 0 }; // older: nothing happened since the start
+  assert.equal(guess(), true);
+  s.topics[id] = { ...sure, guess: true };
+  assert.equal(guess(), true);
+  assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
+  s.session = { date: START, door: 'today', kind: 'practice', pos: 0, items: [{ kind: 'made', id, fill: false }], at: 0 }; s.log.push({ date: START, seconds: 0, done: false, kind: 'practice' });
+  C.record(s, true, START);
+  assert.equal(guess(), undefined);
+});
+
+// ---------- 60 days ----------
+const runs = Object.fromEntries(Object.entries(CHILDREN).map(([name, right]) => [name, SEEDS.map(seed => sixtyDays(path.join(__dirname, '..'), right, seed))]));
+test('60 days: always right gets to Year 4, often wrong never does', () => {
+  for (const r of runs['全对']) { assert.ok(r.last[4] > 14 && r.last[4] <= 45, `day ${r.last[4]}`); assert.ok(r.last[3] <= 55, `Year 3 on day ${r.last[3]}`); }
+  for (const r of runs['常错']) assert.ok(!r.last[4] && !YEAR_4.some(id => r.state.topics[id]) && !r.state.math.times6to9);
+});
+test('60 days: one new Year 4 point a day, never more than a third of the questions, and the log says what began', () => {
+  for (const list of Object.values(runs)) for (const { perDay, state } of list) {
+    for (const d of perDay) assert.ok(d.opened4 <= 1 && d.year4 <= d.asked / 3, JSON.stringify(d));
+    const opened = state.log.flatMap(e => e.opened ?? []);
+    assert.ok(opened.length && opened.every(id => state.topics[id] || C.progressOf(state)[id]));
+    assert.deepEqual(C.importBackup(C.exportBackup(state)), state);
+  }
+});
+test('one new Year 4 point a day, through every door', () => {
+  const s = ready();
+  for (const id of new Set([...T.MADE, ...T.LANGUAGE_TOPICS])) if (level(id) !== 4) s.topics[id] = { ...sure };
+  for (const id of C.SKILL_IDS) if (id !== 'times6to9') s.math[id] = { stage: 3, due: on(40) };
+  for (let d = 0; d < 8; d++) {
+    const before = new Set(Object.keys({ ...C.progressOf(s) }));
+    for (const door of ['maths', 'today', 'maths', 'language']) live(s, on(d), () => true, seeded(d), Infinity, door);
+    const fresh = Object.keys(C.progressOf(s)).filter(id => !before.has(id) && level(id) === 4);
+    assert.ok(fresh.length <= 1 && (d || fresh.length === 1), `${fresh}`);
+  }
+});
+
+test('wrong twice in a row on a Year 4 point: the points before it come first, and it waits for them', () => {
+  for (const id of YEAR_4.filter(id => T.MADE.includes(id))) {
+    const s = ready(), before = needs(id);
+    for (const i of before) if (T.MADE.includes(i)) s.topics[i] = { ...sure }; else for (const k of C.SKILL_IDS) if (T.SKILL_TOPIC[k] === i) s.math[k] = { stage: 3, due: on(40) };
+    s.topics[id] = { stage: 2, due: START, level: 2, run: 0 };
+    const answer = (item, ok, day) => { s.session = { date: day, door: 'today', kind: 'practice', pos: 0, items: [{ fill: false, ...item }], at: s.log.length }; s.log.push({ date: day, seconds: 0, done: true, kind: 'practice' }); C.record(s, ok, day); s.session = null; };
+    const due = i => { const r = s.topics[i] ?? s.math[C.SKILL_IDS.findLast(k => T.SKILL_TOPIC[k] === i)]; return r.due <= on(1); };
+    answer({ kind: 'made', id }, false, START);
+    assert.ok(!before.some(due), 'once is not enough');
+    answer({ kind: 'made', id }, false, on(1));
+    assert.ok(before.every(due), id);
+    assert.ok(before.every(i => C.progressOf(s)[i].stage === 3), 'nothing is taken away');
+    C.openDoor(s, on(1), 'maths', seeded(1));
+    const asked = [...new Set(s.session.items.map(i => i.id))], pictures = before.filter(i => s.topics[i]);
+    assert.ok(!asked.includes(id), 'it waits');
+    for (const i of pictures.slice(0, 5)) assert.ok(asked.indexOf(i) >= 0 && asked.indexOf(i) < pictures.length, `${i} does not come first`);
+    for (const i of before) if (s.topics[i]) answer({ kind: 'made', id: i }, true, on(1)); else for (const k of C.SKILL_IDS) if (T.SKILL_TOPIC[k] === i) s.math[k] = { stage: 3, due: on(40) };
+    Object.assign(s, { session: null, parked: {} });
+    C.openDoor(s, on(2), 'maths', seeded(1));
+    assert.ok(s.session.items.some(i => i.id === id), 'and then it comes back');
+  }
+});
+
+// ---------- How many new points ----------
+test('new points in a practice: 1 to 4, by the last three practices, and 2 when there is nothing to go by', () => {
+  const s = C.newState(), pace = (...list) => { s.log = list.map(right => ({ date: START, seconds: 1, done: true, kind: 'practice', of: 20, right })); return C.newTopics(s); };
+  assert.deepEqual([pace(), pace(20, 20), pace(20, 20, 20), pace(19, 19, 19), pace(18, 18, 18), pace(17, 17, 17), pace(16, 16, 16), pace(12, 12, 12), pace(11, 11, 11), pace(0, 0, 0)], [2, 2, 4, 4, 3, 3, 2, 2, 1, 1]);
+  assert.equal(pace(0, 0, 20, 20, 20), 4, 'only the last three');
+  s.log = [1, 2, 3].map(() => ({ date: START, seconds: 1, done: true, kind: 'practice' }));
+  assert.equal(C.newTopics(s), 2, 'older practices did not count');
+  const bad = { ...C.newState(), log: [{ date: START, seconds: 1, done: true, kind: 'practice', of: 2, right: 3 }] };
+  assert.throws(() => C.importBackup(C.exportBackup(bad)));
+});
+// Two or more wrong ones in a subject are put right first, before anything new there
+test('new points: as long as both subjects have some, neither takes more than three practices in a row', () => {
+  const subject = id => C.INDEX.byId[id]?.subject ?? (T.MADE.includes(id) ? 'maths' : 'english');
+  for (const right of [1, .9, .8, .45]) for (const seed of SEEDS) {
+    const s = C.newState(), rng = seeded(seed);
+    let row = [];
+    for (let d = 0; d < 60; d++) {
+      const p = C.progressOf(s), known = M.assumed(C.INDEX, p), first = i => (T.ALSO_FIRST[i] ?? []).every(x => known.has(x) || M.isMastered(p, x));
+      const open = [T.MADE, T.LANGUAGE_TOPICS].map(list => list.filter(i => s.topics[i]?.stage === 0).length < 2 && list.some(i => T.ON_MAP.has(i) && !p[i] && !known.has(i) && first(i) && M.isOpen(C.INDEX, p, i, known)));
+      live(s, on(d), () => rng() < right, rng);
+      const { opened } = s.log.at(-1);
+      if (!open.every(Boolean)) row = [];
+      else if (opened) { const now = new Set(opened.map(subject)); row = now.size === 1 && row[0] === [...now][0] ? [...row, row[0]] : now.size === 1 ? [...now] : []; }
+      assert.ok(row.length <= 3, `${right} ${seed} day ${d}: ${row.length} times ${row[0]}`);
+    }
+  }
+});
+
+// ---------- For the grown-ups, and not for the child ----------
+test('the parent page says which year, what moved up and what opens next', () => {
+  assert.equal(C.mathsYear(C.newState(), START), null);
+  const { state } = runs['全对'][0], y = C.mathsYear(state, on(60));
+  assert.ok([3, 4].includes(y.main) && y.up.length && y.up.every(id => YEAR_4.includes(id)));
+  const often = C.mathsYear(runs['常错'][0].state, on(60));
+  assert.ok(often.main < 4 && !often.up.length && level(often.next) < 4);
+});
+test('no page of the child names a year', () => {
+  const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  for (const f of ['index.html', 'app.js', 'home.js', 'english.js', 'maths-4.js', 'pictures.js']) assert.doesNotMatch(read(f).replace(/^\s*\/\/.*$|\s\/\/ .*$|<!--.*?-->/gm, ''), /\bYear [1-9]/, f);
+  assert.match(read('map.js'), /if \(!child\) for \(let y = 0; y < YEARS\.length/);
+});
+
+// ---------- The map from before ----------
+test('star map: the Year 4 stars came later and moved none of the older ones', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../map.js'), 'utf8'), box = { matchMedia: () => ({ matches: true }), sessionStorage: { getItem: () => 1 }, document: {} };
+  vm.runInNewContext(`${source.slice(0, source.indexOf('// ---------- What a star looks like'))};this.place = placeStars`, box);
+  const old = MAP.topics.filter(t => t.level < 4), ids = new Set(old.map(t => t.id)), links = MAP.links.filter(l => ids.has(l.from) && ids.has(l.to));
+  const spots = map => Object.fromEntries(box.place(M.indexMap(map)).map(s => [s.id, [s.x, s.y, s.z, s.phase, `${s.tint}`]])), now = spots(MAP), then = spots({ topics: old, links });
+  assert.equal(old.length, 310);
+  for (const id in then) assert.deepEqual([...now[id]], [...then[id]]);
+  assert.equal(Object.keys(now).length, MAP.topics.length);
+  for (const l of MAP.links) assert.ok(!(level(l.from) === 4 && level(l.to) < 4), 'nothing older waits for Year 4');
+});

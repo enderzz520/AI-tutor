@@ -11,7 +11,9 @@ function progressText() {
   const { mastered, next, stuck } = summary(state, today());
   const list = (title, ids, line, none) => `<section><h3>${title}</h3>${ids.length ? `<ul>${ids.slice(0, 3).map(x => `<li>${line(x)}</li>`).join('')}</ul>${ids.length > 3 ? `<p>还有 ${ids.length - 3} 个，见星图。</p>` : ''}` : `<p>${none}</p>`}</section>`;
   const why = x => `${x.why.map(w => w.id ? english(w.id) : w.text).join('')}。${x.leadsTo ? `后面有 ${x.leadsTo} 个要用到它。` : ''}`;
-  return `<div class="now">${list('这周新会的', mastered, topicName, '这周还没有新掌握的。隔几天复习还答对，才算会了。')
+  const maths = mathsYear(state, today()), names = ids => ids.map(id => `<b>${english(id)}</b>`).join('、');
+  const year = !maths ? '' : `<p class="year">数学现在主要在 ${maths.main ? `Year ${maths.main}` : 'Foundation'} 的内容。${maths.up.length ? `最近两周升上 Year 4 的：${names(maths.up)}。` : '最近两周没有升上 Year 4 的。'}${maths.next ? `接下来开 ${names([maths.next])}${maths.left ? `，还有 ${maths.left} 个前面的要先学牢` : ''}。` : '有题的都开过了。'}</p>`;
+  return `${year}<div class="now">${list('这周新会的', mastered, topicName, '这周还没有新掌握的。隔几天复习还答对，才算会了。')
     + list('下一步', next, x => `${topicName(x.id)}<br><small>${why(x)}</small>`, '现在没有新的可以开，先把正在学的学会。')
     + list('卡住的', stuck, id => `${topicName(id)}<br><small>两周里有 3 天以上做错，大人可以一起看看。</small>`, '没有。')}</div>`;
 }
