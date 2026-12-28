@@ -61,7 +61,7 @@ const MATHS_3 = (() => {
   ];
 
   // The thinking behind a mistake, or nothing when no known one leads there. given: the number, or the place of the choice
-  const why = (q, given) => given === null || given === undefined || given === q.answer ? '' : q.dial !== undefined ? whyHands(q.answer, given) : (q.choices ? q.choices[given]?.why : q.traps?.find(([n]) => n === given)?.[1]) ?? '';
+  const why = (q, given) => given === null || given === undefined || given === q.answer ? '' : q.dial !== undefined ? whyHands(q.answer, given) : (q.choices ? q.choices[given]?.why : q.traps?.find(([n]) => n === given)?.[1]) || MATHS_WHY.slip(q, given);
 
   // ---------- Moving the hands ----------
   // As on a real clock: the short hand always goes along with the long one, so past 12 a new hour begins.
