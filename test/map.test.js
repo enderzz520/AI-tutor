@@ -80,12 +80,13 @@ test('recommend: most opened first, both subjects, never more than asked', () =>
   assert.deepEqual(M.recommend(index, {}).map(x => x.id), ['a', 'e']);
 });
 
-test('the lower year first, then what the most others build on, then what tests ask most', () => {
-  const at = (id, level) => topic(id, 'maths', level);
-  const index = M.indexMap({ topics: [at('a', 3), at('b', 3), at('c', 2), at('d', 2), at('e', 2), at('f', 3), at('g', 1), at('h', 4)], links: [link('a', 'b'), link('d', 'b'), link('d', 'a'), link('f', 'g')] },
-    undefined, { e: 5, c: 1 });
-  assert.deepEqual(M.recommend(index, {}).map(x => x.id), ['f', 'd', 'e'], 'f is of Year 3, but a point of Year 1 waits for it');
-  assert.deepEqual(M.basicsFirst(index), ['f', 'g', 'd', 'e', 'c', 'a', 'b', 'h']);
+test('the most useful first: what builds on it, a tenth of what tests ask, and 3 more up to Year 2', () => {
+  const index = M.indexMap({
+    topics: [['a', 3], ['b', 3], ['c', 3], ['d', 3], ['e', 3], ['s', 2], ['t', 2], ['m', 3], ['n', 1], ['z', 4]].map(([id, level]) => topic(id, 'maths', level)),
+    links: [link('a', 'b'), link('a', 'c'), link('a', 'd'), link('a', 'e'), link('m', 'n')],
+  }, undefined, { t: 9, b: 5 });
+  assert.deepEqual(M.recommend(index, {}).map(x => x.id), ['a', 'm', 't'], 'a leads to four; m is of Year 3, but a point of Year 1 waits for it');
+  assert.deepEqual(M.useful(index), ['a', 'm', 't', 'n', 's', 'b', 'c', 'd', 'e', 'z']);
 });
 test('suggest: a known topic before it comes first, then the start of a road, then the ones with nothing before them to go by', () => {
   const index = M.indexMap({

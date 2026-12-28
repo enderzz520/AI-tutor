@@ -65,16 +65,16 @@ function states(index, progress) {
 }
 
 const stepUp = (a, b) => (a.level === STEP_UP) - (b.level === STEP_UP); // Year 4 comes after what is still open below it
-// The lower year first, then what the most later topics build on, then what tests ask most.
 // A topic that one of a lower year waits for counts as that lower year, if that one has questions.
 const yearFor = (index, id) => Math.min(...[id, ...Object.keys(chain(index, id, 'after')).filter(i => index.covered.has(i))].map(i => index.byId[i].level));
-const basicsFirst = index => index.order ??= index.topics.map(({ id }) => ({ id, year: yearFor(index, id), after: Object.keys(chain(index, id, 'after')).length, asked: index.tests[id] ?? 0 }))
-  .sort((a, b) => a.year - b.year || b.after - a.after || b.asked - a.asked || (a.id < b.id ? -1 : 1)).map(t => t.id);
+// All topics, the most useful first: how many later topics build on it, plus a tenth of how often tests ask it, plus 3 up to Year 2. Year 4 comes last.
+const useful = index => index.order ??= index.topics.map(({ id, level }) => ({ id, level, use: Object.keys(chain(index, id, 'after')).length + (index.tests[id] ?? 0) / 10 + (yearFor(index, id) <= 2 ? 3 : 0) }))
+  .sort((a, b) => stepUp(a, b) || b.use - a.use || a.level - b.level || (a.id < b.id ? -1 : 1)).map(t => t.id);
 
 // What to learn next, at most `max`, in the order above, both subjects if possible.
 // `subject` keeps it to maths or English. Each comes with `because`, the required topics already known, and `leadsTo`, how many topics lie beyond it.
 function recommend(index, progress, max = 3, subject = null) {
-  const state = states(index, progress), order = basicsFirst(index);
+  const state = states(index, progress), order = useful(index);
   const list = index.topics.filter(t => state[t.id] === 'next' && (!subject || t.subject === subject)).map(t => ({
     id: t.id, subject: t.subject, level: t.level,
     because: needs(index, t.id),
@@ -104,4 +104,4 @@ function suggest(index, progress, max = 3, subject = null) {
   return bothSubjects(list, max).sort((a, b) => stepUp(a, b) || a.order - b.order);
 }
 
-if (typeof module !== 'undefined') module.exports = { MASTERED, STEP_UP, proven, indexMap, isMastered, legendStates, chain, basicsFirst, needs, assumed, isOpen, reminders, states, recommend, bothSubjects, suggest };
+if (typeof module !== 'undefined') module.exports = { MASTERED, STEP_UP, proven, indexMap, isMastered, legendStates, chain, useful, yearFor, needs, assumed, isOpen, reminders, states, recommend, bothSubjects, suggest };

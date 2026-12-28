@@ -130,7 +130,7 @@ const LATE = ['mt_61Pa4Eksva', 'mt_hR2Y7NhMSY'];
 const EARLY = [SAME, 'mt_oL9s_bufDp', 'mt_6-MYToNZ39', 'mt_aw0PldeT_L', 'mt_HrgDjxcWvf', NEAREST];
 const ABOUT_WORDS = LANGUAGE_KINDS.slice(LANGUAGE_KINDS.findIndex(k => k.id === 'same')).flatMap(k => k.topics); // the kinds of language-3.js
 
-// How often old test papers ask each kind of question: the counts in docs/exam.md. Between points of the same year that lead to equally many others, the more common one starts first.
+// How often old test papers ask each kind of question: the counts in docs/exam.md. The more common ones start a little sooner, see useful() in map-rules.js.
 const ASKED = { sums: 19, signs: 19, arrays: 19, graph: 15, displays: 15, life: 14, money: 12, shape: 12, order: 12, map: 10, position: 10, measure: 9, units: 9, rightunit: 9, pattern: 9, tablepatterns: 9, threes: 9, place: 7, thousands: 7, tens: 7, places: 7, big: 7, time: 7, minutes: 7, chance: 6, mass: 6, inhead: 5, fraction: 4, shares: 4, sameparts: 4, wholes: 4, calendar: 4, symmetry: 2,
   verb: 20, class: 16, pron: 14, sent: 12, prep: 10, end: 9, apos: 9, cap: 7, list: 6, speech: 6, conj: 5, art: 5, homo: 5, comp: 4, plural: 2 };
 const TESTS = {};

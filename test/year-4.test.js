@@ -51,9 +51,9 @@ test('a guess is a guess until it was right in a check, in new records and in ol
 
 // ---------- 60 days ----------
 const runs = Object.fromEntries(Object.entries(CHILDREN).map(([name, right]) => [name, SEEDS.map(seed => sixtyDays(path.join(__dirname, '..'), right, seed))]));
-// Year 2 is all open by day 60, and only then does Year 4 begin. On day 60 some Year 3 points are still closed, and the last ones open on day 84.
+// Before, up to 5 points of Year 2 and 17 of Year 3 were still closed on day 60. Year 2 now goes first, so the same 22 are all of Year 3. The last ones open on day 84.
 test('60 days: always right gets to Year 4, often wrong never does', () => {
-  for (const r of runs['全对']) { assert.ok(r.last[4] > 14, `day ${r.last[4]}`); assert.ok(r.left[2] === 0 && r.left[3] <= 24, `left to open: ${JSON.stringify(r.left)}`); }
+  for (const r of runs['全对']) { assert.ok(r.last[4] > 14, `day ${r.last[4]}`); assert.ok(r.left[2] === 0 && r.left[3] <= 22, `left to open: ${JSON.stringify(r.left)}`); }
   const { left } = sixtyDays(path.join(__dirname, '..'), CHILDREN['全对'], 1, 84); assert.deepEqual([left[2], left[3]], [0, 0], 'all open on day 84');
   for (const r of runs['常错']) assert.ok(!r.last[4] && !YEAR_4.some(id => r.state.topics[id]) && !r.state.math.times6to9);
 });
@@ -61,17 +61,30 @@ test('60 days, 80 % right: the ten Year 2 points that the most others build on h
   const after = id => Object.keys(M.chain(C.INDEX, id, 'after')).length, ten = [...T.COVERED].filter(id => level(id) === 2).sort((a, b) => after(b) - after(a)).slice(0, 10);
   for (const { state } of runs['八成对']) { const p = C.progressOf(state), known = M.assumed(C.INDEX, p); assert.deepEqual(ten.filter(id => !p[id] && !known.has(id)), []); }
 });
-test('no new Year 4 point before every point up to Year 2 has begun, and one that has begun stays', () => {
-  const early = [...T.COVERED].filter(id => level(id) <= 2 && T.MADE.includes(id) && !needs(id).length && !C.SKILL_IDS.some(k => T.SKILL_TOPIC[k] === id) && !Object.keys(M.chain(C.INDEX, id, 'after')).length);
+test('no new Year 4 point before all of Year 2 in maths has begun, and one that has begun stays. English does not matter', () => {
+  const early = [...T.COVERED].filter(id => level(id) === 2 && T.MADE.includes(id) && !C.SKILL_IDS.some(k => T.SKILL_TOPIC[k] === id) && !Object.keys(M.chain(C.INDEX, id, 'after')).length);
   assert.ok(early.length);
   const year4 = s => { C.openDoor(s, START, 'maths', seeded(1)); return s.session.items.filter(i => level(i.id) === 4).map(i => i.id); };
   assert.ok(year4(prepare()).length);
+  const noEnglish = prepare(); noEnglish.words = {}; for (const id of [...T.LANGUAGE_TOPICS, ...T.READING_TOPICS]) delete noEnglish.topics[id];
+  assert.ok(year4(noEnglish).length, 'a child who only does maths');
   for (const id of early) {
     const s = prepare(); delete s.topics[id];
     assert.deepEqual(year4(s), [], id);
     const begun = prepare(), old = YEAR_4.find(i => T.MADE.includes(i)); delete begun.topics[id]; begun.topics[old] = { stage: 1, due: START, level: 1, run: 0 };
     assert.deepEqual([...new Set(year4(begun))], [old], id);
   }
+});
+test('about every third new point is the one that has waited longest, the lower year first', () => {
+  const named = name => MAP.topics.find(t => t.name === name).id, useful = named('Drawing shapes by their features'), small = named('Comparing mass and capacity indirectly');
+  const begins = n => {
+    const s = prepare(); delete s.topics[useful]; delete s.topics[small];
+    s.log.push({ date: C.addDays(START, -1), seconds: 1, done: true, kind: 'practice', opened: YEAR_4.slice(0, n) });
+    C.openDoor(s, START, 'maths', seeded(1));
+    return s.log.at(-1).opened;
+  };
+  assert.deepEqual([level(useful), level(small)], [2, 1]);
+  assert.deepEqual([begins(3), begins(4)], [[useful], [small]]);
 });
 test('60 days: one new Year 4 point a day, never more than a third of the questions, and the log says what began', () => {
   for (const list of Object.values(runs)) for (const { perDay, state } of list) {
@@ -182,7 +195,7 @@ test('new points in a practice: 1 to 4, by the last three practices, and 2 when 
   assert.throws(() => C.importBackup(C.exportBackup(bad)));
 });
 // Two or more wrong ones in a subject are put right first, before anything new there
-test('new points: as long as both subjects have some, neither takes more than five practices in a row', () => {
+test('new points: as long as both subjects have some, neither takes more than four practices in a row', () => {
   const subject = id => C.INDEX.byId[id]?.subject ?? (T.MADE.includes(id) ? 'maths' : 'english');
   for (const right of [1, .9, .8, .45]) for (const seed of SEEDS) {
     const s = C.newState(), rng = seeded(seed);
@@ -194,7 +207,7 @@ test('new points: as long as both subjects have some, neither takes more than fi
       const { opened } = s.log.at(-1);
       if (!open.every(Boolean)) row = [];
       else if (opened) { const now = new Set(opened.map(subject)); row = now.size === 1 && row[0] === [...now][0] ? [...row, row[0]] : now.size === 1 ? [...now] : []; }
-      assert.ok(row.length <= 5, `${right} ${seed} day ${d}: ${row.length} times ${row[0]}`);
+      assert.ok(row.length <= 4, `${right} ${seed} day ${d}: ${row.length} times ${row[0]}`);
     }
   }
 });
