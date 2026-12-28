@@ -32,13 +32,43 @@ const READ_OUT = (() => {
     const part = Object.keys(often).map(p => [last[p] ? Math.min(days(last[p], today), 30) * often[p] : 100, p]).reduce((a, b) => b[0] > a[0] ? b : a)[1];
     return { part, minutes: Math.round(SECONDS[part] / 60), seconds: SECONDS[part], item: item(part, state) };
   }
-  const item = (part, state, rng = Math.random) => ({ hear: hearItem, aloud: aloudItem, decode: decodeItem })[part](state, rng);
-  // Into the practice of the Listen door. A practice that has just been made is only this one thing. One that was begun goes on afterwards.
-  function place(session, it) {
-    const { items, pos } = session, begun = pos || items.some(q => q.put?.length || q.step || q.got?.length || ['ok', 'wrote', 'tries', 'ready', 'plays'].some(k => q[k]));
+  // long: a story of two minutes may come. Only the Listen door has the time for it
+  const item = (part, state, rng = Math.random, long = false) => ({ hear: hearItem, aloud: aloudItem, decode: decodeItem })[part](state, rng, long);
+  // ---------- The four parts behind the Listen door ----------
+  // The child does one at a time. session.items has only this one; what waits is in session.kept: part: its questions. A part that was begun goes on where it was, a part that was only opened is chosen anew.
+  const partOf = q => ['hear', 'aloud', 'decode'].includes(q.kind) ? q.kind : 'write';
+  const started = q => q.kind === 'aloud' ? !['look', 'ask'].includes(q.step) || !!(q.round || q.took || q.n) : q.kind === 'hear' ? !!(q.ready || q.got.length) : !!(q.put?.length || q.step || q.got?.length || ['ok', 'wrote', 'tries', 'said', 'shown2', 'retry'].some(k => q[k] !== undefined));
+  // Pick another: the choice is on the screen again
+  function leave(session) {
+    const { items, pos } = session, kept = session.kept ??= {};
+    if (items[pos].kind === 'pick') return;
+    const rest = items.splice(pos), part = partOf(rest[0]);
+    if (part === 'write' || rest.some(started)) kept[part] = rest;
+    items.push({ kind: 'pick' });
+  }
+  // One part instead of the choice. make: gives a new question of this part. Is false when there are no words to write any more: then a new practice is needed
+  function choose(session, part, make) {
+    const { items, pos } = session, kept = session.kept ??= {}, rest = items.splice(pos + 1); // behind the first choice are the words of the day
+    if (rest.length) kept.write = rest;
+    if (part === 'write' && !kept.write) return false;
     session.more = true;
-    if (items[pos].kind === it.kind) return; // it is open already
-    if (begun) items.splice(pos, 0, it); else session.items = [it];
+    items.splice(pos, 1, ...(kept[part] ?? [make()]));
+    delete kept[part];
+    return true;
+  }
+  // What was begun and waits: the choice says so
+  const waiting = ({ items, pos, kept = {} }) => Object.keys(kept).filter(p => kept[p].some(started) || p === 'write' && items.slice(0, pos).some(q => partOf(q) === 'write' && q.kind !== 'pick'));
+  // Before the last question of a part is left behind: when another part was begun, the choice comes once more. Says whether it does
+  function another(session) {
+    if (session?.door !== 'listen' || session.pos < session.items.length - 1 || session.items[session.pos].kind === 'pick' || !waiting(session).length) return false;
+    session.items.push({ kind: 'pick' });
+    return true;
+  }
+  // Straight to one part, from outside the choice
+  function place(session, it) {
+    if (session.items[session.pos].kind === it.kind) return; // it is open already
+    leave(session);
+    choose(session, partOf(it), () => it);
   }
 
   // ---------- A story to listen to ----------
@@ -49,8 +79,10 @@ const READ_OUT = (() => {
     while (level < 3 && last(level).length === 3 && share(last(level)) >= .8) level++;
     return level > 1 && last(level).length === 3 && share(last(level)) < .5 ? level - 1 : level;
   }
-  function hearItem(state, rng) {
-    const level = hearLevel(state), { heard } = state.spell, near = [...LISTENING].sort((a, b) => Math.abs(a.level - level) - Math.abs(b.level - level) || a.level - b.level);
+  function hearItem(state, rng, long) {
+    const level = hearLevel(state), { heard } = state.spell, day = list => list.reduce((d, t) => heard[t.id]?.date > d ? heard[t.id].date : d, ''), of = yes => LISTENING.filter(t => !!t.long === yes);
+    const two = long && level === 3 && day(of(true)) <= day(of(false)); // turn by turn, a long one and a short one
+    const near = of(two).sort((a, b) => Math.abs(a.level - level) - Math.abs(b.level - level) || a.level - b.level);
     const id = oldest(near.map(t => t.id), heard), t = LISTENING.find(t => t.id === id);
     return { kind: 'hear', id, plays: 0, got: [], orders: t.ask.map(() => shuffled(rng, [0, 1, 2, 3])) };
   }
@@ -66,18 +98,38 @@ const READ_OUT = (() => {
     return Math.max(1, last && PIECES[id].level >= level && last.stuck / countWords(id) > .12 ? level - 1 : level);
   }
   function aloudItem(state) {
-    const level = aloudLevel(state), { read } = state.spell, ids = ALOUD_TEXTS.filter(t => t[1] === level).map(t => t[0]);
-    return { kind: 'aloud', id: ids.find(id => !read[id]) ?? ids.reduce((a, b) => read[b].date < read[a].date ? b : a), step: 'look' };
+    const level = aloudLevel(state), { read } = state.spell, ids = ALOUD_TEXTS.filter(t => t[1] === level).map(t => t[0]), old = missedWords(state);
+    return { kind: 'aloud', id: ids.find(id => !read[id]) ?? ids.reduce((a, b) => read[b].date < read[a].date ? b : a), step: old ? 'warm' : 'look', ...(old && { warm: old.wrong, from: old.id, n: 0 }) };
+  }
+  // The words that a grown-up crossed out in the newest weekly check, until they were practised (listen-check.js)
+  const lastCheck = ({ spell: { check } }) => Object.entries(check).sort((a, b) => a[0] < b[0] ? 1 : -1)[0]?.[1];
+  const missedWords = state => { const c = lastCheck(state); return c && !c.done && c.wrong.length ? c : null; };
+  // The parts of reading aloud, and in which one the child is. Without a recording there is nothing to listen to; one that only plays as a whole has no lines
+  const HARD_LINES = 3;
+  function aloudPart({ step, round, live, whole, warm }) {
+    const parts = [...(warm ? ['warm'] : []), 'read', ...(live ? [] : ['listen', ...(whole ? [] : ['lines'])]), 'words', 'again'];
+    const now = round ? 'again' : { warm: 'warm', whole: 'listen', hear: 'lines', tap: 'words', word: 'words' }[step] ?? 'read';
+    return [parts.indexOf(now) + 1, parts.length];
+  }
+  // What stands at the top instead of "Last one", when one question has many parts. Null: the usual number
+  function says({ items, pos, door }) {
+    const q = items[pos];
+    if (q.kind === 'pick') return 'Pick one';
+    if (pos < items.length - 1 || !['aloud', 'hear'].includes(q.kind)) return null;
+    const [n, of] = q.kind === 'aloud' ? aloudPart(q) : [q.tell ? 3 : q.ready ? 2 : 1, 3];
+    return `Part ${n} of ${of}`;
   }
   // How a word comes apart: { parts, how }. how: sounds, ed, beats, or odd (look at it as a whole). parts joined are the word again
-  const SOUND = /tch|dge|igh|eigh|ear|eer|air|oor|our|ore|sh|ch|th|ph|wh|ck|ng|qu|kn|wr|mb|ai|ay|ee|ea|ie|oa|oe|old|ow|ou|oo|oi|oy|aw|au|ew|ue|ar|or|er|ir|ur|([a-z])\1|./g;
+  // First a vowel with its silent e (cake: c-ake), then an ending with a silent e (house: h-ou-se), then the letters that make one sound together
+  const SOUND = /[aeiouy][^aeiouwxy]e(?=s?$)|(?:dge|[cgsvz]e|le)(?=s?$)|all(?=s?$)|el(?=s?$)|tch|dge|igh|eigh|ear|eer|air|oor|our|ore|sh|ch|th|ph|wh|gh|ck|ng(?!le)|nk|qu|kn|wr|mb|ai|ay|ee|ea|ie|oa|oe|old|ow|ou|oo|oi|oy|aw|au|ew|ue|ar|or|er|ir|ur|([a-z])\1|./g;
   function apart(word) {
     const w = lower(word), own = w.replace(/’s$/, ''), end = w.slice(own.length), odd = { parts: [w], how: 'odd' };
     if (Object.hasOwn(ALOUD_BEATS, own.replaceAll('-', ''))) { const beats = [...ALOUD_BEATS[own.replaceAll('-', '')]]; beats[beats.length - 1] += end; return { parts: beats, how: 'beats' }; }
     if (ALOUD_ODD.has(own) || w.includes('’')) return odd;
+    if (w === 'shall') return { parts: ['sh', 'a', 'll'], how: 'sounds' }; // not as in ball
     if (/[^aeiou]ed$/.test(w) && w.length > 4) return { parts: [w.slice(0, -2), 'ed'], how: 'ed' }; // jump-ed is one beat; wait-ed is in ALOUD_BEATS
-    if (/[aeiouy].*[^aeiou]e[sd]?$/.test(w)) { const m = w.match(/^([^aeiouy]+)(.+)$/); return m ? { parts: [m[1], m[2]], how: 'sounds' } : odd; } // a silent e stays with its vowel
-    return { parts: w.match(SOUND), how: 'sounds' };
+    const parts = w.match(SOUND);
+    return parts.length > 1 ? { parts, how: 'sounds' } : odd;
   }
   // About how many words a minute, to the nearest five. It says nothing about how well it was read
   const pace = (id, seconds) => seconds ? Math.max(5, Math.round(countWords(id) / seconds * 12) * 5) : null;
@@ -134,9 +186,10 @@ const READ_OUT = (() => {
   const extra = ({ items, pos }) => items.slice(pos).reduce((n, q) => n + (q.kind === 'decode' && q.ok === undefined ? q.words.length - q.got.length - 1 : 0), 0);
 
   // ---------- Records ----------
-  const fresh = () => ({ read: {}, decode: {} }); // read: piece: { date, times, stuck, words, seconds: first and last time }. decode: sound: { date, right, of }
+  const fresh = () => ({ read: {}, decode: {}, check: {} }); // check: date: { id, wrong: words, marks: [exact, stops, voice], done: the words were practised }. read: piece: { date, times, stuck, words, seconds: first and last time }. decode: sound: { date, right, of }
   function record({ spell }, it, today) {
     if (it.kind === 'aloud') {
+      if (it.warm) for (const c of Object.values(spell.check)) if (c.id === it.from) c.done = true;
       const old = spell.read[it.id], seconds = (it.took ?? []).filter(Boolean).map(s => Math.min(Math.max(Math.round(s), 1), 900));
       spell.read[it.id] = { date: today, times: Math.min((old?.times ?? 0) + 1, 999), stuck: (it.hard ?? []).length, words: (it.hard ?? []).slice(0, 20), seconds: old?.seconds.length ? [old.seconds[0], ...seconds.slice(-1)] : seconds.slice(0, 2) };
     }
@@ -145,13 +198,15 @@ const READ_OUT = (() => {
       if (own.length) spell.decode[g] = { date: today, right: own.filter(Boolean).length, of: own.length };
     }
   }
+  const isIn = (id, word) => PIECES[id].lines.some(l => wordsIn(l).some(x => lower(x) === word));
   // From a backup. day, whole and keep are the ones of spelling.js
   function clean(r, { day, whole, keep, result, copy }) {
-    const good = (r, id) => day(r?.date) && whole(r.times, 1, 999) && Array.isArray(r.words) && r.words.length <= 20 && r.words.every(w => PIECES[id].lines.some(l => wordsIn(l).some(x => lower(x) === w))) && whole(r.stuck, r.words.length, 200)
+    const good = (r, id) => day(r?.date) && whole(r.times, 1, 999) && Array.isArray(r.words) && r.words.length <= 20 && r.words.every(w => isIn(id, w)) && whole(r.stuck, r.words.length, 200)
       && Array.isArray(r.seconds) && r.seconds.length <= 2 && r.seconds.every(s => whole(s, 1, 900));
     const read = Object.fromEntries(Object.entries(keep(r.read, k => Object.hasOwn(PIECES, k), () => true)).filter(([id, x]) => good(x, id)).map(([id, { date, times, stuck, words, seconds }]) => [id, { date, times, stuck, words: [...words], seconds: [...seconds] }]));
-    return { read, decode: keep(r.decode, k => Object.hasOwn(SILLY, k), result, copy) };
+    const check = keep(r.check, day, c => Object.hasOwn(PIECES, c?.id) && Array.isArray(c.wrong) && c.wrong.length <= 3 && c.wrong.every(w => isIn(c.id, w)) && Array.isArray(c.marks) && c.marks.length === 3 && c.marks.every(m => typeof m === 'boolean'), ({ id, wrong, marks, done }) => ({ id, wrong: [...wrong], marks: [...marks], ...(done === true && { done }) }));
+    return { read, check, decode: keep(r.decode, k => Object.hasOwn(SILLY, k), result, copy) };
   }
-  return { SECONDS, PIECES, forToday, item, place, unsure, hearLevel, aloudLevel, wordsIn, lower, countWords, apart, pace, cut, isSilly, rhymeOf, soundsFor, realWords, teachAgain, extra, fresh, record, clean };
+  return { SECONDS, PIECES, HARD_LINES, forToday, item, place, leave, choose, waiting, another, says, aloudPart, unsure, hearLevel, aloudLevel, wordsIn, lower, countWords, apart, pace, cut, isSilly, rhymeOf, soundsFor, realWords, teachAgain, extra, fresh, record, clean };
 })();
 if (typeof module !== 'undefined') module.exports = READ_OUT;

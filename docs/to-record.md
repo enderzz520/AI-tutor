@@ -4,9 +4,19 @@
 现在这些都由 iPad 自带的声音念（先找澳洲英语）。家长同意以后再录。录好的词，要在 `spelling.js` 的 `recorded` 里登记，网页才会放录音。
 
 - 词：541 个，每个念「词、句子」。
-- 短文：60 段。
+- 短文：65 段，按句子分成 576 个文件。
+- 朗读示范：36 段，319 行。
 - 听写：80 句，按听写的速度慢慢念。
 - 旧的 100 个词和 40 句听写都有录音，没有改过。
+
+## 家长同意以后怎么录朗读和听力
+
+台词在 `tools/listen-lines.js`，由题库自动排出来，格式和 `tools/make-audio.py` 读的小课台词一样：文件名对一句话。
+
+1. 在 `tools/make-audio.py` 的 `LESSONS` 里，去掉 `listen=…` 那一行最前面的 `#`。
+2. 运行 `python tools/make-audio.py`。它只补还没有的，会听一遍检查，最后列出要人工再听的文件。
+3. 在 `test/audio.test.js` 的 `LINES` 里加上 `LISTEN_LINES`，并放宽 16 MB 的上限。这些一共大约 44 分钟，48 kbit/s 时约 16 MB，要先想好 iPad 离线时存不存。
+4. 网页现在还是用 iPad 自带的声音念，要另外改成放录音。
 
 ## 词
 
@@ -1267,3 +1277,928 @@ Emma and Lily are twins. One day they swapped jumpers and sat in each other’s 
 ### A message from the vet（goatvet）
 
 Hello, Mr Brown. This is the vet. Your goat is much better today, and we know now why she was sick. In her tummy we found a sock, a bus ticket and half a hat. You can pick her up after two o’clock. Please keep your wardrobe shut from now on.
+
+### A message about camp（campnotice）
+
+Hello, Year 3 children and families. This is a message about our school camp. Please listen to the end, because one thing has changed. We leave on Thursday, not on Wednesday. The bus will wait at the side gate, next to the bike shed. It goes at eight o’clock sharp. Last year we waited twenty minutes for one family. Then we found out that they were sitting on the wrong bus. That bus was going to the airport. Each child may bring one bag. You must be able to carry it yourself, all the way up the hill to the cabins. Pack a warm jumper, a raincoat, a torch and two pairs of shoes. One pair will get wet. We promise. Please do not bring any lollies. The possums at the camp can open zips, and they have very good noses. There are six children in each cabin. Children, write down the names of two friends, and we will put you with at least one of them. Give your list to Miss Hill by Monday. On the first night we will cook dinner on a fire. If there is a food that you cannot eat, please tell us now, and not when the sausages are ready. Phones stay at home. If you feel a bit homesick at night, that is fine. Come and knock on the door of the teachers’ cabin. We have warm milk, a pack of cards and a very old teddy called Kevin. He has been to camp more often than anybody else. We will be back on Saturday at three o’clock. Parents, please put an old towel on the car seat before you pick up your child. You will soon see why.
+
+### Two guests for the weekend（guineapigs）
+
+Thank you for taking our class guinea pigs home for the weekend. Their names are Salt and Button. Salt is white. Button is brown, and she is the one who bites shoelaces. Here is what you need to do. First, find a quiet place for the cage. Keep it out of the sun, and keep it away from the television. Guinea pigs have very good ears, and they do not like football. Every morning, give them a lot of hay. They need hay all day, because their teeth never stop growing. Chewing keeps the teeth short. Then wash the water bottle and fill it up again. Check that water comes out. Last month somebody looked at the bottle and said, “Look, it is still full.” It was still full because it was blocked. In the evening they get vegetables. Each of them can have a slice of capsicum and a few green leaves. Never give them potato or chocolate. That can make them very sick. You may take them out, but sit down on the floor first. Put one hand under the chest and the other hand under the bottom. If you stand up and they wriggle, it is a long way down. When guinea pigs are happy, they jump straight up into the air and twist around. It looks strange, but nobody needs to call the vet. If one of them stops eating, that is different. Then you do need to call the vet, and you need to do it on the same day. The number is on the lid. On Monday, please bring back two guinea pigs. In March a boy brought back five. It was not his fault. It was a surprise for all of us, and most of all for Button.
+
+### A little bit late（oldbook）
+
+Max was helping Grandpa to clean out the shed. Behind a box of rusty nails he found a library book about sharks. A spider was living on page ten. “Oh dear,” said Grandpa. He opened the cover and looked at the date inside. “I borrowed this when I was nine.” “How old are you now?” asked Max. “Sixty-nine,” said Grandpa quietly. Max worked it out. Then he worked it out again, because he did not like the answer. “What do you have to pay when a book is late?” he asked. “Two cents a day,” said Grandpa, and he sat down on a bucket. They did the sum on the wall of the shed with a piece of chalk. It came to more than four hundred dollars. “We could put it back behind the nails,” said Grandpa. “No,” said Max. “We are going to be brave.” So on Saturday they put on clean shirts and walked to the library. Grandpa carried the book. Max carried his money box, just in case. There was a long line, and Grandpa let everybody go in front of him. At last there was nobody left. Grandpa put the book on the desk. “I am a little bit late,” he said. The librarian looked at the date. Her eyebrows went up and up. She called two other people, and they looked at it, too. Grandpa went as red as a tomato. “You do not have to pay,” said the librarian. “We stopped doing that years ago. But there is one thing that I would like to know.” “Yes?” said Grandpa. “Was it a good book?” Grandpa smiled for the first time that day. “I never finished it,” he said. “Could I borrow it for two more weeks?”
+
+### Tree Number Three（treethree）
+
+Everybody wanted to be the dragon in the school play. Emma wanted it most of all. She had learned all the dragon’s words, and she had practised her roar in the bath for a week. But when Miss Hill read out the list, Ben was the dragon. Emma was Tree Number Three. “A tree does not even say anything,” she told Dad that night. “Then be the best tree that they have ever seen,” said Dad. So Emma practised. She stood still while she brushed her teeth. She stood still at the bus stop, until a dog got much too interested in her leg. By Friday she could stand still for nine minutes. On the night of the play the hall was full. The dragon stamped onto the stage, and the little ones in the front row squealed. Then Ben stopped. His mouth was open, but nothing came out. He had forgotten his words. It was so quiet that Emma could hear the clock. She knew what the dragon had to say. But trees cannot talk. Or can they? “Dragon!” said Emma in a deep, slow, leafy voice. “I am an old tree, and I hear everything. Did you not say that you were looking for the king?” Ben blinked. “Yes!” he roared. “I am looking for the king, and I am hungry!” The play went on, and nobody in the hall knew that anything had gone wrong. At the end the dragon got a very big clap. Ben took off his dragon head. He walked to the back of the stage and pulled Tree Number Three to the front. “A talking tree! What a clever idea,” said the lady next to Dad. “Who thought of that?” Dad smiled. “I think it just grew,” he said.
+
+### Asleep upside down（bats）
+
+If you slept upside down, your family would worry about you. For a bat it is the most normal thing in the world. Let’s find out why. A bat has big, thin wings, but its legs are small and weak. A bird can jump up from the ground and fly away. For most bats that is very hard. So a bat climbs up high and hangs there. When it wants to leave, it just lets go. It drops, it opens its wings, and off it flies. But doesn’t it get tired? If you hang from a bar, your hands soon begin to hurt. A bat’s feet work in a different way. Its own weight pulls its toes shut, and they lock like a hook. That is why a bat can sleep up there and not fall down. The biggest bats in Australia are called flying foxes. They are not foxes, but their furry faces do look a bit like a fox’s face. During the day, thousands of them can hang in the same group of trees. It is noisy, it is smelly, and they squabble over the best branch. When the sun goes down, they fly out to find food. A flying fox can travel fifty kilometres in one night. It eats fruit, and it drinks the sweet juice in flowers. While it drinks, it gets yellow dust all over its face. It carries this dust to the flowers of the next tree, and then that tree can make seeds. So the forest needs its bats. And how does a flying fox go to the toilet? That is a very good question. It turns the right way up, holds on with its thumbs, and turns back when it is finished. Never touch a bat, even if it looks sad or hurt. If you find one on the ground, tell a grown-up. There are people who know how to help it.
+
+## 朗读示范，一行一个文件
+
+| 文件名 | 台词 |
+|---|---|
+| listen-read-frog-1 | A frog sat on a log. |
+| listen-read-frog-2 | “Is this your log?” said a duck. |
+| listen-read-frog-3 | “Yes,” said the frog. |
+| listen-read-frog-4 | “Can I sit on it too?” |
+| listen-read-frog-5 | “Yes, but do not hop.” |
+| listen-read-frog-6 | The duck sat down. |
+| listen-read-frog-7 | The log went plop! |
+| listen-read-frog-8 | “Now it is a boat,” said the duck. |
+| listen-read-wetdog-1 | Get the dog in the tub. |
+| listen-read-wetdog-2 | Rub, rub, rub! |
+| listen-read-wetdog-3 | Get the mud off his back. |
+| listen-read-wetdog-4 | Scrub, scrub, scrub! |
+| listen-read-wetdog-5 | Get the soap off his ears. |
+| listen-read-wetdog-6 | Splash, splash, splash! |
+| listen-read-wetdog-7 | Now the dog is clean and dry. |
+| listen-read-wetdog-8 | Oh no! Here comes the mud. |
+| listen-read-wetdog-9 | Dash, dash, dash! |
+| listen-read-whohat-1 | “Who has my hat?” said Tom. |
+| listen-read-whohat-2 | “Not me,” said the cat. |
+| listen-read-whohat-3 | “Not me,” said the hen. |
+| listen-read-whohat-4 | “Not me,” said the pig. |
+| listen-read-whohat-5 | “Then what is that on your head?” |
+| listen-read-whohat-6 | “This?” said the pig. |
+| listen-read-whohat-7 | “This is my hat. Yours was my lunch.” |
+| listen-read-bigred-1 | Here is the big red bus. |
+| listen-read-bigred-2 | Beep, beep! |
+| listen-read-bigred-3 | Ten kids get on. |
+| listen-read-bigred-4 | Off we go, up the hill. |
+| listen-read-bigred-5 | Bump, bump, bump! |
+| listen-read-bigred-6 | Stop at the shop. |
+| listen-read-bigred-7 | Stop at the park. |
+| listen-read-bigred-8 | “Is this my stop?” said Sam. |
+| listen-read-bigred-9 | “Yes, it is. Run, Sam, run!” |
+| listen-read-moonnight-1 | I can see the moon tonight. |
+| listen-read-moonnight-2 | Is there a man up there? |
+| listen-read-moonnight-3 | Does he have a bed? |
+| listen-read-moonnight-4 | Does he have a lamp? |
+| listen-read-moonnight-5 | Does he brush his teeth? |
+| listen-read-moonnight-6 | I wave at him. |
+| listen-read-moonnight-7 | I think he waves back. |
+| listen-read-moonnight-8 | “Go to sleep,” says Mum. |
+| listen-read-moonnight-9 | “Both of you!” |
+| listen-read-stuckjar-1 | Ruby put her hand in the jar. |
+| listen-read-stuckjar-2 | She got one big lolly. |
+| listen-read-stuckjar-3 | But her hand was stuck! |
+| listen-read-stuckjar-4 | She pulled and pulled. |
+| listen-read-stuckjar-5 | “Let go of the lolly,” said Mum. |
+| listen-read-stuckjar-6 | “But I want it!” said Ruby. |
+| listen-read-stuckjar-7 | “Then keep the jar,” said Mum. |
+| listen-read-stuckjar-8 | Ruby let go. |
+| listen-read-raindrop-1 | Drip, drop, on the shed. |
+| listen-read-raindrop-2 | Drip, drop, on my head. |
+| listen-read-raindrop-3 | Rain on the roof and rain on the road. |
+| listen-read-raindrop-4 | Rain on the back of a big green toad. |
+| listen-read-raindrop-5 | Do I want to go in? |
+| listen-read-raindrop-6 | No, not yet! |
+| listen-read-raindrop-7 | I like the rain, and I like to get wet. |
+| listen-read-shopegg-1 | “Can you go to the shop, Ben?” |
+| listen-read-shopegg-2 | “Yes, Mum. What do we need?” |
+| listen-read-shopegg-3 | “Six eggs. Do not run!” |
+| listen-read-shopegg-4 | Ben did not run. |
+| listen-read-shopegg-5 | But he did skip. |
+| listen-read-shopegg-6 | And he did hop. |
+| listen-read-shopegg-7 | Crack! |
+| listen-read-shopegg-8 | “How many eggs do we have?” said Mum. |
+| listen-read-shopegg-9 | “Do you like flat eggs?” said Ben. |
+| listen-read-bugrug-1 | A bug sat on a rug. |
+| listen-read-bugrug-2 | He had a red hat and a red bag. |
+| listen-read-bugrug-3 | “Where are you going?” said the ant. |
+| listen-read-bugrug-4 | “To the end of the rug,” said the bug. |
+| listen-read-bugrug-5 | “Is it far?” |
+| listen-read-bugrug-6 | “Yes. It will take all day. |
+| listen-read-bugrug-7 | I have packed a cake.” |
+| listen-read-babysleep-1 | Shh! The baby is asleep. |
+| listen-read-babysleep-2 | Do not jump. |
+| listen-read-babysleep-3 | Do not sing. |
+| listen-read-babysleep-4 | Do not let the dog in. |
+| listen-read-babysleep-5 | Tiptoe, tiptoe. |
+| listen-read-babysleep-6 | I went past the cot. |
+| listen-read-babysleep-7 | Then I sat on the toy duck. |
+| listen-read-babysleep-8 | Quack! |
+| listen-read-babysleep-9 | “Waaa!” said the baby. |
+| listen-read-babysleep-10 | It was not me. It was the duck. |
+| listen-read-fishwish-1 | A small fish had a wish. |
+| listen-read-fishwish-2 | “I wish I had legs,” said the fish. |
+| listen-read-fishwish-3 | “What for?” said the crab. |
+| listen-read-fishwish-4 | “To run and to kick a ball.” |
+| listen-read-fishwish-5 | “I have ten legs,” said the crab. |
+| listen-read-fishwish-6 | “Do you kick a ball?” |
+| listen-read-fishwish-7 | “No. I just trip a lot.” |
+| listen-read-snailmail-1 | “I am late, late, late!” said the snail. |
+| listen-read-snailmail-2 | “What are you late for?” said the bee. |
+| listen-read-snailmail-3 | “Lunch,” said the snail. |
+| listen-read-snailmail-4 | “But it is time for bed!” |
+| listen-read-snailmail-5 | “Oh,” said the snail. |
+| listen-read-snailmail-6 | “Then I am not late. |
+| listen-read-snailmail-7 | I am very, very early for the next one.” |
+| listen-read-pirate-1 | “All aboard!” shouted Captain Grace. |
+| listen-read-pirate-2 | “Where are we going?” asked Max. |
+| listen-read-pirate-3 | “To Biscuit Island, of course. |
+| listen-read-pirate-4 | Pull up the anchor! Hold on to your hats!” |
+| listen-read-pirate-5 | The wind blew and the waves went splash. |
+| listen-read-pirate-6 | “Captain, I can see land!” called Max. |
+| listen-read-pirate-7 | “Is it made of biscuits?” |
+| listen-read-pirate-8 | “No, Captain. It is made of carpet.” |
+| listen-read-pirate-9 | Dad put his head around the door. |
+| listen-read-pirate-10 | “Pirates,” he said, “please get off the couch. |
+| listen-read-pirate-11 | It is time to brush your teeth.” |
+| listen-read-dragoncold-1 | A dragon had a very bad cold. |
+| listen-read-dragoncold-2 | “Ah … ah … ah … choo!” |
+| listen-read-dragoncold-3 | Out came a big puff of fire, and it burnt the curtains. |
+| listen-read-dragoncold-4 | “Bless you,” said the knight. “Do you need a tissue?” |
+| listen-read-dragoncold-5 | “I had one,” said the dragon sadly. “It is ash now.” |
+| listen-read-dragoncold-6 | “What about some hot soup?” |
+| listen-read-dragoncold-7 | “Soup would be lovely. Shall I warm it up?” |
+| listen-read-dragoncold-8 | “No!” said the knight quickly. |
+| listen-read-dragoncold-9 | “Please just sit still and point your nose at the window.” |
+| listen-read-trainbeat-1 | Clickety clack, clickety clack, |
+| listen-read-trainbeat-2 | the long night train goes down the track. |
+| listen-read-trainbeat-3 | Past the farm and past the mill, |
+| listen-read-trainbeat-4 | over the river and round the hill. |
+| listen-read-trainbeat-5 | Who is awake? Who can it be? |
+| listen-read-trainbeat-6 | Only the driver, the moon and me. |
+| listen-read-trainbeat-7 | The cows are asleep and so are the sheep. |
+| listen-read-trainbeat-8 | The driver goes toot, and there isn’t a peep. |
+| listen-read-trainbeat-9 | Clickety clack, now the sky is red. |
+| listen-read-trainbeat-10 | Hello, Grandma! Where is my bed? |
+| listen-read-homework-1 | “Where is your homework, Sam?” asked Miss Hill. |
+| listen-read-homework-2 | “You will not believe me,” said Sam. |
+| listen-read-homework-3 | “Did the dog eat it?” |
+| listen-read-homework-4 | “No, Miss Hill. My dog is very clever. He did it for me.” |
+| listen-read-homework-5 | “Really? May I see it?” |
+| listen-read-homework-6 | Sam held up a page. |
+| listen-read-homework-7 | There were three muddy paw prints on it, and one corner was missing. |
+| listen-read-homework-8 | “Well,” said Miss Hill, “his spelling is not very good. |
+| listen-read-homework-9 | But I must say that his drawing is wonderful.” |
+| listen-read-kookaburra-1 | Early in the morning, somebody laughs in the gum tree. |
+| listen-read-kookaburra-2 | Koo-koo-koo-ka-ka-ka! |
+| listen-read-kookaburra-3 | Is it a joke? No, it is a kookaburra. |
+| listen-read-kookaburra-4 | It is telling the other birds, “This is my tree. Keep out!” |
+| listen-read-kookaburra-5 | The whole family joins in, and it gets louder and louder. |
+| listen-read-kookaburra-6 | A kookaburra eats insects, lizards and even small snakes. |
+| listen-read-kookaburra-7 | It sits very still, looks down and then drops like a stone. |
+| listen-read-kookaburra-8 | So why does it sound so happy? |
+| listen-read-kookaburra-9 | Maybe it knows what is for breakfast. |
+| listen-read-shoelace-1 | Are you ready? Then look at your shoe. |
+| listen-read-shoelace-2 | Take a lace in each hand. |
+| listen-read-shoelace-3 | Cross them over, tuck one under and pull it tight. |
+| listen-read-shoelace-4 | Now make a loop. It looks like a bunny ear. |
+| listen-read-shoelace-5 | Take the other lace around the ear, push it through the hole and pull. |
+| listen-read-shoelace-6 | Did it work? |
+| listen-read-shoelace-7 | If it did, stand up and take a bow. |
+| listen-read-shoelace-8 | If it did not, do not worry. |
+| listen-read-shoelace-9 | Everybody ties their shoe to the chair the first time. |
+| listen-read-lostsock-1 | Two socks went into the wash, but only one came out. |
+| listen-read-lostsock-2 | “Where is my brother?” cried the left sock. |
+| listen-read-lostsock-3 | “He was right behind me!” |
+| listen-read-lostsock-4 | They looked in the machine. They looked under the bed. |
+| listen-read-lostsock-5 | They asked the pyjamas, but the pyjamas had seen nothing. |
+| listen-read-lostsock-6 | A week later, a letter came. |
+| listen-read-lostsock-7 | “Dear Lefty, I am at the beach. |
+| listen-read-lostsock-8 | There is sand between my toes, and I do not have to smell feet. |
+| listen-read-lostsock-9 | Come and see me soon! |
+| listen-read-lostsock-10 | Love, Righty.” |
+| listen-read-tenmore-1 | “Time to go home!” called Dad. |
+| listen-read-tenmore-2 | “Five more minutes!” called Emma. |
+| listen-read-tenmore-3 | “You said that five minutes ago.” |
+| listen-read-tenmore-4 | “That was a different five.” |
+| listen-read-tenmore-5 | “How many fives do you have, Emma?” |
+| listen-read-tenmore-6 | “Lots! I keep them in my pocket.” |
+| listen-read-tenmore-7 | “Can I have one?” asked Dad. |
+| listen-read-tenmore-8 | “What do you want it for?” |
+| listen-read-tenmore-9 | “I would like to sit down on this bench.” |
+| listen-read-tenmore-10 | So Emma gave Dad five minutes, and she sat down next to him. |
+| listen-read-tenmore-11 | They watched the ducks until the sun went down. |
+| listen-read-bouncy-1 | One hop, two hops, look at me go! |
+| listen-read-bouncy-2 | Nobody told me to take it slow. |
+| listen-read-bouncy-3 | Over the log and over the creek, |
+| listen-read-bouncy-4 | I could keep hopping for more than a week. |
+| listen-read-bouncy-5 | My tail goes thump and my feet go thud. |
+| listen-read-bouncy-6 | Watch out, wombat! Watch out for the mud! |
+| listen-read-bouncy-7 | Can you go backwards? No, not me! |
+| listen-read-bouncy-8 | Can you stop quickly? Wait and see! |
+| listen-read-bouncy-9 | One hop, two hops, down comes the sun. |
+| listen-read-bouncy-10 | Where did I start from? I will have to run! |
+| listen-read-newkid-1 | Jack stood at the gate. It was his first day at the new school. |
+| listen-read-newkid-2 | “Hello,” said a girl with a red bag. “Are you lost?” |
+| listen-read-newkid-3 | “A bit,” said Jack. |
+| listen-read-newkid-4 | “I got lost when I was new. |
+| listen-read-newkid-5 | I went into the wrong room and did maths with the big kids.” |
+| listen-read-newkid-6 | “Was it scary?” |
+| listen-read-newkid-7 | “No, they gave me a sticker! Come on, I will show you where the good trees are.” |
+| listen-read-newkid-8 | Jack smiled. It was not such a bad day after all. |
+| listen-read-cloudshapes-1 | “Look up,” said Ruby. “That cloud is a sheep.” |
+| listen-read-cloudshapes-2 | “No, it is a bowl of ice cream,” said Ben. |
+| listen-read-cloudshapes-3 | “How can it be ice cream? It has legs!” |
+| listen-read-cloudshapes-4 | “Those are spoons,” said Ben. |
+| listen-read-cloudshapes-5 | The wind blew, and the cloud got longer and longer. |
+| listen-read-cloudshapes-6 | “Now it is a crocodile,” said Ruby. |
+| listen-read-cloudshapes-7 | “It is eating my ice cream!” cried Ben. |
+| listen-read-cloudshapes-8 | Just then a big, cold drop fell on his nose. |
+| listen-read-cloudshapes-9 | “What do you see now?” asked Ruby. |
+| listen-read-cloudshapes-10 | “Rain,” said Ben. “Run!” |
+| listen-read-robotcook-1 | “Good morning. I am your new robot. What would you like for breakfast?” |
+| listen-read-robotcook-2 | “Toast, please,” said Grace. |
+| listen-read-robotcook-3 | “One toast. Do you want it hot?” |
+| listen-read-robotcook-4 | “Yes, please.” |
+| listen-read-robotcook-5 | “Do you want it flat or round?” |
+| listen-read-robotcook-6 | “Flat, please.” |
+| listen-read-robotcook-7 | “Do you want socks on it?” |
+| listen-read-robotcook-8 | “What? No! Who puts socks on toast?” |
+| listen-read-robotcook-9 | “Sorry,” said the robot. “I have mixed up my lists. |
+| listen-read-robotcook-10 | One moment, please.” |
+| listen-read-robotcook-11 | “Why?” asked Grace. |
+| listen-read-robotcook-12 | “I have just put butter in your shoes.” |
+| listen-read-stormnight-1 | Boom! The thunder shook the windows, and Emma hid under the blanket. |
+| listen-read-stormnight-2 | “Count with me,” said Grandpa. “Start when you see the lightning.” |
+| listen-read-stormnight-3 | Flash! “One, two, three, four, five, six,” whispered Emma. Boom! |
+| listen-read-stormnight-4 | “Six seconds,” said Grandpa. “That storm is about two kilometres away.” |
+| listen-read-stormnight-5 | They counted again. This time they got to nine. |
+| listen-read-stormnight-6 | “Is it getting closer?” asked Emma. |
+| listen-read-stormnight-7 | “What do you think?” |
+| listen-read-stormnight-8 | “No,” said Emma, and she smiled. “It is going to somebody else’s house.” |
+| listen-read-fussyking-1 | Once there was a king who hated peas. |
+| listen-read-fussyking-2 | “Take them away!” he roared. “They are green, they are round, and they roll off my fork.” |
+| listen-read-fussyking-3 | The cook hid them in a pie, but the king found every one. |
+| listen-read-fussyking-4 | She hid them in a cake, and he found them, too. |
+| listen-read-fussyking-5 | At last she put one single pea on a golden plate. |
+| listen-read-fussyking-6 | “This is too good for you, Your Majesty,” she said. |
+| listen-read-fussyking-7 | “What?” cried the king. “Give it to me at once!” |
+| listen-read-echidna-1 | What has spikes like a hedgehog, a pouch like a kangaroo, and lays eggs like a chicken? |
+| listen-read-echidna-2 | It is the echidna. |
+| listen-read-echidna-3 | An echidna has no teeth at all. |
+| listen-read-echidna-4 | It pushes its long nose into an ant nest, and then out shoots its sticky tongue. |
+| listen-read-echidna-5 | Slurp! Hundreds of ants are gone. |
+| listen-read-echidna-6 | And what if a dog comes too close? |
+| listen-read-echidna-7 | The echidna does not run. It digs straight down until only the spikes are left. |
+| listen-read-echidna-8 | Would you want to bite that? |
+| listen-read-lasttwo-1 | There was one biscuit left, and there were two of us. |
+| listen-read-lasttwo-2 | “You have it,” said my brother politely. |
+| listen-read-lasttwo-3 | He is never polite. |
+| listen-read-lasttwo-4 | “No, you have it,” I said, and I watched his face. |
+| listen-read-lasttwo-5 | “Please, I insist!” he said. |
+| listen-read-lasttwo-6 | I picked up the biscuit and turned it over slowly. |
+| listen-read-lasttwo-7 | On the other side there was a very neat line of toothpaste. |
+| listen-read-lasttwo-8 | “Mum!” I called. “Would you like a biscuit?” |
+| listen-read-lasttwo-9 | I have never seen my brother run so fast. |
+| listen-read-seachant-1 | Up with the anchor and up with the sail! |
+| listen-read-seachant-2 | Pull, sailors, pull! |
+| listen-read-seachant-3 | We’re off to go looking for Wally the whale. |
+| listen-read-seachant-4 | Pull, sailors, pull! |
+| listen-read-seachant-5 | The captain is snoring, the cook has the flu, |
+| listen-read-seachant-6 | the parrot is steering, he hasn’t a clue. |
+| listen-read-seachant-7 | What is that shadow? What is that sound? |
+| listen-read-seachant-8 | Is Wally below us and swimming around? |
+| listen-read-seachant-9 | Hold on to your hats! He is under us now! |
+| listen-read-seachant-10 | Look at him, sailors. Wow! |
+| listen-read-timecapsule-1 | Dear person of the future, |
+| listen-read-timecapsule-2 | My name is Max, and I am eight years old. |
+| listen-read-timecapsule-3 | This letter is in a tin under the lemon tree. |
+| listen-read-timecapsule-4 | Do you still have dogs? I hope so. |
+| listen-read-timecapsule-5 | Do you still have homework? I hope not. |
+| listen-read-timecapsule-6 | We ride bikes, we lose our jumpers, and we argue about who sits in the front. |
+| listen-read-timecapsule-7 | I have also put in my second-best marble. |
+| listen-read-timecapsule-8 | If you are me, only older, did we ever get a dog? |
+| listen-read-umpire-1 | Good afternoon, and welcome to the backyard final! |
+| listen-read-umpire-2 | Grace has the bat, and her little brother has the ball. |
+| listen-read-umpire-3 | He runs in. He trips over the dog. What a player! |
+| listen-read-umpire-4 | Here comes the ball. Crack! It goes up, up, up, over the shed! |
+| listen-read-umpire-5 | Will it be a six? Will it be a broken window? |
+| listen-read-umpire-6 | The crowd is Grandma, and she holds her breath. |
+| listen-read-umpire-7 | Thump! It lands in the washing basket. |
+| listen-read-umpire-8 | “Out!” shouts Grandma. |
+| listen-read-umpire-9 | “And whoever hit that folds the towels.” |
+| listen-read-invisible-1 | “This is Trevor,” said Tom, and he pointed at an empty cage. |
+| listen-read-invisible-2 | “I can’t see anything,” I said. |
+| listen-read-invisible-3 | “Of course you can’t. He is invisible.” |
+| listen-read-invisible-4 | I looked closer. The water bowl was half empty. |
+| listen-read-invisible-5 | There was a little dent in the straw. |
+| listen-read-invisible-6 | “What does he eat?” I asked. |
+| listen-read-invisible-7 | “Mostly homework,” said Tom, “and sometimes one sock.” |
+| listen-read-invisible-8 | I laughed and put my finger through the bars. |
+| listen-read-invisible-9 | Something warm and wet licked it. |
+| listen-read-invisible-10 | “See?” said Tom. “He likes you.” |
+| listen-read-volcanocake-1 | “Stand back, everybody,” said Ben. “This is science.” |
+| listen-read-volcanocake-2 | He had built a mountain out of clay, with a hole at the top. |
+| listen-read-volcanocake-3 | He put in white powder, red colour and one squirt of soap. |
+| listen-read-volcanocake-4 | “And now for the secret,” he said. “Vinegar!” |
+| listen-read-volcanocake-5 | For one second, nothing happened. |
+| listen-read-volcanocake-6 | “Is it broken?” asked Ruby, and she leaned over to look. |
+| listen-read-volcanocake-7 | Whoosh! Red foam shot up, ran down the bench and dripped onto the floor. |
+| listen-read-volcanocake-8 | “No,” said Ben happily. “It is perfect.” |
+| listen-read-lighthouse-1 | High on a rock stands a lighthouse, tall and white. |
+| listen-read-lighthouse-2 | Long ago a keeper lived there with his cat. |
+| listen-read-lighthouse-3 | Every evening he climbed a hundred steps to light the lamp. |
+| listen-read-lighthouse-4 | “Are you coming?” he asked the cat. The cat never came. |
+| listen-read-lighthouse-5 | Then, one foggy night, the keeper fell asleep. |
+| listen-read-lighthouse-6 | Out at sea, a boat was looking for the light. |
+| listen-read-lighthouse-7 | Who climbed the hundred steps? |
+| listen-read-lighthouse-8 | Who sat on the keeper’s chest and yelled in his ear? |
+| listen-read-lighthouse-9 | Good cat. Very good cat. |
+| listen-read-argue-1 | “I go first,” said Left Foot. |
+| listen-read-argue-2 | “You always do,” said Right Foot. “It is my turn!” |
+| listen-read-argue-3 | “All right, then. Let’s both go first.” |
+| listen-read-argue-4 | They jumped. That was fun, but it was very slow. |
+| listen-read-argue-5 | “What if nobody goes first?” said Right Foot. |
+| listen-read-argue-6 | They stood still. It began to rain. |
+| listen-read-argue-7 | “This is silly,” said Left Foot. |
+| listen-read-argue-8 | “After you, then,” said Right Foot kindly. |
+| listen-read-argue-9 | “No, no. After you.” |
+| listen-read-argue-10 | High above them, a voice said, “Why am I still standing here?” |
+| listen-read-snorkel-1 | Put on your mask and snorkel, and look down. |
+| listen-read-snorkel-2 | All you hear is your own breathing: in, out, in, out. |
+| listen-read-snorkel-3 | A yellow fish swims past, and then a hundred more follow it. |
+| listen-read-snorkel-4 | What is that on the sand? Is it a rock? |
+| listen-read-snorkel-5 | The rock opens one eye and looks at you. |
+| listen-read-snorkel-6 | It is a ray, and it is almost as wide as your bed. |
+| listen-read-snorkel-7 | Slowly, it lifts its wings and flies away. |
+| listen-read-snorkel-8 | You want to shout, but you can’t. |
+
+## 听一小段，一句一个文件
+
+| 文件名 | 台词 |
+|---|---|
+| listen-story-lunchbox-1 | Emma opened her lunch box at school. |
+| listen-story-lunchbox-2 | There was no sandwich in it. |
+| listen-story-lunchbox-3 | There was a hammer, two nails and a tape measure. |
+| listen-story-lunchbox-4 | She had picked up Dad's tool box! |
+| listen-story-lunchbox-5 | At noon Dad came to the school gate. |
+| listen-story-lunchbox-6 | He was holding a cheese sandwich and laughing. |
+| listen-story-puddle-1 | Sam saw a puddle on the way home. |
+| listen-story-puddle-2 | It is only small, he said. |
+| listen-story-puddle-3 | He jumped in with both feet. |
+| listen-story-puddle-4 | The water came right up to his knees! |
+| listen-story-puddle-5 | One boot stayed at the bottom. |
+| listen-story-puddle-6 | Sam had to hop home on one foot. |
+| listen-story-puddle-7 | His sock was full of mud. |
+| listen-story-parrot-1 | Knock, knock! |
+| listen-story-parrot-2 | Grace ran to the front door. |
+| listen-story-parrot-3 | Nobody was there. |
+| listen-story-parrot-4 | She sat down again. |
+| listen-story-parrot-5 | Knock, knock! |
+| listen-story-parrot-6 | She ran to the back door. |
+| listen-story-parrot-7 | Nobody was there. |
+| listen-story-parrot-8 | Then she heard a laugh. |
+| listen-story-parrot-9 | It was Pepper, her green parrot. |
+| listen-story-parrot-10 | Pepper had learned a new sound. |
+| listen-story-hat-1 | Grandpa could not find his hat. |
+| listen-story-hat-2 | He looked under the bed. |
+| listen-story-hat-3 | He looked behind the couch. |
+| listen-story-hat-4 | He even looked in the fridge. |
+| listen-story-hat-5 | Ruby, have you seen my hat? |
+| listen-story-hat-6 | he asked. |
+| listen-story-hat-7 | Ruby started to giggle. |
+| listen-story-hat-8 | Grandpa, she said, touch the top of your head. |
+| listen-story-pool-1 | Good morning, everyone. |
+| listen-story-pool-2 | The big pool is open today. |
+| listen-story-pool-3 | The small pool is closed, because a duck has made her nest beside it. |
+| listen-story-pool-4 | Please walk around the nest and do not feed the duck. |
+| listen-story-pool-5 | The water slide opens at ten o'clock. |
+| listen-story-pool-6 | Have a good swim! |
+| listen-story-pancake-1 | Ben and Mum made pancakes. |
+| listen-story-pancake-2 | Mum threw hers up and caught it in the pan. |
+| listen-story-pancake-3 | My turn! |
+| listen-story-pancake-4 | said Ben. |
+| listen-story-pancake-5 | He threw his pancake up very hard. |
+| listen-story-pancake-6 | It did not come down. |
+| listen-story-pancake-7 | They both looked up. |
+| listen-story-pancake-8 | The pancake was stuck to the light! |
+| listen-story-snails-1 | Tom and Max had a snail race. |
+| listen-story-snails-2 | Tom's snail was called Rocket. |
+| listen-story-snails-3 | Max's snail was called Turtle. |
+| listen-story-snails-4 | Rocket went to sleep in his shell. |
+| listen-story-snails-5 | Turtle stopped to eat a leaf. |
+| listen-story-snails-6 | After one hour, an ant walked past them both and won. |
+| listen-story-plant-1 | Here is how to plant a bean. |
+| listen-story-plant-2 | First, fill a cup with soil. |
+| listen-story-plant-3 | Next, push the bean in with your finger. |
+| listen-story-plant-4 | Then pour on a little water. |
+| listen-story-plant-5 | Put the cup near a window, because plants need light. |
+| listen-story-plant-6 | In about a week, a green shoot will pop up. |
+| listen-story-sandwich-1 | Here is how to make a banana sandwich. |
+| listen-story-sandwich-2 | First, get two slices of bread. |
+| listen-story-sandwich-3 | Peel the banana and squash it with a fork. |
+| listen-story-sandwich-4 | Spread it on one slice. |
+| listen-story-sandwich-5 | Put the other slice on top. |
+| listen-story-sandwich-6 | Now cut the sandwich in half and give one half to me! |
+| listen-story-oneshoe-1 | Hurry up, Sam, said Dad. |
+| listen-story-oneshoe-2 | I can't, said Sam. |
+| listen-story-oneshoe-3 | I have only one shoe. |
+| listen-story-oneshoe-4 | Where is the other one? |
+| listen-story-oneshoe-5 | asked Dad. |
+| listen-story-oneshoe-6 | Sam looked at Pickle the dog. |
+| listen-story-oneshoe-7 | Pickle was under the table. |
+| listen-story-oneshoe-8 | He was chewing something blue. |
+| listen-story-oneshoe-9 | I think Pickle wants to come to school too, said Sam. |
+| listen-story-closing-1 | The library is closing in ten minutes. |
+| listen-story-closing-2 | Please bring your books to the front desk. |
+| listen-story-closing-3 | Please look around you, too, and take all your things home. |
+| listen-story-closing-4 | Yesterday somebody left an egg sandwich in a beanbag. |
+| listen-story-closing-5 | We found it this morning with our noses. |
+| listen-story-greenlunch-1 | A green caterpillar sat on a leaf. |
+| listen-story-greenlunch-2 | I am hungry, she said. |
+| listen-story-greenlunch-3 | So she ate the leaf that she was sitting on. |
+| listen-story-greenlunch-4 | Crunch, crunch, crunch. |
+| listen-story-greenlunch-5 | Soon there was no leaf left. |
+| listen-story-greenlunch-6 | Plop! |
+| listen-story-greenlunch-7 | She fell into Grace's lunch box. |
+| listen-story-greenlunch-8 | Oh good, said the caterpillar. |
+| listen-story-greenlunch-9 | Salad! |
+| listen-story-dryduck-1 | Ducks swim all day, but their feathers do not get soggy. |
+| listen-story-dryduck-2 | A duck has oil near its tail. |
+| listen-story-dryduck-3 | It rubs the oil onto its feathers with its beak. |
+| listen-story-dryduck-4 | Water cannot get through the oil. |
+| listen-story-dryduck-5 | It just rolls off in little drops. |
+| listen-story-wakeup-1 | Put down your pencils, please. |
+| listen-story-wakeup-2 | Stand behind your chair. |
+| listen-story-wakeup-3 | Now put one hand on your head. |
+| listen-story-wakeup-4 | Put your other hand on your nose. |
+| listen-story-wakeup-5 | Hop on the spot three times. |
+| listen-story-wakeup-6 | Very good! |
+| listen-story-wakeup-7 | Now sit down again. |
+| listen-story-wakeup-8 | That was just to wake you up. |
+| listen-story-lemonade-1 | One lemonade, please, said Mr Lee. |
+| listen-story-lemonade-2 | That is two dollars, said Ruby. |
+| listen-story-lemonade-3 | Mr Lee took a big sip. |
+| listen-story-lemonade-4 | His eyes went round and his mouth went small. |
+| listen-story-lemonade-5 | Did you put sugar in this? |
+| listen-story-lemonade-6 | he asked. |
+| listen-story-lemonade-7 | Oh, said Ruby. |
+| listen-story-lemonade-8 | I knew that I forgot something. |
+| listen-story-kiteday-1 | Good morning! |
+| listen-story-kiteday-2 | Here is the weather for today. |
+| listen-story-kiteday-3 | It will be sunny, with no wind, until lunch time. |
+| listen-story-kiteday-4 | After lunch it will get windy, so hold on to your hat. |
+| listen-story-kiteday-5 | In the evening it will pour with rain. |
+| listen-story-kiteday-6 | If you want to fly a kite, pick the right time! |
+| listen-story-cupboard-1 | Max wanted to jump out and scare his sister. |
+| listen-story-cupboard-2 | He hid in the big cupboard and waited. |
+| listen-story-cupboard-3 | He waited and waited. |
+| listen-story-cupboard-4 | It was warm and dark in there. |
+| listen-story-cupboard-5 | At six o'clock Mum opened the cupboard to get a towel. |
+| listen-story-cupboard-6 | She heard a loud snore. |
+| listen-story-seastar-1 | A sea star has no brain and no blood. |
+| listen-story-seastar-2 | Most sea stars have five arms. |
+| listen-story-seastar-3 | If a crab bites one off, the sea star can grow a new arm. |
+| listen-story-seastar-4 | That can take a whole year. |
+| listen-story-seastar-5 | It has a tiny eye at the end of every arm. |
+| listen-story-tummytooth-1 | Hello, Grandma, said Ben. |
+| listen-story-tummytooth-2 | I lost a tooth! |
+| listen-story-tummytooth-3 | Well done, said Grandma. |
+| listen-story-tummytooth-4 | Did you put it under your pillow? |
+| listen-story-tummytooth-5 | I can't, said Ben. |
+| listen-story-tummytooth-6 | It came out when I bit a carrot. |
+| listen-story-tummytooth-7 | The carrot is gone, and the tooth is gone too. |
+| listen-story-tummytooth-8 | Grandma laughed and laughed. |
+| listen-story-blanket-1 | Emma and Jack built a cubby from two chairs and a blanket. |
+| listen-story-blanket-2 | No grown-ups, said Jack. |
+| listen-story-blanket-3 | Then it got dark outside. |
+| listen-story-blanket-4 | Something went scratch, scratch at the window. |
+| listen-story-blanket-5 | Maybe one grown-up, said Emma in a small voice. |
+| listen-story-blanket-6 | A big one. |
+| listen-story-tooth-1 | Jack's tooth had been wobbly for a week. |
+| listen-story-tooth-2 | He tried pulling it. |
+| listen-story-tooth-3 | He tried biting an apple. |
+| listen-story-tooth-4 | It would not come out. |
+| listen-story-tooth-5 | On Friday his little sister told him a joke about a cow. |
+| listen-story-tooth-6 | Jack laughed so hard that he sneezed, and the tooth flew across the kitchen into the dog's water bowl. |
+| listen-story-busstop-1 | Listen carefully, Year 2. |
+| listen-story-busstop-2 | We were going to the zoo by bus, but the bus has a flat tyre. |
+| listen-story-busstop-3 | We will go by train instead. |
+| listen-story-busstop-4 | Please line up with your partner at the front gate. |
+| listen-story-busstop-5 | Take your hat and your lunch. |
+| listen-story-busstop-6 | Leave your school bag on its hook. |
+| listen-story-octopus-1 | An octopus has no bones at all. |
+| listen-story-octopus-2 | That is why it can squeeze through a hole as small as a coin. |
+| listen-story-octopus-3 | It hides from sharks in tiny cracks. |
+| listen-story-octopus-4 | If a shark still finds it, the octopus squirts black ink into the water. |
+| listen-story-octopus-5 | While the shark cannot see, the octopus swims away. |
+| listen-story-sandcastle-1 | Ruby worked on her sandcastle all morning. |
+| listen-story-sandcastle-2 | It had four towers and a deep moat. |
+| listen-story-sandcastle-3 | Move it back, said Dad. |
+| listen-story-sandcastle-4 | The sea is coming in. |
+| listen-story-sandcastle-5 | Ruby did not listen. |
+| listen-story-sandcastle-6 | She went to buy an ice cream. |
+| listen-story-sandcastle-7 | When she came back, there was only a small, wet lump with a flag in it. |
+| listen-story-message-1 | Hello, this is Tina from the pet shop. |
+| listen-story-message-2 | I have a message for Mrs Green. |
+| listen-story-message-3 | The goldfish food you wanted is here. |
+| listen-story-message-4 | You can pick it up until five o'clock today. |
+| listen-story-message-5 | We are closed tomorrow. |
+| listen-story-message-6 | Oh, and please bring back our blue bucket. |
+| listen-story-message-7 | The turtle misses it! |
+| listen-story-magpie-1 | Things kept going missing from the picnic table. |
+| listen-story-magpie-2 | First it was a spoon. |
+| listen-story-magpie-3 | Then it was a silver button. |
+| listen-story-magpie-4 | Sam put a shiny coin on the table and hid behind a tree. |
+| listen-story-magpie-5 | Down flew a bowerbird. |
+| listen-story-magpie-6 | It took the coin and carried it to its little house of sticks. |
+| listen-story-magpie-7 | The whole house was sparkling in the sun. |
+| listen-story-robot-1 | Max built a robot out of boxes. |
+| listen-story-robot-2 | Robot, make my bed, he said. |
+| listen-story-robot-3 | The robot did not move. |
+| listen-story-robot-4 | It needs a battery, said Grace. |
+| listen-story-robot-5 | Max had no battery, so he climbed inside the boxes and made the bed himself. |
+| listen-story-robot-6 | Mum looked in. |
+| listen-story-robot-7 | What a wonderful robot! |
+| listen-story-robot-8 | she said. |
+| listen-story-wombat-1 | A wombat sleeps in a burrow under the ground. |
+| listen-story-wombat-2 | It sleeps in the day, when it is hot. |
+| listen-story-wombat-3 | At night it comes out to eat grass and roots. |
+| listen-story-wombat-4 | A wombat looks slow, but it can run faster than you. |
+| listen-story-wombat-5 | If a dingo comes, the wombat dives into its burrow and blocks the hole with its hard bottom. |
+| listen-story-lambs-1 | Welcome to the farm, everybody. |
+| listen-story-lambs-2 | Hold the milk bottle with two hands. |
+| listen-story-lambs-3 | Keep it up high, so the lamb does not suck in air. |
+| listen-story-lambs-4 | The lambs will push, so stand with your feet apart. |
+| listen-story-lambs-5 | When the bottle is empty, step back. |
+| listen-story-lambs-6 | The lamb will still be hungry, and your jumper looks tasty. |
+| listen-story-umbrella-1 | Take your umbrella, Tom, said Mum. |
+| listen-story-umbrella-2 | But it is sunny! |
+| listen-story-umbrella-3 | said Tom. |
+| listen-story-umbrella-4 | The radio said rain, said Mum. |
+| listen-story-umbrella-5 | The radio is always wrong, said Tom, and he left without it. |
+| listen-story-umbrella-6 | At three o'clock he came home. |
+| listen-story-umbrella-7 | His hair was dripping and his shoes went squelch. |
+| listen-story-umbrella-8 | Not always, then, said Mum. |
+| listen-story-captain-1 | Attention, please. |
+| listen-story-captain-2 | We have found a little boy at the gate of the show. |
+| listen-story-captain-3 | He is wearing a dinosaur hat. |
+| listen-story-captain-4 | He says that his name is Captain Thunder and that his mum is a pirate. |
+| listen-story-captain-5 | Would the pirate please come to the gate? |
+| listen-story-captain-6 | Captain Thunder has eaten all our biscuits. |
+| listen-story-seahorse-1 | A sea horse is a fish, but it swims standing up. |
+| listen-story-seahorse-2 | It is a very bad swimmer, so it holds on to the sea grass with its tail. |
+| listen-story-seahorse-3 | The dad carries the eggs, not the mum. |
+| listen-story-seahorse-4 | He keeps them in a pouch on his tummy. |
+| listen-story-seahorse-5 | One day, hundreds of tiny babies shoot out. |
+| listen-story-goalie-1 | It was the last minute of the game. |
+| listen-story-goalie-2 | The ball flew at Ruby. |
+| listen-story-goalie-3 | She could not see it, because her hat had slipped over her eyes. |
+| listen-story-goalie-4 | She sneezed and fell over. |
+| listen-story-goalie-5 | The ball hit her on the bottom and bounced away. |
+| listen-story-goalie-6 | Everybody cheered. |
+| listen-story-goalie-7 | I meant to do that, said Ruby. |
+| listen-story-treasure-1 | Start at the back door. |
+| listen-story-treasure-2 | Take ten big steps to the lemon tree. |
+| listen-story-treasure-3 | Look for the blue stone. |
+| listen-story-treasure-4 | Do not dig there! |
+| listen-story-treasure-5 | That is where the cat sleeps. |
+| listen-story-treasure-6 | Turn left and walk to the shed. |
+| listen-story-treasure-7 | You will see a lot of old boots. |
+| listen-story-treasure-8 | The treasure is in the boot with no laces. |
+| listen-story-blackpot-1 | What is for dinner, Dad? |
+| listen-story-blackpot-2 | asked Grace. |
+| listen-story-blackpot-3 | It is a surprise, said Dad. |
+| listen-story-blackpot-4 | The kitchen was full of smoke. |
+| listen-story-blackpot-5 | The pot was black. |
+| listen-story-blackpot-6 | Dad opened all the windows. |
+| listen-story-blackpot-7 | Then he picked up the phone. |
+| listen-story-blackpot-8 | Hello, he said. |
+| listen-story-blackpot-9 | Two big pizzas, please. |
+| listen-story-blackpot-10 | I love surprises, said Grace. |
+| listen-story-cowtrain-1 | The train to the beach is late today. |
+| listen-story-cowtrain-2 | A cow is standing on the train line near Hill Town. |
+| listen-story-cowtrain-3 | The driver has asked her nicely to move. |
+| listen-story-cowtrain-4 | She is still thinking about it. |
+| listen-story-cowtrain-5 | The train will come in about twenty minutes. |
+| listen-story-cowtrain-6 | Please wait on platform two, not on platform one. |
+| listen-story-web-1 | A garden spider makes two sorts of thread. |
+| listen-story-web-2 | One sort is sticky, and it catches flies. |
+| listen-story-web-3 | The other sort is not sticky at all. |
+| listen-story-web-4 | When the spider runs across its web, it steps on the dry threads. |
+| listen-story-web-5 | If a fly lands and shakes the web, the spider feels it with its feet. |
+| listen-story-statue-1 | Jack stood very still in the park. |
+| listen-story-statue-2 | He had painted his face grey. |
+| listen-story-statue-3 | People stopped to look. |
+| listen-story-statue-4 | What a good statue, said a lady. |
+| listen-story-statue-5 | A pigeon sat down on his head. |
+| listen-story-statue-6 | Jack did not move. |
+| listen-story-statue-7 | Then the pigeon did a poo. |
+| listen-story-statue-8 | Yuck! |
+| listen-story-statue-9 | said the statue, and the lady dropped her ice cream. |
+| listen-story-zoom-1 | What is in your box, Max? |
+| listen-story-zoom-2 | asked Miss Hill. |
+| listen-story-zoom-3 | It is my snail, Zoom, said Max. |
+| listen-story-zoom-4 | He lifted the lid. |
+| listen-story-zoom-5 | The box was empty. |
+| listen-story-zoom-6 | Oh no, said Max. |
+| listen-story-zoom-7 | He was here at breakfast. |
+| listen-story-zoom-8 | Then Miss Hill felt something cold and wet on the back of her neck. |
+| listen-story-petsitter-1 | Hi, Emma. |
+| listen-story-petsitter-2 | Thank you for looking after our pets. |
+| listen-story-petsitter-3 | Give the fish one pinch of food in the morning. |
+| listen-story-petsitter-4 | The cat eats at six o'clock. |
+| listen-story-petsitter-5 | At five o'clock she will tell you that she is starving. |
+| listen-story-petsitter-6 | Do not believe her! |
+| listen-story-petsitter-7 | And please keep the lid on the fish tank. |
+| listen-story-cafe-1 | Emma's family stopped at a cafe. |
+| listen-story-cafe-2 | Mum wanted soup, Emma wanted a toasted sandwich, and her brother Tom wanted only chips. |
+| listen-story-cafe-3 | The waiter wrote it all down, but it was very noisy. |
+| listen-story-cafe-4 | He came back with a toy ship, a sand bucket and a bowl of soap bubbles. |
+| listen-story-cafe-5 | At least they sound a bit the same, said Mum. |
+| listen-story-lostdog-1 | Good evening, listeners. |
+| listen-story-lostdog-2 | A dog called Biscuit is lost near Hill Street. |
+| listen-story-lostdog-3 | He is small and brown, with one white ear. |
+| listen-story-lostdog-4 | He is wearing a red collar. |
+| listen-story-lostdog-5 | Biscuit is friendly, but he is afraid of loud noises, so please do not shout. |
+| listen-story-lostdog-6 | If you see him, sit down and rattle a bag of chips. |
+| listen-story-camel-1 | Many people think that a camel keeps water in its hump. |
+| listen-story-camel-2 | That is not true. |
+| listen-story-camel-3 | The hump is full of fat. |
+| listen-story-camel-4 | When there is nothing to eat, the camel lives on that fat, and the hump gets small and floppy. |
+| listen-story-camel-5 | When a thirsty camel does find water, it can drink a bathtub full in fifteen minutes. |
+| listen-story-treehouse-1 | Nobody could enter the tree house without the password. |
+| listen-story-treehouse-2 | Jack knew it, because he had made it up. |
+| listen-story-treehouse-3 | On Monday he climbed the ladder. |
+| listen-story-treehouse-4 | Password? |
+| listen-story-treehouse-5 | said Ruby from inside. |
+| listen-story-treehouse-6 | Jack opened his mouth, but nothing came out. |
+| listen-story-treehouse-7 | He had forgotten it! |
+| listen-story-treehouse-8 | He had to sit under the tree and eat his biscuits alone until he remembered: it was biscuits. |
+| listen-story-rainmaker-1 | You can make the sound of rain. |
+| listen-story-rainmaker-2 | Take a long paper tube and close one end with tape. |
+| listen-story-rainmaker-3 | Push toothpicks through the sides, all the way down. |
+| listen-story-rainmaker-4 | An adult should help you, because they are sharp. |
+| listen-story-rainmaker-5 | Pour in a cup of rice and close the other end. |
+| listen-story-rainmaker-6 | Now tip the tube slowly. |
+| listen-story-rainmaker-7 | The rice hits them and sounds like rain. |
+| listen-story-nightnoise-1 | Crunch, crunch, crunch. |
+| listen-story-nightnoise-2 | Grace woke up at midnight. |
+| listen-story-nightnoise-3 | Something was in the kitchen. |
+| listen-story-nightnoise-4 | She picked up her torch and crept down the hall. |
+| listen-story-nightnoise-5 | The noise got louder. |
+| listen-story-nightnoise-6 | She pushed the door open and turned on the torch. |
+| listen-story-nightnoise-7 | There sat Dad in his pyjamas, with a carrot in each hand. |
+| listen-story-nightnoise-8 | I was hungry, he whispered. |
+| listen-story-nightnoise-9 | Do not tell the rabbit. |
+| listen-story-sportsday-1 | Here are the results of the egg and spoon race. |
+| listen-story-sportsday-2 | Ben was in front until his egg rolled off and a dog ate it. |
+| listen-story-sportsday-3 | Emma dropped her egg twice, but she picked it up and finished second. |
+| listen-story-sportsday-4 | The winner is Sam, who walked slowly the whole way. |
+| listen-story-sportsday-5 | The judges have checked, and there was no glue on his spoon. |
+| listen-story-moon-1 | People have walked on the moon, and their footprints are still there. |
+| listen-story-moon-2 | On Earth, wind and rain would soon wipe a footprint away. |
+| listen-story-moon-3 | The moon has no wind and no rain. |
+| listen-story-moon-4 | That means the footprints could stay for millions of years. |
+| listen-story-moon-5 | If you ever go there, step carefully. |
+| listen-story-moon-6 | Everyone after you will see where you fell over! |
+| listen-story-mirror-1 | Ben's baby brother saw a boy in the big mirror. |
+| listen-story-mirror-2 | He waved, and the boy waved back. |
+| listen-story-mirror-3 | He held out a biscuit, and the boy held one out too. |
+| listen-story-mirror-4 | How kind! |
+| listen-story-mirror-5 | So he walked around behind the mirror to say thank you. |
+| listen-story-mirror-6 | Nobody was there. |
+| listen-story-mirror-7 | He came back, and there was the boy again, with crumbs on his chin. |
+| listen-story-jellytruck-1 | Here is the traffic news. |
+| listen-story-jellytruck-2 | The long bridge is closed until four o'clock, because a truck has tipped over. |
+| listen-story-jellytruck-3 | Nobody is hurt, but the truck was full of jelly. |
+| listen-story-jellytruck-4 | If you are driving, please take Park Street. |
+| listen-story-jellytruck-5 | If you are walking, please do not stop and taste it. |
+| listen-story-jellytruck-6 | The seagulls have started already. |
+| listen-story-bower-1 | The satin bowerbird builds two little walls out of sticks. |
+| listen-story-bower-2 | Then he looks for blue things: feathers, berries, bottle tops and even pegs. |
+| listen-story-bower-3 | He puts them down in front of the walls. |
+| listen-story-bower-4 | It is not a nest. |
+| listen-story-bower-5 | He is showing off. |
+| listen-story-bower-6 | He hopes that a female will come and stay to watch him dance. |
+| listen-story-floategg-1 | Here is a trick for your friends. |
+| listen-story-floategg-2 | Fill two glasses with water. |
+| listen-story-floategg-3 | Stir six big spoons of salt into one of them. |
+| listen-story-floategg-4 | Now put an egg into each glass. |
+| listen-story-floategg-5 | In the plain water the egg sinks to the bottom. |
+| listen-story-floategg-6 | In the salty water it floats. |
+| listen-story-floategg-7 | Do not tell your friends which glass has the salt. |
+| listen-story-nocake-1 | Do not tell Dad about the cake, whispered Mum. |
+| listen-story-nocake-2 | I won't, said Ruby. |
+| listen-story-nocake-3 | Dad came in. |
+| listen-story-nocake-4 | What is new? |
+| listen-story-nocake-5 | he asked. |
+| listen-story-nocake-6 | Nothing, said Ruby. |
+| listen-story-nocake-7 | There is no cake behind the rice, and nobody is coming on Saturday. |
+| listen-story-nocake-8 | Dad smiled. |
+| listen-story-nocake-9 | Thank you, Ruby, he said. |
+| listen-story-nocake-10 | I will try to look surprised. |
+| listen-story-marshmallow-1 | There were ten marshmallows in the bag when we went to bed. |
+| listen-story-marshmallow-2 | In the morning the bag was empty. |
+| listen-story-marshmallow-3 | Sam blamed Tom, and Tom blamed Sam. |
+| listen-story-marshmallow-4 | Then we saw tiny footprints in the sand. |
+| listen-story-marshmallow-5 | They went from the bag to a tree. |
+| listen-story-marshmallow-6 | High up in the tree sat a very round possum with a sticky, pink nose. |
+| listen-story-gerald-1 | What is the hardest part of your job? |
+| listen-story-gerald-2 | asked Grace. |
+| listen-story-gerald-3 | Giving Gerald a bath, said the zookeeper. |
+| listen-story-gerald-4 | He weighs four tonnes. |
+| listen-story-gerald-5 | He fills his trunk with water and aims at me. |
+| listen-story-gerald-6 | So I always wear a raincoat. |
+| listen-story-gerald-7 | Does it help? |
+| listen-story-gerald-8 | asked Grace. |
+| listen-story-gerald-9 | No, said the zookeeper. |
+| listen-story-gerald-10 | He aims at my neck. |
+| listen-story-dragontail-1 | The school concert starts at six o'clock. |
+| listen-story-dragontail-2 | Singers, please be in the music room at half past five. |
+| listen-story-dragontail-3 | Dancers, meet in the gym at the same time. |
+| listen-story-dragontail-4 | Parents, please sit behind the yellow line. |
+| listen-story-dragontail-5 | Last year the dragon's tail knocked off two hats and a wig. |
+| listen-story-dragontail-6 | This year the tail is even longer. |
+| listen-story-glowworm-1 | A glow-worm is not a worm. |
+| listen-story-glowworm-2 | It is a young fly, and it lives in dark, wet caves. |
+| listen-story-glowworm-3 | It lights up its tail and hangs down sticky threads. |
+| listen-story-glowworm-4 | Little insects think that the lights are stars. |
+| listen-story-glowworm-5 | They fly up to them and get caught. |
+| listen-story-glowworm-6 | When a glow-worm is hungry, it shines even brighter. |
+| listen-story-chain-1 | Has the chain come off your bike? |
+| listen-story-chain-2 | It is easy to fix. |
+| listen-story-chain-3 | First, turn the bike upside down, so that it stands on its seat. |
+| listen-story-chain-4 | Hook the chain over the small wheel with teeth. |
+| listen-story-chain-5 | Then turn the pedal slowly with your hand, and the chain climbs back on. |
+| listen-story-chain-6 | Your fingers are black now. |
+| listen-story-chain-7 | Do not scratch your nose! |
+| listen-story-twins-1 | Emma and Lily are twins. |
+| listen-story-twins-2 | One day they swapped jumpers and sat in each other's places. |
+| listen-story-twins-3 | Miss Hill did not notice. |
+| listen-story-twins-4 | Emma, please read to us, she said. |
+| listen-story-twins-5 | So Lily read, and she read very well. |
+| listen-story-twins-6 | Wonderful, said Miss Hill. |
+| listen-story-twins-7 | Now, Lily, please clean out the rabbit cage. |
+| listen-story-twins-8 | Emma stopped smiling. |
+| listen-story-goatvet-1 | Hello, Mr Brown. |
+| listen-story-goatvet-2 | This is the vet. |
+| listen-story-goatvet-3 | Your goat is much better today, and we know now why she was sick. |
+| listen-story-goatvet-4 | In her tummy we found a sock, a bus ticket and half a hat. |
+| listen-story-goatvet-5 | You can pick her up after two o'clock. |
+| listen-story-goatvet-6 | Please keep your wardrobe shut from now on. |
+| listen-story-campnotice-1 | Hello, Year 3 children and families. |
+| listen-story-campnotice-2 | This is a message about our school camp. |
+| listen-story-campnotice-3 | Please listen to the end, because one thing has changed. |
+| listen-story-campnotice-4 | We leave on Thursday, not on Wednesday. |
+| listen-story-campnotice-5 | The bus will wait at the side gate, next to the bike shed. |
+| listen-story-campnotice-6 | It goes at eight o'clock sharp. |
+| listen-story-campnotice-7 | Last year we waited twenty minutes for one family. |
+| listen-story-campnotice-8 | Then we found out that they were sitting on the wrong bus. |
+| listen-story-campnotice-9 | That bus was going to the airport. |
+| listen-story-campnotice-10 | Each child may bring one bag. |
+| listen-story-campnotice-11 | You must be able to carry it yourself, all the way up the hill to the cabins. |
+| listen-story-campnotice-12 | Pack a warm jumper, a raincoat, a torch and two pairs of shoes. |
+| listen-story-campnotice-13 | One pair will get wet. |
+| listen-story-campnotice-14 | We promise. |
+| listen-story-campnotice-15 | Please do not bring any lollies. |
+| listen-story-campnotice-16 | The possums at the camp can open zips, and they have very good noses. |
+| listen-story-campnotice-17 | There are six children in each cabin. |
+| listen-story-campnotice-18 | Children, write down the names of two friends, and we will put you with at least one of them. |
+| listen-story-campnotice-19 | Give your list to Miss Hill by Monday. |
+| listen-story-campnotice-20 | On the first night we will cook dinner on a fire. |
+| listen-story-campnotice-21 | If there is a food that you cannot eat, please tell us now, and not when the sausages are ready. |
+| listen-story-campnotice-22 | Phones stay at home. |
+| listen-story-campnotice-23 | If you feel a bit homesick at night, that is fine. |
+| listen-story-campnotice-24 | Come and knock on the door of the teachers' cabin. |
+| listen-story-campnotice-25 | We have warm milk, a pack of cards and a very old teddy called Kevin. |
+| listen-story-campnotice-26 | He has been to camp more often than anybody else. |
+| listen-story-campnotice-27 | We will be back on Saturday at three o'clock. |
+| listen-story-campnotice-28 | Parents, please put an old towel on the car seat before you pick up your child. |
+| listen-story-campnotice-29 | You will soon see why. |
+| listen-story-guineapigs-1 | Thank you for taking our class guinea pigs home for the weekend. |
+| listen-story-guineapigs-2 | Their names are Salt and Button. |
+| listen-story-guineapigs-3 | Salt is white. |
+| listen-story-guineapigs-4 | Button is brown, and she is the one who bites shoelaces. |
+| listen-story-guineapigs-5 | Here is what you need to do. |
+| listen-story-guineapigs-6 | First, find a quiet place for the cage. |
+| listen-story-guineapigs-7 | Keep it out of the sun, and keep it away from the television. |
+| listen-story-guineapigs-8 | Guinea pigs have very good ears, and they do not like football. |
+| listen-story-guineapigs-9 | Every morning, give them a lot of hay. |
+| listen-story-guineapigs-10 | They need hay all day, because their teeth never stop growing. |
+| listen-story-guineapigs-11 | Chewing keeps the teeth short. |
+| listen-story-guineapigs-12 | Then wash the water bottle and fill it up again. |
+| listen-story-guineapigs-13 | Check that water comes out. |
+| listen-story-guineapigs-14 | Last month somebody looked at the bottle and said, Look, it is still full. |
+| listen-story-guineapigs-15 | It was still full because it was blocked. |
+| listen-story-guineapigs-16 | In the evening they get vegetables. |
+| listen-story-guineapigs-17 | Each of them can have a slice of capsicum and a few green leaves. |
+| listen-story-guineapigs-18 | Never give them potato or chocolate. |
+| listen-story-guineapigs-19 | That can make them very sick. |
+| listen-story-guineapigs-20 | You may take them out, but sit down on the floor first. |
+| listen-story-guineapigs-21 | Put one hand under the chest and the other hand under the bottom. |
+| listen-story-guineapigs-22 | If you stand up and they wriggle, it is a long way down. |
+| listen-story-guineapigs-23 | When guinea pigs are happy, they jump straight up into the air and twist around. |
+| listen-story-guineapigs-24 | It looks strange, but nobody needs to call the vet. |
+| listen-story-guineapigs-25 | If one of them stops eating, that is different. |
+| listen-story-guineapigs-26 | Then you do need to call the vet, and you need to do it on the same day. |
+| listen-story-guineapigs-27 | The number is on the lid. |
+| listen-story-guineapigs-28 | On Monday, please bring back two guinea pigs. |
+| listen-story-guineapigs-29 | In March a boy brought back five. |
+| listen-story-guineapigs-30 | It was not his fault. |
+| listen-story-guineapigs-31 | It was a surprise for all of us, and most of all for Button. |
+| listen-story-oldbook-1 | Max was helping Grandpa to clean out the shed. |
+| listen-story-oldbook-2 | Behind a box of rusty nails he found a library book about sharks. |
+| listen-story-oldbook-3 | A spider was living on page ten. |
+| listen-story-oldbook-4 | Oh dear, said Grandpa. |
+| listen-story-oldbook-5 | He opened the cover and looked at the date inside. |
+| listen-story-oldbook-6 | I borrowed this when I was nine. |
+| listen-story-oldbook-7 | How old are you now? |
+| listen-story-oldbook-8 | asked Max. |
+| listen-story-oldbook-9 | Sixty-nine, said Grandpa quietly. |
+| listen-story-oldbook-10 | Max worked it out. |
+| listen-story-oldbook-11 | Then he worked it out again, because he did not like the answer. |
+| listen-story-oldbook-12 | What do you have to pay when a book is late? |
+| listen-story-oldbook-13 | he asked. |
+| listen-story-oldbook-14 | Two cents a day, said Grandpa, and he sat down on a bucket. |
+| listen-story-oldbook-15 | They did the sum on the wall of the shed with a piece of chalk. |
+| listen-story-oldbook-16 | It came to more than four hundred dollars. |
+| listen-story-oldbook-17 | We could put it back behind the nails, said Grandpa. |
+| listen-story-oldbook-18 | No, said Max. |
+| listen-story-oldbook-19 | We are going to be brave. |
+| listen-story-oldbook-20 | So on Saturday they put on clean shirts and walked to the library. |
+| listen-story-oldbook-21 | Grandpa carried the book. |
+| listen-story-oldbook-22 | Max carried his money box, just in case. |
+| listen-story-oldbook-23 | There was a long line, and Grandpa let everybody go in front of him. |
+| listen-story-oldbook-24 | At last there was nobody left. |
+| listen-story-oldbook-25 | Grandpa put the book on the desk. |
+| listen-story-oldbook-26 | I am a little bit late, he said. |
+| listen-story-oldbook-27 | The librarian looked at the date. |
+| listen-story-oldbook-28 | Her eyebrows went up and up. |
+| listen-story-oldbook-29 | She called two other people, and they looked at it, too. |
+| listen-story-oldbook-30 | Grandpa went as red as a tomato. |
+| listen-story-oldbook-31 | You do not have to pay, said the librarian. |
+| listen-story-oldbook-32 | We stopped doing that years ago. |
+| listen-story-oldbook-33 | But there is one thing that I would like to know. |
+| listen-story-oldbook-34 | Yes? |
+| listen-story-oldbook-35 | said Grandpa. |
+| listen-story-oldbook-36 | Was it a good book? |
+| listen-story-oldbook-37 | Grandpa smiled for the first time that day. |
+| listen-story-oldbook-38 | I never finished it, he said. |
+| listen-story-oldbook-39 | Could I borrow it for two more weeks? |
+| listen-story-treethree-1 | Everybody wanted to be the dragon in the school play. |
+| listen-story-treethree-2 | Emma wanted it most of all. |
+| listen-story-treethree-3 | She had learned all the dragon's words, and she had practised her roar in the bath for a week. |
+| listen-story-treethree-4 | But when Miss Hill read out the list, Ben was the dragon. |
+| listen-story-treethree-5 | Emma was Tree Number Three. |
+| listen-story-treethree-6 | A tree does not even say anything, she told Dad that night. |
+| listen-story-treethree-7 | Then be the best tree that they have ever seen, said Dad. |
+| listen-story-treethree-8 | So Emma practised. |
+| listen-story-treethree-9 | She stood still while she brushed her teeth. |
+| listen-story-treethree-10 | She stood still at the bus stop, until a dog got much too interested in her leg. |
+| listen-story-treethree-11 | By Friday she could stand still for nine minutes. |
+| listen-story-treethree-12 | On the night of the play the hall was full. |
+| listen-story-treethree-13 | The dragon stamped onto the stage, and the little ones in the front row squealed. |
+| listen-story-treethree-14 | Then Ben stopped. |
+| listen-story-treethree-15 | His mouth was open, but nothing came out. |
+| listen-story-treethree-16 | He had forgotten his words. |
+| listen-story-treethree-17 | It was so quiet that Emma could hear the clock. |
+| listen-story-treethree-18 | She knew what the dragon had to say. |
+| listen-story-treethree-19 | But trees cannot talk. |
+| listen-story-treethree-20 | Or can they? |
+| listen-story-treethree-21 | Dragon! |
+| listen-story-treethree-22 | said Emma in a deep, slow, leafy voice. |
+| listen-story-treethree-23 | I am an old tree, and I hear everything. |
+| listen-story-treethree-24 | Did you not say that you were looking for the king? |
+| listen-story-treethree-25 | Ben blinked. |
+| listen-story-treethree-26 | Yes! |
+| listen-story-treethree-27 | he roared. |
+| listen-story-treethree-28 | I am looking for the king, and I am hungry! |
+| listen-story-treethree-29 | The play went on, and nobody in the hall knew that anything had gone wrong. |
+| listen-story-treethree-30 | At the end the dragon got a very big clap. |
+| listen-story-treethree-31 | Ben took off his dragon head. |
+| listen-story-treethree-32 | He walked to the back of the stage and pulled Tree Number Three to the front. |
+| listen-story-treethree-33 | A talking tree! |
+| listen-story-treethree-34 | What a clever idea, said the lady next to Dad. |
+| listen-story-treethree-35 | Who thought of that? |
+| listen-story-treethree-36 | Dad smiled. |
+| listen-story-treethree-37 | I think it just grew, he said. |
+| listen-story-bats-1 | If you slept upside down, your family would worry about you. |
+| listen-story-bats-2 | For a bat it is the most normal thing in the world. |
+| listen-story-bats-3 | Let's find out why. |
+| listen-story-bats-4 | A bat has big, thin wings, but its legs are small and weak. |
+| listen-story-bats-5 | A bird can jump up from the ground and fly away. |
+| listen-story-bats-6 | For most bats that is very hard. |
+| listen-story-bats-7 | So a bat climbs up high and hangs there. |
+| listen-story-bats-8 | When it wants to leave, it just lets go. |
+| listen-story-bats-9 | It drops, it opens its wings, and off it flies. |
+| listen-story-bats-10 | But doesn't it get tired? |
+| listen-story-bats-11 | If you hang from a bar, your hands soon begin to hurt. |
+| listen-story-bats-12 | A bat's feet work in a different way. |
+| listen-story-bats-13 | Its own weight pulls its toes shut, and they lock like a hook. |
+| listen-story-bats-14 | That is why a bat can sleep up there and not fall down. |
+| listen-story-bats-15 | The biggest bats in Australia are called flying foxes. |
+| listen-story-bats-16 | They are not foxes, but their furry faces do look a bit like a fox's face. |
+| listen-story-bats-17 | During the day, thousands of them can hang in the same group of trees. |
+| listen-story-bats-18 | It is noisy, it is smelly, and they squabble over the best branch. |
+| listen-story-bats-19 | When the sun goes down, they fly out to find food. |
+| listen-story-bats-20 | A flying fox can travel fifty kilometres in one night. |
+| listen-story-bats-21 | It eats fruit, and it drinks the sweet juice in flowers. |
+| listen-story-bats-22 | While it drinks, it gets yellow dust all over its face. |
+| listen-story-bats-23 | It carries this dust to the flowers of the next tree, and then that tree can make seeds. |
+| listen-story-bats-24 | So the forest needs its bats. |
+| listen-story-bats-25 | And how does a flying fox go to the toilet? |
+| listen-story-bats-26 | That is a very good question. |
+| listen-story-bats-27 | It turns the right way up, holds on with its thumbs, and turns back when it is finished. |
+| listen-story-bats-28 | Never touch a bat, even if it looks sad or hurt. |
+| listen-story-bats-29 | If you find one on the ground, tell a grown-up. |
+| listen-story-bats-30 | There are people who know how to help it. |

@@ -39,9 +39,11 @@ FASTEST = PACE * 1.15
 
 # The start of the name of a line, and where the lines are. A file whose line is not in one of these is deleted.
 LESSONS = dict(lesson=('lesson.js', 'LESSON_LINES'), bar=('lesson-bar.js', 'BAR_LINES'), share=('lesson-share.js', 'SHARE_LINES'),
-               place=('lesson-place.js', 'PLACE_LINES'), times=('lesson-times.js', 'TIMES_LINES'), pay=('lesson-pay.js', 'PAY_LINES'))
+               place=('lesson-place.js', 'PLACE_LINES'), times=('lesson-times.js', 'TIMES_LINES'), pay=('lesson-pay.js', 'PAY_LINES'),
+               # listen=('tools/listen-lines.js', 'LISTEN_LINES'), # reading aloud and the stories. Only after the parents said yes: docs/to-record.md
+               )
 
-SMALLER = 'place-', 'times-', 'pay-' # 48 kbit/s, so that all recordings together stay below 16 MB
+SMALLER = 'place-', 'times-', 'pay-', 'listen-' # 48 kbit/s, so that all recordings together stay below 16 MB
 
 # ---------- Listening ----------
 g2p = en.G2P(trf=False, british=True, fallback=None)

@@ -43,20 +43,22 @@ const ALOUD_TEXTS = [
 ];
 
 // ---------- How the words come apart ----------
-// Words of more than one beat, beat by beat. Look for the small pieces, then say them together.
+// Words of more than one beat, beat by beat; the last two lines are the ones of Read words. Look for the small pieces, then say them together.
 const ALOUD_BEATS = Object.fromEntries(`a-board a-bout a-bove a-gain a-go a-round a-sleep a-wake a-way af-ter af-ter-noon al-most al-so al-ways any-thing ar-gue ba-by back-wards
 back-yard bas-ket be-gan be-hind be-lieve be-low be-tween blan-ket bro-ken bun-ny but-ter cap-tain
 car-pet chick-en clev-er click-et-y clo-ser cor-ner count-ed croc-o-dile cur-tains diff-er-ent drag-on draw-ing dri-ver
 e-ven eat-ing em-ma emp-ty ev-er ev-ery ev-ery-bod-y eve-ning fam-i-ly fi-nal fin-ger fog-gy fol-low fu-ture get-ting go-ing gold-en grand-ma
 grand-pa hap-pened hap-pi-ly hap-py ha-ted hedge-hog hel-lo home-work hun-dred hun-dreds in-sects in-sist in-to in-vis-i-ble jump-ers
-kan-ga-roo keep-er kil-o-me-tres kind-ly hop-ping kook-a-bur-ra la-ter left-y lem-on let-ter light-house light-ning lit-tle liz-ards long-er look-ing loud-er
+kan-ga-roo keep-er kil-o-me-tres kind-ly hop-ping kook-a-burr-a la-ter left-y lem-on let-ter light-house light-ning lit-tle liz-ards lol-ly long-er look-ing loud-er
 love-ly maj-es-ty mar-ble may-be miss-ing mo-ment morn-ing most-ly moun-tain mud-dy nev-er no-bod-y o-pens o-ver
-old-er on-ly on-to par-rot per-fect per-son pi-rates play-er po-lite po-lite-ly pock-et point-ed pow-der py-ja-mas quick-ly real-ly
-right-y riv-er ro-bot ru-by sad-ly sail-ors sca-ry sci-ence se-cret sec-ond sec-ond-best sec-onds shad-ow shout-ed sil-ly sin-gle slow-ly snor-ing snor-kel
-some-bod-y some-thing some-times sor-ry spell-ing stand-ing steer-ing stick-er stick-y swim-ming tell-ing thun-der tis-sue tip-toe to-night tooth-paste
-tow-els trev-or un-der un-til ver-y vin-e-gar wa-ter wal-ly wash-ing wel-come whis-pered who-ev-er win-dow win-dows wom-bat won-der-ful yel-low`.split(/\s+/).map(w => [w.replaceAll('-', ''), w.split('-')]));
+old-er on-to parr-ot per-fect per-son pi-rates play-er po-lite po-lite-ly pock-et point-ed pow-der py-ja-mas quick-ly real-ly
+right-y riv-er ro-bot ru-by sad-ly sail-ors sci-ence se-cret sec-ond sec-ond-best sec-onds shad-ow shout-ed sil-ly sin-gle slow-ly snor-ing snor-kel
+some-bod-y some-thing some-times sorr-y spell-ing stand-ing steer-ing stick-er stick-y swim-ming tell-ing thun-der tis-sue tip-toe to-night tooth-paste
+trev-or un-der un-til ver-y vin-e-gar wal-ly wash-ing wel-come whis-pered who-ev-er win-dow win-dows wom-bat won-der-ful yel-low
+al-pha-bet an-noy a-lone bal-loon be-fore be-side bi-cy-cle birth-day bot-tle bub-ble can-dle carr-ot ce-re-al cir-cle cit-y din-ner dirt-y dol-phin e-nough el-bow el-e-phant en-joy ex-cuse fun-ny gar-den
+hip-po jel-ly jun-gle kitch-en kit-ten lad-der luck-y mar-ket mid-night mis-take out-side par-ty pen-cil pho-to pil-low pud-dle pur-ple res-cue sis-ter spi-der ta-ble teach-er tur-tle whis-per win-ter`.split(/\s+/).map(w => [w.replaceAll('-', ''), w.split('-')]));
 // Words that do not follow the sounds: they are looked at as a whole
-const ALOUD_ODD = new Set('said was one two who does come comes some have you your are were there their they what once eye of to do the goes says where here could would his he she we be me my love give gone science laughed laughs watch watched want warm put pull pulled push pushes both only climbed eight tongue knight knows straight wrong four floor door our half all called small tall ball built lose whole wash roll through puts yours oh shh waaa brother other nothing coming many ready breakfast breathing early island colour biscuit biscuits minutes anchor echidna machine worry smiled shoe shoes soup front work school no so go by is as i a koo-koo-koo-ka-ka-ka'.split(' '));
+const ALOUD_ODD = new Set('ah only scary water has fast last past mask bath grass cough rough laugh climb bear wear orange said was one two who does come comes some have you your are were there their they what once eye of to do the goes says where here could would his he she we be me my love give gone science laughed laughs watch watched want warm put pull pulled push pushes both only climbed eight tongue knight knows straight wrong four floor door our half all called small tall ball built lose whole wash roll through puts yours oh shh waaa brother other nothing coming many ready breakfast breathing early island colour biscuit biscuits minutes anchor echidna machine worry smiled shoe shoes soup front work school no so go by is as i a koo-koo-koo-ka-ka-ka'.split(' '));
 
 // ---------- Words that do not exist ----------
 // For reading a word from its sounds, and not from memory: group of words-2.js: 'silly word, a real word that rhymes with it'. The real word has the same letters at the end, so nobody has to guess, and the voice of the iPad says it right.
