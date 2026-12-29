@@ -258,8 +258,6 @@ const art = (name, more = '') => `<img src="art/${name}.webp" alt="" decoding="s
 const island = () => ISLANDS[state.log.filter(e => e.done).length % ISLANDS.length];
 const scene = () => `style="background-image:url(art/bg-${island()}.webp)"`;
 
-const CHECK_PLAN = 17; // questions in one sitting of "where to start", more or less
-const checkPlan = () => state.session.low || state.session.lowSaid ? 12 : CHECK_PLAN; // easier questions, and fewer. It only follows "I don't know yet", so it says nothing about right or wrong
 let stepShown = null; // where the hero stood on the last screen
 // The question that follows a mistake belongs to the one before it: the road gets no longer and the number of questions left stays the same
 const ownOnes = items => items.filter(q => !q.again), isSettled = q => isRead(q) ? readOver(q) : !q.example && MATHS_TRY.isDone(q);
@@ -272,8 +270,8 @@ function roadView() {
   const at = n => check ? 1 - 0.94 ** n : n / Math.max(ownOnes(items).length, 1);
   const hop = moved && !check && items[pos + settled - 1]?.ok;
   const monster = (name, n) => art(name, `class="monster ${step >= n ? 'aside' : ''} ${moved && step >= n && before < n ? 'moving' : ''}" style="--at:${at(n + .5)}"`);
-  // How many are left. For the check-up a plan that is the same for every child, for the same reason.
-  const left = check ? checkPlan() - step : leftIn(state.session), says = READ_OUT.says(state.session) ?? (left > (check ? 2 : 1) ? `${check ? 'About ' : ''}${left} to go` : left > 0 ? check ? 'Nearly done' : 'Last one' : check ? 'Nearly done' : settled ? 'Done' : 'Last one');
+  // How many are left. For the check-up a number that goes the same way for right and wrong, as well as it can be: checkLeft in core.js
+  const left = check ? checkLeft(state) : leftIn(state.session), says = READ_OUT.says(state.session) ?? (left > (check ? 2 : 1) ? `${check ? 'About ' : ''}${left} to go` : left > 0 ? check ? 'Nearly done' : 'Last one' : check ? 'Nearly done' : settled ? 'Done' : 'Last one');
   const own = READ_OUT.along(state.session);
   return `<div class="road" aria-hidden="true" ${scene()}><b class="left">${says}</b>${own ? roadDots(own.done, own.left) : roadDots(step, left)}${monster('monster-t1', 3)}${monster('monster-t3', 7)}${art('buddy-pebble', 'class="pebble"')}
     ${art('hero-' + hero, `class="hero ${moved ? 'walk' : ''} ${hop ? 'hop' : ''}" style="--at:${at(step)};--from:${at(before)}"`)}</div>`;
@@ -285,8 +283,9 @@ const current = () => state.session.items[state.session.pos];
 
 function render() {
   renderedAt = Date.now();
+  if (screen === 'start' && state && !state.session && ['today', 'door', 'written'].includes(cheer) && TRIP.go(state)) { screen = 'trip'; save(); } // trip.js
   const pane = app.querySelector('.pane'), before = pane && { text: pane.dataset.text, top: pane.scrollTop };
-  app.innerHTML = { start: startView, work: workView, parent: parentView, lesson: lessonView, lessons: lessonsView, writing: writingView, desk: deskView }[screen]();
+  app.innerHTML = { start: startView, work: workView, parent: parentView, lesson: lessonView, lessons: lessonsView, writing: writingView, desk: deskView, trip: () => TRIP.view(state, hero, HEROES[hero]) }[screen]();
   const note = screen === 'start' && won && (cheer === 'today' || cheer === 'door') ? app.querySelector('.home .card p') : null;
   if (!showGrowth() && note) note.before(Object.assign(document.createElement('p'), { textContent: won })); // above what to do next
   FEEDBACK.tidyUp(); // feedback.js
@@ -396,6 +395,7 @@ function enterQuestion() {
   if (!state.session) { screen = 'start'; return; }
   screen = 'work';
   const q = current();
+  chooseHand(q); // spelling-page.js
   if (q.wrote) strokes = inkOf.get(q) ?? [];
   if (isRead(q)) freshPick(q);
   playFirst(q);
@@ -422,6 +422,7 @@ function advance() {
   if (!state.session) {
     cheer = door ? 'door' : day ? 'today' : 'check';
     won = kind === 'practice' ? wonLine(items) : '';
+    if (kind === 'check') wonFrom = items; // growth.js
   }
   enterQuestion();
   fetchClips();
@@ -445,6 +446,7 @@ const actions = {
     navigator.storage?.persist?.().catch(() => {}); // asks Safari not to clear the records away
     won = '';
     openDoor(state, today(), door);
+    if (!state.session.pos && !state.session.more && (state.session.items[0].example || state.session.items[0].ok === undefined)) state.session.hand ??= SPELLING.hand(state, today()); // spelling with the pen, or with the letters
     SPELLING.extend(state, today(), Math.random, estimate(state.session.items.filter(i => !i.calm)));
     enterQuestion();
     fetchClips();
@@ -476,6 +478,7 @@ const actions = {
   drawing() { current().hinted = true; },
   unsure() { current().unsure = true; finish(false); },
   next() { if (!tellFirst(current())) advance(); },
+  tripOn() { screen = 'start'; },
   weekGo() { current().week.seen = true; },
   redo() {
     const { items, pos } = state.session, q = MATHS_AGAIN[items[pos].again && !items[pos].other ? 'other' : 'next'](items[pos], items);
