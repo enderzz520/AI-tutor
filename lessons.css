@@ -372,6 +372,7 @@
   .lesson-teach .dots, .lesson-teach .cut .dots { --size: 28px; }
   .lesson-teach .pick-dot { --size: 50px; }
   .lesson-teach .versus .dots i { width: 18px; height: 18px; margin: 1.5px; }
+  .lesson-teach .hint:has(.show-me) { max-width: none; text-wrap: wrap; } /* one line with its button, or the box to write in gets too small */
   .lesson-pay .keys button { min-height: 60px; }
   .lesson-pay .do-note { font-size: 18px; }
   .lesson-pay .pay-counter { min-height: 84px; padding: 4px; }

@@ -18,6 +18,7 @@ const [name = 'webkit', size = 'landscape', folder = path.join(os.tmpdir(), 'clo
   const shot = what => page.screenshot({ path: path.join(folder, `${name}-${size}-${what}.png`) });
   // Everything can be tapped without scrolling on an iPad, and nothing hangs off the page
   const fits = async what => { const bad = await page.evaluate(phone => [...document.querySelectorAll('button')].filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1 || !phone && r.bottom > innerHeight + 1 || b.scrollWidth > b.clientWidth + 1 && !b.querySelector('svg'); }).map(b => b.textContent), size === 'phone'); if (bad.length) problems.push(`${what}: ${bad}`); };
+  await page.addInitScript(() => { try { localStorage.getItem('ai-tutor-hero') ?? localStorage.setItem('ai-tutor-hero', 'smarthog'); } catch {} }); // a friend was picked long ago
   await page.goto(root + '/index.html');
   await page.waitForSelector('.home'); await page.waitForTimeout(500);
   if (size !== 'phone') assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), 'the home page does not scroll');
