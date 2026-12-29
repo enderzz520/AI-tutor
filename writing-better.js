@@ -343,9 +343,9 @@ const WRITE_BETTER = (() => {
       side = `${head}${at + 1} / 3　${name}</p><p class="how">${what}</p><p class="how eg-line">对：<q lang="en">${good}</q></p><p class="how eg-line bad">错：<q lang="en">${bad}</q></p>
         <div class="levels">${buttons.map((b, i) => `<button data-do="three" data-n="${i}" aria-pressed="${p.more?.three?.[t.id] === i}"><b>${b}</b></button>`).join('')}</div>${at ? '<button class="plain-button" data-do="threeBack">上一处</button>' : ''}`;
     } else {
-      const { praise, next } = threeResult(p), say = ([en, zh]) => `<q lang="en">${en}</q><span class="zh">${zh}</span>`;
+      const { praise, next, drill } = threeResult(p), lesson = typeof LESSONS === 'undefined' ? null : LESSONS.find(l => drill && l.drills?.includes(drill) && canHelp(l, state, today())), say = ([en, zh]) => `<q lang="en">${en}</q><span class="zh">${zh}</span>`;
       side = `${head}先夸一句</p><p class="how">${say(praise)}</p>${head}${next ? '再改一处，只改这一处' : '三处都好'}</p><p class="how">${next ? say(next) : '今天不用改了。'}</p>
-        ${next ? '<p class="how">下一篇开头的小练习，会练这一样。</p>' : ''}<button class="go" data-do="closeDesk">好了</button><button class="plain-button" data-do="threeAgain">重新看一遍</button>`;
+        ${next ? `<p class="how">下一篇开头的小练习，会练这一样。${lesson ? `首页 Lessons 里的小课「${lesson.zh}」正好教这个，约 ${lesson.minutes} 分钟。` : ''}</p>` : ''}<button class="go" data-do="closeDesk">好了</button><button class="plain-button" data-do="threeAgain">重新看一遍</button>`;
     }
     return `<div class="marking three"><section class="sheet-text">${marksSay(p)}${sheetOf(p, pages)}</section><aside>${side}<button class="plain-button" data-do="table">想细看（7 个方面的对照表）</button></aside></div>`;
   }

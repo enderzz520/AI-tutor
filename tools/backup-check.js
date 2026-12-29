@@ -87,6 +87,34 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
     assert.match(t.page.asked, /手写的字不在这份里[^]*备份（存成文件）/); await t.page.reload(); await t.page.waitForTimeout(400); await t.parent();
     await t.shot('text-waits'); assert.ok(await t.page.evaluate(() => document.querySelector('.first').getBoundingClientRect().bottom <= innerHeight)); await t.page.locator('.text-waits').tap(); await t.page.waitForSelector('.marking.three'); await t.shot('three'); note('full in the middle, text without handwriting, and a text that waits for a grown-up'); await t.close();
   }
+  { // A small lesson is closed half way, and so is a paper of the monthly test: both go on from there
+    const t = await ipad(records, noShare), { page } = t;
+    await page.evaluate(() => { lessonActions.lesson({ lesson: LESSONS.find(l => l.keep).id }); render(); });
+    const where = () => page.evaluate(() => JSON.stringify([taught.id, taught.keep()]));
+    for (let n = 0; n < 12 && !(await page.evaluate(() => taught.keep()?.moves > 1)); n++) { const go = page.locator('.lesson [data-do=next]'); if (!await go.count()) break; await page.evaluate(() => { renderedAt = 0; }); await go.first().tap(); }
+    const at = await where(), id = JSON.parse(at)[0]; assert.ok(JSON.parse(at)[1].moves, 'some way into the lesson');
+    await page.reload(); await page.waitForTimeout(400); assert.equal((await t.saved()).lessons.filter(l => l.id === id).length, child.lessons.filter(l => l.id === id).length, 'half a lesson is not a lesson');
+    await page.evaluate(id => { lessonActions.lesson({ lesson: id }); render(); }, id); assert.equal(await where(), at);
+    await page.evaluate(() => { EXAM_BOOK.bringOn(state); save(); }); await page.goto(base + 'exam.html'); await page.locator('[data-part=maths]').tap();
+    for (let n = 0; n < 3; n++) { const pick = page.locator('.exam [data-pick]'); await (await pick.count() ? pick.first() : page.locator('[data-key="7"]')).tap(); await page.locator('[data-do=next]').tap(); }
+    const given = () => page.evaluate(() => JSON.stringify(EXAM.open(JSON.parse(localStorage.getItem('ai-tutor')).exam).parts.maths.given)), was = await given(); assert.equal(JSON.parse(was).filter(g => g !== null).length, 3);
+    await page.reload(); await page.locator('[data-part=maths]').tap(); assert.equal(await given(), was); assert.match(await page.innerText('.exam nav'), /Question 4 of/);
+    // Full in the middle of the test: said at the question, and once more before the page goes
+    await page.evaluate(() => { window.realSet = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    const one = page.locator('.exam [data-pick]'); await (await one.count() ? one.first() : page.locator('[data-key="7"]')).tap(); assert.match(await page.innerText('.exam nav .trouble'), /grown-up/); await t.shot('full-test');
+    assert.ok(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.exam nav > *')].every(x => x.getBoundingClientRect().right <= innerWidth)));
+    await page.locator('[data-do=menu]').tap(); await page.locator('[data-do=home]').tap(); await page.waitForTimeout(300); assert.match(page.url(), /exam\.html/); assert.match(await page.innerText('.trouble'), /cannot save/);
+    await page.evaluate(() => { Storage.prototype.setItem = realSet; }); await page.locator('[data-do=home]').tap(); await page.waitForSelector('.home'); assert.equal((JSON.parse(await given())).filter(g => g !== null).length, 4, 'the answer from before is saved as soon as there is room');
+    note('a small lesson and a paper that were closed half way go on from there, and a full iPad is said in the test too'); await t.close();
+  }
+  { // An English question that went wrong: the parent page has the question itself, what the child chose, and Chinese
+    const t = await ipad(records, noShare), { page } = t;
+    const topic = await page.evaluate(() => { const id = 'mt_u7Jxjjatkh'; state.topics[id] = { stage: 0, due: today(), level: 1, run: -1 }; REPORT.practise(state, id, today()); const q = state.session.items.find(i => i.kind === 'language' && i.choices && !i.tap && !i.write); state.session.items = [q]; enterQuestion(); save(); render(); return id; });
+    const q = await page.evaluate(() => ({ ask: current().text, answer: current().answer, texts: current().choices.map(c => c.text) })), wrong = (q.answer + 1) % q.texts.length;
+    await page.waitForTimeout(400); await page.locator(`[data-pick="${wrong}"]`).first().tap(); await page.locator('[data-do=check]').tap();
+    const kept = JSON.parse(await t.missed())[topic][0]; assert.equal(kept.said, q.texts[wrong]); assert.equal(kept.right, q.texts[q.answer]);
+    const html = await page.evaluate(id => missed(BACKUP.questions()[id][0], id), topic); assert.ok(html.includes('孩子的答案') && /大意<\/small> [^<]*[一-鿿]/.test(html), html); note('an English mistake: the question, what the child chose, and what it asks in Chinese'); await t.close();
+  }
   { // Nothing can be stored
     const t = await ipad(null, () => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
     assert.match(await t.page.innerText('.home'), /grown-up/); await t.shot('cannot-save'); note('an iPad that cannot store: the home page says so before the first question');

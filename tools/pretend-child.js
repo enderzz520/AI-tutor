@@ -4,7 +4,7 @@ const C = require('../core.js'), S = require('../spelling.js'), B = require('../
 globalThis.WRITE_BETTER = B; // Today asks it for the step of a text
 
 const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const SPENT = { math: 24, language: 30, made: 55, think: 80, word: 45, dict: 110, read: 38, challenge: 80, sound: 20, which: 15, build: 25, hear: 90, aloud: 240, decode: 100 }; // seconds for one question
+const SPENT = { math: 24, language: 30, made: 55, think: 80, word: 45, dict: 110, read: 38, short: 60, challenge: 80, sound: 20, which: 15, build: 25, hear: 90, aloud: 240, decode: 100, lines: 60 }; // seconds for one question
 
 // The next step of a text, as the Writing door does it
 function write(state, day, rng) {
@@ -27,7 +27,7 @@ function live(state, day, isRight, rng, stopAfter = Infinity, door = 'today', sp
     const item = items[state.session.pos];
     if (item.kind === 'writing') { write(state, day, rng); C.wroteForToday(state, day); continue; }
     if (item.kind === 'lesson') { state.lessons.push({ id: item.id, date: day, right: 2, of: 3 }); C.next(state, day, rng); continue; }
-    if (item.takes && !item.example) { item.ok = isRight(item); entry.seconds += item.takes * .7; C.next(state, day, rng); continue; } // a few lines to read, or to read aloud: only the time counts here
+    if (item.takes && !item.example) { item.ok = isRight(item); entry.seconds += item.takes * .7; C.next(state, day, rng); continue; } // ten quick sums: only the time counts here
     if (item.ok === undefined) {
       // The question after a mistake has its own draw. Its right or wrong must not move the questions already chosen.
       const ok = item.again ? false : isRight(item);
@@ -36,11 +36,11 @@ function live(state, day, isRight, rng, stopAfter = Infinity, door = 'today', sp
       if (item.kind === 'decode') item.got = item.words.map(() => ok);
       if (S.KINDS.includes(item.kind)) { S.record(state, item, ok, day); entry.seconds += SPENT[item.kind]; C.next(state, day, rng); continue; }
       if (item.kind === 'dict') item.marks = [true, ok, true];
-      if (item.kind === 'read' && !ok) item.missed = 0;
+      if (['read', 'short'].includes(item.kind) && !ok) item.missed = 0;
       C.record(state, ok, day);
       if (item.kind === 'word' && kind === 'practice') S.note(state, item, first, day);
     }
-    if (item.kind === 'read' && !item.ok && kind === 'practice') C.readAgain(state, item);
+    if (['read', 'short'].includes(item.kind) && !item.ok && kind === 'practice') C.readAgain(state, item);
     entry.seconds += item.example ? 15 : SPENT[item.kind];
     if (n === stopAfter) entry.seconds = C.LIMIT_SECONDS;
     C.next(state, day, rng);

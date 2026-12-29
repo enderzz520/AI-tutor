@@ -1,16 +1,16 @@
-// The ten lessons about English: they end, every slip has its own line, and every sentence is sound.
+// The lessons about English, ten about words and sentences, four about reading and three about writing: they end, every slip has its own line, and every sentence is sound.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { newSteps, questionOf, stepOf, stepsCheck, stepsNext } = require('../lesson-steps.js');
-const { ENGLISH_LESSONS: ALL } = require('../lesson-english.js');
+const ALL = [...require('../lesson-english.js').ENGLISH_LESSONS, ...require('../lesson-reading.js').READING_LESSONS, ...require('../lesson-writing.js').WRITING_LESSONS];
 const { seeded } = require('../tools/pretend-child.js');
 const SEEDS = [...Array(200).keys()];
 
-test('ten lessons, each with its own id, 6 to 8 minutes, watch, together and alone', () => {
-  assert.deepEqual(ALL.map(l => l.id), ['en-stop', 'en-apos', 'en-past', 'en-speech', 'en-sound', 'en-words', 'en-join', 'en-they', 'en-many', 'en-bigger']);
-  for (const l of ALL) { assert.equal(l.subject, 'english'); assert.ok(l.minutes >= 6 && l.minutes <= 8); assert.equal(l.captions.length, l.frames); for (let i = 0; i < l.frames; i++) assert.ok(l.watch(i)); assert.deepEqual([l.make(seeded(1)).together.length, l.make(seeded(1)).alone.length], [3, 3]); }
+test('seventeen lessons, each with its own id, 6 to 8 minutes, watch, together and alone', () => {
+  assert.deepEqual(ALL.map(l => l.id), ['en-stop', 'en-apos', 'en-past', 'en-speech', 'en-sound', 'en-words', 'en-join', 'en-they', 'en-many', 'en-bigger', 'en-find', 'en-clues', 'en-guess', 'en-main', 'en-why', 'en-flow', 'en-ends']);
+  for (const [i, l] of ALL.entries()) { assert.equal(l.subject, i < 10 ? 'english' : i < 14 ? 'reading' : 'writing'); assert.ok(l.minutes >= 6 && l.minutes <= 8); assert.equal(l.captions.length, l.frames); for (let i = 0; i < l.frames; i++) assert.ok(l.watch(i)); assert.deepEqual([l.make(seeded(1)).together.length, l.make(seeded(1)).alone.length], [3, 3]); }
 });
 
 test('all right and all wrong: every lesson ends, with a line for every page, and three different ones for three slips', () => {
@@ -37,7 +37,7 @@ test('every wrong choice and every wrong word has a line, every line is said som
     const heard = new Set([...Array(lesson.frames).keys()].map(i => `watch-${i}`).concat('right', 'end', 'end-soon').map(x => `${lesson.id}-${x}`)), drawn = new Set();
     for (const seed of SEEDS) { const all = lesson.make(seeded(seed)); for (const [part, list] of Object.entries(all)) for (const p of list) for (const step of part === 'alone' ? [lesson.alone(p)] : lesson.steps(p)) {
       const s = step.data, spots = step.hand ? s.words.map((_, at) => at).filter(at => at !== s.want) : s.choices.map((_, i) => i + 1).filter(n => n !== s.want);
-      drawn.add(s.words?.join() ?? s.text + s.above);
+      drawn.add(s.words?.join() ?? s.text + s.above + (s.passage ?? ''));
       for (const x of spots) { const id = step.hand ? step.wrong({ at: x }) : step.wrong(x); assert.ok(lesson.lines[id], `${id} ${JSON.stringify(s)}`); assert.ok(s.errs[step.hand ? x : x - 1], JSON.stringify(s)); heard.add(id); }
       for (const id of [step.say, step.help, step.told]) { assert.ok(lesson.lines[id], id); heard.add(id); }
       if (step.hand) assert.ok(s.want >= 0 && s.words[s.want]);

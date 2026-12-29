@@ -62,7 +62,7 @@ const VOICES = (() => {
       take.sound = await wake().decodeAudioData(take.bytes.slice(0));
       const all = take.sound.getChannelData(0), size = Math.round(take.sound.sampleRate / 20), loud = [];
       for (let i = 0; i < all.length; i += size) { let sum = 0; const end = Math.min(i + size, all.length); for (let j = i; j < end; j++) sum += all[j] * all[j]; loud.push(Math.sqrt(sum / (end - i))); }
-      take.cuts = READ_OUT.cut(loud, .05, lines);
+      take.cuts = READ_OUT.cut(loud, .05, lines); take.voiced = READ_OUT.voicedIn(loud, .05);
       return true;
     } catch { delete take.sound; }
     // It cannot be taken apart. Perhaps it can be played as a whole
@@ -161,11 +161,12 @@ const pickButton = () => state.session.door === 'listen' && current().kind !== '
 // live: there is no recording, and why ('mic', 'play' or 'own')
 const VOICE_OK = 'ai-tutor-voice-ok'; // the child was told about the microphone, and said yes
 const voiceOk = () => { try { return !!localStorage.getItem(VOICE_OK); } catch { return false; } };
-const pieceText = (id, word) => `<div class="piece ${READ_OUT.PIECES[id].level === 1 ? 'big' : ''}">${READ_OUT.PIECES[id].lines.map(l => `<p>${word ? l.replace(/[\p{L}’-]*\p{L}/gu, word) : l}</p>`).join('')}</div>`;
+const pieceText = (id, word) => `<div class="piece ${READ_OUT.PIECES[id].level === 1 ? 'big' : ''}">${READ_OUT.PIECES[id].lines.map(l => `<p>${word ? l.replace(/([“‘]?)([\p{L}’-]*\p{L})([^\s\p{L}]*)/gu, (_, open, w, end) => `<span class="whole-word">${open}${word(w)}${end}</span>`) : l}</p>`).join('')}</div>`;
 const WHY_LIVE = { mic: 'The microphone is not on. That is OK.', play: 'This iPad cannot play it back. That is OK.', own: '' };
 // What Hear it says (hearLine in use.js, the one button of the whole site). Nothing while the microphone is on, before the child has read a word, and next to a recording: there the example has its own button
 function aloudSay(q) {
   if (q.kind === 'pick') return Object.values(PARTS_HERE).map(([name, more]) => `${name}. ${more}`).join(' ');
+  if (q.kind === 'lines' || q.kind === 'decode' && (READ_OUT.onLadder(q) || q.ears)) return VOICES.state() ? '' : moreSay(q); // read-aloud-more.js
   if (q.kind === 'decode') { if (!q.said) return ''; const [word] = q.words[q.got.length], rhyme = READ_OUT.rhymeOf(word); return `${word}. ${rhyme ? `It sounds like ${rhyme}.` : tidy(WORDS[word])}`; }
   if (VOICES.state()) return '';
   if (q.tell) return q.tell === 'ask' ? ASK_FIRST.join(' ') : `Now you tell it. ${CUE_WORDS.map((w, i) => `${w}: ${LISTEN_CUES[q.id][i]}.`).join(' ')}`;
@@ -178,6 +179,15 @@ function aloudSay(q) {
 const ASK_FIRST = ['This iPad can record you. Then you can hear yourself read.', 'The recording stays on this iPad. It is not sent to anybody.'];
 const lineWith = (id, word) => READ_OUT.PIECES[id].lines.find(l => READ_OUT.wordsIn(l).some(w => READ_OUT.lower(w) === word));
 const noVoiceHere = () => noVoice ? '<p class="warn">This iPad cannot read aloud. Ask a grown-up to read it to you.</p>' : '';
+// A recording that cannot be a reading of all of it (takeWrong in read-aloud.js): asked for once more, kindly. After the second one it goes on, and the parent page says so
+const TAKE_ASKS = { quiet: 'I could not hear you. Sit close to the iPad and read it again.', short: 'That was very short. Please read all the way to the last line.', fast: 'That was very fast. Please read it again, slowly, like a story.' };
+function askAgain(q, take, words, seconds) {
+  const round = q.round ?? 0, before = q.redo?.[round], why = !take.whole && !take.cuts ? 'quiet' : READ_OUT.takeWrong(words, seconds, take.voiced);
+  if (before) before.fixed = !why; else if (why) (q.redo ??= [])[round] = { why };
+  if (!why || before && (take.whole || take.cuts)) return false;
+  q.quiet = why; q.step = 'look';
+  return true;
+}
 // The takes that this step needs, brought back after the page was closed
 function takesFor(q) {
   const keys = ['whole', 'hear'].includes(q.step) ? [q.key] : q.step === 'both' ? [`${q.id}/first`, `${q.id}/last`] : [], { lines } = READ_OUT.PIECES[q.id];
@@ -200,7 +210,7 @@ function aloudView(q) {
   if (mic === 'on') return spellWork('aloud', head + pieceText(q.id), `<p class="rec" role="status">Recording. Read now!</p>${onward('aloudStop', 'I have finished')}`);
   if (mic === 'wait') return spellWork('aloud', head + pieceText(q.id), '<p class="tip" role="status">One moment …</p>');
   if (q.step === 'live') return spellWork('aloud', head + pieceText(q.id), `<p class="tip">Read it aloud to a grown-up. Take your time.</p>${onward('aloudStop', 'I have finished')}`);
-  if (q.step === 'look') return spellWork('aloud', head + pieceText(q.id), `${noVoiceHere()}<p class="tip" role="status">${q.quiet ? 'I could not hear you. Sit close to the iPad and read it again.' : q.live && !round ? `${WHY_LIVE[q.live]} Read it to a grown-up.` : round ? 'Now read it all once more.' : voice() ? 'Look at it first, or tap Hear it.' : 'Look at it first.'}</p>${onward('aloudGo', 'Start reading')}${q.quiet ? '<button data-do="aloudNo">Read without recording</button>' : ''}${notHere(q)}`);
+  if (q.step === 'look') return spellWork('aloud', head + pieceText(q.id), `${noVoiceHere()}<p class="tip" role="status">${q.quiet ? TAKE_ASKS[q.quiet] ?? TAKE_ASKS.quiet : q.live && !round ? `${WHY_LIVE[q.live]} Read it to a grown-up.` : round ? 'Now read it all once more.' : voice() ? 'Look at it first, or tap Hear it.' : 'Look at it first.'}</p>${onward('aloudGo', 'Start reading')}${q.quiet ? '<button data-do="aloudNo">Read without recording</button>' : ''}${notHere(q)}`);
   if (q.step === 'whole' || q.step === 'hear') {
     const ready = takesFor(q), take = VOICES.here(q.key);
     if (!take || !take.sound && !take.whole) return ready ? spellWork('aloud', head + pieceText(q.id), `<p class="tip">The recording is not here any more.</p>${onward('aloudTap', 'Go on')}`) : spellWork('aloud', head, '<p class="tip" role="status">One moment …</p>');
@@ -209,7 +219,9 @@ function aloudView(q) {
       return spellWork('aloud', head + text, `<button data-do="aloudAll">Hear yourself</button>${take.whole ? '<p class="tip">That is you! Listen to all of it.</p>' : `<p class="tip">Which lines were hard? Tap up to ${READ_OUT.HARD_LINES} lines.</p>`}${onward('aloudLines', linesGo(q))}`);
     }
     const mine = q.lines ?? lines.map((_, i) => i), n = q.line ?? 0;
-    return spellWork('aloud by-line', `<p class="count">${q.lines ? 'Hard line' : 'Line'} ${n + 1} of ${mine.length}</p><p class="oneline">${lines[mine[n]]}</p><div class="two"><button data-do="aloudModel">The example</button><button data-do="aloudMine">Me</button></div>`, `${noVoiceHere()}<p class="tip">Hear the example. Then hear yourself. Is it the same?</p>${n ? '<button data-do="aloudBack">Line before</button>' : ''}${onward('aloudNext', n === mine.length - 1 ? 'Go on' : 'Next line')}`);
+    // First the example, slowly, with a light on each word. Then the child reads the line
+    const turn = q.echo || noVoice || !voice();
+    return spellWork('aloud by-line', `<p class="count">${q.lines ? 'Hard line' : 'Line'} ${n + 1} of ${mine.length}</p><p class="oneline">${lightWords(lines[mine[n]])}</p>${turn ? `<div class="two"><button data-do="aloudModel">Hear it slowly again</button><button data-do="aloudMine">Hear how I read it</button></div>` : ''}`, `${noVoiceHere()}<p class="tip" role="status">${turn ? 'Your turn. Read this line out loud.' : 'Listen first. Look at each word as it lights up.'}</p>${n ? '<button data-do="aloudBack">Line before</button>' : ''}${turn ? onward('aloudNext', 'I read it') : onward('aloudModel', 'Hear it slowly')}`);
   }
   if (q.step === 'tap') {
     const hard = q.hard ?? [];
@@ -249,10 +261,11 @@ async function stopRecording(q) {
   if (!stillAt(q)) return;
   if (!take || !await VOICES.ready(take, READ_OUT.PIECES[q.id].lines)) { q.live = 'play'; wasRead(q, take?.seconds ?? null); again(q); return; }
   if (!stillAt(q)) return;
-  if (!take.whole && !take.cuts) { q.quiet = true; q.step = 'look'; again(q); return; }
+  const seconds = take.whole || !take.cuts ? take.seconds : take.cuts.at(-1) - take.cuts[0];
+  if (askAgain(q, take, READ_OUT.countWords(q.id), seconds)) { again(q); return; }
   const key = await VOICES.keep(q.id, take);
   if (!q.round) { q.key = key; if (take.whole) q.whole = true; }
-  wasRead(q, take.whole ? take.seconds : take.cuts.at(-1) - take.cuts[0]);
+  wasRead(q, seconds);
   seenTakes.delete(q);
   again(q);
 }
@@ -266,7 +279,7 @@ function tellView(q) {
   const show = `<h1>${nice(title)}</h1><p class="ask">Now you tell it. Use your own words.</p><div class="cues">${LISTEN_CUES[q.id].map((c, i) => `<p><small>${CUE_WORDS[i]}</small>${c}</p>`).join('')}</div>`;
   if (mic === 'on') return spellWork('aloud tell', show, `<p class="rec" role="status">Recording. Tell it now!</p>${onward('tellStop', 'I have finished')}`);
   if (mic) return spellWork('aloud tell', show, `<p class="tip" role="status">${mic === 'ask' ? 'One moment. The iPad asks for the microphone.' : 'One moment …'}</p>${mic === 'ask' ? '<button data-do="tellNo">Tell it without it</button>' : ''}`);
-  return spellWork('aloud tell', show, `<p class="tip" role="status">${q.failed ? 'I cannot record you now. That is OK. Tell it to a grown-up.' : take ? 'Hear yourself. Did you say how it ends?' : 'Tell it to a grown-up. There is no wrong way.'}</p>${take ? '<button data-do="tellHear">Hear yourself</button>' : ''}${q.failed || !VOICES.can() ? '' : `<button data-do="tellRecord">${take ? 'Tell it again' : 'Record me'}</button>`}${onward('tellDone', 'I have told it')}`);
+  return spellWork('aloud tell', show, `<p class="tip" role="status">${q.failed ? 'I cannot record you now. That is OK. Tell it to a grown-up.' : q.faint ? 'I could not hear you. Sit close to the iPad and tell it again.' : take ? 'Hear yourself. Did you say how it ends?' : 'Tell it to a grown-up. There is no wrong way.'}</p>${take ? '<button data-do="tellHear">Hear yourself</button>' : ''}${q.failed || !VOICES.can() ? '' : `<button data-do="tellRecord">${take ? 'Tell it again' : 'Record me'}</button>`}${onward('tellDone', 'I have told it')}`);
 }
 function recordTelling(q) {
   q.tell = 'tell';
@@ -276,12 +289,14 @@ async function stopTelling(q) {
   const wait = VOICES.finish();
   again(q);
   const take = await wait;
-  if (take && await VOICES.ready(take, ['all'])) tellings.set(q, take); else if (stillAt(q)) q.failed = true;
+  if (take && await VOICES.ready(take, ['all'])) { q.faint = !take.whole && !take.cuts; if (!q.faint) tellings.set(q, take); } else if (stillAt(q)) q.failed = true;
   again(q);
 }
 
 // ---------- Reading words from their sounds ----------
 function decodeView(q) {
+  if (READ_OUT.onLadder(q)) return ladderView(q);
+  if (q.ears && !noVoice) return earView(q); // the page can tell: read-aloud-more.js
   const n = q.got.length, [word, group, teach] = q.words[n], silly = READ_OUT.isSilly(word), rhyme = READ_OUT.rhymeOf(word), tip = silly || teach ? SOUNDS[group].tip : SPELLING.tipFor(word);
   if (teach && !q.shown2) { const { title, looks } = SOUNDS[group]; return spellWork('sound', `<h1>${nice(title)}</h1><div class="looks">${looks.map(([when, example]) => `<div><p>${nice(when)}</p><p class="word">${inBold(example)}</p><button data-do="hearWord" data-word="${bareWord(example)}">Hear</button></div>`).join('')}</div>`, `<p class="tip">Look at this sound again. ${nice(tip)}</p>${onward('decodeReady', 'I am ready')}`); }
   const count = teach ? '<p class="count">One more with this sound</p>' : '', big = `<p class="word">${word}</p>`, { parts } = READ_OUT.apart(word);
@@ -294,7 +309,7 @@ const sayDecode = q => say([aloudSay(q)], .75);
 function decodeStep(ok) {
   const q = current();
   q.got.push(ok);
-  delete q.said; delete q.wrong; delete q.shown2;
+  delete q.said; delete q.wrong; delete q.shown2; delete q.ears;
   if (q.got.length === q.words.length) READ_OUT.teachAgain(q, Math.random);
   if (q.got.length < q.words.length) return;
   answer(q.got.every(Boolean));
@@ -324,8 +339,8 @@ Object.assign(spellActions, {
   },
   pickAnother() { hush(); READ_OUT.leave(state.session); enterQuestion(); },
   aloudAll() { VOICES.play(VOICES.here(current().key)); },
-  aloudLines() { const q = current(); hush(); q.step = q.lines?.length ? 'hear' : 'tap'; q.line = 0; },
-  aloudModel() { const q = current(); say(SPELLING.spoken(READ_OUT.PIECES[q.id].lines[lineOn(q)]), .8); },
+  aloudLines() { const q = current(); hush(); q.step = q.lines?.length ? 'hear' : 'tap'; q.line = 0; delete q.echo; },
+  aloudModel() { const q = current(); q.echo = true; const line = READ_OUT.PIECES[q.id].lines[lineOn(q)]; setTimeout(() => showLight(line)); sayLit(line); }, // the page is drawn again after this
   aloudGo() {
     const q = current();
     hush();
@@ -341,8 +356,8 @@ Object.assign(spellActions, {
     wasRead(q, seconds > 2 && seconds < 600 ? seconds : null); // longer: the page was closed in between
   },
   aloudMine() { const q = current(); VOICES.play(VOICES.here(q.key), lineOn(q)); },
-  aloudBack() { const q = current(); hush(); q.line = Math.max(0, q.line - 1); },
-  aloudNext() { const q = current(); hush(); if (q.line >= (q.lines ?? READ_OUT.PIECES[q.id].lines).length - 1) q.step = 'tap'; else q.line++; },
+  aloudBack() { const q = current(); hush(); delete q.echo; q.line = Math.max(0, q.line - 1); },
+  aloudNext() { const q = current(); hush(); delete q.echo; if (q.line >= (q.lines ?? READ_OUT.PIECES[q.id].lines).length - 1) q.step = 'tap'; else q.line++; },
   aloudTap() { current().step = 'tap'; },
   aloudWords() { const q = current(); q.n = 0; q.step = q.hard?.length ? 'word' : 'look'; if (!q.hard?.length) q.round = 1; },
   aloudSaid() { const q = current(); hush(); if (q.step === 'warm') { if (++q.n >= q.warm.length) { q.step = 'look'; delete q.n; } } else if (++q.n >= Math.min(q.hard.length, MOST_HARD)) { q.step = 'look'; q.round = 1; } },
@@ -355,7 +370,7 @@ Object.assign(spellActions, {
   tellHear() { VOICES.play(tellings.get(current())); },
   tellDone() { hush(); VOICES.off(); advance(); },
   decodeReady() { hush(); current().shown2 = true; },
-  decodeHear() { const q = current(); q.said = true; sayDecode(q); },
+  decodeHear() { const q = current(), ask = voice() && READ_OUT.askOf(q.words[q.got.length][0]); q.said = true; if (ask) q.ears = newEars(ask); else sayDecode(q); },
   decodeRight() { hush(); decodeStep(true); },
   decodeWrong() { const q = current(); q.wrong = true; sayDecode(q); },
   decodeNext() { hush(); decodeStep(false); },
@@ -390,18 +405,23 @@ document.addEventListener('click', e => {
 function voiceParent() {
   const { read, decode, left } = state.spell, takes = VOICES.kept(), rows = Object.entries(read).sort((a, b) => a[1].date < b[1].date ? 1 : -1).slice(0, 12);
   const speed = (id, s) => s ? `约 ${s < 60 ? `${s} 秒` : `${Math.floor(s / 60)} 分 ${s % 60} 秒`}，每分钟大约 ${READ_OUT.pace(id, s)} 个词` : '没有计时';
+  const redoText = r => r ? `${{ quiet: '几乎没有声音', short: '太短，不像读完了', fast: '太快，不像在读' }[r[0]]}，请孩子再读一次${r[1] ? '，第二次正常' : '；第二次还是不对，或没有再录。请您听一下'}` : '正常';
+  const slips = Object.values(decode).filter(r => r.slip), heard = Object.values(decode).reduce((n, r) => n + (r.seen ?? 0), 0);
   const hard = Object.entries(decode).filter(([, r]) => r.right < r.of).map(([g]) => `<span lang="en">${nice(g)}</span>`), missed = Object.entries(left).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([w]) => `<span lang="en">${nice(w)}</span>`);
+  const linesDone = Object.entries(state.spell.lines).filter(([id]) => TEXTS[id]).sort((a, b) => a[1].date < b[1].date ? 1 : -1).slice(0, 8);
   const sounds = Object.keys(SILLY), triedSounds = sounds.filter(g => decode[g]).length;
   return `<h3>朗读：共 ${ALOUD_TEXTS.length} 段，念过 ${Object.keys(read).length} 段</h3>
-    <p>孩子念一段短文，录下来，听一遍，自己点出最多 3 行难的，只拿这几行和示范对着听，再点出卡住的词，练完再念一次。网页不会判断念得对不对，也不打分。</p>
-    ${rows.length ? `<table><thead><tr><th>日期</th><th>短文</th><th>自己点的难词</th><th>第一次</th><th>最近一次</th></tr></thead><tbody>${rows.map(([id, r]) => `<tr><td>${r.date}</td><td lang="en">${READ_OUT.PIECES[id].title}</td><td>${r.stuck} 个${r.words.length ? `：<span lang="en">${r.words.join(', ')}</span>` : ''}</td>${takesOf(id).map((take, i) => `<td>${speed(id, r.seconds[i])}${takeButton(take, '放录音', 'takes-told')}</td>`).join('')}</tr>`).join('')}</tbody></table><p role="status" id="takes-told"></p>
+    <p>孩子念一段短文，录下来，听一遍，自己点出最多 3 行难的，只拿这几行和示范对着听，再点出卡住的词，练完再念一次。网页听不出念得对不对，也不打分。它只看得出三件事：几乎没有声音、短得不可能读完、快得不可能是在读（一分钟超过 260 个词）。这时会请孩子再读一次，结果写在「录音」一栏。</p>
+    ${rows.length ? `<table><thead><tr><th>日期</th><th>短文</th><th>自己点的难词</th><th>第一次</th><th>最近一次</th><th>录音</th></tr></thead><tbody>${rows.map(([id, r]) => `<tr><td>${r.date}</td><td lang="en">${READ_OUT.PIECES[id].title}</td><td>${r.stuck} 个${r.words.length ? `：<span lang="en">${r.words.join(', ')}</span>` : ''}</td>${takesOf(id).map((take, i) => `<td>${speed(id, r.seconds[i])}${takeButton(take, '放录音', 'takes-told')}</td>`).join('')}<td>${redoText(r.redo)}</td></tr>`).join('')}</tbody></table><p role="status" id="takes-told"></p>
     <p><small>每分钟几个词只是大约，停下来想、重念都算在里面。只用来和孩子自己以前比，不和别人比。念得快不等于念得好。</small></p>` : ''}
     ${doneList(ALOUD_TEXTS.map(([id, , title]) => [`<span lang="en">${title}</span>`, read[id] && `${dayOf(read[id].date)}，念过 ${read[id].times} 次`]))}
     <h3>录音和麦克风</h3>
     <p>只有孩子按了「Start reading」才会录，念完就停，最长 3 分钟。录音只存在这台设备的浏览器里，不上传，也不在备份里；换设备或清掉浏览器数据就没有了。每段短文只留第一次和最近一次，最多留 12 段，再多就删最旧的。</p>
     <p>现在存着 ${takes.length} 个录音${takes.length ? `，共 ${(takes.reduce((n, t) => n + t.size, 0) / 1e6).toFixed(1)} MB` : ''}。</p>
     ${takes.length ? '<button data-do="voiceWipe">删掉全部录音</button>' : ''}<p role="status" id="voice-wiped"></p>
-    <h3>看词读出来：共 ${sounds.length} 组音，练过 ${triedSounds} 组</h3><p>${triedSounds ? `${hard.length ? `孩子自己说上次没念对的：${hard.join('、')}。` : '上次都说念对了。'}` : '还没有练过。'}<small> 对不对是孩子自己说的。</small></p>
+    <h3>看词读出来：共 ${sounds.length} 组音，练过 ${triedSounds} 组</h3><p>${triedSounds ? `${hard.length ? `上次没念对的：${hard.join('、')}。` : '上次都念对了。'}` : '还没有练过。'}<small> 真词对不对是孩子自己说的。假词由网页查：孩子先自己念，再听三个真词，选出音一样的那个。</small></p>
+    ${heard ? `<p>网页查过的假词，最近一轮共 ${heard} 个，${slips.length ? `选错的：</p><ul>${slips.map(({ slip: [w, chose] }) => { const { how, words } = READ_OUT.askOf(w); return `<li><b lang="en">${w}</b>：${how === 'ends' ? '结尾' : '开头'}应该和 <span lang="en">${words[0]}</span> 一样，孩子${chose ? `选了 <span lang="en">${chose}</span>` : '说还不知道'}</li>`; }).join('')}</ul>` : '全部选对。</p>'}` : ''}
+    ${linesDone.length ? `<h3>读完短文，挑 3 行读出声</h3><ul>${linesDone.map(([id, r]) => `<li>${r.date}，<span lang="en">${TEXTS[id][2]}</span>，录音：${redoText(r.redo)}</li>`).join('')}</ul>` : ''}
     <h3>听写里漏掉的词</h3><p>${missed.length ? `孩子对着原句检查时没有打勾的：${missed.join('、')}。` : '没有。'}</p>`;
 }
 const voiceNews = () => { const n = Object.keys(state.spell.read).length; return n ? `念过 ${n} 段` : '还没有念过'; };

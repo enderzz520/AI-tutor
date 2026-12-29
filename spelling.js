@@ -2,7 +2,7 @@
 // core.js chooses the words as before. When a practice has just been made, extend() adds to it. What it needs to remember is in state.spell.
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./dictation-2.js'), require('./words-2.js'), require('./word-tips.js'), require('./listening.js'), { READ_OUT: require('./read-aloud.js') });
 const SPELLING = (() => {
-  const LIMIT = 15 * 60, KINDS = ['sound', 'which', 'build', 'hear', 'pick', 'aloud', 'decode']; // the page that teaches a sound, which spelling, sounds in boxes, listen and answer; the choice at the Listen door; read-aloud.js
+  const LIMIT = 15 * 60, KINDS = ['sound', 'which', 'build', 'hear', 'pick', 'aloud', 'decode', 'lines']; // the page that teaches a sound, which spelling, sounds in boxes, listen and answer; the choice at the Listen door; read-aloud.js
   const SECONDS = { sound: 25, which: 20, build: 35, hear: 110, word: 55 };
   const WORDS_A_DAY = { today: 4, listen: 6 };
   const OLD = new Set(WORD_GROUPS.flatMap(([, list]) => list.map(([w]) => w)));
@@ -87,7 +87,7 @@ const SPELLING = (() => {
     const { spell } = state;
     if (item.kind === 'sound') spell.taught[item.id] = today;
     if (item.kind === 'build') spell.built[item.id] = { date: today, right: Number(ok), of: 1 };
-    if (['aloud', 'decode'].includes(item.kind)) READ_OUT.record(state, item, today);
+    if (['aloud', 'decode', 'lines'].includes(item.kind)) READ_OUT.record(state, item, today);
     if (item.kind === 'hear') spell.heard[item.id] = { date: today, right: item.got.filter(Boolean).length, of: item.got.length };
   }
   // After core.js has written down a word. first: there was no record of it before.

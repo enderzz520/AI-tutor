@@ -13,7 +13,7 @@ function page(day = '2027-03-01', store = new Map()) {
     const scene = () => '', island = () => '', art = () => '', hush = () => {}, fetchClip = () => {}, save = () => {}, grownups = '', keypad = () => '', tools = () => '', pad = () => '', checkButton = () => '', render = () => {};
     const readAloud = q => heard.push(q.id), today = () => '${day}', state = { lessons: [], log: [] }, PICTURES = { TOOLS: new Proxy({}, { get: () => () => '' }) };
     const addDays = (s, n) => { const d = new Date(s + 'T00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };`, box);
-  for (const f of ['lessons.js', 'lesson.js', 'lesson-common.js', 'lesson-bar.js', 'lesson-share.js', 'lesson-steps.js', 'lesson-times.js', 'lesson-english.js']) vm.runInContext(read(f), box, { filename: f });
+  for (const f of ['lessons.js', 'lesson.js', 'lesson-common.js', 'lesson-bar.js', 'lesson-share.js', 'lesson-steps.js', 'lesson-times.js', 'lesson-english.js', 'lesson-reading.js', 'lesson-writing.js']) vm.runInContext(read(f), box, { filename: f });
   return { store, run: code => vm.runInContext(code, box) };
 }
 

@@ -6,9 +6,8 @@ const T = require('../topics.js');
 const S = require('../spelling.js');
 const { live, seeded, loadLessons, learner } = require('../tools/pretend-child.js');
 loadLessons();
-// A few lines to read, and three lines to read aloud after a text: until reading.js and read-aloud.js bring them, something that takes as long
-READING.shortItem ??= () => ({ kind: 'short', id: 'short' });
-READ_OUT.linesAfter ??= () => ({ kind: 'lines', id: 'lines' });
+// Ten quick sums: until their own file brings them, something that takes as long
+globalThis.QUICK_SUMS ??= { forToday: () => ({ kind: 'quick', id: 'quick' }) };
 
 const START = '2027-02-01', on = n => C.addDays(START, n), copy = structuredClone, mean = list => list.reduce((a, b) => a + b, 0) / list.length;
 const share = p => (i, rng) => rng() < p;
@@ -19,8 +18,8 @@ function days(n, right, seed, look = () => {}, state = C.newState(), from = 0) {
 }
 
 // ---------- The time, by paper ----------
-const PAPER = { made: 'maths', math: 'maths', think: 'maths', challenge: 'maths', language: 'language', word: 'language', dict: 'language', sound: 'language', which: 'language', build: 'language', read: 'reading', short: 'reading', writing: 'writing', hear: 'listening', aloud: 'listening', decode: 'listening', lines: 'listening' };
-const paperOf = i => i.kind === 'lesson' ? i.id.startsWith('en-') ? 'language' : 'maths' : PAPER[i.kind];
+const PAPER = { quick: 'maths', made: 'maths', math: 'maths', think: 'maths', challenge: 'maths', language: 'language', word: 'language', dict: 'language', sound: 'language', which: 'language', build: 'language', read: 'reading', short: 'reading', writing: 'writing', hear: 'listening', aloud: 'listening', decode: 'listening', lines: 'listening' };
+const paperOf = i => i.kind === 'lesson' ? { reading: 'reading', writing: 'writing', english: 'language' }[LESSONS.find(l => l.id === i.id).subject] ?? 'maths' : PAPER[i.kind];
 // Minutes for each paper on the clock of this child: it needs about 7 seconds where core.js counts 10. A lesson, a step of writing and what is listened to or read aloud take what they take
 function minutes(items) {
   const out = {}, done = items.filter(i => !i.again && (i.minutes || i.example || i.ok !== undefined)), text = new Set();

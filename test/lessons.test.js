@@ -23,7 +23,7 @@ test('every lesson says all that the pages need, and is for questions that exist
     assert.match(l.id, /^[a-z0-9-]{1,20}$/);
     assert.ok(l.name && l.zh && l.minutes > 0 && l.picture.startsWith('<svg viewBox="0 0 160 110"') && !/[一-鿿]/.test(l.name), l.id);
     for (const f of ['start', 'view', 'sayId', 'check', 'next', 'result', 'parent']) assert.equal(typeof l[f], 'function', `${l.id} ${f}`);
-    assert.ok(l.helps.length && l.helps.every(x => C.SKILL_IDS.includes(x) || C.THINK_IDS.includes(x) || T.MADE.includes(x) || T.LANGUAGE_TOPICS.includes(x)), l.id);
+    assert.ok((l.helps.length || l.asks && l.once) && l.helps.every(x => T.READING_TOPICS.includes(x) || C.SKILL_IDS.includes(x) || C.THINK_IDS.includes(x) || T.MADE.includes(x) || T.LANGUAGE_TOPICS.includes(x)), l.id);
     assert.match(l.parent(), /问孩子/);
   }
 });

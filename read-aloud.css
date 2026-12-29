@@ -11,8 +11,10 @@
 .spell.aloud .show, .spell.pick .show, .spell.decode .show { position: relative; }
 .spell.aloud .askline, .spell.pick .askline, .spell.decode .askline { position: absolute; top: 10px; right: 26px; } /* next to the title: a long piece needs the room */
 .spell.aloud h1 { align-self: flex-start; font-size: 34px; text-align: left; }
-.spell .piece { align-self: stretch; text-align: left; font: 500 25px/1.38 "Edu SA Beginner"; }
-.spell .piece.big { font-size: 32px; line-height: 1.45; }
+.spell .piece { align-self: stretch; text-align: left; font: 500 27px/1.32 system-ui, -apple-system, sans-serif; } /* a clear letter, as in the short texts: it is there to be read */
+.spell .piece.big { max-width: none; font-size: 32px; line-height: 1.45; font-weight: 500; } /* .big and .piece mean something else on other pages */
+.spell .piece { border: 0; }
+.spell .piece .whole-word { white-space: nowrap; } /* no line begins with a question mark */
 .spell .piece p { text-align: left; padding-left: 1em; text-indent: -1em; }
 .spell .piece button { display: inline; min-height: 0; padding: 1px 2px; margin: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; font: inherit; color: inherit; text-indent: 0; }
 .spell .piece button[aria-pressed=true] { background: #ffe08a; box-shadow: 0 0 0 2px var(--again); }
@@ -48,3 +50,21 @@
 .spell .cues p { display: grid; grid-template-columns: 90px 1fr; align-items: center; min-height: 84px; padding: 8px 20px; background: #fdf3cf; border: 2px solid var(--line); border-radius: 18px; font: 500 38px/1.2 "Edu SA Beginner"; text-align: left; }
 .spell .cues small { font: 700 23px/1.2 system-ui, sans-serif; color: var(--soft); }
 @media (orientation: portrait) { .spell .heard.long { max-height: calc(100vh - 480px); max-height: calc(100dvh - 480px); } }
+
+/* Which one did you read? Three words to hear, and a word that grows */
+.spell .ears { align-self: stretch; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.spell .ears button { min-height: 116px; padding: 8px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 34px; }
+.spell .ears button svg { width: 52px; height: 44px; }
+.spell .ears button:disabled { color: var(--ink); opacity: 1; font: 500 44px/1.2 "Edu SA Beginner"; }
+.spell .bits i { font-style: normal; opacity: .35; }
+.spell .bits button { min-width: 96px; min-height: 104px; padding: 4px 18px; font: 500 60px/1.2 "Edu SA Beginner"; background: #fdf3cf; }
+
+/* The word of a hard line that is being said */
+.spell .oneline span { border-radius: 8px; padding: 0 2px; }
+.spell .oneline .lit { background: #ffd24c; }
+.spell .piece.three { display: grid; gap: 22px; margin: auto 0; }
+
+/* The end of a sentence: what to try next time */
+.spell .later-list ul { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 26px; line-height: 1.25; }
+.spell .later-list b { font: 600 34px/1.2 "Edu SA Beginner"; color: var(--go); }
+.spell .hinted .tip { font-size: 23px; }
