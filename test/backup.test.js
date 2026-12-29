@@ -38,10 +38,21 @@ test('handwriting: the marks a child made, and the sentences written again, all 
   assert.deepEqual(back.map(b => [b.key, b.row.lines.map(l => [...l.p])]), rows.map(r => [`boot-x1/${r.name}`, r.lines.map(l => [...l.p])]));
   for (const name of ['part4-0', 'part-0', 'stop-8', 'new-1', 'oldb-0', 'stop']) assert.equal(B.unpackInk(plain(B.packInk(['x'], [{ ...rows[0], name }]))).length, 0, name);
 });
+test('the parent page says whether the browser agreed to keep the records', () => {
+  globalThis.state = C.newState();
+  delete box['ai-tutor-kept']; assert.match(B.parent([]), /请每周备份一次/);
+  box['ai-tutor-kept'] = 'yes'; assert.match(B.parent([]), /浏览器已经答应长期保留这些记录。/); assert.doesNotMatch(B.parent([]), /请每周备份一次/);
+  box['ai-tutor-kept'] = 'no'; assert.match(B.parent([]), /浏览器没有答应长期保留这些记录，请每周备份一次。/);
+});
 test('the reminder comes after more than 7 days without a backup', () => {
   const s = globalThis.state = C.newState(); delete box['ai-tutor-backup']; assert.equal(B.isLate(), false);
   s.log = [{ date: '2027-02-03' }]; assert.equal(B.isLate(), false); s.log[0].date = '2027-02-02'; assert.equal(B.isLate(), true);
   B.mark(); assert.equal(B.isLate(), false); box['ai-tutor-backup'] = '2027-02-02'; assert.equal(B.isLate(), true); box['ai-tutor-backup'] = 'odd'; assert.equal(B.isLate(), true);
+});
+test('the reminder counts the real days, also when there was never a backup', () => {
+  globalThis.matchMedia = () => ({ matches: false }); globalThis.state = C.newState(); delete box['ai-tutor-backup'];
+  state.log = [{ date: '2027-01-06' }];
+  assert.match(B.reminder(), /第一次练到现在 35 天，还没有备份过。/);
 });
 test('no room for the questions: the practice goes on', () => {
   const set = localStorage.setItem; localStorage.setItem = () => { throw new Error('full'); };

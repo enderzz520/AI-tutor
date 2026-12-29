@@ -145,18 +145,18 @@ const BACKUP = (() => {
     if (on && !sign) document.body.append(Object.assign(document.createElement('p'), { id: 'save-sign', textContent: 'Please get a grown-up. This iPad cannot save your answers.' })); else if (!on) sign?.remove();
     document.getElementById('save-sign')?.setAttribute('role', 'alert');
   }
-  // At the foot of the home page, so also after Today: one line for the parent, in Chinese, and one tap makes the file. All doors stay open
-  const homeLine = () => isLate() ? `<p class="save-work" lang="zh-CN"><span class="backup-says" role="status">给家长：${lastDay() ? `${daysSince(lastDay())} 天没备份了` : '还没有备份过'}</span><button data-backup="save">备份</button></p>` : '';
   const onHome = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   function reminder() {
     if (onHome() && !state.log.length) return '<p class="remind">这个图标里还没有记录。以前在 Safari 里练过的话，先到下面「备份、恢复、换 iPad」里选备份文件恢复，再让孩子练。</p>';
     const late = isLate();
     if (!late && !saying) return '';
-    return `<p class="remind"><span class="backup-says" role="status">${saying || (lastDay() ? `已经 ${daysSince(lastDay())} 天没备份了。` : '练了一个多星期，还没有备份过。')}</span>${late ? '<button data-backup="save">现在备份</button>' : ''}</p>`;
+    return `<p class="remind"><span class="backup-says" role="status">${saying || (lastDay() ? `已经 ${daysSince(lastDay())} 天没备份了。` : `第一次练到现在 ${daysSince(state.log[0].date)} 天，还没有备份过。`)}</span>${late ? '<button data-backup="save">现在备份</button>' : ''}</p>`;
   }
+  const keepSays = () => { const k = read('-kept'); return k === 'yes' ? '浏览器已经答应长期保留这些记录。' : k === 'no' ? '浏览器没有答应长期保留这些记录，请每周备份一次。' : '还没有问过浏览器要不要长期保留这些记录，请每周备份一次。'; };
   const parent = saved => `
       <h3>备份</h3>
       <p>记录只在这台 iPad 上。清除网站数据，或者很多天不打开，Safari 都可能把它删掉。每周备份一次，存到「文件」或发给自己。</p>
+      <p>${keepSays()}</p>
       <label class="tick"><input type="checkbox" id="with-ink" checked> 把孩子手写的作文也放进去</label>
       <p>孩子答过的题都会放进去。<b>这两样不在备份里：</b></p>
       <ul><li><b>朗读的录音。</b>只在这台 iPad 上，换了 iPad 就没有了。想留的，先放出来，用别的手机录一份。</li><li><b>做到一半的那一节。</b>先让孩子做完再备份；不然换了 iPad，要从新的一节开始。</li></ul>
@@ -193,7 +193,7 @@ const BACKUP = (() => {
       restore(raw);
     });
   }
-  return { saveSign, setBroken, brokenCopies, moved, lostSays, homeLine, questions, noteMiss, noteOwn, packInk, unpackInk, text, mark, restore, isLate, lastSays, reminder, parent };
+  return { saveSign, setBroken, brokenCopies, moved, lostSays, questions, noteMiss, noteOwn, packInk, unpackInk, text, mark, restore, isLate, lastSays, reminder, parent };
 })();
 
 if (typeof module !== 'undefined') module.exports = BACKUP;
