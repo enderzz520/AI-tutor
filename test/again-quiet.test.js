@@ -33,7 +33,7 @@ const noPhrase = (text, where) => assert.ok(!String(text).includes(PHRASE), wher
 test('the monthly test never shows one more like it and its score stays put', () => {
   const sheet = EXAM.start(4);
   for (const part of EXAM.PARTS) {
-    EXAM.paper(4, part).forEach((x, n) => EXAM.answer(sheet, part, n, wrongFor(x.q)));
+    for (let n = 0; n < sheet.parts[part].given.length; n++) { if (part === 'maths' && n === EXAM.FIRST) EXAM.route(sheet); EXAM.answer(sheet, part, n, wrongFor(EXAM.questions(sheet, part)[n].q)); }
     EXAM.handIn(sheet, part, DAY);
   }
   const before = structuredClone(EXAM.score(sheet));
