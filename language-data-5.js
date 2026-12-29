@@ -233,7 +233,7 @@ const LANGUAGE_DATA_5 = (() => {
       Ruby [scribbled|wrote|drew|copied] the note so fast that nobody could read it. :: so fast that nobody could read it
       Max [grabbed|took|touched|held] the rope quickly, just before it slipped away. :: just before it slipped away
       The happy girls [skipped|walked|crept|limped] down the path, with a little hop at every step. :: with a little hop at every step
-      Emma heard the joke and [giggled|laughed|sobbed|roared] quietly behind her hand. :: the joke`), lines(`
+      Emma heard the joke and [giggled|laughed|sobbed|roared] quietly behind her hand. :: quietly behind her hand`), lines(`
       After he hurt his foot, Ben [limped|walked|skipped|marched] slowly home. :: hurt his foot
       We were in no hurry, so we [strolled|walked|raced|marched] along the beach and looked for shells. :: in no hurry
       The tired hikers [trudged|walked|skipped|raced] through the deep mud with heavy legs. :: with heavy legs
