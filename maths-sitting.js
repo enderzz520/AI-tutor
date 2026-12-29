@@ -38,7 +38,7 @@ const MATHS_SITTING = (() => {
     const { traps = [], unit, answer, explain, steps, ...rest } = q, side = int(rng, -1, 1), near = traps.map(t => t[0]).filter(n => Math.sign(n - answer) === side), off = answer < 20 ? int(rng, 1, 2) : oneOf(rng, [1, 2, 10]);
     const said = side ? near.length ? oneOf(rng, near) : answer + side * off : answer, name = oneOf(rng, NAMES.filter(n => !q.text.includes(n))), amount = n => unit === '$' ? `$${n}` : unit === 'c' ? `${n}c` : unit ? `${n} ${PICTURES.unitOf(unit, n)}` : `${n}`;
     if (said < 0) return null;
-    const compare = `Work it out yourself first. Then compare your number with ${said}.`, texts = ['Yes, that is right.', 'No, it is more.', 'No, it is less.'], at = side === 0 ? 0 : side < 0 ? 1 : 2;
+    const compare = `Work it out yourself first. Then compare your number with ${said}.`, texts = ['Yes, that is right.', 'No, the right answer is more.', 'No, the right answer is less.'], at = side === 0 ? 0 : side < 0 ? 1 : 2;
     return { ...rest, check: true, text: `${q.text} ${name} says ${amount(said)}. Is that right?`, choices: texts.map((text, i) => i === at ? { text } : { text, why: compare }), answer: at, explain,
       steps: [...steps, side ? `${name} says ${amount(said)}. The right answer is ${side < 0 ? 'more' : 'less'}: ${amount(answer)}.` : `${name} is right: it is ${amount(answer)}.`] };
   }

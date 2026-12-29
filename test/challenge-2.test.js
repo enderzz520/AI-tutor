@@ -39,7 +39,7 @@ const SOLVE = {
     if (g[1].includes('?')) return n(g[3])[0] - n(g[2]).at(-1) - n(g[1])[0];
     return sum(n(g[1])) + sum(n(g[2])); },
   secret: q => byClues(q, 10, 99), threedigits: q => byClues(q, 100, 999),
-  stall: q => { const rows = grid(q.picture).slice(1).map(([g, p, n]) => [g, Number(p.slice(1)) * n]); if (/still missing/.test(q.text)) return nums(q.text).at(-1) - sum(rows.map(r => r[1])); const [a, b] = q.text.match(/rows (\w+) and (\w+)/).slice(1).map(g => rows.find(r => r[0] === g)[1]); return a - b; },
+  stall: q => { const rows = grid(q.picture).slice(1).map(([g, p, n]) => [g, Number(p.slice(1)) * n]); if (/do they need/.test(q.text)) return nums(q.text).at(-1) - sum(rows.map(r => r[1])); const [a, b] = q.text.match(/rows (\w+) and (\w+)/).slice(1).map(g => rows.find(r => r[0] === g)[1]); return a - b; },
   threesteps: q => { const n = nums(q.text), t = q.text; return /stickers/.test(t) ? n[0] * n[1] - n[2] - n[3] : /lemons/.test(t) ? (n[0] + n[1] - n[2]) / n[3] : /pages/.test(t) ? n[0] - 3 * n[1] : /tables/.test(t) ? n[0] * n[1] + n[2] * n[3] - n[4] : (n[0] * n[1] - n[2]) / n[3]; },
   packtrip: q => { const [a, b, hold, price] = nums(q.text); let cars = 0; while (cars * hold < a + b) cars++; return cars * price; },
   moneytime: q => { const [a, b] = times(q.text), n = nums(q.text.replace(/\d+:\d\d/g, '')), long = (b - a) / 60; return /half an hour/.test(q.text) ? long * 2 * n[0] : /washes/.test(q.text) ? n[1] - long * n[0] : n[0] + (long - 1) * n[1]; },

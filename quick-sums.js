@@ -51,7 +51,7 @@ const QUICK_SUMS = (() => {
   let shown = { sum: null, at: 0 };
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { shown.at = Date.now(); }); // away is not thinking
   // What a page without a question says. A sum is not read out
-  const says = q => q.ok ? q.says : !q.ready ? 'Ten quick sums. You know these. Take the time you need.' : q.wrong ? 'This is how it goes.' : q.pair ? q.twice.every(i => q.got[i][0]) ? 'You thought longest about these two. Do them once more.' : 'Do these two once more.' : '';
+  const says = q => q.ok ? q.says : !q.ready ? 'Ten quick sums. Take the time you need.' : q.wrong ? 'This is how it goes.' : q.pair ? q.twice.every(i => q.got[i][0]) ? 'You thought longest about these two. Do them once more.' : 'Do these two once more.' : '';
   function view(q) {
     const full = text => `<p class="sum">${text.replace('?', answer(text))}</p>`, page = (left, act) => work(left, `<p class="big" role="status">${says(q)}</p>${act}`, 'quick'), go = says => `<button class="go" data-do="quickGo">${says}</button>`;
     if (q.ok) return page(q.twice.map(i => full(q.sums[i][1])).join(''), '<button class="go" data-do="next">Next</button>');
