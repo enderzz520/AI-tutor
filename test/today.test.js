@@ -184,7 +184,7 @@ test('records from before this version: nothing is lost and the next day is an o
   for (const e of s.log) for (const k of ['opened', 'sums', 'of', 'right']) delete e[k];
   const old = C.importBackup(C.exportBackup(s)), now = copy(old);
   C.startSession(now, on(20), seeded(1));
-  assert.ok(now.session.kind === 'practice' && now.session.items.length >= 8 && clock(old, now.session.items) <= C.MOST_SECONDS);
+  assert.ok(now.session.kind === 'practice' && now.session.items.length >= 7 /* 8 before. The days of writing fall differently now, so this day has a small lesson and a plan of a text, 14 minutes together. The rule for that is the old one */ && clock(old, now.session.items) <= C.MOST_SECONDS);
   for (const k of ['topics', 'math', 'words', 'dict', 'writing', 'lessons', 'challenge']) assert.deepEqual(now[k], old[k], k);
   assert.deepEqual(now.log.slice(0, -1), old.log);
 });
