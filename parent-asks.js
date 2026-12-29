@@ -361,7 +361,8 @@ What number is missing|三位数加减，缺的数是多少|「从一个数到�
 Do one step after|一步一步算，先算前面的|「先算哪一步？记住得数，再算下一步。」
 Start with #. (Add|Take away) # (hundreds|tens|ones)|从 {1} 开始，加上或拿走 {3} 个{4}，是多少|「只变哪一位？别的位变不变？」`,
     mt_PZ909yPrEC: `
-Every plate has the same number|每个盘子里一样多，哪个加法能算出一共几个|「有几个盘子？每盘几个？那要加几次？」`,
+Every plate has the same number|每个盘子里一样多，哪个加法能算出一共几个|「有几个盘子？每盘几个？那要加几次？」
+Here are equal groups of|每组一样多，哪个加法和图一样|「有几组？每组几个？那要加几次？」`,
     mt_VAWV_l7J0D: `
 Which one finds how many more * than * there are|哪个算式能算出{1}比{2}多几个|「哪一样多？要知道多几个，用加还是减？」`,
     mt_yTWxkzzoOZ: `
