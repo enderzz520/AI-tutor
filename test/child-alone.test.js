@@ -91,7 +91,7 @@ test('the first time a friend is picked, and a late backup is asked for only aft
   assert.doesNotMatch(h.view(), /save your work/); h.set("cheer = 'today'"); assert.match(h.view(), /data-hold="backup">Please ask a grown-up to save your work/);
 });
 test('a question after a mistake does not make the road longer', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'), box = vm.createContext({ readDone: () => true, MATHS_TRY: { isDone: q => q.ok !== undefined }, READ_OUT: { extra: () => 0 } });
+  const src = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'), box = vm.createContext({ isRead: () => false, readOver: () => true, MATHS_TRY: { isDone: q => q.ok !== undefined }, READ_OUT: { extra: () => 0 } });
   vm.runInContext(src.match(/const ownOnes = [\s\S]*?READ_OUT\.extra\(s\);/)[0].replace(/const /g, 'var '), box);
   const items = [{ ok: true }, { ok: false }, {}, {}, {}], before = box.leftIn({ pos: 1, items });
   items.splice(2, 0, { again: true });
