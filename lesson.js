@@ -63,7 +63,7 @@ function lessonCheck(l, given) {
     if (first) { l.of++; if (l.ok) l.right++; else l.wrong++; }
     if (first && !l.ok) globalThis.noteSlip?.(`${l.sum.a} − ${l.sum.b} = ?`, given, l.sum.answer);
     if (!l.ok) l.misses++;
-    l.say = l.ok ? 'lesson-right' : first ? lessonMistake({ from: l.sum.a, to: l.sum.answer }, given) : 'lesson-alone-wrong';
+    l.say = l.ok ? 'lesson-right' : first ? lessonMistake({ from: l.sum.a, to: l.sum.answer }, given) : l.misses === 2 ? 'lesson-line-ones' : 'lesson-alone-wrong';
     return;
   }
   const step = l.sum.steps[l.step];
@@ -73,8 +73,8 @@ function lessonCheck(l, given) {
   } else l.say = [lessonMistake(step, given), l.step ? 'lesson-line-ones' : 'lesson-line-tens', 'lesson-told'][l.misses++];
 }
 
-// Alone: right, or wrong for the second time. (A lesson kept from before has an answer and no misses: it is done too.)
-const aloneOver = l => l.given !== null && (l.ok || l.misses !== 1);
+// Alone: right, or wrong for the third time. After the second one comes a smaller sum (lessons.js). (A lesson kept from before has an answer and no misses: it is done too.)
+const aloneOver = l => l.given !== null && (l.ok || !l.misses || l.misses > 2);
 
 function lessonNext(l, rng = Math.random) {
   l.moves++;
@@ -142,7 +142,7 @@ function aloneView(l, text) {
   const head = `<p class="sum ${hint || told ? 'small' : ''}">${sum.a} − ${sum.b} = <span class="slot">${over ? sum.answer : typed}</span></p>`;
   const says = hint || told ? `<p class="hint again" role="status">You wrote ${given}. ${text}</p>` : '';
   if (hint) return lessonPage(lesson.moves, `${head}${says}${numberLine(sum, 0, true)}`, keypad(), 'together');
-  if (told) return lessonPage(lesson.moves, `${head}<div class="rows">${sum.steps.map(({ from, take, to }) => `<p class="row">${from} − ${take} = <span class="slot">${to}</span></p>`).join('')}</div>${says}${numberLine(sum, 3)}`, lessonGo, 'together');
+  if (told) return lessonPage(lesson.moves, `${head}<div class="rows told">${sum.steps.map(({ from, take, to }) => `<p class="row">${from} − ${take} = <span class="slot">${to}</span></p>`).join('')}</div>${says}${numberLine(sum, 3)}`, lessonGo, 'together');
   return lessonPage(lesson.moves, `${over ? '' : tools('Use the box if you like.')}
     ${head}${pad(0, over)}`, over ? `<p class="verdict" role="status">${text}</p>${lessonGo}` : keypad());
 }

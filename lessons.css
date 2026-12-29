@@ -393,3 +393,9 @@
   .share-icon.fresh { animation: lesson-pop .3s ease-out; }
 }
 @keyframes lesson-pop { from { opacity: 0; transform: scale(.86); } }
+
+/* ---------- Between two parts, and the smaller question ---------- */
+.lesson-parts { display: flex; justify-content: center; gap: 12px; }
+.lesson-parts i { width: 46px; height: 46px; display: grid; place-items: center; border: 3px solid #cdb98f; border-radius: 50%; background: #fffdf6; font: 700 22px/1 system-ui, sans-serif; color: var(--soft); }
+.lesson-parts i.full { background: #1b6b4f; border-color: #1b6b4f; color: #fff; }
+.lesson-parts i.now { border-color: #b4501a; color: #b4501a; }

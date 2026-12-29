@@ -1,7 +1,7 @@
 // What the lessons in lesson-maths.js and lesson-maths-2.js share. They are lessons made of steps (lesson-steps.js), and they are only lists of data.
 // write: a number to write. slips: [[a wrong number, the line for it]…], other: the line for every other wrong number.
 // choose: big buttons to tap. options: [[letter, what is on it]…].
-// Both also take: look(help, done) the picture on the table (help: after two mistakes, or when it is over), help and told: the line after the second and after the third mistake.
+// Both also take: look(help, done) the picture on the table (help: after two mistakes, or when it is over; alone also says slip: after the first one), help and told: the line after the second and after the third mistake.
 if (typeof module !== 'undefined') Object.assign(globalThis, { PICTURES: globalThis.PICTURES ?? require('./pictures.js') }, require('./lesson-common.js'), require('./lesson-steps.js'));
 
 const KIT = (() => {
@@ -21,7 +21,7 @@ const KIT = (() => {
     tray: work => `<div class="kit-choices ${rows(options, more?.wide)}">${options.map(([v, html]) => `<button data-take="${v}" aria-pressed="${work.pick === v}">${html}</button>`).join('')}</div>`, ...more,
   });
   // A question done alone: always a number to write. text: what the child reads. explain: how it is done
-  const alone = (say, text, want, slips, other, more) => ({ ...write(say, want, slips, other, more), text, picture: l => more.look ? more.look(l.misses === 2 || l.done, l.done) : '' });
+  const alone = (say, text, want, slips, other, more) => ({ ...write(say, want, slips, other, more), text, picture: l => more.look ? more.look(l.misses === 2 || l.done, l.done, l.misses > 0) : '' });
   const draw = (p, name) => `<div class="kit-pic">${P.svg(p, name)}</div>`;
   const eq = text => `<span class="eq">${text}</span>`;
   // A lesson that was left half way is kept as plain JSON, and the steps of a question are not. So a question only keeps its numbers and the seed of the whole lesson,

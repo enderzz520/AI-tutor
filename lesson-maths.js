@@ -204,12 +204,12 @@ const BIGTAKE = (() => {
     const x = digitsOf(p.a), y = digitsOf(p.b), ones = x[2] < y[2], zero = ones && !x[1], low = x[1] - (ones ? 1 : 0), hundred = low < y[1]; // low: tens left after one was opened
     return { x, y, ones, zero, hundred, topOnes: x[2] + (ones ? 10 : 0), topTens: low + (hundred ? 10 : 0), topHundreds: x[0] - (hundred ? 1 : 0), all: p.a - p.b };
   };
-  const table = (p, upTo, glow, open = true) => { const s = parts(p), d = digitsOf(s.all); return sumTable(p.a, p.b, '−', { top: open ? [s.hundred && (s.zero || upTo > 1) ? s.topHundreds : null, s.zero || s.ones && !(s.hundred && upTo > 1) ? (s.zero ? 9 : s.x[1] - 1) : s.hundred && upTo > 1 ? s.topTens : null, s.ones ? s.topOnes : null] : [], out: open ? [...(s.hundred && (s.zero || upTo > 1) ? [0] : []), ...(s.ones || s.hundred && upTo > 1 ? [1] : []), ...(s.ones ? [2] : [])] : [], result: [upTo > 2 ? d[0] : null, upTo > 1 ? d[1] : null, upTo > 0 ? d[2] : null], glow }); };
+  const table = (p, upTo, glow, open = true) => { const s = parts(p), d = digitsOf(s.all); return sumTable(p.a, p.b, '−', { top: open ? [s.hundred && (s.zero || upTo > 0) ? s.topHundreds : null, s.zero || s.ones && !s.hundred ? (s.zero ? 9 : s.x[1] - 1) : s.hundred && upTo > 0 ? s.topTens : null, s.ones ? s.topOnes : null] : [], out: open ? [...(s.hundred && (s.zero || upTo > 0) ? [0] : []), ...(s.ones || s.hundred && upTo > 0 ? [1] : []), ...(s.ones ? [2] : [])] : [], result: [upTo > 2 ? d[0] : null, upTo > 1 ? d[1] : null, upTo > 0 ? d[2] : null], glow }); };
   const turned = p => Number(digitsOf(p.a).map((d, i) => Math.abs(d - digitsOf(p.b)[i])).join(''));
   const whole = (p, s) => [[turned(p), 'bigtake-err-turned'], ...(s.ones ? [[s.all + (s.zero ? 100 : 10), s.zero ? 'bigtake-err-old-hundred' : 'bigtake-err-old-ten']] : []), ...(s.hundred ? [[s.all + 100, 'bigtake-err-old-hundred']] : []), [p.a + p.b, 'bigtake-err-added'], [s.all + 1, 'bigtake-err-close'], [s.all - 1, 'bigtake-err-close'], [s.all + 10, 'bigtake-err-close']];
   const ALL = { help: 'bigtake-help-all', told: 'bigtake-told-all' }, YESNO = [['yes', 'Yes'], ['no', 'No']];
   const onesStep = (p, s) => write('bigtake-step-ones', s.topOnes - s.y[2], [[s.y[2] - s.x[2], 'bigtake-err-turned'], [s.topOnes, 'bigtake-err-not-yet']], 'bigtake-err-count', { sum: `${s.topOnes} − ${s.y[2]} = `, help: 'bigtake-help-count', told: 'bigtake-told-ones', look: (help, done) => table(p, done ? 1 : 0, 2) });
-  const allStep = (p, s) => write('bigtake-step-all', s.all, whole(p, s), 'bigtake-err-all', { ...ALL, look: (help, done) => table(p, done ? 3 : help ? 2 : 1, done ? -1 : 1) });
+  const allStep = (p, s) => write('bigtake-step-all', s.all, whole(p, s), 'bigtake-err-all', { ...ALL, look: (help, done) => table(p, done ? 3 : 2, done ? -1 : 0) });
   const enough = p => choose('bigtake-step-enough', YESNO, 'no', [], 'bigtake-err-enough', { help: 'bigtake-help-enough', told: 'bigtake-told-enough', look: () => table(p, 0, 2, false) });
   const easy = p => { const s = parts(p); return [enough(p), onesStep(p, s), write('bigtake-step-tens', s.topTens - s.y[1], [[s.topTens - s.y[1] + 1, 'bigtake-err-old-ten']], 'bigtake-err-count', { sum: 'Tens: ', help: 'bigtake-help-tens', told: 'bigtake-told-tens', look: (help, done) => table(p, done ? 2 : 1, 1) }), allStep(p, s)]; };
   const zero = p => { const s = parts(p); return [choose('bigtake-step-where', [['tens', 'the tens'], ['hundreds', 'the hundreds']], 'hundreds', [['tens', 'bigtake-err-no-tens']], 'bigtake-err-no-tens', { help: 'bigtake-help-where', told: 'bigtake-told-where', look: () => table(p, 0, 1, false) }), onesStep(p, s), write('bigtake-step-nine', 9 - s.y[1], [[10 - s.y[1], 'bigtake-err-ten-gone'], [s.y[1], 'bigtake-err-turned']], 'bigtake-err-count', { sum: 'Tens: ', help: 'bigtake-help-tens', told: 'bigtake-told-nine', look: (help, done) => table(p, done ? 2 : 1, 1) }), allStep(p, s)]; };
@@ -251,7 +251,7 @@ const BIGTAKE = (() => {
       'err-old-hundred': 'One hundred was opened, so there is one hundred less at the top.',
       'err-added': 'You added. The sign says take away.',
       'err-close': 'You are very close. Check every place again.',
-      'err-all': 'Go one place at a time, and look at the small numbers at the top.',
+      'err-all': 'Go one place at a time. Start with the ones.',
       'help-all': 'Look at the small numbers at the top. They show what is left after we opened something.',
       'told-all': 'Here is the whole answer, one place at a time.',
       'alone': 'Now try one by yourself. *Look at the ones first. *Are there enough?',

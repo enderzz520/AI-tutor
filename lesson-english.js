@@ -42,7 +42,7 @@ function englishLesson({ id, together, alone, watch, lines, ...rest }) {
       picture: l => { enOpen = s; return s.passage ? enPassage(s.passage, shown(s, l)) : ''; } };
   };
   return registerSteps({
-    subject: 'english', id, key: id, frames: 6, lines: Object.fromEntries(Object.entries(lines).map(([k, v]) => [line(k), v])), ...rest,
+    subject: 'english', id, key: id, frames: 6, pool: together, lines: Object.fromEntries(Object.entries(lines).map(([k, v]) => [line(k), v])), ...rest,
     make, steps: p => p.steps.map(stepFrom), alone: p => stepFrom(p.steps[0]), begin: () => ({ at: null }),
     captions: watch.map(w => w[1]), watch: frame => watch[frame][0].startsWith('<div') ? watch[frame][0] : enCard(watch[frame][0]),
     stage(l, step) { enOpen = step.data; return step.data.ask ? enTapLines(step.data, l.work.at, !l.done) : step.data.passage ? enPassage(step.data.passage, shown(step.data, l)) : step.hand ? enWords(step.data.words, l.work.at, !l.done) : step.data.above ? enCard(step.data.above) : ''; },

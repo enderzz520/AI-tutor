@@ -165,4 +165,4 @@ const TIMES = registerSteps({
     <li><b>问孩子：</b>「6 × 7 不会背，怎么算出来？」</li>
     <li><b>听到这个意思就是懂了：</b>先算 5 行 7 个，是 35，再加 1 行 7 个，就是 42。用中文、英文说都行。</li>`,
 });
-if (typeof module !== 'undefined') module.exports = { TIMES, TIMES_LINES };
+if (typeof module !== 'undefined') module.exports = { TIMES, TIMES_LINES, dots };
