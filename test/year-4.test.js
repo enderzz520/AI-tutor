@@ -163,7 +163,7 @@ test('one new Year 4 point a day, through every door', () => {
 });
 
 test('wrong twice in a row on a Year 4 point: the points before it come first, and it waits for them', () => {
-  for (const id of YEAR_4.filter(id => T.MADE.includes(id))) {
+  for (const id of YEAR_4.filter(id => T.MADE.includes(id) && MATHS_GRADES.fit(id, 1, {}) !== null)) { // the others are challenges on every level and wait for a child who gets nearly all right (maths-grades.js)
     const s = ready(), before = needs(id);
     for (const i of before) if (T.MADE.includes(i)) s.topics[i] = { ...sure }; else for (const k of C.SKILL_IDS) if (T.SKILL_TOPIC[k] === i) s.math[k] = { stage: 3, due: on(40) };
     s.topics[id] = { stage: 2, due: START, level: 2, run: 0 };

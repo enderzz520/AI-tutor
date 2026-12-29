@@ -14,7 +14,7 @@ const rightFor = q => q.write ? q.tap ? { at: q.answer, word: q.write } : q.writ
 const wrongFor = q => q.order ? [...q.answer].reverse() : q.write ? q.tap ? { at: q.answer, word: 'zz' } : 'zz' : q.choices ? (q.answer + 1) % q.choices.length : q.tap ? q.answer ? 0 : 1 : q.answer + 1;
 // One paper on one day. good(item, n): true, false or null (left out)
 function doPaper(sheet, part, date, good = () => true) {
-  EXAM.paper(sheet.seed, part).forEach((x, n) => { const g = good(x, n); if (g !== null) EXAM.answer(sheet, part, n, g ? rightFor(x.q) : wrongFor(x.q)); });
+  EXAM.PLAN[part].forEach((_, n) => { if (part === 'maths' && n === EXAM.FIRST) EXAM.route(sheet); const x = EXAM.questions(sheet, part)[n], g = good(x, n); if (g !== null) EXAM.answer(sheet, part, n, g ? rightFor(x.q) : wrongFor(x.q)); });
   sheet.parts[part].seconds = 700; EXAM.handIn(sheet, part, date);
 }
 function doTest(state, date, good, seed = 3) { const t = EXAM.next(state.exam, date, seeded(seed)); PARTS.forEach((p, i) => doPaper(t, p, C.addDays(date, i), good)); return t; }
@@ -84,8 +84,8 @@ test('what was wrong is asked again in a few days, what was right counts as one 
 });
 
 test('the two challenge questions go into the record of their kinds', () => {
-  const s = pretendChild(DAY); s.challenge = { level: 2, run: [], kinds: { view: { date: later(-20), how: 'alone' } } };
-  const t = EXAM.next(s.exam, DAY, seeded(1)); doPaper(t, 'maths', DAY, x => x.id !== 'view'); BOOK.note(s);
+  const s = pretendChild(DAY); for (const e of s.log) delete e.wrong; /* not catching up: then a challenge question can come every day */ s.challenge = { level: 2, run: [], kinds: { view: { date: later(-20), how: 'alone' } } };
+  const t = EXAM.next(s.exam, DAY, seeded(1)); doPaper(t, 'maths', DAY, (x, n) => x.id !== 'view' && n > 1); BOOK.note(s); // four of the first six are right: the ten of the plan
   assert.deepEqual(s.challenge, { level: 2, run: ['spin'], kinds: { view: { date: DAY, how: 'not' }, spin: { date: DAY, how: 'alone' } } });
   s.log.push({ date: later(1), seconds: 1, done: true, kind: 'practice', day: 'language', think: { id: 'groupsPlus', ok: true } }); // a thinking question and a hard one take turns: now it is the hard one's
   const asked = n => { const c = copy(s); C.startSession(c, later(n), seeded(1)); return c.session.items.filter(i => i.kind === 'challenge').map(i => i.id); };

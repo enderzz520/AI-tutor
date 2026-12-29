@@ -169,7 +169,7 @@ function checkDay(old, s, today) {
   assert.ok(of('think').length <= 1 && (of('think').length || first || got || packed || C.THINK_IDS.some(id => C.stuckPoints(old, today).has(T.THINK_TOPIC[id]))), 'no thinking question'); // round five: a kind that was wrong on two days rests
   // A picture, a text or English first. Sums are few, words and the sentence come at the end.
   assert.ok(['made', 'read', 'short', 'language'].includes(items[0].kind) && ['made', 'read', 'short', 'language'].includes(real[0].kind), items[0].kind);
-  assert.ok(items.filter(i => i.extra).every(i => ['math', 'quick'].includes(i.kind)) && items.filter(i => i.extra && i.kind === 'math').length < 5 + more); // extra sums make half of the maths typed (maths-sitting.js), so more picture questions bring more of them. They change no record
+  assert.ok(items.filter(i => i.extra).every(i => i.reason || ['math', 'quick'].includes(i.kind)) && items.filter(i => i.extra && i.kind === 'math').length < 5 + more); // extra sums make half of the maths typed (maths-sitting.js), so more picture questions bring more of them. They change no record
   assert.ok(of('math').length <= (weak || day === 'reading' ? 4 : 2) && of('word').length <= 3 && of('dict').length <= 1);
   const listen = items.findIndex(i => ['word', 'dict'].includes(i.kind));
   assert.ok(listen < 0 || items.slice(listen).every(i => i.calm || ['word', 'dict'].includes(i.kind)));
@@ -187,7 +187,7 @@ function checkDay(old, s, today) {
     else assert.ok(Object.entries(old.reading.texts).every(([x, t]) => T.TEXTS[x][0] === 4 && old.reading.level < 4 || t.date >= old.reading.texts[id].date), 'the one from longest ago');
   } else {
     // More pictures only when more points may begin. Less of the rest when something long comes at the end: no words and no dictation next to writing
-    const pictures = of('made').length, english = of('language').length, full = spent > room - 65 - 160 || C.stuckPoints(old, today).size > 9; // round five: much of it rests for a child who gets everything wrong
+    const pictures = of('made').length + items.filter(i => i.reason).length, english = of('language').length, full = spent > room - 65 - 160 || C.stuckPoints(old, today).size > 9; // round five: much of it rests for a child who gets everything wrong
     assert.ok(english <= 5 && english >= (full ? 1 : 2) && pictures <= 3 + more && pictures >= (full ? 1 : 2), `${pictures} ${english}`);
     if (end?.kind === 'writing') assert.ok(!of('dict').length); else assert.ok(first || full || of('dict').length, 'no dictation');
     // No sentence twice in a day, not in the dictation either

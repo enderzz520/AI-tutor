@@ -51,7 +51,8 @@ function faults(tablet) {
   const browser = await playwright[name].launch(name === 'chromium' ? { args: ['--mute-audio'] } : {});
   let questions = 0;
   const work = async (seed, part) => {
-    const context = await browser.newContext({ viewport: SIZES[size], hasTouch: true, reducedMotion: 'reduce' }), page = await context.newPage(), items = EXAM.paper(seed, part);
+    const context = await browser.newContext({ viewport: SIZES[size], hasTouch: true, reducedMotion: 'reduce' }), page = await context.newPage();
+    let items = EXAM.paper(seed, part, part === 'maths' ? '' : undefined);
     page.setDefaultTimeout(10000);
     page.on('request', r => { if (!r.url().startsWith('data:') && r.url().split('?')[0] !== 'file://' + file) asked.push(r.url()); });
     page.on('pageerror', e => problems.push(`${part}: ${e.message}`));
@@ -82,7 +83,8 @@ function faults(tablet) {
     };
     if (seed === 1 && part === 'maths') await look('0-menu');
     await tap(`[data-part="${part}"]`);
-    const kindOf = i => ['right', 'wrong', 'skip'][(i + seed) % 3], sure = [];
+    // The first six of maths decide about the rest: 2, 4 and 6 right, so that all three ways are looked at
+    const kindOf = i => part === 'maths' && i < 6 ? i < seed * 2 ? 'right' : ['wrong', 'skip'][i % 2] : ['right', 'wrong', 'skip'][(i + seed) % 3], sure = [];
     for (let i = 0; i < items.length; i++) {
       questions++;
       assert.match(await page.locator('nav').textContent(), new RegExp(`Question ${i + 1} of ${items.length}`));
@@ -105,6 +107,7 @@ function faults(tablet) {
       }
       if (i === items.length - 2) await page.evaluate(p => { sheet.parts[p].seconds = 20 * 60; }, part); // the time is over before the last question
       await tap('[data-do=next]');
+      if (part === 'maths' && i === 5) { const { path } = await now(); assert.equal(path, ['easy', 'middle', 'hard'][seed - 1]); items = EXAM.paper(seed, part, path); }
     }
     await look('list');
     // Goes back to one that was left out, does it after the time, and hands in.

@@ -1484,13 +1484,13 @@ async function monthlyTest(browser, engine, size, base) {
       await rest(); await t.home('Hello!'); assert.equal(await page.locator('.exam-card').count(), 0, 'the card goes away');
       await t.edit("for (const p of Object.values(s.exam.tests[0].parts)) p.date = arg;", day(-28));
       assert.equal(await page.locator('.exam-card').count(), 1, 'four weeks later');
-      await toTest(); await tap('[data-part=maths]'); await page.evaluate(() => { paper().forEach(({ q }, n) => { if (n !== 6) EXAM.answer(sheet, 'maths', n, q.answer); }); }); await tap('[data-do=list]'); await tap('[data-do=hand]'); await tap('[data-do=menu]'); await leave('[data-do=home]');
+      await toTest(); await tap('[data-part=maths]'); await page.evaluate(() => { for (let n = 0; n < 16; n++) { if (n === EXAM.FIRST) EXAM.route(sheet); if (n !== 6) EXAM.answer(sheet, 'maths', n, paper()[n].q.answer); } }); await tap('[data-do=list]'); await tap('[data-do=hand]'); await tap('[data-do=menu]'); await leave('[data-do=home]');
       await rest(); assert.deepEqual((await saved()).exam.tests.map(x => x.seed), [test.seed, test.seed + 1]);
       await t.openParent();
       const arrows = () => page.evaluate(() => { const list = [...document.querySelectorAll('.block.exam details')], up = d => new DOMMatrix(getComputedStyle(d.querySelector('summary'), '::after').transform).a < 0; list[0].open = false; const out = list.map(d => [d.open, up(d)]); list[0].open = true; return out; });
       for (const [open, up] of await arrows()) assert.equal(up, open, 'the arrow points up only when it is open');
-      const text = await page.innerText('.block.exam');
-      for (const part of ['做过 2 次', '47 题对了', '比上次', '每一次', '15 / 16', '上次 10', '找零钱']) assert.ok(text.includes(part), `${part}: ${text}`);
+      const text = await page.innerText('.block.exam'), missed = await page.evaluate(() => { const m = state.exam.tests.at(-1).parts.maths.marks[6]; return EXAM.placeOf('maths', m.id).name; });
+      for (const part of ['做过 2 次', '47 题对了', '比上次', '每一次', '对 15 / 16，题更难', '数学难度分怎么看', '看起来有进步', missed]) assert.ok(text.includes(part), `${part}: ${text}`);
       assert.ok(!/undefined|null|NaN|mt_/.test(text)); await t.layout('parent page with two tests'); await snap('8-parent');
       await page.locator('.block.exam').screenshot({ path: path.join(process.env.EXAM_SHOTS ?? require('node:os').tmpdir(), `${engine}-${size}-9-parent-part.png`) });
       // The questions themselves, and back

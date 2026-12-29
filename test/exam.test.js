@@ -19,10 +19,10 @@ const looks = q => q.keys ? q.keys[0] : q.text + q.picture + (q.passage?.id ?? '
 const wrongFor = q => q.order ? [...q.answer].reverse() : q.write ? q.tap ? { at: q.answer, word: 'zz' } : 'zz' : q.choices ? (q.answer + 1) % q.choices.length : q.answer + 1;
 const rightFor = q => q.write ? q.tap ? { at: q.answer, word: q.write } : q.write : q.answer;
 // A made-up answer sheet. say(item, n) gives 'right', 'wrong' or null for each question.
-function filled(seed, say, seconds = () => 60, parts = PARTS) {
-  const sheet = EXAM.start(seed);
+function filled(seed, say, seconds = () => 60, parts = PARTS, old = false) {
+  const sheet = EXAM.start(seed); if (old) delete sheet.parts.maths.path; // the papers from before maths had easier and harder questions
   for (const p of parts) {
-    EXAM.paper(seed, p).forEach((x, n) => { sheet.parts[p].seconds = seconds(n); const s = say(x, n); if (s) EXAM.answer(sheet, p, n, s === 'right' ? rightFor(x.q) : wrongFor(x.q)); });
+    PLAN[p].forEach((_, n) => { if (p === 'maths' && n === EXAM.FIRST) EXAM.route(sheet); const x = EXAM.questions(sheet, p)[n]; sheet.parts[p].seconds = seconds(n); const s = say(x, n); if (s) EXAM.answer(sheet, p, n, s === 'right' ? rightFor(x.q) : wrongFor(x.q)); });
     sheet.parts[p].done = true;
   }
   return sheet;
@@ -98,14 +98,14 @@ test('stopping and going on: a saved sheet gives the same questions and answers 
 });
 
 test('score: all right, all wrong, half left out, and after the time', () => {
-  const all = EXAM.score(filled(1, () => 'right')), none = EXAM.score(filled(1, () => 'wrong')), half = EXAM.score(filled(1, (x, n) => n % 2 ? null : 'right'));
+  const old = (say, seconds) => EXAM.score(filled(1, say, seconds, PARTS, true)), all = old(() => 'right'), none = old(() => 'wrong'), half = old((x, n) => n % 2 ? null : 'right');
   assert.deepEqual([all.right, all.of, all.skipped.length, all.late.length], [47, 47, 0, 0]);
   assert.deepEqual(all.parts.map(p => [p.part, p.right, p.of]), [['maths', 16, 16], ['language', 16, 16], ['reading', 15, 15]]);
   assert.deepEqual(all.levels.map(l => [l.right, l.of]), [[14, 14], [15, 15], [18, 18]]);
   assert.deepEqual([none.right, none.of, none.skipped.length], [0, 47, 0]);
   assert.deepEqual([half.right, half.of, half.skipped.length], [24, 47, 23]);
   for (const s of [all, none, half]) for (const list of [s.levels, s.kinds, s.parts]) { assert.equal(list.reduce((a, x) => a + x.of, 0), 47); assert.equal(list.reduce((a, x) => a + x.right, 0), s.right); }
-  const late = EXAM.score(filled(1, (x, n) => n === 13 ? null : n === 14 ? 'wrong' : 'right', n => n < 12 ? 1199 : 1200));
+  const late = old((x, n) => n === 13 ? null : n === 14 ? 'wrong' : 'right', n => n < 12 ? 1199 : 1200);
   assert.deepEqual(late.late.filter(x => x.part === 'maths'), [{ part: 'maths', n: 12, id: 'mass', right: true }, { part: 'maths', n: 14, id: 'view', right: false }, { part: 'maths', n: 15, id: 'spin', right: true }]);
   assert.deepEqual(JSON.parse(JSON.stringify(all)), all, 'a score can be saved');
 });
@@ -125,7 +125,7 @@ test('answers: changed, taken back, half done, and none after handing in', () =>
 });
 
 test('a paper that was not handed in does not count', () => {
-  const one = EXAM.score(filled(1, () => 'right', undefined, ['maths'])), two = EXAM.score(filled(2, () => 'wrong'));
+  const one = EXAM.score(filled(1, () => 'right', undefined, ['maths'], true)), two = EXAM.score(filled(2, () => 'wrong', undefined, PARTS, true));
   assert.deepEqual([one.right, one.of, one.parts.length, one.skipped.length], [16, 16, 1, 0]);
   const c = EXAM.compare(one, two);
   assert.deepEqual([c.parts.map(p => p.part), c.total], [['maths'], { before: 16, now: 0, of: 16, say: 'down' }]);
@@ -162,4 +162,42 @@ test('handing in keeps what was right, so the score stays when the questions cha
     assert.match(m.topic, /^mt_/); assert.equal('ask' in m, !m.right);
     if (!m.right) { assert.ok(m.ask && m.answer && Boolean(m.said) !== Boolean(m.skipped), m.ask); assert.doesNotMatch(m.ask + m.said + m.answer, /<|undefined|null|NaN/); }
   }
+});
+
+// ---------- Maths: six questions, then easier or harder ones ----------
+const upTo = (seed, right) => filled(seed, (x, n) => n < right ? 'right' : n < 6 ? 'wrong' : 'right', undefined, ['maths']); // so many of the first six are right
+test('maths: the first six are two of each level, and how many are right decides about the other ten', () => {
+  const places = s => EXAM.questions(s, 'maths').map(x => x.id + x.level), first = 'order1 time1 graph2 money2 sums3 map3';
+  for (let right = 0; right <= 6; right++) { const s = upTo(5, right); assert.equal(places(s).slice(0, 6).join(' '), first); assert.equal(s.parts.maths.path, right < 3 ? 'easy' : right < 5 ? 'middle' : 'hard'); }
+  assert.deepEqual([...places(upTo(5, 4))].sort(), TABLE.maths.split(' ').sort(), 'the middle way is the plan of the old papers');
+  assert.equal(places(upTo(5, 0)).slice(6).join(' '), 'place1 measure1 pattern1 flat1 chance1 sums1 symmetry1 mass2 sums2 steps2');
+  assert.equal(places(upTo(5, 6)).slice(6).join(' '), 'place3 measure3 pattern3 shape3 chance3 steps3 view3 both4 twice4 halves4');
+  const s = EXAM.start(5); assert.equal(s.parts.maths.path, '');
+  EXAM.answer(s, 'maths', 6, 0); assert.equal(s.parts.maths.path, 'easy', 'nothing was right');
+  EXAM.questions(s, 'maths').slice(0, 6).forEach((x, n) => EXAM.answer(s, 'maths', n, rightFor(x.q))); EXAM.route(s); assert.equal(s.parts.maths.path, 'easy', 'going back changes no question that comes after');
+  const hand = EXAM.start(5); EXAM.handIn(hand, 'maths', '2027-03-01'); assert.deepEqual([hand.parts.maths.path, hand.parts.maths.marks.length], ['easy', 16]);
+});
+test('all three ways, 100 seeds: no question twice, one right answer, and three months in a row share none', () => {
+  for (const path of ['easy', 'middle', 'hard']) for (let seed = 1; seed <= 100; seed++) {
+    const paper = EXAM.paper(seed, 'maths', path); assert.equal(paper.length, 16); assert.equal(new Set(paper.map(x => looks(x.q))).size, 16);
+    for (const x of paper) { assert.match(x.q.topic, /^mt_/); if (x.q.choices) assert.equal(new Set(x.q.choices.map(c => c.text ?? c.pic)).size, x.q.choices.length); else assert.ok(Number.isInteger(x.q.answer) && x.q.answer >= 0 && x.q.answer < 1000); }
+    if (seed < 25) for (const other of ['easy', 'middle', 'hard']) { const then = new Set([1, 2].flatMap(n => EXAM.paper(seed + n, 'maths', other).map(x => looks(x.q)))); assert.ok(!paper.some(x => then.has(looks(x.q))), `${seed} ${path} ${other}`); }
+  }
+});
+test('the ruler: harder right answers count more, and the old papers are on it too', () => {
+  const marks = (...list) => list.flatMap(([level, right, of]) => Array.from({ length: of }, (_, i) => ({ level, right: i < right }))), at = (...list) => EXAM.ruler(marks(...list)).score;
+  const same = at([1, 5, 5], [2, 3, 5], [3, 1, 6]), hard = at([1, 2, 2], [2, 2, 2], [3, 5, 9], [4, 0, 3]), easy = at([1, 9, 9], [2, 0, 5], [3, 0, 2]);
+  assert.ok(easy < same && same < hard, `${easy} ${same} ${hard}: 9 of 16 right each time`);
+  for (const [level, middle] of [[1, 30], [2, 50], [3, 70], [4, 90]]) assert.ok(Math.abs(at([level, 40, 80]) - middle) <= 2, `half of level ${level}`);
+  assert.ok(at([1, 5, 5], [2, 5, 5], [3, 6, 6]) > 80 && at([1, 0, 5], [2, 0, 5], [3, 0, 6]) < 20);
+  const old = filled(1, x => x.level < 3 ? 'right' : 'wrong', undefined, PARTS, true), now = filled(2, x => x.level < 3 ? 'right' : 'wrong');
+  const c = EXAM.compare(EXAM.score(old), EXAM.score(now));
+  assert.equal(c.maths.say, 'same', JSON.stringify(c.maths)); assert.deepEqual(c.parts.map(p => p.part), ['language', 'reading']); assert.equal(c.total.of, 31); assert.ok([...c.kinds, ...c.areas].every(k => k.part !== 'maths'));
+  const better = EXAM.compare(EXAM.score(upTo(1, 1)), EXAM.score(upTo(2, 6))); assert.equal(better.maths.say, 'up'); assert.deepEqual(better.parts, []);
+});
+test('a sheet from before has its own questions and is compared as before', () => {
+  const sheet = EXAM.start(3), old = structuredClone(sheet); delete old.parts.maths.path; assert.equal(EXAM.fits(old, 'maths'), false);
+  assert.equal(EXAM.questions(old, 'maths').map(x => x.id + x.level).join(' '), TABLE.maths);
+  const one = structuredClone(filled(1, () => 'right')), two = structuredClone(filled(2, () => 'right')); for (const s of [one, two]) { delete s.parts.maths.path; s.parts.maths.marks = EXAM.paper(s.seed, 'maths').map((x, n) => ({ id: x.id, level: x.level, topic: x.q.topic, right: n < 9 })); }
+  const c = EXAM.compare(EXAM.score(one), EXAM.score(two)); assert.equal(c.maths, undefined); assert.deepEqual(c.parts.map(p => p.part), PARTS); assert.equal(c.total.of, 47);
 });

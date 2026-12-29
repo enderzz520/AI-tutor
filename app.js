@@ -326,7 +326,7 @@ function howLesson(q) {
   const helps = id => LESSONS.find(l => l.helps.includes(id)), lesson = helps(q.id) ?? helps(topicOf(q)) ?? (q.kind === 'think' ? LESSONS.find(l => l.id === 'stories') : null);
   return lesson && !state.lessons.some(l => l.id === lesson.id && l.date === today()) ? lesson : null;
 }
-const tryLike = q => q.again && !q.trying ? `<p class="try">${q.other === 'way' ? 'This one asks in a different way' : 'Now try one like it'}.</p>` : '';
+const tryLike = q => q.again && !q.trying ? `<p class="try">${q.other === 'way' ? 'This one asks in a different way' : 'Now try one like it'}.</p>` : q.stretch ? '<p class="try">A challenge. You do not need to know this yet.</p>' : ''; // stretch: beyond Year 3, see maths-grades.js
 // After the first wrong answer
 const tryAgain = q => q.trying ? `<p class="slip again" role="status"><b>Not yet.</b> ${q.choices || q.form || q.dial !== undefined ? '' : `You wrote ${q.given}. `}${keepSums(MATHS_TRY.hint(q))}</p>` : '';
 
