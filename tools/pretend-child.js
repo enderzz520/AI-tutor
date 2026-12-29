@@ -19,8 +19,10 @@ function write(state, day, rng) {
 function live(state, day, isRight, rng, stopAfter = Infinity, door = 'today', spelling = false) {
   C.startSession(state, day, rng, door);
   if (spelling) S.extend(state, day, rng, C.estimate(state.session.items.filter(i => !i.calm))); // new words and sounds, as on the page
-  const { items, kind } = state.session, entry = state.log.at(-1);
+  let { items, kind } = state.session, entry = state.log.at(-1);
+  const all = [], first = { kind, day: entry.day };
   for (let n = 1; state.session; n++) {
+    if (items !== state.session.items) { all.push(...items); ({ items, kind } = state.session); entry = state.log.at(-1); } // a few questions right after "where to start"
     const item = items[state.session.pos];
     if (item.kind === 'writing') { write(state, day, rng); C.wroteForToday(state, day); continue; }
     if (item.kind === 'lesson') { state.lessons.push({ id: item.id, date: day, right: 2, of: 3 }); C.next(state, day, rng); continue; }
@@ -39,10 +41,10 @@ function live(state, day, isRight, rng, stopAfter = Infinity, door = 'today', sp
     }
     if (['read', 'short'].includes(item.kind) && !item.ok && kind === 'practice') C.readAgain(state, item);
     entry.seconds += item.example ? 15 : SPENT[item.kind];
-    if (n === stopAfter) entry.seconds = C.LIMIT_SECONDS;
+    if (n === stopAfter) entry.seconds = C.MOST_SECONDS;
     C.next(state, day, rng);
   }
-  return { items, kind, day: entry.day };
+  return { items: [...all, ...items], ...first };
 }
 
 function pretendChild(today = C.dateStr(new Date()), { weeks = 5, seed = 4, groups = 6, stuck = 'mt_0XxyaQLRhn' } = {}) {

@@ -143,32 +143,32 @@ function checkDay(old, s, today) {
   const pace = C.newTopics(old), weak = C.struggles(old), harder = id => C.INDEX.byId[id]?.level === 4;
   const { items } = s.session, { day } = s.log.at(-1), real = items.filter(i => !i.example && !i.extra), of = k => real.filter(i => i.kind === k), ids = k => [...new Set(of(k).map(i => i.id))];
   // Writing, a story, reading aloud or reading words may come at the end, on its own
-  const calm = items.filter(i => i.calm), [end] = calm, { room, space } = s.session, more = Math.max(0, pace - 2) + Math.max(0, Math.ceil((space - room) / 75)) + Number(weak), spent = C.estimate(items.filter(i => !i.calm)), first = !old.log.some(e => e.done && e.kind === 'practice' && !e.door) || old.log.some(e => e.kind === 'check' && e.date === today);
+  const calm = items.filter(i => i.calm), [end] = calm, { room } = s.session, more = Math.max(0, pace - 2) + Number(weak), spent = C.estimate(items.filter(i => !i.calm)), first = old.log.some(e => e.kind === 'check' && e.date === today);
   assert.ok(calm.length <= 1 && (!end || items.at(-1) === end));
-  // Space is the time of the questions for a child who needs all the seconds of SECONDS, room the time on the clock
-  assert.ok(spent <= space && room + C.estimate(calm) <= (end ? C.MOST_SECONDS : C.LIMIT_SECONDS), `${spent} seconds on a ${day} day, ${space}`);
+  // Round five: a day is planned by the seconds of a slow child, for every child, and is 20 minutes at most with what comes at its end
+  assert.ok(spent <= room && room + C.estimate(calm) <= C.TODAY_SECONDS && C.TODAY_SECONDS < C.MOST_SECONDS, `${spent} seconds on a ${day} day, ${room}`);
   if (first) assert.ok(day === 'language' && spent <= 8 * 60 && !end && !of('challenge').length, 'the first one is short and has no text');
-  // Challenge questions of a level that is open and not too soon after the last one: one a day, or one every few days. The thinking question takes turns with it, or comes when none is ready. Both make room when the day is full.
+  // Challenge questions of a level that is open and not too soon after the last one: one a day, and none while the basics are still wrong. The thinking question takes turns with it, or comes when none is ready. Both make room when the day is full.
   const { level, kinds } = old.challenge, open = T.CHALLENGES.filter(k => k.hard <= level).map(k => k.id), rest = id => kinds[id] ? C.addDays(kinds[id].date, C.CHALLENGE_GAP[kinds[id].how]) : '';
   const anyReady = open.some(id => rest(id) <= today);
-  const hard = first ? 0 : C.puzzlesToday(old, today), thinks = day === 'language' && !C.catchingUp(old, today) && old.log.filter(e => e.done && e.day === 'language').length % 2 === 0; // on language days they take turns, but not for a child who has a hard time
+  const hard = first ? 0 : C.puzzlesToday(old, today), thinks = day === 'language' && C.thinkTurn(old, today); // on language days they take turns, but not for a child who has a hard time
   // At the very end one of two picture questions with the same words may go (maths-sitting.js): 75 seconds are free then
-  const packed = spent > space - 65 - 120 - 75, want = Math.min(thinks ? 0 : hard, open.filter(id => rest(id) <= today).length), got = of('challenge').length;
+  const packed = spent > room - 65 - 120 - 75, want = Math.min(thinks ? 0 : hard, open.filter(id => rest(id) <= today).length), got = of('challenge').length;
   assert.ok(got === want || !got && packed, `${got} challenge questions, not ${want}`);
   for (const { id } of of('challenge')) assert.ok(open.includes(id) && rest(id) <= today, `${id} came too soon`);
-  assert.ok(of('think').length <= 1 && (of('think').length || first || got || packed), 'no thinking question');
+  assert.ok(of('think').length <= 1 && (of('think').length || first || got || packed || C.THINK_IDS.some(id => C.stuckPoints(old, today).has(T.THINK_TOPIC[id]))), 'no thinking question'); // round five: a kind that was wrong on two days rests
   // A picture, a text or English first. Sums are few, words and the sentence come at the end.
   assert.ok(['made', 'read', 'short', 'language'].includes(items[0].kind) && ['made', 'read', 'short', 'language'].includes(real[0].kind), items[0].kind);
   assert.ok(items.filter(i => i.extra).every(i => ['math', 'quick'].includes(i.kind)) && items.filter(i => i.extra && i.kind === 'math').length < 5 + more); // extra sums make half of the maths typed (maths-sitting.js), so more picture questions bring more of them. They change no record
-  assert.ok(of('math').length <= (weak ? 4 : 2) && of('word').length <= 3 && of('dict').length <= 1);
+  assert.ok(of('math').length <= (weak || day === 'reading' ? 4 : 2) && of('word').length <= 3 && of('dict').length <= 1);
   const listen = items.findIndex(i => ['word', 'dict'].includes(i.kind));
   assert.ok(listen < 0 || items.slice(listen).every(i => i.calm || ['word', 'dict'].includes(i.kind)));
   // Shown before it is asked
   for (const i of real) if (['made', 'language'].includes(i.kind) && !old.topics[i.id]) { const first = items.find(x => x.id === i.id); assert.ok(first.example && items[items.indexOf(first) + 1].id === i.id, `${i.id} was not shown first`); }
   if (day === 'reading') {
-    assert.deepEqual([of('math').length, of('dict').filter(i => !i.calm).length, ids('read').length], [0, 0, 1]); assert.ok(of('language').length >= 1 && of('language').length <= 5, `${of('language').length} English questions`); // a sentence to write only at the very end, in the place of a story
+    assert.deepEqual([of('dict').filter(i => !i.calm).length, ids('read').length], [0, 1]); assert.ok(of('language').length >= 1 && of('language').length <= 5, `${of('language').length} English questions`); // a sentence to write only at the very end, in the place of a story
     const [id] = ids('read'), long = T.TEXTS[id][0] === 4;
-    const maths = of('made').length + items.filter(i => i.extra).length; // a sum stands in for a question that would look the same (maths-sitting.js)
+    const maths = of('made').length + of('math').length + items.filter(i => i.extra).length; // a sum stands in for a question that would look the same (maths-sitting.js)
     assert.ok(maths >= 1 && of('made').length <= 3 + more, `${of('made').length} pictures`);
     assert.ok(end?.kind !== 'writing', 'a text to read and one to write on the same day');
     assert.ok(!long || old.reading.level === 4 || old.reading.now, `${id} is too hard yet`);
@@ -177,7 +177,7 @@ function checkDay(old, s, today) {
     else assert.ok(Object.entries(old.reading.texts).every(([x, t]) => T.TEXTS[x][0] === 4 && old.reading.level < 4 || t.date >= old.reading.texts[id].date), 'the one from longest ago');
   } else {
     // More pictures only when more points may begin. Less of the rest when something long comes at the end: no words and no dictation next to writing
-    const pictures = of('made').length, english = of('language').length, full = spent > space - 65 - 160;
+    const pictures = of('made').length, english = of('language').length, full = spent > room - 65 - 160 || C.stuckPoints(old, today).size > 9; // round five: much of it rests for a child who gets everything wrong
     assert.ok(english <= 5 && english >= (full ? 1 : 2) && pictures <= 3 + more && pictures >= (full ? 1 : 2), `${pictures} ${english}`);
     if (end?.kind === 'writing') assert.ok(!of('dict').length); else assert.ok(first || full || of('dict').length, 'no dictation');
     // No sentence twice in a day, not in the dictation either

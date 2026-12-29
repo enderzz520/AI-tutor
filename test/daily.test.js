@@ -56,7 +56,7 @@ test('pictures: right waits a day and then 14 when it was never wrong, else 3, 7
   assert.deepEqual(go(true, START, { fill: true }), [1, on(3), 2]); // the second one the same day only moves the level
   assert.deepEqual(go(true, on(3)), [2, on(10), 2]);
   assert.deepEqual(go(true, on(10)), [3, on(24), 3]);
-  assert.deepEqual(go(false, on(24)), [0, on(24), 3]);
+  assert.deepEqual(go(false, on(24)), [1, on(25), 3]); // right on three days: one mistake is a slip, and it is asked again the next day
   assert.deepEqual(go(false, on(25)), [0, on(25), 2]);
   assert.deepEqual(s.log.at(-1).wrong, [id]);
   delete s.topics[id];
@@ -97,6 +97,7 @@ test('old records and old backups open with nothing lost, and count on the map',
   assert.ok(has('home'), 'wrong or due comes first');
   assert.ok(s.session.items.some(i => i.kind === 'made'));
   Object.assign(s, { session: null }).log.at(-1).done = true;
+  s.challenge.kinds.latin = { date: '2027-02-07', how: 'alone' }; // a thinking question and a hard one take turns: now it is the thinking question's
   C.startSession(s, '2027-02-08', seeded(1)); // the language day after it
   assert.ok(has('add20') && has('a2') && has('groupsPlus'), 'wrong comes first');
 });

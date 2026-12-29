@@ -11,7 +11,8 @@ const DAY = '2027-02-10', on = n => C.addDays(DAY, n), CLOCK = 'mt_0XxyaQLRhn'; 
 function start(s, day, knows, seed) {
   const rng = seeded(seed), seen = [];
   C.startSession(s, day, rng);
-  while (s.session) { const i = s.session.items[s.session.pos]; if (!i.teach) { seen.push(i); const ok = !!i.easy || knows(i); if (!ok) i.unsure = true; C.record(s, ok, day); } C.next(s, day, rng); }
+  while (s.session?.kind === 'check') { const i = s.session.items[s.session.pos]; if (!i.teach) { seen.push(i); const ok = !!i.easy || knows(i); if (!ok) i.unsure = true; C.record(s, ok, day); } C.next(s, day, rng); }
+  s.session = null; // the few easy questions that follow a short one are not part of it
   return seen;
 }
 test('where to start: "I don\'t know yet" three times brings the easy question of every line first, and the day gets shorter', () => {
@@ -31,7 +32,7 @@ test('where to start: the levels come out the same, whether the easy question wa
   }
   const s = C.newState(); C.startSession(s, DAY, seeded(1)); s.session.low = true; // easier, and then level 2 is right: back to the usual way
   const got = []; for (let n = 0; n < 6; n++) { const i = s.session.items[s.session.pos]; got.push([i.line, i.level]); C.record(s, true, DAY); C.next(s, DAY, seeded(n)); }
-  assert.deepEqual(got.slice(2), [['place', 1], ['place', 2], ['ends', 2], ['ends', 3]]);
+  assert.deepEqual(got.slice(1, 5), [['place', 1], ['place', 2], ['ends', 2], ['ends', 3]]);
   assert.deepEqual(s.placement.lines.place.got, [true, false]);
 });
 

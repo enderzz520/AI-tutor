@@ -87,6 +87,7 @@ test('the two challenge questions go into the record of their kinds', () => {
   const s = pretendChild(DAY); s.challenge = { level: 2, run: [], kinds: { view: { date: later(-20), how: 'alone' } } };
   const t = EXAM.next(s.exam, DAY, seeded(1)); doPaper(t, 'maths', DAY, x => x.id !== 'view'); BOOK.note(s);
   assert.deepEqual(s.challenge, { level: 2, run: ['spin'], kinds: { view: { date: DAY, how: 'not' }, spin: { date: DAY, how: 'alone' } } });
+  s.log.push({ date: later(1), seconds: 1, done: true, kind: 'practice', day: 'language', think: { id: 'groupsPlus', ok: true } }); // a thinking question and a hard one take turns: now it is the hard one's
   const asked = n => { const c = copy(s); C.startSession(c, later(n), seeded(1)); return c.session.items.filter(i => i.kind === 'challenge').map(i => i.id); };
   assert.deepEqual([asked(2).includes('view'), asked(3)[0]], [false, 'view']);
 });
