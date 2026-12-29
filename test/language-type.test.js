@@ -29,8 +29,9 @@ test('no wrong choice that nobody would write: no capital inside a word, no two 
 test('about one in three is typed, from level 3 about half of end, apos, owner, tense, plural and comp, and part of apos, speech and tense stand in a story', () => {
   for (const id of ['end', 'apos', 'owner', 'tense', 'plural', 'comp']) for (const level of [1, 2, 3, 4]) {
     const kind = KINDS.find(k => k.id === id), rng = seeded(level), all = Array.from({ length: 400 }, () => kind.make(rng, level)), share = all.filter(q => q.type).length / 400;
+    // Tense at level 4: most answers are two words (“had left”, “is riding”), and those are chosen, not typed.
     // Levels 1 and 2 were never typed. Now the child writes there too, but for the end of the very first sentences: they are whole sentences
-    assert.ok(id === 'end' && level === 1 ? share === 0 : level < 3 ? share > .25 && share < .42 : share > .4 && share < .6, `${id} ${level}: ${share}`);
+    assert.ok(id === 'end' && level === 1 ? share === 0 : level < 3 ? share > .25 && share < .42 : id === 'tense' && level === 4 ? share > .1 : share > .4 && share < .6, `${id} ${level}: ${share}`);
   }
   for (const id of ['apos', 'speech', 'tense']) { const rng = seeded(5), kind = KINDS.find(k => k.id === id), long = Array.from({ length: 400 }, () => kind.make(rng, 3)).filter(q => q.sentence.length > 75).length; assert.ok(long > 40, `${id}: ${long}`); }
   assert.deepEqual([PASSAGES.apos.map(l => l.length), PASSAGES.speech.map(l => l.length)], [[12, 12], [12, 12]]);

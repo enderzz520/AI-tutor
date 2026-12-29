@@ -210,7 +210,7 @@ const LANGUAGE_TYPE = (() => {
     const given = (rng, level) => PASSAGE[id] && level >= 3 && rng() < .5 ? PASSAGE[id](rng, level) : /^spfi/.test(id) ? closer(make(rng, level)) : fillSlips(id, make(rng, level));
     kind.make = (rng, wanted) => {
       const level = Math.min(wanted, top);
-      if (TYPED[id] && rng() < (level >= 3 && HALF.has(id) ? .5 : 1 / 3)) {
+      if (TYPED[id] && !(id === 'end' && level === 1) && rng() < (level >= 3 && HALF.has(id) ? .5 : 1 / 3)) {
         if (id === 'end' && level >= 3) return mark(rng, level);
         for (let i = 0; i < 6; i++) { const x = TYPED[id](given(rng, level), rng); if (x) return x; } // a few tries only: the same few sentences would come again and again
       }

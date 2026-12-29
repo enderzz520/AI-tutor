@@ -61,6 +61,10 @@ const LANGUAGE_3 = (() => {
       return { topic, text: 'Tap the word that is made of two smaller words.', picture: '', sentence: bare(words.join(' ')), choices: words.map(w => { const text = w.replace(/^\*|[.,?!]+$/g, ''); return w[0] === '*' ? { text } : { text, slip: oneWord(text) }; }), answer: words.findIndex(w => w[0] === '*'), tap: true, keys: [bare(words.join(' '))], steps: [sum(a, b), 'Both of the smaller words are real words.'] };
     }
     const [sentence, choices] = parts(line), [right, ...wrong] = list(choices);
+    if (level === 4) { // a longer clue, and the word does not say what the thing is
+      const [a, b] = right.split('+');
+      return question(rng, topic, 'Which word fits in the gap?', sentence, a + b, [[b + a, `The two words are the wrong way round. We say ${quote(a + b)}.`], ...coded(wrong)], [sum(a, b), 'Read the clue again with that word in the gap.']);
+    }
     if (level === 1) {
       const [a, b] = right.split('+');
       return question(rng, topic, 'Which word fits in the gap?', sentence, a + b, [[b + a, `The two words are the wrong way round. We say ${quote(a + b)}.`], ...wrong.map(w => [w, thing(w)])], [sum(a, b), /^(dragonfly|jellyfish|starfish)$/.test(a + b) ? `Only the name says ${quote(b)}. It is not a real ${b}.` : `The word at the end says what it is: ${quote(b)}.`]);
@@ -96,14 +100,15 @@ const LANGUAGE_3 = (() => {
   const and = words => `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
   function abc(rng, level) {
     const [theme, text] = oneOf(rng, D.abc[level - 1]).split(': '), all = text.split(' '), key = `${theme}: ${text}`; // the words are listed in ABC order
-    const how = (a, b) => a[0] === b[0] ? `${quote(cap(a))} and ${quote(b)} both start with ${a[0]}, so look at the second letter. In the alphabet, ${a[1]} comes before ${b[1]}.` : `In the alphabet, ${a[0]} comes before ${b[0]}.`;
+    const at = (a, b) => { let i = 0; while (a[i] === b[i]) i++; return i; }, NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+    const how = (a, b) => { const n = at(a, b); return n ? `${quote(cap(a))} and ${quote(b)} both start with ${a.slice(0, n)}, so look at the ${NTH[n]} letter. In the alphabet, ${a[n]} comes before ${b[n]}.` : `In the alphabet, ${a[0]} comes before ${b[0]}.`; };
     if (level === 3 && rng() < .5) {
-      const at = 1 + Math.floor(rng() * 3), [before, right, after] = all.slice(at - 1, at + 2);
+      const place = 1 + Math.floor(rng() * 3), [before, right, after] = all.slice(place - 1, place + 2);
       const wrong = shuffle(rng, all.filter(w => ![before, right, after].includes(w))).map(w => [w, w < before ? `${quote(cap(w))} comes before ${quote(before)}.` : `${quote(cap(w))} comes after ${quote(after)}.`]);
       return question(rng, null, `These ${theme} are in ABC order. Which one goes in the gap?`, `${before}, ___, ${after}`, right, wrong, [`They all start with ${right[0]}, so look at the second letter.`, `In the alphabet, ${right[1]} comes after ${before[1]} and before ${after[1]}.`], key);
     }
     const four = level === 3 ? all.filter((_, i) => i !== 2) : all, first = rng() < .5, right = first ? four[0] : four.at(-1), mixed = () => { const w = shuffle(rng, four); return w.join() === four.join() ? mixed() : w; }, words = mixed(); // never in order already
-    const slip = w => { const [a, b] = first ? [right, w] : [w, right], n = +(a[0] === b[0]); return `${quote(cap(w))} is not ${first ? 'first' : 'last'}. Look at the ${n ? 'second' : 'first'} letters: ${a[n]} comes before ${b[n]}.`; };
+    const slip = w => { const [a, b] = first ? [right, w] : [w, right], n = at(a, b); return `${quote(cap(w))} is not ${first ? 'first' : 'last'}. Look at the ${NTH[n]} letters: ${a[n]} comes before ${b[n]}.`; };
     return { topic: null, text: `Put these ${theme} in ABC order. Tap the one that comes ${first ? 'first' : 'last'}.`, picture: '', sentence: words.join(' '), choices: words.map(text => text === right ? { text } : { text, slip: slip(text) }), answer: words.indexOf(right), tap: true, keys: [key],
       steps: [first ? how(four[0], four[1]) : how(four.at(-2), four.at(-1)), `ABC order: ${and(four)}.`] };
   }

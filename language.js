@@ -152,9 +152,9 @@ const LANGUAGE = (() => {
   const byLength = [spellings.filter(s => letters(s) <= 4), spellings.filter(s => letters(s) === 5 || letters(s) === 6), spellings.filter(s => letters(s) > 6)];
   const TOPIC = { A: 'mt_p_jxNLdus4', B: 'mt_p_jxNLdus4', C: 'mt_p_jxNLdus4', D: 'mt_p_jxNLdus4', E: 'mt_FYK8m6eHQm', F: 'mt_Jq0MjURrRC', G: 'mt_37QCuGOxFe' };
   const spell = find => (rng, level) => {
-    const { sentence, note } = parts(oneOf(rng, find ? D.spfind[level - 1] : byLength[level - 1]));
+    const line = oneOf(rng, find ? D.spfind[level - 1] : byLength[level - 1]), { sentence, note } = parts(line), only = D.of?.get(line); // only: the point this sentence is for (language-more-7.js)
     const words = sentence.split(' '), answer = words.findIndex(w => w[0] === '*'), write = bare(words[answer]);
-    const all = slips(write).filter(s => !find || level !== 2 || s.group === 'E'), [same, why] = note.split(' | ');
+    const own = only && D.tricky?.[write], all = own ? [{ group: own[0], wrong: own[1], why: own[2].replaceAll('$w', write) }] : slips(write).filter(s => only ? TOPIC[s.group] === only : !find || level !== 2 || s.group === 'E'), [same, why] = note.split(' | ');
     const group = oneOf(rng, [...new Set(all.map(s => s.group))]);
     const slip = note ? { group: 'G', wrong: same, why } : oneOf(rng, all.filter(s => s.group === group));
     words[answer] = words[answer].replace('*' + write, slip.wrong);
@@ -172,15 +172,15 @@ const LANGUAGE = (() => {
   const finish = ({ right, ask, note, ...q }, topic, why) => ({ topic, ...q, steps: [why] });
 
   function verb(rng, level) {
-    const q = gap(rng, oneOf(rng, D.verb[level - 1])), [, code, clue] = q.note.match(/^([1+wt]) (.+)$/) ?? [];
+    const line = oneOf(rng, D.verb[level - 1]), q = gap(rng, line), [, code, clue] = q.note.match(/^([1+wt]) (.+)$/) ?? [];
     const why = { 1: `“${clue}” is just one, so we use “${q.right}”.`, '+': `“${clue}” means more than one, so we use “${q.right}”.`,
       w: `With “${clue}”, we use “${q.right}”.`, t: `“${clue}” tells us it already happened, so we use “${q.right}”.` }[code] ?? q.note;
-    return finish(q, level === 2 ? 'mt_enj1sMcfOT' : /^(is|are|am|has|have|was|were)$/.test(q.right) ? 'mt_u7Jxjjatkh' : 'mt_Of-WsrRQ8B', why);
+    return finish(q, D.of?.get(line) ?? (level === 2 ? 'mt_enj1sMcfOT' : /^(is|are|am|has|have|was|were)$/.test(q.right) ? 'mt_u7Jxjjatkh' : 'mt_Of-WsrRQ8B'), why);
   }
 
   const WHO = { f: 'is one girl or woman', m: 'is one boy or man', n: 'is one thing', '+': 'means more than one' };
   function pronoun(rng, level) {
-    const q = gap(rng, oneOf(rng, D.pron[level - 1])), [, code, clue] = q.note.match(/^(f|m|n|\+|s|o|take) (.+)$/) ?? [];
+    const line = oneOf(rng, D.pron[level - 1]), q = gap(rng, line), [, code, clue] = q.note.match(/^(f|m|n|\+|s|o|take) (.+)$/) ?? [];
     const why = !code ? q.note : WHO[code] ? `“${clue}” ${WHO[code]}, so we use “${q.right}”.`
       : code === 's' ? `The missing word stands for “${clue}”. It comes before the verb, so we use “${q.right}”.`
       : code === 'o' ? `The missing word comes after “${clue}”, so we use “${q.right}”.`
@@ -206,11 +206,28 @@ const LANGUAGE = (() => {
     const words = sentence.split(' ');
     return { topic, text: ask, picture: '', sentence: sentence.replace('*', ''), choices: words.map(w => ({ text: bare(w) })), answer: words.findIndex(w => w[0] === '*'), tap: true, keys: [sentence.replace('*', '')], steps };
   };
+  // Level 4: the same word twice, see language-more-6.js. What it is in this place: v an action, n a name, a tells what … is like, h tells how, w tells when
+  const HERE = { v: () => 'tells us what somebody does, so it is an action word', n: () => 'is the name of something, so it is a naming word', a: t => `tells us what the ${t} ${/[^s]s$/.test(t) ? 'are' : 'is'} like`, h: v => `tells us how they ${v}`, w: v => `tells us when they ${v}` };
+  function twice(sentence, ask, topic, note) {
+    const word = low(bare(sentence.match(/\*\S+/)[0])), [here, there] = note.split(' | ').map(c => `“${word}” ${HERE[c[0]](c.slice(2).replace(/^a /, ''))}`), q = tap(sentence, ask, topic, [`Here ${here}.`, `In the other place ${there}.`]);
+    q.choices.forEach((c, i) => { if (i !== q.answer) c.slip = c.text.toLowerCase() === word ? `In this place ${there}.` : `Look for “${word}”. It is in the sentence twice.`; });
+    return q;
+  }
+  // Level 3: two things happen, and only one of them is what the question asks for. note: the other action words, and who does them
+  function whoDoes(rng, sentence, who, note) {
+    const others = Object.fromEntries(note.split(' | ').map(x => x.split('='))), word = bare(sentence.match(/\*\S+/)[0]), q = tap(sentence, `Two things happen here. Tap the word that tells what ${who} ${/s$/.test(who) && !/^(the bus|Grace)$/.test(who) ? 'do' : 'does'}.`, 'mt_yBJyCfhtem',
+      [`“${cap(word)}” is what ${who} ${/s$/.test(who) && !/^(the bus|Grace)$/.test(who) ? 'do' : 'does'}.`, ...Object.entries(others).slice(0, 1).map(([w, by]) => `“${cap(w)}” is an action word too, but ${by} ${by === 'we' || /s$/.test(by) ? 'do' : 'does'} that.`)]);
+    q.choices.forEach((c, i) => { if (i !== q.answer) c.slip = others[c.text] ? `“${cap(c.text)}” is an action word, but ${others[c.text]} ${others[c.text] === 'we' || /s$/.test(others[c.text]) ? 'do' : 'does'} that.` : `“${cap(c.text)}” does not tell us what somebody does.`; });
+    return q;
+  }
   function wordClass(rng, level) {
-    const { ask, sentence, note } = parts(oneOf(rng, D.class[level - 1])), word = bare(sentence.match(/\*\S+/)[0]);
+    const line = oneOf(rng, D.class[level - 1]), { ask, sentence, note } = parts(line), own = D.of?.get(line);
+    if (own && level === 4) return twice(sentence, ask, own, note);
+    if (own && level === 3) return whoDoes(rng, sentence, ask, note);
+    const word = bare(sentence.match(/\*\S+/)[0]);
     const why = note ? `“${word}” tells us more about the ${note}.` : ask.includes('action') ? `“${word}” tells us what happens, so it is an action word.`
       : ask.includes('naming') ? `“${word}” is the name of something, so it is a naming word.` : `“${word}” tells us ${ask.match(/(how|when) .*(?=\?)/)[0]}.`;
-    return tap(sentence, ask, level === 1 ? 'mt_yBJyCfhtem' : 'mt_qzwQAOfurw', [why]);
+    return tap(sentence, ask, own ?? (level === 1 ? 'mt_yBJyCfhtem' : 'mt_qzwQAOfurw'), [why]);
   }
 
   // ---------- Starting and ending a sentence ----------
@@ -220,6 +237,11 @@ const LANGUAGE = (() => {
     const { tells, calm, asks, asksCalmly, feels, reports, third } = D.end, ends = 'mt_QEr24lqzvH', which = 'Which sentence is written correctly?';
     const lower = s => ({ text: low(s), slip: NO_CAPITAL }), open = s => ({ text: s.slice(0, -1), slip: NO_MARK });
     const reported = '“Asked” tells us about a question. The sentence is not asking, so it ends with a full stop.';
+    if (level === 1 && D.end.firstAsks && rng() < .4) { // short ones: is it asking or not?
+      const s = oneOf(rng, [...D.end.firstAsks, ...D.end.firstTells]), asking = s.endsWith('?'), mark = s.at(-1);
+      return { topic: 'mt_u1-UfD0rTH', text: 'Which mark goes at the end?', keys: [s], picture: '', sentence: s.slice(0, -1) + '___', ...choose(rng, [mark, ...['.', '?', ','].filter(m => m !== mark)].map(text => ({ text, name: MARKS[text] }))),
+        steps: [asking ? 'It asks something, so it ends with a question mark.' : 'It tells us something, so it ends with a full stop.'] };
+    }
     if (level === 1) {
       const s = oneOf(rng, tells);
       return { topic: ends, text: which, keys: [s], picture: '', sentence: '', ...choose(rng, [{ text: s }, lower(s), open(s), { text: low(s).slice(0, -1), slip: 'It needs a capital letter and a full stop.' }]),

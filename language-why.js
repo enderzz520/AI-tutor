@@ -12,7 +12,7 @@ const LANGUAGE_WHY = (() => {
   // ---------- Verbs ----------
   const MADE_UP = set('runned goed maked eated swimmed drawed haved stealed falled comed finded freezed writed gived blowed growed breaked rided taked telled sayed heared flyed weared waked catched sleeped drived winned throwed builded losed hided buyed springed teached sticked digged bursted forgetted shaked hitted shutted putted drinked readed goned holded sitted slided keeped standed spinned seed knowed beginned creeped weeped feeled ringed singed drunked');
   const WITH_HAVE = set('gone eaten swum drawn stolen fallen frozen written given blown grown broken ridden sung taken flown worn driven thrown hidden forgotten shaken drunk seen');
-  const PAST = set('ran went saw made ate swam drew had stole fell came found froze wrote gave blew grew broke rode sang took told said heard flew wore woke caught slept drove won threw built lost hid bought sprang taught stuck dug burst forgot shook was were sold stood hung kept spun crept began knew sat slid spilt burnt got sank shone put hit shut held met rang rose lit read left fed swept wept drank thought brought');
+  const PAST = set('tore sank shrank chose spoke rang bit ran went saw made ate swam drew had stole fell came found froze wrote gave blew grew broke rode sang took told said heard flew wore woke caught slept drove won threw built lost hid bought sprang taught stuck dug burst forgot shook was were sold stood hung kept spun crept began knew sat slid spilt burnt got sank shone put hit shut held met rang rose lit read left fed swept wept drank thought brought');
   const BE = set('is are am be was were'), HAVE = set('has have had');
   const isIng = w => /ing$/.test(w) && !/^(bring|sing|ring|spring)$/.test(w), isPast = w => PAST.has(w) || (/ed$/.test(w) && !MADE_UP.has(w) && !/^(need|feed)$/.test(w));
   const ing = w => `${Q(w)} needs a helper in front of it, like “is ${w}” or “was ${w}”.`;
@@ -64,11 +64,14 @@ const LANGUAGE_WHY = (() => {
     l: 'over past on under at in near off behind through into beside above along with from by here down',
     t: 'to the a my our and too as so when it that for please very all', q: 'two three', o: 'us we you her his its your', b: 'is was',
   }).flatMap(([code, words]) => words.split(' ').map(w => [w, code])));
+  // The words of language-more-6.js
+  for (const [code, words] of Object.entries({ n: 'pie bag jam sock stick drum duck road grass lunch mouse sandwich cousins hut boxes kick goalie match days elephants bandage knee dinner bowl potatoes snake firefighter ladder kitchen cook pot bunk hands sunflowers magpie picnic goose postman morning sister chickens curtain kangaroo basket torch scissors train lizard fire',
+    v: 'flew see has swam nibbled built saved creaks splash wrapped peeled slid carried stirs waved bend stole chased feeds wait gone come were hiding did carry needed do carrying', a: 'red fat full sweet sad thin little flat dry tired shady one wooden quick busy strong shiny cheeky', d: 'quietly', t: 'this each other after before until how not every both', q: 'six', o: 'i me' })) for (const w of words.split(' ')) CLASS[w] ??= code;
   const SAYS = { n: 'is a name for somebody or something', v: 'is about what happens', a: 'tells us what something is like', l: 'is a small word about where', t: 'is just a small helping word', q: 'tells us how many', o: 'stands for a person', b: 'only joins the two parts of the sentence' };
   const WHEN = set('yesterday soon later tomorrow today early tonight now');
   function taps(text, words, answer, note, i) {
     const word = words[i], code = CLASS[word.toLowerCase()], want = CLASS[words[answer].toLowerCase()];
-    const need = /action/.test(text) ? 'We want the word for what happens.' : /naming/.test(text) ? 'We want the name of a thing or an animal.' : /tells (how|when)/.test(text) ? `We want the word that tells ${text.match(/(how|when) .*(?=\?)/)[0]}.` : `We want the word that tells what the ${note} ${/s$/.test(note) ? 'are' : 'is'} like.`;
+    const need = /action/.test(text) ? 'We want the word for what happens.' : /naming/.test(text) ? 'We want the name of a thing or an animal.' : /tells (how|when)/.test(text) ? `We want the word that tells ${text.match(/(how|when) .*(?=\?)/)[0]}.` : `We want the word that tells what the ${note} ${/[^su]s$|^feet$/.test(note) ? 'are' : 'is'} like.`;
     if (code === 'a' && want === 'a') return `${Q(word)} tells us about the ${words.slice(i + 1).find(w => CLASS[w.toLowerCase()] === 'n')}, not about the ${note}.`;
     if (/^(will|can|should|us|we)$/i.test(word)) return `${Q(word)} ${/^[uw][se]$/i.test(word) ? 'stands for people' : 'is a small helping word'}. ${need}`;
     if (code === 'd') return `${Q(word)} tells us ${WHEN.has(word.toLowerCase()) ? 'when' : /^(up|back)$/.test(word) ? 'where to' : word.toLowerCase() === 'never' ? 'how often' : 'how'}. ${need}`;
@@ -92,7 +95,7 @@ const LANGUAGE_WHY = (() => {
     if (/mean here\?/.test(line)) { const whys = Object.entries(STANDS_FOR).find(([start]) => sentence.startsWith(start))[1]; return whys[line.match(/\[([^\]]+)\]/)[1].split('|').indexOf(w) - 1]; }
     if (WHO[code]) return `${Q(w)} is for ${is}. ${Q(clue)} ${WHO[code]}.`;
     if (code === 'take') {
-      const [leave, short] = clue.split(' | '), tried = short.replace(/^I\b|\b(me|I)\b/, w);
+      const [leave, short] = clue.split(' | '), tried = short.replace(/^(I|he|she|we|they)\b|\b(me|I|him|her|us|them)\b/i, w);
       return w === 'my' ? `“My” needs a thing after it, like “my hat”. “${cap(tried)}” sounds wrong.` : `Leave out ${q(leave)} and say it aloud. ${Q(tried)}? That sounds wrong.`;
     }
     if (code) {
@@ -100,9 +103,20 @@ const LANGUAGE_WHY = (() => {
       return is === should ? `Say it aloud: ${q(say(w))}. That sounds wrong. We say ${q(say(right))}.` : `${Q(w)} means ${is}. Here we need the word for ${/^(we|us)$/i.test(w) && should === 'more than one' ? 'the others, without me' : should}.`;
     }
     const thing = first(note), person = right === 'who';
-    return { which: `“Which” is for things and animals. ${Q(thing)} names a person.`, who: `“Who” is for people. ${Q(thing)} names a thing, not a person.`, what: `“What” asks a question. It cannot point back to ${q(thing)}.`,
+    return FORMS[low(w)] ?? { which: `“Which” is for things and animals. ${Q(thing)} names a person.`, who: `“Who” is for people. ${Q(thing)} names a thing, not a person.`, what: `“What” asks a question. It cannot point back to ${q(thing)}.`,
       where: `“Where” is for a place. ${Q(thing)} names ${person ? 'a person' : 'a thing'}.`, when: `“When” is for a time. ${Q(thing)} names ${person ? 'a person' : 'a thing'}.` }[w];
   }
+
+  // Level 4 (language-more-6.js): what each form is for
+  const FORMS = Object.fromEntries(Object.entries({
+    i: 'goes in front of what I do: “I run”', me: 'comes after a doing word or a small word: “help me”, “with me”', my: 'needs a thing after it: “my hat”', mine: 'stands for my thing: “It is mine”', myself: 'is for something that I do to myself',
+    he: 'goes in front of what he does: “he runs”', him: 'comes after a doing word or a small word: “help him”', his: 'shows that it belongs to him', we: 'goes in front of what we do: “we run”', himself: 'is for something that he does to himself', she: 'goes in front of what she does: “she runs”', her: 'needs a thing after it, or it comes after a doing word: “her hat”, “help her”', hers: 'stands for her thing: “It is hers”',
+    it: 'stands for a thing, but it does not show an owner', its: 'shows an owner: “its tail”', itself: 'is for something that it does to itself', 'it’s': 'is short for “it is”', us: 'comes after a doing word or a small word: “help us”', our: 'needs a thing after it: “our tent”',
+    their: 'needs a thing after it: “their tent”', ours: 'stands for our thing: “It is ours”', theirs: 'stands for their thing: “It is theirs”', them: 'comes after a doing word or a small word: “help them”', there: 'is about a place', 'there’s': 'is short for “there is”', 'they’re': 'is short for “they are”',
+    you: 'does not show an owner', your: 'needs a thing after it: “your hat”', yours: 'stands for your thing: “It is yours”', yourself: 'is for talking to just one person', yourselves: 'is for talking to more than one person', whose: 'asks or tells who the owner is', 'who’s': 'is short for “who is”', whom: 'is not the one who does something', who: 'is for a person who does something, not for an owner', which: 'is for things and animals',
+    this: 'points at just one that is near', that: 'points at just one that is far', these: 'points at more than one that are near', those: 'points at more than one that are far', anybody: 'means any person at all', somebody: 'means a person whom we do not name', everybody: 'means all of the people',
+  }).map(([w, s]) => [w, `${Q(w)} ${s}.`]));
+  for (const w of ['hisself', 'theirselves', 'her’s', 'our’s', 'your’s', 'their’s']) FORMS[w] = `We never write ${q(w)}.`;
 
   // ---------- Prepositions ----------
   const PLACE = { on: ['on top', o => `on top of the ${o}`], in: ['inside', o => `inside the ${o}`], under: ['below it', o => `below the ${o}`], 'next to': ['beside it', o => `beside the ${o}`], between: ['with one on each side', () => 'in the middle of two things'], above: ['higher up, without touching', o => `up in the air over the ${o}`] };
@@ -144,6 +158,7 @@ const LANGUAGE_WHY = (() => {
     because: 'gives a reason', so: 'tells what happened because of the first part', or: 'gives us a choice', but: 'shows a surprise or a difference', and: 'just adds one more thing', if: 'tells what has to happen first', nor: 'means “and not”', until: 'tells how long, or how far',
     unless: 'means “if not”', although: 'shows a surprise', 'even though': 'shows a surprise', than: 'compares two things', when: 'tells the time it happens', while: 'means at the same time', 'so that': 'tells what somebody wants to happen', since: 'tells when it began, or gives a reason',
     whenever: 'means every time', before: 'would turn the two things around in time', after: 'would turn the two things around in time', yet: 'means “but”', 'as long as': 'means “only if”', where: 'tells the place',
+    whereas: 'shows how different two things are', 'in case': 'means that we get ready for something that may happen', 'as soon as': 'means right after that moment', 'even if': 'means that it does not matter what happens', once: 'means from that moment on', 'now that': 'means “because this has happened”', as: 'means at the same time', 'as if': 'means that it only looks that way',
   };
   const NEEDS = {
     because: ['the second part is the reason', 'the first part is the reason'], so: ['the second part is what happened next'], or: ['we choose between two things'], but: ['the second part is a surprise or a difference'], and: ['we just put two things together'], if: ['one thing makes the other happen'],
@@ -152,6 +167,7 @@ const LANGUAGE_WHY = (() => {
   };
   function joins(w, right, note) {
     const r = low(right), front = right !== r, code = note.length < 3;
+    if (LANGUAGE_DATA_4.complex[3]?.some(l => l.endsWith(` :: ${note}`))) return `${Q(w)} ${JOINS[low(w)]}. That does not go with this sentence.`; // the sentences of level 4 say the rest themselves
     if (/^“(Either|Both|Neither)” goes/.test(note)) return `${Q(w)} ${JOINS[low(w)]}. Here, ${q(first(note).toLowerCase())} goes with ${q(right)}.`;
     if (front && r === 'because' && w === 'So') return '“So” comes after the reason: “It rained, so we ran.” Here the reason comes first.';
     return `${Q(w)} ${JOINS[low(w)]}. Here, ${NEEDS[r][front ? 1 : 0] ?? NEEDS[r][0]}${code ? `, so we use ${q(r)}` : ''}.`;
@@ -164,8 +180,12 @@ const LANGUAGE_WHY = (() => {
     'n’t any some': '“Some” goes with “there is”. After “isn’t”, it changes to “any”.', 'n’t any no': '“Isn’t” already says “not”. With “no”, we would say “not” twice.', 'n’t any none': '“None” stands by itself: “There is none.” It cannot stand in front of “juice”.',
     'no any': '“Any” needs a “not”: “there were not any biscuits”.', 'no none': '“None” stands by itself: “There were none.” It cannot stand in front of “biscuits”.', 'no not': '“Not” cannot stand in front of “biscuits”. We say “not any biscuits”, or “no biscuits”.',
   };
+  const SMALL = { few: 'is for things that we can count, and it means not many', 'a few': 'is for things that we can count', little: 'is for things that we cannot count, like water', 'a little': 'is for things that we cannot count, like water', much: 'is for things that we cannot count, like water', many: 'is for things that we can count', several: 'is for things that we can count, more than two',
+    a: 'is for just one thing', an: 'is for just one, in front of a vowel sound', each: 'is for one at a time', every: 'is for one at a time, out of a whole group', all: 'means every one of them together', both: 'means the two of them together', neither: 'means not this one and not that one', most: 'is for the top one of three or more', more: 'compares two', fewer: 'compares things that we can count', less: 'compares things that we cannot count',
+    another: 'means one more, out of many', other: 'needs “the” in front of it here', others: 'stands by itself and never has a thing after it', 'the others': 'means more than one', that: 'points at just one', this: 'points at just one', some: 'does not go with “not”', no: 'already means “not any”, so we would say “not” twice', none: 'stands by itself and never has a thing after it', any: 'needs a “not”', not: 'cannot stand right in front of a thing' };
   function articles(w, right, note, line, sentence) {
     const x = low(w), r = low(right), [, code, clue] = note.match(/^([vc1+u]) (.+)$/) ?? [], next = sentence.split(/___ ?/)[1].split(' ')[0].replace(/\W+$/, '');
+    if (r !== 'a' && r !== 'an' && LANGUAGE_DATA_2.art[3]?.includes(line)) return `${Q(x)} ${SMALL[x]}.`; // the sentences of level 4 say the rest themselves
     if (ALSO[`${r === 'any' ? 'n’t ' : ''}${r} ${x}`]) return ALSO[`${r === 'any' ? 'n’t ' : ''}${r} ${x}`];
     if (r === 'an' && x === 'a') return `“A” goes in front of a sound like b, c or d. ${Q(next)} starts with a vowel sound.`;
     if (r === 'a' && x === 'an') return `“An” goes in front of a vowel sound. ${Q(next)} does not start with one.`;
@@ -190,6 +210,13 @@ const LANGUAGE_WHY = (() => {
     quiet=means without noise|quite=goes in front of a word like “funny”, and makes it a little less strong|quit=means to stop doing something|loose=means not tight|lose=means not to have it any more, or not to win|loss=is a naming word: “It was a big loss”|lost=is the past of “lose”|past=means going by something, or after a time|passed=is a doing word, from “pass”|pest=is an animal that makes trouble|whose=asks who owns it|who’s=~who is|who=asks about a person|whom=does not have “is” in it
     whole=means all of it|hole=is an empty place|while=means at the same time|bore=means to be so dull that people yawn|steel=is a strong metal|steal=means to take what is not yours|still=means not moving|throne=is a chair for a king or queen|thrown=is from “throw”|thorn=is a sharp point on a plant|aisle=is a path between rows of seats|isle=is a small island|oil=is for cooking, or for a machine|allowed=means that somebody says you may|aloud=means so that others can hear|loud=means with a lot of noise|allow=means to let somebody do something
     weather=is wind, rain and sun|whether=is about two things that could be true|wetter=means more wet|threw=is from “throw”|through=means in at one side and out at the other|though=means “but”|which=is for choosing|witch=has a broom and a pointed hat|with=means together|wait=means to stay until something happens|weight=is how heavy something is`.split(/[|\n]/).map(x => x.trim().split('=')));
+  Object.assign(MEANS, Object.fromEntries(`stationary=means not moving|stationery=is paper, pens and envelopes|station=is where trains stop|principal=is the head of a school|principle=is a rule that you live by|prince=is the son of a king|practise=is an action word, as in “I practise”|practice=is a naming word, as in “football practice”|practical=means useful in real life
+    bored=means with nothing to do|board=is a flat piece of wood|bird=is an animal with feathers|cereal=is what we eat with milk for breakfast|serial=is a story in many parts|several=means more than two|scent=is a smell|sent=is the past of “send”|cent=is a very small coin|course=is the way that a ship or a race goes|coarse=means rough|cause=is the reason why something happens
+    stare=means to look for a long time|stair=is one step|star=shines at night|heal=means to get well again|heel=is the back of your foot|hill=is a small mountain|route=is the way from one place to another|root=is the part of a plant under the ground|rut=is a deep line that wheels leave in mud|rot=is what old fruit does|plain=is flat land, or means simple|plane=flies in the sky|plan=is what you want to do later
+    male=means a man, a boy or an animal like that|mail=is letters and parcels|mall=is a big place full of shops|border=is the line between two countries|boarder=is somebody who pays to live in a house|boulder=is a very big rock|dye=means to give something a new colour|die=means to stop living|day=is 24 hours
+    fare=is the money that you pay for a ride|fair=means the same for everybody, or a place with rides|groan=is a low, unhappy sound|grown=is from “grow”|green=is a colour|guest=is somebody whom you invite|guessed=is the past of “guess”|guess=means to say what you think without knowing|reign=is the time when a king or queen rules|rain=is water from the clouds|rein=is a strap for a horse
+    role=is a part in a play|roll=means to turn over and over|rule=tells you what you must do|seam=is the line where cloth is sewn together|seem=means to look as if|same=means not different|soar=means to fly high|sore=means that it hurts|saw=is the past of “see”|tow=means to pull a car or a boat|toe=is a part of your foot|vain=goes with “in”: “in vain” means with no luck at all|vein=carries blood in your body|van=is a kind of car
+    leak=means to drip out|leek=is a long, green vegetable|lick=is what you do with your tongue`.split(/\||\n/).map(x => x.trim().split(/=(.*)/).slice(0, 2))));
   // A fourth choice: how a child may write the right word, and what is wrong with it
   const MISSPELT = Object.fromEntries(`their=thier=The e comes before the i in “their”.|there=ther=There is an e at the end of “there”.|they’re=theyre=It is short for “they are”, so it needs an apostrophe.|your=yor=There is a u in “your”.|you’re=youre=It is short for “you are”, so it needs an apostrophe.|he’s=hes=It is short for “he is”, so it needs an apostrophe.|its=its’=We never put an apostrophe after the s in “its”.|it’s=its’=The apostrophe has to stand where the letter i fell out: “it’s”.
     whose=who’se=There is no apostrophe in “whose”. Nothing is left out.|who’s=whos=It is short for “who is”, so it needs an apostrophe.|have=ov=That is only how “have” sounds when we talk fast.|write=rite=“Write” starts with a silent w.|hear=heer=The word “ear” is in “hear”.|here=heer=It ends like “where” and “there”: “here”.|two=tow=The w comes before the o in “two”.|eight=eigt=There is an h in “eight” too.|buy=biy=There is a u in “buy”.|know=kno=“Know” ends with a silent w.
@@ -206,7 +233,22 @@ const LANGUAGE_WHY = (() => {
   // ---------- Comparing ----------
   const THREE = { good: 'good, better, best', bad: 'bad, worse, worst', much: 'many, more, most', many: 'many, more, most', little: 'little, less, least' };
   const BADLY_MADE = { gooder: 'good', goodest: 'good', badder: 'bad', baddest: 'bad', littler: 'little' };
+  // Level 4: what this form is for. The sentence says the rest itself
+  function form(w, right) {
+    if (w === 'badder' || w === 'gooder') return `We do not say ${q(w)}. ${w === 'badder' ? '“Bad” breaks the rule: bad, worse, worst.' : '“Good” breaks the rule: good, better, best.'}`;
+    if (/^more and more/.test(w)) return `${Q(w)} says it twice. “More” and “er” do the same job.`;
+    if (/ and /.test(w)) return `We do not say ${q(w)}. For something that grows, we say the comparing word twice.`;
+    if (/^more \w+er$|^most \w+(est|er)$/.test(w)) return `${Q(w)} says it twice: ${/^more/.test(w) ? '“more” and “er”' : '“most” and the ending'} do the same job.`;
+    if (/^(less|fewer|least|fewest)$/.test(w)) return `${Q(w)} is for ${/^few/.test(w) ? 'things that we can count' : 'things that we cannot count, or for what something is like'}${/est$|^least$/.test(w) ? ', and only for the lowest of them all' : ''}.`;
+    if (w === 'little') return '“Little” does not compare.';
+    if (/^mo(re|st) /.test(w) && !/^mo(re|st) /.test(right)) return `${Q(w.slice(5))} is a short word. It does not go with ${q(w.slice(0, 4))} here.`;
+    if (/^most |est$|^(worst|best)$/.test(w)) return `${Q(w)} is for the top one of three or more.`;
+    if (/^usefuller$|^quicklier$/.test(w)) return `We do not say ${q(w)}. This word goes with “more”.`;
+    if (/^more |er$|^(worse|better)$|er than$/.test(w)) return /ly$/.test(right) && !/ly$/.test(w) ? `${Q(w)} tells us what something is like. We need how it is done.` : `${Q(w)} compares just two.`;
+    return `${Q(w)} does not compare anything.`;
+  }
   function comparisons(w, right, note, line, sentence) {
+    if (LANGUAGE_DATA_2.comp[3]?.includes(line)) return form(w, right);
     if (/^mostly/.test(w)) return '“Mostly” means nearly always. It does not compare.';
     if (/^as /.test(w)) return '“As” needs another “as” after it. With “than”, we use “more”.';
     if (/^mo(re|st) /.test(w) && /^mo(re|st) /.test(right)) return right.startsWith('more') ? `${Q(w)} is for three or more. “Than” compares just two.` : `${Q(w)} compares just two. Here there are more than two.`;
@@ -225,8 +267,20 @@ const LANGUAGE_WHY = (() => {
   }
 
   // ---------- More than one ----------
-  const ODD = 'foot,feet tooth,teeth mouse,mice child,children man,men woman,women goose,geese sheep,sheep deer,deer person,people leaf,leaves wolf,wolves knife,knives loaf,loaves shelf,shelves half,halves calf,calves life,lives thief,thieves ox,oxen'.split(' ').map(x => x.split(','));
-  function plurals(w, right) {
+  const ODD = 'foot,feet tooth,teeth mouse,mice child,children man,men woman,women goose,geese sheep,sheep deer,deer person,people leaf,leaves wolf,wolves knife,knives loaf,loaves shelf,shelves half,halves calf,calves life,lives thief,thieves ox,oxen fireman,firemen snowman,snowmen grandchild,grandchildren policewoman,policewomen postman,postmen wife,wives bookshelf,bookshelves penknife,penknives werewolf,werewolves dormouse,dormice salesman,salesmen'.split(' ').map(x => x.split(','));
+  // Level 4: is it just one, more than one, or no word at all?
+  function amounts(w, right, note) {
+    const [, one, many] = note.match(/one ([\w-]+), two ([\w-]+)/i) ?? [];
+    if (w === 'it is' || w === 'that is' || w === 'he is' || w === 'is' || w === 'was' || w === 'has') return `${Q(w)} is for just one.`;
+    if (/^(are|were|have)$/.test(w)) return `${Q(w)} is for more than one.`;
+    if (/^trouser/.test(w)) return /^trousers/.test(w) ? '“Was” is for just one. “Trousers” ends with an s, so it goes with “were”.' : 'We never say “trouser” for the thing that we wear.';
+    if (/’/.test(w)) return `${Q(w)} would show that something belongs to somebody.`;
+    if (w === one) return right === one ? null : `${Q(w)} is just one.`;
+    if (w === many) return `${Q(w)} means more than one.`;
+    return `We do not write ${q(w)}.`;
+  }
+  function plurals(w, right, note, line) {
+    if (LANGUAGE_DATA_2.plural[3]?.includes(line)) return amounts(w, right, note);
     const [one, many] = ODD.find(pair => pair.includes(right)), needsMany = right === many;
     if (w === 'ship') return 'A ship is a big boat. It is not an animal.';
     if (w === 'dear') return '“Dear” means that we love it. The animal is a “deer”.';
@@ -256,12 +310,16 @@ const LANGUAGE_WHY = (() => {
 
   // ---------- Short words ----------
   // What children write for the short words. The first one has no apostrophe
-  const SHORT = { 'it’s': 'its its’ it’is', 'she’s': 'shes shes’ she’is', 'he’s': 'hes hes’ he’is', 'that’s': 'thats thats’ that’is', 'you’re': 'youre your you’r', 'they’re': 'theyre their they’r', 'we’re': 'were where we’r', 'i’m': 'Im Im’ I’am', 'i’ll': 'Ill Il’l I’l', 'you’ll': 'youll youl’l you’l', 'we’ll': 'well wel’l we’l', 'they’ll': 'theyll their they’l' };
+  const SHORT = { 'it’s': 'its its’ it’is', 'she’s': 'shes shes’ she’is', 'he’s': 'hes hes’ he’is', 'that’s': 'thats thats’ that’is', 'you’re': 'youre your you’r', 'they’re': 'theyre their they’r', 'we’re': 'were where we’r', 'i’m': 'Im Im’ I’am', 'i’ll': 'Ill Il’l I’l', 'you’ll': 'youll youl’l you’l', 'we’ll': 'well wel’l we’l', 'they’ll': 'theyll their they’l',
+    'should’ve': 'shouldve should’of shouldv’e', 'could’ve': 'couldve could’of couldv’e', 'would’ve': 'wouldve would’of wouldv’e', 'must’ve': 'mustve must’of mustv’e', 'might’ve': 'mightve might’of mightv’e', 'we’ve': 'weve wev’e we’v', 'you’ve': 'youve youv’e you’v', 'she’d': 'shed sh’ed she’ld', 'he’d': 'hed h’ed he’ld', 'they’d': 'theyd the’yd they’ld' };
   function shorts(w, right, long) {
     if (/^its$/i.test(w)) return '“Its” shows an owner, as in “The dog wagged its tail”. Here we need “it is”.';
     if (/^ill$/i.test(w)) return '“Ill” means sick. Here we need “I will”.';
     if (/^(your|their)$/i.test(w)) return `${Q(w)} means that it belongs to ${low(w) === 'your' ? 'you' : 'them'}. Here we need “${long}”.`;
     if (/^(were|where|well)$/i.test(w)) return `${Q(w)} is a different word: it ${{ were: 'is the past of “are”', where: 'is about a place', well: 'means in a good way' }[low(w)]}. Here we need “${long}”.`;
+    if (/’of$/.test(w)) return `${Q(w)} is only how it sounds when we talk fast. It is short for ${q(long)}, so it ends with ve.`;
+    if (w === 'shed') return '“Shed” is a small building. Here we need “she would”.';
+    if (/’v$|’ld$|v’e$|^sh’|^h’|e’yd$/.test(w)) return `In ${q(w)}, a letter is in the wrong place or missing. ${Q(right)} is short for ${q(long)}.`;
     if (!w.includes('’')) return `${Q(w)} has no apostrophe. Letters fell out, so something has to stand in their place.`;
     if (/’is$/.test(w)) return `${Q(w)} still has its i. The apostrophe stands where the i was. So the i has to go: ${q(right)}.`;
     if (/’am$/.test(w)) return `${Q(w)} still has its a. The apostrophe stands where the a was. So the a has to go: ${q(right)}.`;
@@ -315,15 +373,16 @@ const LANGUAGE_WHY = (() => {
   // question: a finished one. rng: only for the place of a fourth choice
   function explain(id, question, lines, slip, rng) {
     const line = lines.get(question.keys[0]), [, note = ''] = line.split(' :: '), { choices, answer, sentence } = question;
-    if (question.tap) { const words = choices.map(c => c.text); return { ...question, choices: choices.map((c, i) => i === answer ? c : { ...c, slip: taps(question.text, words, answer, note, i) }) }; }
+    if (question.tap) { const words = choices.map(c => c.text); return { ...question, choices: choices.map((c, i) => i === answer ? c : { ...c, slip: c.slip ?? taps(question.text, words, answer, note, i) ?? `${Q(c.text)} is another kind of word. ${/action/.test(question.text) ? 'We want the word for what happens.' : /naming/.test(question.text) ? 'We want the name of a thing or an animal.' : 'We want the word that tells what something is like.'}` }) }; }
     if (!line.includes('[')) return question;
     const listed = line.match(/\[([^\]]+)\]/)[1].split('|'), [right, ...wrong] = listed;
+    if (id === 'tense' && LANGUAGE_DATA.of?.has(line)) return question; // it says what every form means already
     const all = choices.map((c, i) => i === answer ? c : { ...c, slip: slip(c.text, right, note, line, sentence, wrong.indexOf(c.text)) }), more = all.length === 3 && fourth(id, right, wrong, note, sentence);
     if (more && !listed.includes(more[0])) all.splice(Math.floor(rng() * 4), 0, { text: more[0], slip: more[1] });
     return natural(id, { ...question, choices: all, answer: all.findIndex(c => c.text === right) }, note);
   }
   for (const kind of [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_4.KINDS]) if (KINDS[kind.id]) {
-    const [data, slip] = KINDS[kind.id], make = kind.make, lines = new Map((kind.id === 'apos' ? [...data.short, ...data.owner, ...data.owners, ...data.first?.short ?? [], ...data.first?.owner ?? []] : data[kind.id].flat()).map(l => [plain(l), l]));
+    const [data, slip] = KINDS[kind.id], make = kind.make, lines = new Map((kind.id === 'apos' ? [...data.short, ...data.hardShort ?? [], ...data.owner, ...data.owners, ...data.first?.short ?? [], ...data.first?.owner ?? []] : data[kind.id].flat()).map(l => [plain(l), l]));
     kind.make = kind.id === 'apos' ? (rng, level) => apostrophes(make(rng, level), lines, rng) : (rng, level) => explain(kind.id, make(rng, level), lines, slip, rng);
   }
   return { PAST, MADE_UP, owners, short };

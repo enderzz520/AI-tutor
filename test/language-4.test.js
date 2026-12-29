@@ -15,7 +15,7 @@ const said = q => [q.text, q.sentence, ...q.choices.map(c => c.text + (c.slip ??
 
 test('at least 40 sentences for every kind and level, 30 texts, and nothing is there twice, here or in the other lists', () => {
   assert.deepEqual(Object.keys(D), KINDS.map(k => k.id));
-  for (const [id, levels] of Object.entries(D)) { assert.equal(levels.length, id === 'fix' ? 4 : 3); /* a text also has a level 4 now: nobody tells how many mistakes there are */ levels.forEach((l, i) => assert.ok(l.length >= (id === 'fix' ? 30 : 40), `${id} ${i + 1}`)); }
+  for (const [id, levels] of Object.entries(D)) { assert.equal(levels.length, id === 'owner' ? 3 : 4); /* round 6: tense, complex and refer have a level 4; a text also has a level 4 now: nobody tells how many mistakes there are */ levels.forEach((l, i) => assert.ok(l.length >= (id === 'fix' || i === 3 || /^(owner|tense)$/.test(id) ? 30 : 40) /* 30 at level 4, and in owner and tense: a word that an easier level asks for has gone from the harder one */, `${id} ${i + 1}`)); }
   assert.deepEqual(every.filter((s, i) => every.indexOf(s) !== i), []);
   const before = new Set(JSON.stringify(OLD).match(/"(?:[^"\\]|\\.)*"/g).map(s => plain(JSON.parse(s).replace(/^.* >> /, '')).replace(/ \| /g, ' ').replace(/~/g, '')));
   assert.deepEqual(every.filter(s => before.has(s)), []);
@@ -50,7 +50,7 @@ test('every kind has curriculum codes, and asks about every knowledge point it l
 });
 
 test('sentences start with a capital letter and end with a mark, names are from the list, and the spelling is Australian', () => {
-  const known = new Set('Ben Tom Sam Max Emma Jack Grace Ruby I Grandma Grandpa Mum Dad Diary Mr Frog Aunt Shell Street Sir Hobart Lake Park June Mayor Snowy Green Hill Trouble Principal York King Turbo Button Biscuit Pickles Saturday Sunday Monday Tuesday Wednesday Thursday Thursdays Friday Doctor Uncle Murray River New Zealand Darwin March July August December Easter Do Perth Tasmania China Christmas Paris February October January April Australia September Day Notice Dear Pudding “Late “Which'.split(' '));
+  const known = new Set('Earth Darwin Greek Britain London May Football Ben Tom Sam Max Emma Jack Grace Ruby I Grandma Grandpa Mum Dad Diary Mr Frog Aunt Shell Street Sir Hobart Lake Park June Mayor Snowy Green Hill Trouble Principal York King Turbo Button Biscuit Pickles Saturday Sunday Monday Tuesday Wednesday Thursday Thursdays Friday Doctor Uncle Murray River New Zealand Darwin March July August December Easter Do Perth Tasmania China Christmas Paris February October January April Australia September Day Notice Dear Pudding “Late “Which'.split(' '));
   for (const s of every) {
     assert.match(s, /^[“A-Z].*[.?!]”?$/, s);
     assert.doesNotMatch(s, /['"]|  /, s);
@@ -109,11 +109,11 @@ test('level 4: exactly the points that have it, up with two right, down with two
 });
 
 test('a backup: level 4 and a half-done text come back the same, an old backup too, and a level that a point does not have is refused as before', () => {
-  const s = C.newState(), four = T.LEVEL_4.verb[0], three = 'mt_nFBLNoChD0', q = KINDS.find(k => k.id === 'fix').make(seeded(3), 2);
+  const s = C.newState(), four = T.LEVEL_4.verb[0], three = Object.values(T.SKILL_TOPIC)[0], q = KINDS.find(k => k.id === 'fix').make(seeded(3), 2);
   s.topics[four] = { stage: 1, due: '2027-02-01', level: 4, run: 1 }; s.topics[three] = { stage: 0, due: '2027-02-01', level: 3, run: -1 };
   assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
   const edit = f => { const o = JSON.parse(C.exportBackup(s)); f(o); return C.importBackup(JSON.stringify(o)); };
-  assert.throws(() => edit(o => { o.topics[three].level = 4; })); // odd plurals. It was the text with mistakes, but that has a level 4 now
+  assert.throws(() => edit(o => { o.topics[three].level = 4; })); // a maths point: every English point has a level 4 now
   assert.equal(edit(o => { o.topics[four].level = 3; }).topics[four].level, 3);
   assert.throws(() => edit(o => { o.topics[four].level = 5; }));
   s.log.push({ date: '2027-02-01', seconds: 0, done: false, kind: 'practice' });

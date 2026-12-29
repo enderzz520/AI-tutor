@@ -21,7 +21,8 @@ const LANGUAGE_2 = (() => {
     return [letters, ...[...letters].slice(1).map((_, i) => `${letters.slice(0, i + 1)}’${letters.slice(i + 1)}`), letters + '’'].filter(w => w !== word);
   }
   // Level 4: three words in one sentence, and each wrong sentence has one of them wrong
-  const NOT_WHOLE = { 'can’t': 'cannot', 'won’t': 'will not' }, REST = { re: 'are', ll: 'will', ve: 'have', m: 'am', s: 'is' };
+  const NOT_WHOLE = { 'can’t': 'cannot', 'won’t': 'will not' }, REST = { re: 'are', ll: 'will', ve: 'have', m: 'am', s: 'is', d: 'would' };
+  const isShort = w => /’(re|ll|ve|m|t|d)$|^(it|she|he|that|there)’s$/i.test(w);
   function because(word) {
     const [, start, end] = word.match(/^(.*)’(\w*)$/) ?? [], many = /^(children|women|men)’s$/.test(word);
     const long = NOT_WHOLE[word.toLowerCase()] ?? (word.endsWith('n’t') ? `${word.slice(0, -3).toLowerCase()} not` : end && (end !== 's' || /^(it|she|he|that|there)$/i.test(start)) ? `${start === 'I' ? 'I' : start.toLowerCase()} ${REST[end]}` : null);
@@ -32,13 +33,14 @@ const LANGUAGE_2 = (() => {
   function threeWords(rng) {
     const line = oneOf(rng, D.apos), spots = [...line.matchAll(/\[([^|\]]+)\|([^\]]+)\]/g)].map(m => [m[1], m[2]]), write = wrong => { let n = 0; return line.replace(/\[([^|\]]+)\|([^\]]+)\]/g, (_, a, b) => n++ === wrong ? b : a); };
     const right = write(-1), why = spots.map(([a]) => because(a));
-    return sentences(rng, spots.some(([a]) => /s’$|^(children|women|men)’s$/i.test(a)) ? 'mt_HdI1y5KsBl' : 'mt_mKAZTqItRG', right, spots.map(([, wrong], i) => ({ text: write(i), slip: `Look at “${wrong}” again.` })), why);
+    return sentences(rng, spots.filter(([a]) => isShort(a)).length > 1 && !spots.some(([a]) => a.includes('’') && !isShort(a)) ? 'mt_IntmJBg4VQ' : spots.some(([a]) => /s’$|^(children|women|men)’s$/i.test(a)) ? 'mt_HdI1y5KsBl' : 'mt_mKAZTqItRG', right, spots.map(([, wrong], i) => ({ text: write(i), slip: `Look at “${wrong}” again.` })), why);
   }
   function apostrophe(rng, level) {
     if (level === 4) return threeWords(rng);
     const easy = level === 1 && D.first || D;
-    if (level < 3 && rng() < .6) {
-      const line = oneOf(rng, easy.short), [none, ...moved] = misplaced(line.match(/\[(.+)\]/)[1]);
+    const hard = level === 3 && D.hardShort;
+    if (level < 3 && rng() < .6 || hard && rng() < .4) {
+      const line = oneOf(rng, hard || easy.short), [none, ...moved] = misplaced(line.match(/\[(.+)\]/)[1]);
       const q = gap(rng, line.replace(']', `|${[none, ...shuffle(rng, moved.slice(-3)).slice(0, 2)].join('|')}]`)), [long, left] = q.note.split(' | ');
       return finish(q, 'mt_IntmJBg4VQ', `“${cap(q.right)}” is short for “${long}”. The apostrophe is where ${left.length > 1 ? `“${left}” is` : `the ${left} is`} left out.`);
     }
@@ -67,6 +69,11 @@ const LANGUAGE_2 = (() => {
     if (level === 1) {
       const right = oneOf(rng, D.whole), wrong = shuffle(rng, Object.entries(D.pieces)).map(([slip, list]) => ({ text: oneOf(rng, list), slip }));
       return sentences(rng, 'mt_wtbCz5hBdw', right, wrong, ['It tells us who or what, and it tells us something about them. So it is a whole sentence.'], { text: 'Which one is a whole sentence?' });
+    }
+    if (level === 4 && D.three4 && rng() < .5) { // three sentences, and one wrong end or start
+      const three = oneOf(rng, D.three4).split(' | '), [a, b, c] = three, open = s => s.slice(0, -1), after = x => `“${x}” is a whole sentence. It needs a full stop at the end.`;
+      return sentences(rng, 'mt_QEr24lqzvH', three.join(' '), shuffle(rng, [{ text: `${open(a)}, ${inside(b)} ${c}`, slip: `A comma cannot join two sentences. ${after(open(a))}` }, { text: `${a} ${open(b)} ${inside(c)}`, slip: after(open(b)) }, { text: `${a} ${open(b)}, ${inside(c)}`, slip: `A comma cannot join two sentences. ${after(open(b))}` },
+        ...(NAME.test(b) ? [] : [{ text: `${a} ${low(b)} ${c}`, slip: `“${b.split(' ')[0]}” starts a new sentence, so it needs a capital letter.` }])]), ['There are three sentences here. Read them one at a time and stop after each one.', `They start with “${a.split(' ')[0]}”, “${b.split(' ')[0]}” and “${c.split(' ')[0]}”.`], ONE);
     }
     if (level === 4) {
       const [a, b, c, d] = oneOf(rng, D.four).split(' | '), one = `${a} ${b}`, two = `${c} ${d}`, alone = x => `“${cap(x)}” is not a whole sentence.`;
