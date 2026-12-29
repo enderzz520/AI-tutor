@@ -45,10 +45,13 @@ test('table: every point with picture questions can give one, at every level ask
 
 // ---------- Records of a question with a picture ----------
 const ask = (s, id, more = {}) => { s.session = { date: START, door: 'today', kind: 'practice', pos: 0, items: [{ kind: 'made', id, fill: false, ...more }], at: s.log.length }; s.log.push({ date: START, seconds: 0, done: false, kind: 'practice' }); };
-test('pictures: right waits 3, 7, 14 days, wrong comes back, 2 in a row change the level', () => {
+test('pictures: right waits a day and then 14 when it was never wrong, else 3, 7, 14 days. Wrong comes back, 2 in a row change the level', () => {
   const s = C.newState(), id = T.MADE[0];
   const go = (ok, day, more) => { ask(s, id, more); C.record(s, ok, day); const r = s.topics[id]; return [r.stage, r.due, r.level]; };
   const on = n => C.addDays(START, n);
+  assert.deepEqual(go(true, START), [1, on(1), 1]);
+  assert.deepEqual(go(true, on(1)), [3, on(15), 2]); // never wrong: this is enough
+  delete s.topics[id]; s.log.push({ date: on(-1), seconds: 1, done: true, kind: 'practice', wrong: [id] });
   assert.deepEqual(go(true, START), [1, on(3), 1]);
   assert.deepEqual(go(true, START, { fill: true }), [1, on(3), 2]); // the second one the same day only moves the level
   assert.deepEqual(go(true, on(3)), [2, on(10), 2]);

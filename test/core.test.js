@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const C = require('../core.js');
 const { SKILLS, THINK } = require('../questions.js');
 const { WORD_GROUPS, WORDS, SENTENCES } = require('../words.js');
-const { MADE, LANGUAGE_TOPICS, CHALLENGES } = require('../topics.js');
+const { MADE, LANGUAGE_TOPICS, CHALLENGES, topicOf } = require('../topics.js');
 const { live, seeded } = require('../tools/pretend-child.js');
 
 const calc = (a, op, b) => op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b;
@@ -207,17 +207,20 @@ test('choosing: wrong first, new only when there is room, then checks, then the 
   assert.deepEqual(picked(known(18, 3, later)), [17, 16, 15]); // nothing left to learn
 });
 
-test('right answers go 3, 7, 14, 14 days', () => {
-  const s = calm();
-  Object.assign(s.placement, { notYet: ['within10'], groupsNotYet: [0] });
-  let day = START;
-  for (const gap of [3, 7, 14, 14]) {
-    s.math = { ...known(C.SKILL_IDS.length, 3, C.addDays(START, 300)), within10: s.math.within10 }; if (!s.math.within10) delete s.math.within10; // on its own, so nothing new competes for the place
-    s.words = { ...Object.fromEntries(C.WORD_IDS.map(id => [id, { stage: 3, due: C.addDays(START, 300) }])), cake: s.words.cake }; if (!s.words.cake) delete s.words.cake;
-    run(s, day, () => true, seeded(1));
-    assert.equal(s.math.within10.due, C.addDays(day, gap));
-    assert.equal(s.words.cake.due, C.addDays(day, gap));
-    day = s.math.within10.due;
+test('right answers go 3, 7, 14, 14 days after a mistake. A sum that was never wrong: 1, 14, 14', () => {
+  for (const gaps of [[3, 7, 14, 14], [1, 14, 14]]) {
+    const s = calm();
+    if (gaps[0] === 3) s.log.push({ date: C.addDays(START, -9), seconds: 1, done: true, kind: 'practice', wrong: [topicOf({ kind: 'math', id: 'within10' })] });
+    Object.assign(s.placement, { notYet: ['within10'], groupsNotYet: [0] });
+    let day = START;
+    for (const gap of gaps) {
+      s.math = { ...known(C.SKILL_IDS.length, 3, C.addDays(START, 300)), within10: s.math.within10 }; if (!s.math.within10) delete s.math.within10; // on its own, so nothing new competes for the place
+      s.words = { ...Object.fromEntries(C.WORD_IDS.map(id => [id, { stage: 3, due: C.addDays(START, 300) }])), cake: s.words.cake }; if (!s.words.cake) delete s.words.cake;
+      run(s, day, () => true, seeded(1));
+      assert.equal(s.math.within10.due, C.addDays(day, gap));
+      if (gaps[0] === 3) assert.equal(s.words.cake.due, C.addDays(day, gap)); // words always go this way
+      day = s.math.within10.due;
+    }
   }
 });
 

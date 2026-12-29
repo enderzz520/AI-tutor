@@ -156,14 +156,16 @@ function practise(s, day, right, rng, door = 'today') {
 }
 
 for (const [name, share] of [['always right', 1], ['mostly right', .85], ['often wrong', .5]]) test(`60 days of Today and Listen, ${name}: still new words, every new sound taught first, every backup the same`, () => {
-  const s = C.newState(), rng = seeded(3), heard = new Set(), met = new Set();
+  const s = C.newState(), rng = seeded(3), heard = new Set(), met = new Set(); let probes = 0;
   for (let d = 0; d < 60; d++) for (const door of ['today', 'listen']) {
     const day = C.addDays(DAY, d), before = structuredClone(s), items = practise(s, day, () => rng() < share, rng, door);
     items.forEach((i, n) => {
       if (i.kind !== 'word') return;
       if (!s.placement.done || i.group !== undefined) return;
       const g = GROUP_OF[i.id];
-      if (!SOUNDS[g].words.some(w => before.words[w])) assert.ok(before.spell.taught[g] || items.slice(0, n).some(x => x.kind === 'sound' && x.id === g), `${i.id} came before its sound`);
+      // The hardest two of a group are asked before its page, to see whether the child needs it. Only when most words were right, and never more than two
+      if (i.probe) { probes++; assert.ok(!before.spell.taught[g] && !before.words[i.id] && SOUNDS[g].words.filter(w => !S.OLD.has(w) && before.words[w]).length < 2 && share > .5); }
+      else if (!SOUNDS[g].words.some(w => before.words[w])) assert.ok(before.spell.taught[g] || items.slice(0, n).some(x => x.kind === 'sound' && x.id === g), `${i.id} came before its sound`);
       if ((before.spell.missed[i.id] ?? 0) > 1) assert.ok(i.look && before.words[i.id].due > DAY);
       met.add(i.id);
     });
@@ -172,7 +174,8 @@ for (const [name, share] of [['always right', 1], ['mostly right', .85], ['often
     if (d % 10 === 0) assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
   }
   const left = S.newWords(s).length;
-  assert.ok(left > 0, 'no new words are left');
+  assert.ok(left > 0 || share === 1, 'no new words are left'); // a child who is always right shows group by group that the words are known: all are met in 60 days with two practices a day
+   assert.equal(probes > 0, share > .5);
   console.log(name, met.size, 'words met,', left, 'new ones left'); if (share > .8) assert.ok(met.size > 120, `${met.size} words`); // one child; the usual number is in the next test
   assert.ok(heard.size >= 10, `${heard.size} pieces`); // Today alone: a story every 6 days at least, also next to a sentence every day. Chance gives 10 to 15. Behind the Listen door the child picks
 });

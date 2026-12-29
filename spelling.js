@@ -16,6 +16,19 @@ const SPELLING = (() => {
     const groups = Object.values(SOUNDS).filter(g => g.year), late = g => state.placement.group >= 8 && g.year === 1;
     return [...groups.filter(g => !late(g)), ...groups.filter(late)].flatMap(g => g.words).filter(w => !OLD.has(w) && !state.words[w]);
   }
+  // A child who writes most words right at once does not write whole groups. First the two hardest words of a group, without its page: both right, and the group counts as known.
+  // One of the others is asked now and then. One of the two wrong: its page comes, and the group goes word by word.
+  const PROBE = 2, SURE = .85, SURE_GROUPS = 8;
+  const hardest = g => [...SOUNDS[g].words].filter(w => !OLD.has(w)).sort((a, b) => b.length - a.length).slice(0, PROBE);
+  function sureOfWords({ words, placement }) {
+    const own = Object.keys(words).filter(w => WORDS[w] && !words[w].guess);
+    return own.length < 8 ? placement.group >= SURE_GROUPS : own.filter(w => words[w].stage).length >= own.length * SURE;
+  }
+  const canProbe = (state, g) => SOUNDS[g].year && !state.spell.taught[g] && SOUNDS[g].words.every(w => !state.words[w] || state.words[w].stage > 1 && (OLD.has(w) || hardest(g).includes(w))) && hardest(g).length === PROBE;
+  function nextWords(state) {
+    const list = newWords(state);
+    return sureOfWords(state) ? list.filter(w => !canProbe(state, GROUP_OF[w]) || hardest(GROUP_OF[w]).includes(w)) : list;
+  }
   // Never asked first, in order. Then the ones that were not all right, then the one from longest ago.
   const oldest = (ids, records) => ids.find(id => !records[id]) ?? [...ids].sort((a, b) => (records[a].right === records[a].of) - (records[b].right === records[b].of) || (records[a].date < records[b].date ? -1 : records[a].date > records[b].date ? 1 : 0))[0];
   const needsTeaching = (state, id) => { const g = GROUP_OF[id]; return !state.spell.taught[g] && (state.words[id]?.stage === 0 || !SOUNDS[g].words.some(w => state.words[w])); };
@@ -36,22 +49,23 @@ const SPELLING = (() => {
     s.more = true;
     const { items } = s, words = items.filter(i => i.kind === 'word');
     const sentence = items.findIndex(i => i.calm && i.kind === 'dict'); // a sentence at the end of a reading day: one word goes with it, and its sound when that is new
-    let left = (s.room ?? LIMIT) - seconds + (sentence < 0 ? 0 : SECONDS.word + SECONDS.sound + 2 * SECONDS.which);
+    let left = (s.space ?? s.room ?? LIMIT) - seconds + (sentence < 0 ? 0 : SECONDS.word + SECONDS.sound + 2 * SECONDS.which);
     for (const i of items) if (i.kind === 'dict') harder(state, i, items);
     const pay = n => left >= n && (left -= n, true);
     if (words.length || s.door === 'listen' || sentence >= 0) { // core.js gives none when enough new things have begun today, but this door is about words
-      const wrong = words.filter(i => state.words[i.id]?.stage === 0).length, next = newWords(state);
+      const wrong = words.filter(i => state.words[i.id]?.stage === 0).length, next = nextWords(state), sure = sureOfWords(state);
       // A word that is only there to fill the time makes room for a new one
       for (const i of words) if (!OLD.has(i.id) && !state.words[i.id] || i.fill && wrong < 2) { if (next.length) { i.id = next.shift(); delete i.fill; } }
       const has = () => new Set(items.map(i => i.id)), due = Object.keys(state.words).filter(w => WORDS[w] && state.words[w].stage < 3 && state.words[w].due <= today && !has().has(w));
       while (items.filter(i => i.kind === 'word').length < WORDS_A_DAY[s.door]) {
-        const id = due.shift() ?? (wrong < 2 ? next.shift() : null);
+        const begun = items.filter(i => i.kind === 'word' && !state.words[i.id]).length, id = sure && begun < PROBE && !wrong ? next.shift() ?? due.shift() : due.shift() ?? (wrong < 2 ? next.shift() : null);
         if (!id || !pay(SECONDS.word)) break;
         items.splice(items.findLastIndex(i => i.kind === 'word') + 1 || Math.max(sentence, 0), 0, { kind: 'word', id, last: true });
       }
       for (const i of items.filter(i => i.kind === 'word')) {
         const g = GROUP_OF[i.id];
         if ((state.spell.missed[i.id] ?? 0) > 1) i.look = true;
+        if (sure && !state.words[i.id] && canProbe(state, g) && hardest(g).includes(i.id)) { i.probe = g; continue; }
         if (!needsTeaching(state, i.id) || items.some(x => x.kind === 'sound' && x.id === g)) continue;
         const teach = SECONDS.sound + 2 * SECONDS.which; // a sound is always taught before it is asked
         if (left < teach) { items.splice(items.indexOf(i), 1); left += SECONDS.word; continue; } // no time for it: the word comes on another day
@@ -77,11 +91,12 @@ const SPELLING = (() => {
     if (item.kind === 'hear') spell.heard[item.id] = { date: today, right: item.got.filter(Boolean).length, of: item.got.length };
   }
   // After core.js has written down a word. first: there was no record of it before.
-  function note(state, { id, ok }, first, today) {
+  function note(state, { id, ok, probe }, first, today) {
     const { spell: { missed }, words } = state;
     if (ok) {
       delete missed[id];
       if (first && !OLD.has(id)) words[id] = { stage: 2, due: plusDays(today, 7) }; // right the very first time: one step is enough
+      if (probe && hardest(probe).every(w => words[w]?.stage > 1)) SOUNDS[probe].words.filter(w => !words[w]).forEach((w, n) => { words[w] = { stage: 3, due: plusDays(today, 21 * (n + 1)), guess: true }; });
       return;
     }
     missed[id] = Math.min((missed[id] ?? 0) + 1, 9);

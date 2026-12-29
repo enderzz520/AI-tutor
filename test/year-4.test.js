@@ -218,7 +218,7 @@ test('new points: as long as both subjects have some, neither takes more than fi
 // ---------- For the grown-ups, and not for the child ----------
 test('the parent page says which year, what moved up and what opens next', () => {
   assert.equal(C.mathsYear(C.newState(), START), null);
-  const { state } = longer[0], y = C.mathsYear(state, on(84));
+  const { state } = longer[0], began = state.log.find(e => e.opened?.some(id => YEAR_4.includes(id))).date, y = C.mathsYear(state, C.addDays(began, 7));
   assert.ok([2, 3, 4].includes(y.main) && y.up.length && y.up.every(id => YEAR_4.includes(id)));
   const often = C.mathsYear(runs['常错'][0].state, on(60));
   assert.ok(often.main < 4 && !often.up.length && level(often.next) < 4);

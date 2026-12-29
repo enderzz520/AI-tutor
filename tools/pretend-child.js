@@ -27,6 +27,7 @@ function live(state, day, isRight, rng, stopAfter = Infinity, door = 'today', sp
     const item = items[state.session.pos];
     if (item.kind === 'writing') { write(state, day, rng); C.wroteForToday(state, day); continue; }
     if (item.kind === 'lesson') { state.lessons.push({ id: item.id, date: day, right: 2, of: 3 }); C.next(state, day, rng); continue; }
+    if (item.takes && !item.example) { item.ok = isRight(item); entry.seconds += item.takes * .7; C.next(state, day, rng); continue; } // a few lines to read, or to read aloud: only the time counts here
     if (item.ok === undefined) {
       // The question after a mistake has its own draw. Its right or wrong must not move the questions already chosen.
       const ok = item.again ? false : isRight(item);
@@ -57,4 +58,13 @@ function loadLessons() {
   Object.assign(globalThis, require('../lessons.js'));
   for (const [, f] of require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8').matchAll(/src="(lesson[-\w]*\.js)"/g)) if (f !== 'lessons.js') Object.assign(globalThis, require('../' + f));
 }
-module.exports = { pretendChild, live, writeTest, seeded, loadLessons };
+// A child who has a hard time and learns: harder years and levels are right less often, and every time a point was asked and explained the next time goes better, more so after its lesson
+const LEVELS = require('../data/map.js').topics.reduce((all, t) => ({ ...all, [t.id]: t.level }), {});
+const SEEN = new WeakMap();
+function learner(item, rng, state) {
+  const topic = (item.takes || S.KINDS.includes(item.kind) ? null : topicOf(item)) ?? item.id, seen = SEEN.get(state) ?? SEEN.set(state, new Map()).get(state), n = seen.get(topic) ?? 0;
+  seen.set(topic, n + 1);
+  const start = [.65, .5, .35, .15, .05][item.kind === 'read' ? 1 : LEVELS[topic] ?? 2] - .1 * ((item.level ?? 1) - 1), taught = state.lessons.some(l => LESSONS.find(x => x.id === l.id)?.helps.some(h => h === topic || h === item.id));
+  return rng() < Math.min(.92, Math.max(.05, start + .07 * n + (taught ? .15 : 0)));
+}
+module.exports = { learner, pretendChild, live, writeTest, seeded, loadLessons };
