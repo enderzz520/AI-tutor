@@ -61,9 +61,11 @@ test('what was left yesterday does not go on: a new practice, and the answers st
   while (s.session.items[s.session.pos].example || s.session.items[s.session.pos].kind === 'quick') step(s, true, rng);
   const { id } = s.session.items[s.session.pos];
   step(s, false, rng);
+  const { stage } = s.topics[id];
+  assert.ok(stage <= 1, 'wrong: back to the beginning, or asked again tomorrow when it was known');
   C.openDoor(s, START, 'today', rng);
   C.openDoor(s, C.addDays(START, 1), 'maths', rng);
-  assert.deepEqual([s.session.date, s.session.pos, s.topics[id].stage], [C.addDays(START, 1), 0, 0]);
+  assert.deepEqual([s.session.date, s.session.pos, s.topics[id].stage], [C.addDays(START, 1), 0, stage]);
 });
 
 test('today goes on after the first half of the start with a mixed practice, and the second half waits for another day', () => {

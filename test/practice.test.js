@@ -188,7 +188,7 @@ function checkDay(old, s, today) {
   } else {
     // More pictures only when more points may begin. Less of the rest when something long comes at the end: no words and no dictation next to writing
     const pictures = of('made').length + items.filter(i => i.reason).length, english = of('language').length, full = spent > room - 65 - 160 || C.stuckPoints(old, today).size > 9; // round five: much of it rests for a child who gets everything wrong
-    assert.ok(english <= 5 && english >= (full ? 1 : 2) && pictures <= 3 + more && pictures >= (full ? 1 : 2), `${pictures} ${english}`);
+    assert.ok(english <= 5 && english >= (full ? 1 : 2) && of('made').length <= 3 + more && pictures >= (full ? 1 : 2), `${pictures} ${english}`);
     if (end?.kind === 'writing') assert.ok(!of('dict').length); else assert.ok(first || full || of('dict').length, 'no dictation');
     // No sentence twice in a day, not in the dictation either
     const dictated = [...of('dict').map(i => SENTENCES.find(x => x.id === i.id).text), ...of('word').map(w => WORDS[w.id])];

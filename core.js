@@ -910,7 +910,7 @@ function addReason(state, items, today) {
   const sums = items.filter(i => i.kind === 'math' && !i.extra && !i.example && !i.one && state.math[i.id]?.stage >= KNOWN), pair = sums.filter(i => i.id === sums.at(-1).id);
   const waits = items.filter(i => MATHS_SITTING.canWait(state, i)), one = waits.findLast(i => state.topics[i.id].stage >= KNOWN) ?? waits.at(-1), out = pair.length === 2 ? pair : one ? [one] : [];
   const q = out.length && !items.some(i => i.kind === 'lesson') && MATHS_REASONS.item(state, today, repeatable(Date.parse(today) / 864e5)); // the questions after a lesson belong to it
-  if (q) items.splice(items.indexOf(out[0]), out.length, q);
+  if (q && estimate([...items.filter(i => !out.includes(i) && !i.calm), q]) <= (state.session.room ?? LIMIT_SECONDS)) items.splice(items.indexOf(out[0]), out.length, q); // no time for it: it waits a day too
 }
 
 // Something was wrong on two days: today it is taught in another way first, and then asked. The rest makes room, the most important last.
@@ -993,15 +993,15 @@ function missesOn(state, topic, day) {
     + (now?.date === day ? state.session.items.filter(i => own(i) && i.ok === false && !i.extra).length : 0);
 }
 const enoughToday = (state, item) => ONE_POINT.has(item.kind) && missesOn(state, topicOf(item), state.session.date) >= ENOUGH;
-// What is left about it in this practice becomes a question of the same kind about something that was right the last time, the easiest first. A sum that stands in changes no record. Behind a door with nothing to take its place it stays: the child asked for this kind, and a door has 5 questions
+// What is left about it in this practice becomes a question of the same kind about something that was right the last time, the easiest first (not what stepBack put there a moment ago: it was never shown). A sum that stands in changes no record. Behind a door with nothing to take its place it stays: the child asked for this kind, and a door has 5 questions
 function changeRest(state, item) {
   const { items, pos, door } = state.session, stays = door !== 'today', topic = topicOf(item), year = id => INDEX.byId[SKILL_TOPIC[id] ?? id]?.level ?? 1;
   const rng = repeatable(pos * 31 + items.length + Date.parse(state.session.date) / 864e5);
   for (const x of items.slice(pos + 1).filter(i => ONE_POINT.has(i.kind) && topicOf(i) === topic && !i.extra)) {
     if (['word', 'think'].includes(x.kind)) { if (!stays) items.splice(items.indexOf(x), 1); continue; }
     const [known, records] = x.kind === 'math' ? [SKILL_IDS, state.math] : [x.kind === 'made' ? MADE : LANGUAGE_TOPICS, state.topics];
-    const id = x.example ? null : known.filter(id => records[id]?.stage > 0 && (x.kind !== 'made' || mathsLevel(state, id) !== null) && !items.some(i => i.id === id)).map(id => [rng(), id]).sort((a, b) => year(a[1]) - year(b[1]) || a[0] - b[0])[0]?.[1], level = id && (x.kind === 'made' ? mathsLevel(state, id) : levelOf(state, { kind: x.kind, id }));
-    const q = id && (x.kind === 'math' ? { extra: true, ...SKILLS.find(s => s.id === id).make(rng) } : { fill: true, ...(x.kind === 'made' ? makeQuestion(id, level, rng, false) : makeLanguage(id, level, rng, new Set([...items.flatMap(i => i.keys ?? []), ...state.said]), items.filter(i => i.kind === 'word').map(i => i.id))) });
+    const id = x.example ? null : known.filter(id => records[id]?.stage > 0 && !(records[id].guess && records[id].due === state.session.date) && (x.kind !== 'made' || mathsLevel(state, id) !== null) && !items.some(i => i.id === id)).map(id => [rng(), id]).sort((a, b) => year(a[1]) - year(b[1]) || a[0] - b[0])[0]?.[1], level = id && (x.kind === 'made' ? mathsLevel(state, id) : levelOf(state, { kind: x.kind, id }));
+    const q = id && (x.kind === 'math' ? { extra: true, ...SKILLS.find(s => s.id === id).make(rng) } : { fill: true, ...(x.kind === 'made' ? makeQuestion(id, level, rng) : makeLanguage(id, level, rng, new Set([...items.flatMap(i => i.keys ?? []), ...state.said]), items.filter(i => i.kind === 'word').map(i => i.id))) });
     if (q?.text || !stays) items.splice(items.indexOf(x), 1, ...(q?.text ? [{ kind: x.kind, id, ...q }] : []));
   }
 }
@@ -1159,7 +1159,7 @@ function likeIt(state) {
   const rng = repeatable(s);
   const draw = ban => item.kind === 'math' ? SKILLS.find(x => x.id === item.id).make(rng)
     : item.kind === 'think' ? THINK.find(x => x.id === item.id).make(rng)
-    : item.set ? MATHS_SITTING.another(item, rng) : item.kind === 'made' ? makeQuestion(item.id, level, rng, false)
+    : item.set ? MATHS_SITTING.another(item, rng) : item.kind === 'made' ? makeQuestion(item.id, level, rng)
     : makeLanguage(item.id, level, rng, ban, spoken);
   const fits = q => q && !((item.kind === 'made' || item.kind === 'language') && q.level !== level) && !items.some(x => asked(q, x));
   let picked = null;
@@ -1192,10 +1192,12 @@ function likeIt(state) {
 function keepShort(state) {
   const { items, pos, room } = state.session, most = room + estimate(items.filter(i => i.calm)) + MOST_SECONDS - TODAY_SECONDS;
   if (!room) return;
-  const later = f => items.findLast((i, n) => n > pos && ['made', 'math', 'language', 'word', 'think', 'challenge'].includes(i.kind) && !i.again && !i.calm && !i.example && f(i));
+  const mate = x => items.find((i, n) => n > pos && i !== x && i.kind === 'math' && i.id === x.id && !i.again && !i.last), half = i => i.kind === 'math' && i.last && !i.one && !mate(i); // the second sum of a pair that has begun: without it the first one does not count
+  const later = f => items.findLast((i, n) => n > pos && !half(i) && ['made', 'math', 'language', 'word', 'think', 'challenge'].includes(i.kind) && !i.again && !i.calm && !i.example && f(i));
   while (estimate(items) > most) {
     const x = later(i => i.fill || i.extra) ?? later(() => true) ?? (items[pos + 1]?.again && items[pos + 1]); // nothing else is left: no question after this mistake
     if (!x) return;
+    if (x.kind === 'math' && x.last && !x.one && mate(x)) Object.assign(mate(x), { last: true, one: true }); // one sum of the pair stays, and counts alone
     const at = items.indexOf(x), n = at - 1 > pos && items[at - 1].example ? 1 : 0;
     items.splice(at - n, 1 + n);
   }
