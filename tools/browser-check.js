@@ -824,19 +824,27 @@ async function fits(browser, engine, size, base) {
 async function english(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page } = t, bad = [];
   const show = async (item, where, more = {}) => {
-    await page.evaluate(([item, more]) => { state.session = { date: today(), door: 'today', at: 0, kind: 'practice', pos: 0, items: [item] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }]; screen = 'work'; typed = more.typed ?? ''; stepShown = null; strokes = more.shown ? [{ pts: [[20, 20], [60, 60]] }] : []; Object.assign(item, more); if (item.kind === 'read') freshPick(item); render(); }, [item, more]);
+    await page.evaluate(([item, more]) => { state.session = { date: today(), door: 'today', at: 0, kind: 'practice', pos: 0, items: [item] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }]; screen = 'work'; typed = more.typed ?? ''; stepShown = null; strokes = more.shown ? [{ pts: [[20, 20], [90, 90]] }] : []; Object.assign(item, more); if (item.kind === 'read') freshPick(item); render(); }, [item, more]);
     await t.layout(where).catch(e => bad.push(e.message.split('\n')[0] + JSON.stringify(e.actual)));
     if (/[一-鿿]/.test(await page.innerText('#app'))) bad.push(where + ': Chinese words');
   };
-  const items = await page.evaluate(() => LANGUAGE_KINDS.flatMap(k => [1, 2, 3].flatMap(level => {
+  const items = await page.evaluate(() => LANGUAGE_KINDS.flatMap(k => [1, 2, 3, ...(LEVEL_4[k.id] ? [4] : [])].flatMap(level => {
     const some = Array.from({ length: 150 }, () => k.make(Math.random, level)), long = f => [...some].sort((a, b) => f(b) - f(a))[0];
     return [...new Set([long(q => (q.sentence ?? q.choices.map(c => c.text).join('')).length), long(q => q.steps.join('').length + Math.max(0, ...q.choices.map(c => c.slip?.length ?? 0))), some[0]])].map(q => ({ kind: 'language', id: q.topic, name: k.id, level, ...q }));
   })));
   for (const item of items) {
     const where = `${item.name} ${item.level}: ${item.sentence ?? item.text}`, other = (item.answer + 1) % item.choices.length, given = item.type ? item.choices[other].text : other;
     await show(item, where, { typed: String(given) });
+    if (item.open) await show({ ...item, text: item.open, open: undefined, unsure: 'extraordinarily' }, where + ' unsure');
     if (item.write) { if (item.tap) await show(item, where + ' write', { given, ok: false }); await show(item, where + ' compare', { given, ok: false, shown: true, tries: [item.write] }); await t.compare('.show > .word'); await show(item, where + ' type', { given, shown: true }); await show(item, where + ' not yet', { given, ok: false, shown: true, tries: ['x'] }); } else await show(item, where + ' wrong', { given, ok: false });
   }
+  // A word that we do not know is no mistake: the choices come, nothing is recorded, and after that the answer counts
+  await show(items.find(q => q.open && q.name === 'same'), 'typed by hand', { typed: '' });
+  for (const key of 'zebra') await page.tap(`[data-press="${key}"]`); await page.tap('[data-do=check]');
+  assert.match(await page.innerText('.do .slip'), /I do not know “zebra” here, so it does not count/); assert.match(await page.innerText('.ask'), /: “.+” or “/);
+  assert.deepEqual(await page.evaluate(() => [typed, current().ok, current().trying]), ['', undefined, undefined]); await t.layout('unsure').catch(e => bad.push(e.message));
+  for (const key of await page.evaluate(() => current().choices[current().answer].text)) await page.tap(`[data-press="${key === ' ' ? 'space' : key}"]`); await page.tap('[data-do=check]');
+  assert.equal(await page.innerText('.do .verdict'), 'Yes, that is right.'); assert.equal(await page.evaluate(() => current().ok), true);
   // The questions of a text are many, so each size looks at its own share of the texts
   const mine = Object.keys(SIZES).indexOf(size) * 2 + (engine === 'webkit');
   const texts = await page.evaluate(() => Object.entries(TEXTS).flatMap(([id, [, of]], i) => Array.from({ length: of }, (_, n) => [i, { kind: 'read', id, n, seed: 5 }])));
