@@ -237,10 +237,10 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       if (q.kind === 'aloud') return tap('[data-do=aloudSwap]');
       if (q.kind === 'lines') { for (const x of ['threeDone', 'threeNo', 'threeGo']) if (await page.locator(`[data-do=${x}]`).count()) return tap(`[data-do=${x}]`); }
       if (q.kind === 'decode') {
-        const ear = await page.evaluate(() => { const q = current(), e = (q.ladder && !q.ladder.done ? q.ladder : q).ears; return e && !e.over && e.order; });
+        const ear = await page.evaluate(() => { const e = earHome(current()).ears; return e && !e.over && e.order; });
         if (ear) { for (const i of [0, 1, 2].sort((a, b) => ((ear[a] === 0) === right) - ((ear[b] === 0) === right))) await tap(`[data-ear="${i}"]`); return tap('[data-do=earCheck]'); } // the last one is chosen
         for (const rung of await page.locator('[data-rung]').all()) await rung.tap();
-        for (const x of ['earNext', 'ladderUp', 'decodeReady', 'decodeHear', 'decodeNext', right ? 'decodeRight' : 'decodeWrong']) if (await page.locator(`[data-do=${x}]`).count()) return tap(`[data-do=${x}]`); }
+        for (const x of ['earNext', 'quizSaid', 'ladderUp', 'decodeReady', 'decodeHear', 'decodeNext', right ? 'decodeRight' : 'decodeWrong']) if (await page.locator(`[data-do=${x}]`).count()) return tap(`[data-do=${x}]`); }
       if (q.kind === 'pick') return tap('[data-part=write]'); // reading aloud and reading words have their own check: read-aloud-check.js
       // Spelling and listening: with the pen, then the letters. Only the first try is wrong
       if (q.has.includes('penDone')) { await t.scribble(); return tap('[data-do=penDone]:not([disabled])'); }
@@ -255,7 +255,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       }
       for (const x of ['cover', 'dictNext', 'dictDone', 'seen', 'ready', 'hearNext', 'hearDone', 'tellDone']) if (q.has.includes(x)) return tap(`[data-do=${x}]`);
       const order = q.kind === 'hear' ? q.orders[q.got.length] : ['dict', 'which'].includes(q.kind) ? q.order : null;
-      if (order) { await tap(`[data-pick="${order.findIndex((w, i) => (w === 0) === right && !(q.trying && i === q.given))}"]`); return tap('[data-do=check]'); }
+      if (order) { await tap(`[data-pick="${order.findIndex((w, i) => (w === 0) === right && !(q.trying && i === (q.kind === 'hear' ? q.missed : q.given)))}"]`); return tap('[data-do=check]'); }
       if (q.read) {
         const { answer, order, choices, all } = q.read, other = [0, 1, 2, 3, 4].find(i => i !== answer && i !== q.missed && i !== q.missedAgain && i < (choices ?? all));
         if (order) for (const i of right ? answer : [...answer].reverse()) await tap(`[data-turn="${i}"]`);

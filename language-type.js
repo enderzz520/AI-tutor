@@ -151,7 +151,6 @@ const LANGUAGE_TYPE = (() => {
   // A word where a mark should be, or the other way round
   const otherKind = (given, right) => /[.,?!]/.test(right) ? /[a-z]/i.test(given) ? 'A mark goes here, not a word.' : null : /^[^a-z]+$/i.test(given) ? 'A word goes here, not a mark.' : null;
   // What is wrong with the letters, without the right word. Nothing when it is more than one or two letters: that is another word, not a slip
-  const NTH = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
   function letterHint(given, wanted) {
     const a = tidy(given), b = tidy(wanted), least = Math.min(a.length, b.length);
     if (a === b) return null;
@@ -159,11 +158,12 @@ const LANGUAGE_TYPE = (() => {
     let front = 0, back = 0;
     while (front < least && a[front] === b[front]) front++;
     while (back < least - front && a.at(-1 - back) === b.at(-1 - back)) back++;
-    const extra = a.length - front - back, missing = b.length - front - back, start = front === 0 ? '' : ` The first ${front === 1 ? 'letter is' : `${front} letters are`} right.`;
-    if (extra === 0 && missing === 1) return b[front] === ' ' ? 'There are two words. Put a space between them.' : `One letter is missing.${start}`;
-    if (extra === 1 && missing === 0) return a[front] === ' ' ? 'It is one word. There is no space in it.' : `There is one letter too many.${start}`;
-    if (b.length > 2 && extra === 1 && missing === 1) return `The ${NTH(front + 1)} letter is not right.`;
-    if (b.length > 2 && extra === 2 && missing === 2 && a[front] === b[front + 1] && a[front + 1] === b[front]) return `Two letters have changed places: the ${NTH(front + 1)} and the ${NTH(front + 2)}.`;
+    const extra = a.length - front - back, missing = b.length - front - back, start = front === 0 ? '' : ` This part is right: ${q(a.slice(0, front))}.`;
+    const shown = (n, mark = a.slice(front, front + n)) => q(`${a.slice(0, front)}<b class="odd">${mark}</b>${a.slice(front + n)}`); // the word as it was typed, with the place marked: nobody has to count letters
+    if (extra === 0 && missing === 1) return b[front] === ' ' ? 'There are two words. Put a space between them.' : `One letter is missing here: ${shown(0, '_')}.`;
+    if (extra === 1 && missing === 0) return a[front] === ' ' ? 'It is one word. There is no space in it.' : `There is one letter too many: ${shown(1)}.`;
+    if (b.length > 2 && extra === 1 && missing === 1) return `This letter is not right: ${shown(1)}.`;
+    if (b.length > 2 && extra === 2 && missing === 2 && a[front] === b[front + 1] && a[front + 1] === b[front]) return `These two letters have changed places: ${shown(2)}.`;
     return Math.max(extra, missing) <= 2 && b.length > 4 ? `Only one or two letters are not right.${start}` : null;
   }
   // What to say about a wrong answer

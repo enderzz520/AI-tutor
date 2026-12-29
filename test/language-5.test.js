@@ -65,7 +65,7 @@ test('a second try: not with two choices, not for the text with mistakes, not af
 test('a typed word: far away is about the meaning, one or two letters are about letters', () => {
   const q = { kind: 'language', name: 'opposite', type: true, text: 'Type the opposite of “left”.', sentence: 'Turn *left at the shop.', choices: [{ text: 'right' }, { text: 'up', slip: '“Up” is the opposite of “down”.' }], answer: 0 }, hint = missed => TRY.hint({ ...q, missed });
   for (const w of ['dog', 'straight', 'up']) assert.doesNotMatch(hint(w), /letter/, w);
-  for (const [w, says] of [['rigt', 'One letter is missing. The first 3 letters are right.'], ['righht', 'There is one letter too many.'], ['raght', 'The 2nd letter is not right.'], ['rihgt', 'Two letters have changed places: the 3rd and the 4th.']]) assert.ok(hint(w).startsWith(says), `${w}: ${hint(w)}`);
+  for (const [w, says] of [['rigt', 'One letter is missing here: “rig<b class="odd">_</b>t”.'], ['righht', 'There is one letter too many: “righ<b class="odd">h</b>t”.'], ['raght', 'This letter is not right: “r<b class="odd">a</b>ght”.'], ['rihgt', 'These two letters have changed places: “ri<b class="odd">hg</b>t”.']]) assert.ok(hint(w).startsWith(says), `${w}: ${hint(w)}`);
 });
 // The two functions of english.js without a page
 function page() {

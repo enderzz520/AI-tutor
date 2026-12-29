@@ -560,7 +560,7 @@ function estimate(items) {
     if (i.example) return n + SECONDS.example;
     if (i.minutes) return n + i.minutes * 60; // a lesson, or a step of a text
     if (i.kind === 'quick') return n + QUICK_SUMS.SECONDS;
-    if (READ_OUT.SECONDS[i.kind]) return n + READ_OUT.SECONDS[i.kind];
+    if (READ_OUT.SECONDS[i.kind]) return n + READ_OUT.secondsOf(i);
     if (i.kind !== 'read') return n + (SECONDS[i.fix ? 'fix' : i.write ? 'write' : i.kind] ?? SPELLING.SECONDS[i.kind]);
     const { text: whole, ask } = READ_SECONDS[TEXTS[i.id]?.[0] ?? 1], first = text !== i.id;
     text = i.id;
@@ -666,7 +666,7 @@ function quietPart(state, today, day, rng) {
   const item = due.part === 'aloud' && long && Object.values(state.spell.read).some(r => r.date > addDays(today, -6)) ? READ_OUT.item('hear', state, rng) : due.item;
   // The sentence itself is chosen with the rest of the practice
   if (item.kind === 'hear' && day === 'reading' && Object.values(state.spell.heard).some(r => r.date > addDays(today, -6)) && late) return { seconds: SECONDS.dict, item: { kind: 'dict', marks: [null, null, null], calm: true } };
-  return { seconds: READ_OUT.SECONDS[item.kind], item: { ...item, calm: true } };
+  return { seconds: READ_OUT.secondsOf(item), item: { ...item, calm: true } };
 }
 const roomFor = seconds => Math.min(LIMIT_SECONDS, Math.max(QUIET_SECONDS - seconds, Math.min(QUESTIONS_KEEP, MOST_SECONDS - 60 - seconds)));
 // The step that Today was waiting for is done, whichever way the child came to it. Gives the questions of that Today, or null
