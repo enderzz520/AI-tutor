@@ -25,7 +25,7 @@ const spellStage = q => { const { tries = [] } = q; return !tries.length || q.re
 const hardOf = q => q.hard ?? SPELLING.hardWords(q.id); // a sentence begun before there were two words by chance has none of its own
 const wanted = q => q.kind === 'dict' ? hardOf(q)[q.step ?? 0] : q.write ?? q.id;
 
-const letterKeys = () => `<div class="letters">${[..."abcdefghijklmnopqrstuvwxyz'"].map(l => `<button data-letter="${l}" ${l === "'" ? 'aria-label="apostrophe"' : ''}>${nice(l)}</button>`).join('')}<button class="back" data-letter="back">Delete</button></div>`;
+const letterKeys = () => KEYBOARD.letters('letter', { apostrophe: "'" });
 function lettersView(q, ask, more = '', hear = true) {
   const copy = (q.tries?.length ?? 0) > 1; // the third time the word may be copied
   return spellWork('typing', `<div class="tools"><p>${copy ? 'Copy the word.' : q.retry ? 'Now type it again.' : ask}</p>${hear ? hearButton : ''}</div>${hear ? voiceNote(q, q.kind === 'word' ? `${q.id}. ${WORDS[q.id]}` : wanted(q)) : ''}${more}${copy ? `<p class="copyword">${nice(wanted(q))}</p>` : pad(1, true)}
@@ -38,15 +38,15 @@ function fixView(q) {
 }
 // The first try counts. What comes after it is for learning.
 function spellCheck(q) {
-  const first = !q.tries?.length, right = SPELLING.same(typed, wanted(q));
+  const first = !q.tries?.length, right = SPELLING.same(typed, wanted(q)), check = checking();
   q.tries = [...q.tries ?? [], typed.slice(0, 20)];
   typed = '';
   if (q.kind === 'dict') { if (first) { q.marks[0] = (q.marks[0] ?? true) && right; if (!right) (q.slips ??= []).push(wanted(q)); } }
   else if (q.ok === undefined) {
-    const check = checking();
     finish(right); // in the check-up this goes on by itself
     if (right && !check) advance(); // right the first time: straight to the next one
   }
+  if (q.kind === 'language' && !check) tryWord(q, right); // english.js: a hint first
 }
 
 // ---------- One word ----------

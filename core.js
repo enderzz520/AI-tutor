@@ -52,7 +52,7 @@ const START_WORDS = 4; // on each day of "where to start", at the end, two for e
 const WARM_UP = 2; // sums anyone can do, before the first question of all
 const TUNE = 5; // the levels found there move faster in this many practices afterwards
 const GOOD_TEXT = 0.8, HARD_TEXT = 0.5; // right on the first try. When the level goes up or down: textLevel(). Level 4 opens only that way: where to start ends at 3
-const REMEMBER = 40; // sentences of the English questions that do not come again soon
+const REMEMBER = 240; // two months of sentences of the English questions that do not come again soon
 
 const newState = () => ({
   v: 2,
@@ -131,6 +131,7 @@ function teachMissed({ items }, rng) {
 function recordPlacement(state, item, today) {
   const p = state.placement, last = state.session.items.filter(i => !i.easy).slice(-3);
   if (last.length > 2 && last.every(i => i.unsure)) state.session.low = true;
+  if (item.kind === 'language') state.said = [...state.said, ...item.keys].slice(-REMEMBER); // or the first practice asks the same sentence again
   if (item.line && item.easier && item.ok) return; // level 2 of this line comes next, and then the line is done
   if (item.line) {
     const line = p.lines[item.line] ??= { got: [], level: 1, run: 0, example: false };
@@ -702,7 +703,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   // With a lesson, addLesson has made it short enough.
   const drop = f => { if (!lesson && long(items)) for (const x of items.filter(f)) items.splice(items.indexOf(x), 1); };
   // When there are more picture questions than usual, sums that are not due and up to 2 English questions about known things make room, if that is enough. If not, one picture question less.
-  const real = kind => items.filter(i => i.kind === kind && !i.example), spare = [real('math').filter(i => i.fill), ...real('language').filter(i => i.fill || state.topics[i.id]?.stage === KNOWN).slice(-2).reverse().map(i => [i])];
+  const real = kind => items.filter(i => i.kind === kind && !i.example), spare = [real('math').filter(i => i.fill), ...real('language').filter(i => !i.weekly && (i.fill || state.topics[i.id]?.stage === KNOWN)).slice(-2).reverse().map(i => [i])];
   // The picture question that goes: the last one that was not wrong, one that is not new before a new one. It is not due as a part of Year 2 and has nothing to do with the lesson of today. When there is none, one that is stuck
   const spareMade = () => { const made = real('made').filter(i => i.id !== chosen.must && !lesson?.helps?.includes(i.id)); return made.findLast(i => state.topics[i.id]?.stage > 0) ?? made.findLast(i => state.topics[i.id]?.stage !== 0) ?? made.findLast(i => chosen.stuck.has(i.id)) ?? real('made').at(-1); };
   while (more && real('made').length > 2) {
@@ -711,8 +712,8 @@ function startSession(state, today, rng = Math.random, door = 'today') {
     const x = spareMade(), at = items.indexOf(x), n = items[at - 1]?.example ? 1 : 0;
     items.splice(at - n, 1 + n);
   }
-  // A text with mistakes takes as long as four questions: at most two other English questions make room
-  if (items.some(i => i.fix && !i.example)) { const two = real('language').filter(i => !i.fix).slice(1); drop(i => two.includes(i) || i.example && two.includes(items[items.indexOf(i) + 1])); }
+  // A text with mistakes takes as long as four questions: other English questions make room, all but two
+  if (items.some(i => i.fix && !i.example)) { const two = real('language').filter(i => !i.fix).slice(2); drop(i => two.includes(i) || i.example && two.includes(items[items.indexOf(i) + 1])); }
   const third = real('made').length > 2 ? spareMade() : null;
   drop(i => i === third || i.example && items[items.indexOf(i) + 1] === third);
   // A long text: one word less, or both wait for the language day, and then one picture question less
@@ -720,13 +721,16 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   // What was right before goes first, then what is new or was wrong
   const again = i => (state.topics[i.id]?.stage > 0 || i.fill) && i.id !== chosen.must;
   const over = () => estimate(items) + (quiet?.seconds ?? 0) > MOST_SECONDS;
-  const few = (kind, n) => { for (const x of real(kind).sort((a, b) => again(a) - again(b)).slice(n).reverse()) if (kind !== 'challenge' || over()) drop(i => i === x || i.example && items[items.indexOf(i) + 1] === x); };
+  // The text of the week (language-mix.js) is not counted: it stays next to them
+  const few = (kind, n) => { for (const x of real(kind).filter(i => !i.weekly || !n).sort((a, b) => again(a) - again(b)).slice(n).reverse()) if (kind !== 'challenge' || over()) drop(i => i === x || i.example && items[items.indexOf(i) + 1] === x); };
   // Two challenge questions: then English makes room before the sums or the thinking question, or neither of them would ever come
   if (two) { few('language', 2); few('word', 1); few('language', 1); if (size.math) few('dict', 0); }
   const [thought] = real('think');
   drop(i => i.example && i.kind === 'think');
   drop(i => i.kind === 'math' && i.fill && i.id !== chosen.must);
   drop(i => i.kind === 'math' && state.math[i.id]?.stage !== 0 && i.id !== chosen.must); // a sum that was wrong, or one of a part of Year 2 that is due, stays longest
+  // Next to the text of the week: a second English question that is known goes before the thinking question
+  if (items.some(i => i.weekly)) { const last = real('language').filter(i => !i.weekly && again(i)).slice(-1).filter(() => real('language').length > 2); drop(i => last.includes(i) || i.example && last.includes(items[items.indexOf(i) + 1])); }
   drop(i => i.kind === 'think');
   for (const known of spare.slice(1)) drop(i => known.includes(i));
   drop(i => i.kind === 'math');
@@ -761,18 +765,18 @@ const dictated = ({ word, dict }) => [...word.map(w => WORDS[w.id]), ...(dict ? 
 
 // Questions about English. No sentence comes twice in a day, not in the dictation either, and the last ones wait a while.
 function addSentences(state, items, chosen, size, rng) {
-  const topics = [...chosen.language], spoken = chosen.word.map(w => w.id), today = dictated(chosen);
+  const topics = LANGUAGE_MIX.mix(state, chosen, size, state.session.date, state.session.door, addDays), spoken = chosen.word.map(w => w.id), today = dictated(chosen);
   const twice = topics.filter(t => !chosen.stuck.has(t.id)); // what is stuck comes once
   for (let i = 0; topics.length && topics.length < size; i++) topics.push({ id: (twice.length ? twice : topics)[i % (twice.length || topics.length)].id, fill: true });
   const echo = new Set(state.echo || []);
   let said = state.said;
-  for (const { id, fill } of topics) {
+  for (const { id, fill, weekly } of topics) {
     const level = levelOf(state, { kind: 'language', id }), prior = said.filter(k => !echo.has(k));
     // The extra question's sentences are kept out of this draw. A later one, from its own numbers, takes their place.
     let q = makeLanguage(id, level, rng, new Set([...today, ...prior]), spoken) ?? makeLanguage(id, level, rng, new Set(today), spoken);
     if (q?.keys?.some(k => echo.has(k))) q = otherSentence(id, level, q, new Set([...today, ...said]), spoken) || q;
     if (!q) continue;
-    items.push({ kind: 'language', id, fill, ...(!state.topics[id] && chosen.sure(id) && !items.some(i => i.id === id) ? { confirm: true } : {}), ...q });
+    items.push({ kind: 'language', id, fill, ...(weekly && { weekly }), ...(!state.topics[id] && chosen.sure(id) && !items.some(i => i.id === id) ? { confirm: true } : {}), ...q });
     today.push(...q.keys);
     said = [...said, ...q.keys].slice(-REMEMBER);
   }

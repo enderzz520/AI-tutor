@@ -31,12 +31,13 @@ const REPORT = (() => {
     }
     if (item.fix) return cut({ ask: `${item.text} ${item.sentence}`, said: item.slips ? `点错了 ${item.slips} 次${item.wrongs ? `：${item.wrongs.join('，')}` : ''}` : UNSURE, right: item.fix.map(f => `${f.shown} → ${f.choices[f.answer].text}`).join('；') });
     if (item.form) return cut({ ...formMiss(item), pic: item.picture || undefined });
-    const q = item, given = q.given ?? null, toldAll = q.kind === 'challenge' && q.told > 2, chosen = x => q.choices[x].pic ? `图 ${PICTURES.letter(x)}` : plain(q.choices[x].text);
-    // One word of the sentence is meant: it goes into brackets
-    const sentence = !q.sentence ? '' : q.write && !q.tap ? q.sentence.split(' ').map((w, i) => i === q.answer ? `[${w}]` : w).join(' ') : q.sentence.replace(/\*(\w+)/, '[$1]');
+    const q = item, given = q.given ?? q.missed ?? null, toldAll = q.kind === 'challenge' && q.told > 2, chosen = x => typeof x === 'string' ? x : q.choices[x].pic ? `图 ${PICTURES.letter(x)}` : plain(q.choices[x].text);
+    // missed: the first of two tries at an English question. One word of the sentence is meant: it goes into brackets
+    // Places for a mark: their letters go into the sentence
+    const sentence = !q.sentence ? '' : q.inside?.mark ? q.inside.parts.map(([text, i]) => i === null ? text : ` [${q.choices[i].text}]`).join('') : q.write && !q.tap ? q.sentence.split(' ').map((w, i) => i === q.answer ? `[${w}]` : w).join(' ') : q.sentence.replace(/\*(\w+)/, '[$1]');
     const among = q.choices && !q.tap && !q.write && !q.choices[0].pic ? q.choices.map(c => plain(c.text)).join(' / ') : '';
     return cut({ ask: [plain(q.text), sentence].filter(Boolean).join(' '), among: among.length < 90 && among || undefined, pic: q.picture || undefined,
-      said: given === null || toldAll ? toldAll ? '看了完整讲解，没有自己答' : UNSURE : q.write && given === q.answer ? q.tap ? '找对了是哪个词，改的时候写错了' : '' : q.choices ? chosen(given) : number(q, given), right: q.write || (q.choices ? chosen(q.answer) : number(q, q.answer)),
+      said: given === null || toldAll ? toldAll ? '看了完整讲解，没有自己答' : UNSURE : q.write && given === q.answer ? q.tap ? '找对了是哪个词，改的时候写错了' : '' : q.choices ? chosen(given) : number(q, given), right: q.write || (q.choices ? chosen(q.answer) + (q.inside?.right ? ` → ${q.inside.right}` : '') : number(q, q.answer)),
       saidPic: given === null || toldAll ? undefined : q.choices?.[given]?.pic, rightPic: q.choices?.[q.answer]?.pic });
   }
   const size = store => JSON.stringify(store).length;

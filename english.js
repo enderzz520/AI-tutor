@@ -3,7 +3,7 @@
 
 // ---------- Questions about English ----------
 // ask, then for spelling: write, type and fix (see spelling-page.js), then done
-const languageStage = q => q.example || !q.write && q.ok !== undefined ? 'done' : !q.write || q.tap && q.given === undefined ? 'ask' : q.wrote || q.shown ? { type: 'type', fix: 'fix', ok: 'done' }[spellStage(q)] : 'write';
+const languageStage = q => q.example || !q.write && MATHS_TRY.isDone(q) ? 'done' : !q.write || q.tap && q.given === undefined ? 'ask' : q.wrote || q.shown ? { type: 'type', fix: 'fix', ok: 'done' }[spellStage(q)] : 'write';
 const exampleSays = '<p class="verdict">Look how this one is done.</p>';
 const nextButton = q => `<button class="go" data-do="next">${q.example ? 'My turn' : 'Next'}</button>`;
 const checkButton = ready => `<button class="go" data-do="check" ${ready ? '' : 'disabled'}>${checking() ? 'Next question' : 'Check'}</button>`;
@@ -12,10 +12,10 @@ function textFixView(q) {
   return `<div class="work lang kind-fix ${languageStage(q)}">${roadView()}<section class="show">${tryLike(q)}<p class="ask">${q.text}</p>${LANGUAGE_FIX.text(q)}</section>
     <section class="do">${LANGUAGE_FIX.side(q, q.example ? exampleSays : LANGUAGE_FIX.result(q))}${languageStage(q) === 'done' ? nextButton(q) : dontKnow()}</section></div>`;
 }
-// The answer is typed with the letters on the screen (language-type.js). One try, like a choice.
+// The answer is typed with the letters on the screen (language-type.js).
 function typedView(q) {
   const done = languageStage(q) === 'done', answer = q.choices[q.answer].text;
-  const act = !done ? checkButton(typed.trim()) + dontKnow() : `<div role="status">${q.example ? exampleSays : q.ok ? '<p class="verdict">Yes, that is right.</p>' : LANGUAGE_TYPE.result(q)}<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul></div>${nextButton(q)}`;
+  const act = !done ? LANGUAGE_TRY.say(q) + checkButton(typed.trim()) + dontKnow() : `<div role="status">${q.example ? exampleSays : LANGUAGE_TYPE.good(q, q.given) ? '<p class="verdict">Yes, that is right.</p>' : LANGUAGE_TYPE.result(q)}<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul></div>${nextButton(q)}`;
   return `<div class="work lang kind-${q.name} typing ${done ? 'done' : 'ask'}">${roadView()}
     <section class="show">${tryLike(q)}<p class="ask">${q.text}</p>${LANGUAGE_TYPE.sentence(q, done ? `<b>${answer}</b>` : typed)}${done ? '' : LANGUAGE_TYPE.keys()}</section>
     <section class="do">${act}</section></div>`;
@@ -24,20 +24,21 @@ function languageView(q) {
   if (q.fix) return textFixView(q);
   if (q.type) return typedView(q);
   const stage = languageStage(q), asking = stage === 'ask', given = asking ? typed === '' ? null : Number(typed) : q.given, right = given === q.answer, lines = !q.sentence;
-  const pick = (c, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${asking ? '' : 'disabled'} class="${asking ? '' : i === q.answer ? 'right' : i === given ? 'wrong' : ''}">${c.text}${c.name ? `<small>${c.name}</small>` : ''}</button>`;
+  const out = i => q.trying && i === q.missed; // the choice that was wrong the first time
+  const pick = (c, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${asking && !out(i) ? '' : 'disabled'} class="${asking ? out(i) ? 'wrong' : '' : i === q.answer ? 'right' : i === given ? 'wrong' : ''}">${c.text}${c.name ? `<small>${c.name}</small>` : ''}</button>`;
   const why = `<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul>`, says = (good, text) => `<p class="verdict ${good ? '' : 'again'}">${text}</p>`;
   const named = c => c.name ? `the ${c.name}` : `“${c.text}”`;
-  if (stage === 'type') return lettersView(q, 'Now type the right word.', languageSentence(q, 'write', given), false);
+  if (stage === 'type') return lettersView(q, 'Now type the right word.', LANGUAGE_TRY.say(q) + languageSentence(q, 'write', given), false);
   if (stage === 'fix') return fixView(q).replace('</div><button class="go"', `${q.steps.map(s => `<p class="tip">${s}</p>`).join('')}</div><button class="go"`); // the rule, too
   let ask = q.text, act, more = '';
-  if (asking) act = `${q.tap || lines ? `<div class="tip">${art('hero-' + hero, 'class="hero"')}<p>${q.tap ? 'Tap a word.' : 'Tap a sentence.'}</p></div>` : `<div class="options">${q.choices.map(pick).join('')}</div>`}${checkButton(typed)}${dontKnow()}`;
+  if (asking) act = `${LANGUAGE_TRY.say(q)}${q.tap || q.inside || lines ? q.trying ? '' : `<div class="tip">${art('hero-' + hero, 'class="hero"')}<p>${q.inside?.tip ?? (q.tap ? 'Tap a word.' : 'Tap a sentence.')}</p></div>` : `<div class="options">${q.choices.map(pick).join('')}</div>`}${checkButton(typed)}${dontKnow()}`;
   else if (stage === 'done' && q.write && !q.example) {
     if (strokes.length) ask = 'Look at your word. Is it the same?';
     more = `<p class="word">${q.write}</p>${pad(1, true)}`;
     act = `<div role="status">${says(q.ok, q.ok ? 'Yes, that is right.' : 'Now you have it.')}${why}</div>${nextButton(q)}`;
   }
   else if (stage === 'done') act = `<div role="status">${q.example ? exampleSays : right ? says(true, 'Yes, that is right.') : lines ? says(false, 'Not that one.') + `<p class="slip">${q.choices[given].slip}</p>`
-    : says(false, `You chose ${named(q.choices[given])}. The answer is ${named(q.choices[q.answer])}.`) + (q.choices[given].slip ? `<p class="slip">${q.choices[given].slip}</p>` : '')}${why}</div>${nextButton(q)}`;
+    : says(false, q.inside?.told ?? `You chose ${named(q.choices[given])}. The answer is ${named(q.choices[q.answer])}.`) + (q.choices[given].slip ? `<p class="slip">${q.choices[given].slip}</p>` : '')}${why}</div>${nextButton(q)}`;
   else {
     const found = !q.tap || checking() ? '' : right ? says(true, 'Yes, you found it.') : says(false, `“${q.choices[given].text}” is right. The wrong word is “${q.choices[q.answer].text}”.`);
     if (q.tap) ask = 'Now write the right word.';
@@ -57,14 +58,28 @@ function languageSentence(q, stage, given, pick) {
     const shown = i !== q.answer ? text : !q.write ? `<b>${q.name === 'cap' ? text[0].toUpperCase() + text.slice(1) : text}</b>` : stage === 'write' ? `<u>${text}</u>` : `<b>${q.write}</b>`;
     return `<span>${shown}${tail}</span>`;
   }).join(' ')}</p>`;
+  if (q.inside || q.two) return LANGUAGE_5.sentence(q, pick, given, !asking);
   const word = asking ? given === null ? '' : q.choices[given].text : `<b>${answer}</b>`;
   return `<p class="paper ${q.sentence.length > 110 ? 'story' : ''}">${q.sentence.replace(/(\S*)___(\S*)/, `<span>$1<span class="slot">${word}</span>$2</span>`).replace(/\*(\w+)/, asking ? '<u>$1</u>' : `<u>$1</u> <b>(${answer})</b>`)}</p>`;
 }
 function checkLanguage(q) {
-  if (q.type) { if (typed.trim()) { q.given = typed.trim(); finish(LANGUAGE_TYPE.good(q, typed)); } return; }
-  q.given = Number(typed);
-  const right = q.given === q.answer;
-  if (!right || !q.write) finish(right); // finding the wrong word comes first, writing it counts
+  if (!typed.trim()) return;
+  const given = q.type ? typed.trim() : Number(typed), right = q.type ? LANGUAGE_TYPE.good(q, given) : given === q.answer, finding = Boolean(q.write);
+  if (!right && !q.trying && !checking() && LANGUAGE_TRY.canTry(q)) { // a hint, and one more try. Only the first one goes into the records
+    Object.assign(q, { trying: true, missed: given });
+    typed = '';
+    finish(false);
+    return;
+  }
+  const second = q.trying;
+  delete q.trying;
+  q.given = given;
+  if (!second && !(right && finding)) finish(right); // finding the wrong word comes first, writing it counts
+}
+// The same for a word that was written and typed, see spellCheck
+function tryWord(q, right) {
+  if (right || q.tries.length > 1 || !LANGUAGE_TRY.canTry(q)) delete q.trying;
+  else Object.assign(q, { trying: true, retry: 1 });
 }
 
 // ---------- Short texts ----------
