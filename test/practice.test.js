@@ -159,7 +159,7 @@ function checkDay(old, s, today) {
   assert.ok(of('think').length <= 1 && (of('think').length || first || got || packed), 'no thinking question');
   // A picture, a text or English first. Sums are few, words and the sentence come at the end.
   assert.ok(['made', 'read', 'short', 'language'].includes(items[0].kind) && ['made', 'read', 'short', 'language'].includes(real[0].kind), items[0].kind);
-  assert.ok(items.filter(i => i.extra).every(i => i.kind === 'math') && items.filter(i => i.extra).length < 5 + more); // extra sums make half of the maths typed (maths-sitting.js), so more picture questions bring more of them. They change no record
+  assert.ok(items.filter(i => i.extra).every(i => ['math', 'quick'].includes(i.kind)) && items.filter(i => i.extra && i.kind === 'math').length < 5 + more); // extra sums make half of the maths typed (maths-sitting.js), so more picture questions bring more of them. They change no record
   assert.ok(of('math').length <= (weak ? 4 : 2) && of('word').length <= 3 && of('dict').length <= 1);
   const listen = items.findIndex(i => ['word', 'dict'].includes(i.kind));
   assert.ok(listen < 0 || items.slice(listen).every(i => i.calm || ['word', 'dict'].includes(i.kind)));

@@ -146,7 +146,11 @@ const MATHS_SITTING = (() => {
     const twice = x => items.some(i => real(i) && i !== x && sameTemplate(i, x)), free = () => items.filter(i => i.kind === 'made' && !i.example && !i.set).sort((a, b) => !a.fill - !b.fill);
     for (const x of free()) {
       if (!twice(x) || change(x, false)) continue;
-      if (maySwap(state, x) || state.session.door === 'today' && canWait(state, x)) items.splice(items.indexOf(x), 1, ...(free().length > 2 ? [] : [extraSum(canDo(state, items).pop(), rng)])); // in the first days there may be no other point: then a sum
+      if (maySwap(state, x) || state.session.door === 'today' && canWait(state, x)) {
+        const few = free().length <= 2;
+        items.splice(items.indexOf(x), 1);
+        if (few) items.splice(items.findLastIndex(i => real(i) || i.kind === 'math') + 1, 0, extraSum(canDo(state, items).pop(), rng)); // in the first days there may be no other point: then a sum
+      }
       else if (state.session.door !== 'today' && !needed.has(x.id)) { const at = items.indexOf(x), n = Number(!!items[at - 1]?.example); items.splice(at - n, 1 + n); } // Today brings it
     }
     for (const x of free()) {

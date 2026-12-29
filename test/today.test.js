@@ -265,8 +265,11 @@ test('reading words comes more often for a child who is not sure of the sounds',
   assert.ok(weeks(.45, 1).n.decode > 1 && weeks(1, 1).n.decode < 1);
 });
 test('challenge questions: one a day at most for a child who is mostly right, one or two a week for one who is catching up', () => {
-  const able = weeks(1, 1).all, puzzles = able.map(x => x.items.filter(i => i.kind === 'challenge').length);
-  assert.ok(Math.max(...puzzles) === 1 && puzzles.filter(Boolean).length >= able.length * .4, `${puzzles}`); // two a day took a fifth of all the time
+  // Round four: two a day took a fifth of all the time. Now one challenge or thinking question on about half of the days. It makes room when a long text, reading aloud, writing or something due fills the day
+  for (const seed of [1, 2]) {
+    const able = weeks(1, seed).all, of = kind => able.map(x => x.items.filter(i => i.kind === kind).length), puzzles = of('challenge'), hard = able.filter(x => x.items.some(i => ['challenge', 'think'].includes(i.kind))).length;
+    assert.ok(Math.max(...puzzles) === 1 && puzzles.filter(Boolean).length >= able.length * .3 && hard >= able.length * .45, `${puzzles}, ${hard} of ${able.length}`);
+  }
   for (const [p, right] of [[.45], [0, (i, rng) => rng() < (['math', 'made', 'think', 'challenge'].includes(i.kind) ? .35 : .97)]]) {
     const { n } = weeks(p, 2, 7, right);
     assert.ok(n.challenge >= 1 && n.challenge <= 2.2, `${n.challenge} a week`);

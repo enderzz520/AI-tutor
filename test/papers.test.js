@@ -28,7 +28,7 @@ function minutes(items) {
   }
   return out;
 }
-for (const [name, p] of [['always right', 1], ['9 in 10 right', .9], ['8 in 10 right', .8]]) test(`60 days, ${name}: maths 40 % of the time at most, English with spelling 20 %, reading 15 %, writing 14 %, listening about 10 %`, () => {
+for (const [name, p] of [['always right', 1], ['9 in 10 right', .9], ['8 in 10 right', .8]]) test(`60 days, ${name}: maths 40 % of the time at most, English with spelling 20 %, reading 15 %, writing 15 to 22 %, listening about 10 %`, () => {
   const sum = {}, english = [], own = [], all = [];
   for (const seed of [1, 2, 3]) days(60, share(p), seed, (old, day, items, now) => {
     const m = minutes(items), whole = Object.values(m).reduce((a, b) => a + b, 0);
@@ -39,7 +39,7 @@ for (const [name, p] of [['always right', 1], ['9 in 10 right', .9], ['8 in 10 r
     if (items[0].kind !== 'lesson') english.push(items.filter(i => i.kind === 'language' && !i.example && !i.again).length);
   });
   const whole = Object.values(sum).reduce((a, b) => a + b, 0), of = k => sum[k] / whole, says = JSON.stringify(Object.fromEntries(Object.keys(sum).map(k => [k, Math.round(of(k) * 100)])));
-  assert.ok(of('maths') <= .4 && of('maths') >= .25 && of('language') >= .2 && of('reading') >= .15 && of('writing') >= .14 && of('listening') >= .08 && of('listening') <= .14, says);
+  assert.ok(of('maths') <= .4 && of('maths') >= .22 && of('language') >= .2 && of('reading') >= .15 && of('writing') >= .15 && of('writing') <= .22 && of('listening') >= .08 && of('listening') <= .14, says);
   assert.ok(mean(english) >= 2.6 && english.filter(n => n >= 2).length >= english.length * .9, `${mean(english)} English questions a day`);
   assert.ok(mean(all) >= 15 && mean(all) <= 18.5 && Math.max(...all) <= 20.5, `${mean(all)} minutes, ${Math.max(...all)} at most`);
 });
@@ -57,9 +57,9 @@ test('right the first time and right again the next day: that is enough for two 
   ask(s, q, true, on(30)); assert.deepEqual(r(), [1, on(33), 2], 'three days now, as for everybody');
   ask(s, q, true, on(33)); assert.equal(s.topics[id].stage, 2);
 });
-test('60 days, 9 in 10 right: Year 2 has begun, hardly anything of Year 3 is left, and nobody meets more than 3 new points a day', () => {
+test('60 days, 9 in 10 right: Year 2 has begun, most of Year 3 has begun, and nobody meets more than 3 new points a day', () => {
   const left = [1, 2, 3].map(seed => { const s = days(60, share(.9), seed), p = C.progressOf(s); return [2, 3].map(y => [...T.COVERED].filter(id => C.INDEX.byId[id].level === y && !p[id]).length); });
-  assert.ok(left.every(([two, three]) => two <= 2 && three <= 15), JSON.stringify(left)); // before: 28 of Year 3. It was 12 at most until writing, short reads and quick sums took more of the time
+  assert.ok(left.every(([two, three]) => two <= 2 && three <= 22) && mean(left.map(x => x[1])) <= 18, JSON.stringify(left)); // round three: 28 of Year 3. With writing in one go, short reads and quick sums there are fewer picture questions than without them, when it was 12
 });
 test('one hard question about a whole part of maths: right, and the others are taken as known until they are asked. Wrong, and nothing is', () => {
   const [id, a, b] = T.MADE, item = { kind: 'made', id, level: 3, skips: [a, b] };

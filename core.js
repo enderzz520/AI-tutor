@@ -804,10 +804,16 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   drop(i => i.example && i.kind === 'think');
   drop(i => i.kind === 'math' && i.fill && i.id !== chosen.must);
   if (day) { few('language', 3); if (!weak) few('word', 2); }
-  drop(i => i.kind === 'math' && state.math[i.id]?.stage !== 0 && i.id !== chosen.must); // a sum that was wrong, or one of a part of Year 2 that is due, stays longest
-  // One thinking or challenge question a day stays as long as there is a word less to give. One that was wrong stays longest
-  const thinkLate = real('think').some(i => thinkRecords(state)[i.id]?.stage === 0) ? [] : [['think', 0]];
-  if (day) for (const [kind, n] of [['made', 4], ['word', 2], ['language', 3], ['made', 2], ['word', 1], ...(weak ? [['made', 1], ['word', 0], ['math', 0], ...thinkLate, ['dict', 0], ['challenge', 0]] : [['word', 0], ['math', 0], ...thinkLate, ['challenge', 0], ['made', 1], ['dict', 0]]), ['language', 1], ['think', 0], ['language', 0]]) few(kind, n);
+  if (day) {
+    for (const [kind, n] of [['made', 4], ['word', 2], ['word', 1]]) few(kind, n);
+    for (const x of real('made').slice(1).filter(i => i.fill).reverse()) drop(i => i === x); // one more about something known goes before the thinking question
+    few('made', weak ? 1 : 3);
+  }
+  drop(i => day && i.kind === 'word' && !(state.words[i.id] && isDue(state.words[i.id], today)));
+  drop(i => i.kind === 'think' && thinkRecords(state)[i.id]?.stage !== 0);
+  drop(i => i.kind === 'math' && state.math[i.id]?.stage !== 0 && i.id !== chosen.must); // what was wrong, or a sum of a part of Year 2 that is due, stays longest
+  if (day) few('made', 2);
+  if (day) for (const [kind, n] of [['math', 0], ...(weak ? [['dict', 0], ['challenge', 0]] : [['challenge', 0], ['made', 1], ['dict', 0]]), ['word', 0], ['language', 1], ['quick', 0], ['lines', 0], ['think', 0], ['language', 0]]) few(kind, n);
   // What went after the thinking question may have made room for it
   if (day && thought && !items.includes(thought) && !long([...items, thought])) { const at = items.findIndex(i => ['word', 'dict'].includes(i.kind)); items.splice(at < 0 ? items.length : at, 0, thought); }
   if (quiet) items.push(quiet.item);
@@ -940,7 +946,7 @@ function recordMade(state, item, today) {
   const r = !ok ? slip(state, old, today) : item.confirm ? { stage: KNOWN, due: addDays(today, GAPS[KNOWN]), guess: true } : item.fill ? old : clean ? quickly(old, today) : after(topics[item.id], today);
   const helped = ok && item.hinted, twice = !helped && (run === (ok ? 1 : -1) || clean && r.stage === KNOWN && !item.confirm), step = ok ? 1 : -1; // right with the drawing: it counts, but not towards a harder level
   const next = line ? line.level : twice ? Math.min(Math.max(level + step, 1), topLevel(item.id)) : level;
-  topics[item.id] = { stage: r.stage, due: r.due, level: next, run: line || twice && !(step < 0 && next < level && next === 1) ? 0 : helped ? run : step, ...(r.guess ? { guess: true } : {}) };
+  topics[item.id] = { stage: r.stage, due: r.due, level: next, run: line || twice && !(step < 0 && next < level && next === 1 && !isHarder(item.id)) ? 0 : helped ? run : step, ...(r.guess ? { guess: true } : {}) };
   if (old.guess) for (const { rungs } of Object.values(START_LINES)) if (rungs.flat().includes(item.id)) settle(topics, item.id, ok, rungs, today);
   if (ok && item.skips) for (const id of item.skips) if (!topics[id]) topics[id] = { stage: KNOWN, due: addDays(today, CHECK_SOON), level: 2, run: 0, guess: true };
   if (!ok && twice) stepBack(state, item.id, today);
@@ -1082,7 +1088,8 @@ function next(state, today, rng = Math.random) {
     }
   } else likeIt(state);
   const at = ++state.session.pos, up = entry.seconds >= (state.session.room ?? LIMIT_SECONDS), now = items[at];
-  if (up && now && now.kind !== 'read' && !now.again && !now.teach && !now.calm) { const quiet = items.findIndex(i => i.calm); items.splice(at, quiet < 0 ? items.length : quiet - at); }
+  if (up && now && now.kind !== 'read' && !now.again && !now.teach && !now.calm) { const quiet = items.findIndex(i => i.calm); items.splice(at, quiet < 0 ? items.length : quiet - at);
+    if (entry.opened) { entry.opened = entry.opened.filter(id => items.some(i => topicOf(i) === id)); if (!entry.opened.length) delete entry.opened; } } // what was not reached has not begun
   if (items[at] && !items[at].calm) return;
   if (entry.day && p.tune && !entry.done) p.tune--;
   if (entry.day && !entry.done && entry.seconds > 0) entry.speed = Math.round(Math.min(3, Math.max(.1, entry.seconds / estimate(items.slice(0, at)))) * 100) / 100;
