@@ -7,11 +7,13 @@ const WRITE_BURST = (() => {
   const LIMIT = 600, WEEK = 6; // days from one to the next. There is not writing on every day, so 6 gives about one a week
   const askOf = p => BURSTS.find(b => b.id === p?.unit), is = p => !!askOf(p);
   const openOne = pieces => pieces.find(p => is(p) && !p.date) ?? null;
-  // Its turn: the first text is finished, the last one was a week ago, and there is no plan or half a text that waits to be written
+  // Its turn: the first text is finished, the last one was a week ago, and no other text is open
+  // A whole text like in the test is in one go, too: it takes the place of the ten minutes, in its week and when it is next
   function due(pieces, today) {
     if (openOne(pieces)) return true;
-    const last = pieces.findLast(p => p.date && is(p)), now = openPiece(pieces);
-    return pieces.some(p => p.date && unitOf(p)) && !(now && (now.step === 3 || now.more?.clock)) && (!last || addDays(last.date, WEEK) <= today);
+    if (openPiece(pieces) || testDue(pieces, today)) return false; // a text that was begun is finished first
+    const last = pieces.findLast(p => p.date && (is(p) || unitOf(p)?.stage === 3));
+    return pieces.some(p => p.date && unitOf(p)) && (!last || addDays(last.date, WEEK) <= today);
   }
   // The first one that is not done, else the one from longest ago
   const nextAsk = pieces => { const last = b => pieces.findLastIndex(p => p.unit === b.id); return [...BURSTS].sort((a, b) => last(a) - last(b))[0].id; };
@@ -36,10 +38,14 @@ const WRITE_BURST = (() => {
   // One place where a stop is still missing, as a few words, or ''. Only what the rules are sure of
   const missing = text => fixesOf(text, { least: 0 }).find(f => /^(?:run|nostop|long|comma|end)\b/.test(f.key))?.quote ?? '';
 
-  const rules = { LIMIT, WEEK, askOf, is, openOne, due, nextAsk, begin, minutes, finish, wordsIn, putIn, missing };
+  // Words and capital letters that are surely wrong, one after the other, three at most. skip: what the child left
+  const MOST = 3, slips = (text, skip = []) => fixesOf(text, { least: 0 }).filter(f => /^(?:typo|name|capital|i)\b/.test(f.key) && !skip.includes(f.key));
+
+  const rules = { slips, LIMIT, WEEK, askOf, is, openOne, due, nextAsk, begin, minutes, finish, wordsIn, putIn, missing };
   if (typeof document === 'undefined') return rules;
 
   // ---------- On the screen ----------
+  let said = [], slip = null; // the words that the page has said, and the one on the screen
   let early = false, sub = '', taps = new Set(), hint = ''; // early: “I have finished” before the time was over. sub, taps, hint: looking back
   const go = (act, text, more = '') => `<button class="go" data-do="${act}" ${more}>${text}</button>`, plain = (act, text) => `<button data-do="${act}">${text}</button>`;
   const typedOne = p => p.more?.mode === 'type', scene = b => `<div class="scene"><svg viewBox="0 0 600 340" role="img" aria-label="${b.alt}">${b.art}</svg></div>`;
@@ -48,7 +54,7 @@ const WRITE_BURST = (() => {
   const count = n => `${n} ${n === 1 ? 'stop' : 'stops'}`;
 
   function enter(p) {
-    early = false; sub = 'mark'; taps = new Set(); hint = '';
+    early = false; sub = 'mark'; taps = new Set(); hint = ''; said = []; slip = null;
     if (p.step === 4 && !typedOne(p)) showPage('stop-0'); else showPage(`page-${p.pages - 1}`);
   }
   const todo = (p, b) => leftOf(p) > 0 ? `${what(b)}<br>Keep going. Do not fix anything yet.` : 'Finish your sentence. Then tap “I have finished writing”.';
@@ -61,16 +67,17 @@ const WRITE_BURST = (() => {
     return writer('paper-and-plan step-4 burst-back', `<aside>${body}</aside><section class="sheet-side"><div class="typed stops" lang="en">${wordsIn(p.more.text ?? '').map((w, i) => `${w.gap}<button data-do="stopHere" data-n="${i}" aria-pressed="${taps.has(i)}" ${sub === 'mark' ? '' : 'disabled'} class="${sub !== 'mark' && w.stop && !taps.has(i) ? 'there' : ''}">${w.text}</button>`).join('')}</div></section>`);
   }
   function backView(p) {
+    if (sub === 'words') { return typeView(p, panel('Look back', slip.say, slip.quote ? `<q>${slip.quote}</q>` : '', go('burstWords', 'Go on'))); }
     if (typedOne(p)) {
       const words = wordsIn(p.more.text ?? ''), added = [...taps].filter(i => !words[i]?.stop).length, more = words.filter((w, i) => w.stop && !taps.has(i)).length;
       if (sub === 'mark') return tapText(p, panel('Look back', 'Read it out loud. Tap the last word of every sentence.', hint ? `Look at this part: <q>${hint}</q> Where does your voice stop?` : '', go('stopsDone', 'That is all')));
-      return tapText(p, panel('Look back', `You found ${count(taps.size)}.`, `${more ? `The yellow ${more === 1 ? 'one is a stop' : 'ones are stops'}, too. ` : ''}${added ? `${added === 1 ? 'One of yours has' : `${added} of yours have`} no mark yet.` : ''}`, ...added ? [go('putStops', added === 1 ? 'Put the stop in' : 'Put the stops in'), plain('burstDone', 'Leave it like this')] : [go('burstDone', 'I am finished')]));
+      return tapText(p, panel('Look back', `You found ${count(taps.size)}.`, `${more ? `The yellow ${more === 1 ? 'one is a stop' : 'ones are stops'}, too. ` : ''}${added ? `${added === 1 ? 'One of yours has' : `${added} of yours have`} no mark yet.` : ''}`, ...added ? [go('putStops', added === 1 ? 'Put the stop in' : 'Put the stops in'), plain('burstWords', 'Leave it like this')] : [go('burstWords', 'Go on')]));
     }
     const lines = linesNow(), n = marksIn();
     if (sub === 'mark') return WRITE_BETTER.markPaper(p, panel('Look back', 'Read it out loud. Circle every stop.', `Look for . and ? and ! <b id="tally">${tally()}</b>`, go('stopsDone', 'That is all')));
-    if (sub === 'mend') return paperView(p, panel('Your green pen', 'Put in the stops that are missing.', 'Then you are finished.', go('burstDone', 'I am finished')));
+    if (sub === 'mend') return paperView(p, panel('Your green pen', 'Mend it on your paper.', 'Look for three things: a stop, a capital letter, and one word that looks wrong.', go('burstDone', 'I am finished')));
     const few = n * 3 < lines;
-    return WRITE_BETTER.markPaper(p, panel('Look back', `You wrote ${lines} ${lines === 1 ? 'line' : 'lines'}. You found ${count(n)}.`, few ? 'Read it again. Where does your voice stop?' : 'Is a stop missing? Your green pen can put it in.', go(few ? 'greenPen' : 'burstDone', few ? 'Put in a stop' : 'I am finished'), plain(few ? 'burstDone' : 'greenPen', few ? 'They are all there' : 'Put in a stop')));
+    return WRITE_BETTER.markPaper(p, panel('Look back', `You wrote ${lines} ${lines === 1 ? 'line' : 'lines'}. You found ${count(n)}.`, few ? 'Read it again. Where does your voice stop?' : 'Now look for small letters after a stop, and for words that look wrong.', go('greenPen', 'Look and mend'), plain('burstDone', 'I am finished')));
   }
   const marksIn = () => Object.keys(kept.pages).filter(n => n.startsWith('stop-')).reduce((n, name) => n + WRITE_BETTER.countMarks(kept.pages[name]), 0), tally = () => `You found ${marksIn()}.`;
   function view(p) {
@@ -102,7 +109,8 @@ const WRITE_BURST = (() => {
       if (typedOne(p) && !was) { hint = missing(putIn(p.more.text ?? '', taps)); if (hint) return; } // said once
       sub = 'found'; (p.more.count ??= {}).stop = typedOne(p) ? taps.size : marksIn();
     },
-    putStops() { piece.more.text = keepText(putIn(piece.more.text ?? '', taps)); actions.burstDone(); },
+    putStops() { piece.more.text = keepText(putIn(piece.more.text ?? '', taps)); actions.burstWords(); },
+    burstWords() { slip = slips(piece.more.text ?? '', said)[0]; if (!slip || said.length >= MOST) { actions.burstDone(); return; } said.push(slip.key); sub = 'words'; }, // each is said once, mended or not
     greenPen() { sub = 'mend'; showPage(`page-${pageAt.split('-')[1]}`); },
     burstDone() { finish(piece, state, today()); cheer = 'written'; screen = 'start'; writingDone(); },
   };

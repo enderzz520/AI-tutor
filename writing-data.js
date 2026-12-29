@@ -47,9 +47,9 @@ const WRITING_UNITS = [
     { ask: 'Write a story about a day when something goes wrong.', who: ['a sleepy wombat', 'a robot who loves jam', 'two noisy cousins'], where: ['at the beach', 'on a train', 'in a toy shop'],
       problems: ['Something important gets lost.', 'A strange noise will not stop.', 'Something big gets stuck.'], flat: ['Everyone has a nice nap.', 'It is a sunny day.'] },
   ] },
-  { id: 'cushions', kind: 'opinion', level: 2, drill: 'example', ask: 'Write 5 or 6 sentences.', title: 'Cushions for the Book Corner', model: [
-    { job: 'idea', lines: [['Our book corner needs some big, soft cushions.', 'It says the idea. Now we know what the writer wants.']] },
-    { job: 'reason', lines: [['First, the floor is so hard that our legs get sore.', 'It gives the first reason.']] },
+  { id: 'cushions', kind: 'opinion', level: 2, drill: 'example', ask: 'Write 8 sentences.', title: 'Cushions for the Book Corner', model: [
+    { job: 'idea', lines: [['Our book corner needs some big, soft cushions.', 'It says the idea. Now we know what the writer wants.'], ['It is a lovely place, but nobody stays there for long.', 'It tells you that something is wrong with the corner now.']] },
+    { job: 'reason', lines: [['First, the floor is so hard that our legs get sore.', 'It gives the first reason.'], ['We wriggle about and lose our place on the page.', 'It tells you more about the first reason. We can see what happens.']] },
     { job: 'reason', lines: [['Second, cushions would make the corner quiet.', 'It gives the second reason.'], ['Nobody wants to shout when they are sitting on a cloud!', 'It tells you more about the second reason. The cushions feel as soft as a cloud.']] },
     { job: 'end', lines: [['We could make the cushions from old T-shirts.', 'It shows that the idea can really work.'], ['Please bring an old T-shirt from home this week!', 'It ends the writing. It asks the reader to do something.']] },
   ], topics: [
@@ -62,16 +62,16 @@ const WRITING_UNITS = [
       { say: 'No, leave them at home!', idea: 'We should not bring toys to school on Fridays.', reasons: ['A special toy could get lost or broken.', 'Children may fight over whose turn it is.', 'We would think about toys and not about our work.'] },
     ], off: ['There are seven days in a week.', 'My teddy sleeps on my bed.'] },
   ] },
-  { id: 'cake', kind: 'story', level: 2, drill: 'words', ask: 'Write 5 or 6 sentences.', title: 'The Runaway Cake', model: [
-    { job: 'start', lines: [['On Saturday, Grace baked a tall pink cake in Grandpa’s kitchen.', 'It tells you who is in the story and where they are.']] },
-    { job: 'trouble', lines: [['Then the table wobbled, and the cake began to slide!', 'It gives the story a problem. Now we want to know what happens.']] },
+  { id: 'cake', kind: 'story', level: 2, drill: 'words', ask: 'Write 8 sentences.', title: 'The Runaway Cake', model: [
+    { job: 'start', lines: [['On Saturday, Grace baked a tall pink cake in Grandpa’s kitchen.', 'It tells you who is in the story and where they are.'], ['It had five layers and a sugar frog on top.', 'It helps us see the cake.']] },
+    { job: 'trouble', lines: [['Then the table wobbled, and the cake began to slide!', 'It gives the story a problem. Now we want to know what happens.'], ['It zoomed out of the door and down the hill.', 'It makes the problem bigger.']] },
     { job: 'try', lines: [['Grace held out a tray, but the cake bounced right over it.', 'It tells you the first thing Grace tries. Her idea does not work.'], ['Quickly, she made a net with her apron.', 'It tells you the next thing she tries.']] },
     { job: 'end', lines: [['At last the cake landed in it, upside down.', 'The problem is over. The cake is safe.'], ['“Upside-down cake is my favourite!” said Grandpa.', 'It ends the story with something funny.']] },
   ], topics: [
     { ask: 'Write a story about a surprise that causes trouble.', who: ['a very small dragon', 'twins who never agree', 'an old pirate'], where: ['at a school fair', 'in a snowy forest', 'on top of a tall hill'],
       problems: ['The wind blows something away.', 'Something is stuck in a box and wants to get out.', 'A bird has taken the lunch.'], flat: ['Everyone sits down and eats a sandwich.', 'The sky is blue all day.'] },
   ] },
-  { id: 'tree', kind: 'opinion', level: 3, drill: 'marks', ask: 'Write 2 or 3 paragraphs.', title: 'A Fruit Tree for Every School', model: [
+  { id: 'tree', kind: 'opinion', level: 3, drill: 'marks', ask: 'Write 3 paragraphs.', title: 'A Fruit Tree for Every School', model: [
     { job: 'idea', para: true, lines: [['I believe every school should plant a fruit tree.', 'It says the idea. Now we know what the writer wants.'], ['One small tree can do two big jobs.', 'It tells you that two reasons are coming.']] },
     { job: 'reason', para: true, lines: [['First, a fruit tree gives us healthy food.', 'It gives the first reason.'], ['If we plant a mandarin tree, we can pick our own snack.', 'It gives an example, so we can see how it helps.']] },
     { job: 'reason', lines: [['Second, looking after a tree teaches us to wait.', 'It gives the second reason.'], ['We would water it every week and watch the flowers turn into fruit.', 'It tells you more about the second reason.']] },
@@ -86,7 +86,7 @@ const WRITING_UNITS = [
       { say: 'No, not only reading!', idea: 'Reading should not be our only homework.', reasons: ['We need to practise maths at home, too.', 'We need to practise writing at home, too.', 'Doing the same homework every night is boring.'] },
     ], off: ['My favourite book has a red cover.', 'Paper is made from trees.'] },
   ] },
-  { id: 'goat', kind: 'story', level: 3, drill: 'open', ask: 'Write 2 or 3 paragraphs.', title: 'The Goat in the Lift', model: [
+  { id: 'goat', kind: 'story', level: 3, drill: 'open', ask: 'Write 3 paragraphs.', title: 'The Goat in the Lift', model: [
     { job: 'start', para: true, lines: [['Jack and Nan were riding the lift to the top of the library.', 'It tells you who is in the story and where they are.'], ['On floor two, the doors opened and a goat walked in.', 'Something odd happens, so we want to read on.']] },
     { job: 'trouble', para: true, lines: [['The goat looked at the buttons and ate number three.', 'It tells you how the problem begins.'], ['Then the lift stopped with a bump.', 'This is the problem. They are stuck!']] },
     { job: 'try', lines: [['Jack pushed all the other buttons, but nothing happened.', 'It tells you the first thing Jack tries. His idea does not work.'], ['So Nan pulled a feather from her hat, and Jack tickled the goat’s nose.', 'It tells you the next thing they try.'], ['“Ah-choo!” went the goat, and out flew the button.', 'Their idea works! “Ah-choo!” helps us hear the sneeze.']] },
