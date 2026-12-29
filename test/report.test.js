@@ -188,3 +188,15 @@ test('a point that was wrong goes up one step when it is right, not more', () =>
   while (s.session) { C.record(s, true, DAY); C.next(s, DAY, seeded(1)); }
   assert.deepEqual([s.topics[ORDER].stage, s.topics[ORDER].due], [1, day(3)]);
 });
+
+test('what belongs to no knowledge point is kept too: a story, the sounds, later words, puzzles, lessons', () => {
+  const story = LISTENING.find(t => t.ask.length === 3 && !t.ask[0][4]), orders = [[0, 1, 2, 3], [0, 1, 2, 3], [3, 2, 1, 0]];
+  const heard = R.misses({ kind: 'hear', id: story.id, orders, picks: [0, 2, 0], got: [true, false, false] }, DAY);
+  assert.deepEqual(heard.map(m => [m.said, m.right]), [[story.ask[1][2][1], story.ask[1][1]], [story.ask[2][2][2], story.ask[2][1]]]); assert.ok(heard[0].ask.includes(story.ask[1][0]));
+  const { asks } = SOUNDS['sh, ch, th'], [m] = R.misses({ kind: 'which', id: 'sh, ch, th', n: 0, order: [1, 0, 2], given: 0 }, DAY); assert.equal(m.right, asks[0].word); assert.notEqual(m.said, m.right); assert.doesNotMatch(m.said + m.among, /[[\]]/);
+  assert.deepEqual(R.misses({ kind: 'build', id: 'ship', tiles: ['ch', 'i', 'p', 'sh', 'e'], put: [0, 1, 2] }, DAY).map(x => [x.said, x.right]), [['ch-i-p', 'sh-i-p']]);
+  const [silly, rhyme] = SILLY.igh[0], words = [['night', 'igh'], [silly, 'igh'], ['light', 'igh'], ['fight', 'igh', 'teach']];
+  assert.deepEqual(R.misses({ kind: 'decode', words, got: [false, false, true, false], chose: { 1: 'boat' } }, DAY).map(x => [x.said, x.right]), [['孩子听了示范，说和自己念的不一样', 'night'], ['boat', rhyme]]);
+  assert.deepEqual(['hear', 'which', 'decode', 'word', 'think', 'dict', 'aloud'].map(R.otherOf), ['hear', 'sounds', 'sounds', 'word', 'think', 'dict', null]);
+  const store = { hear: heard, lesson: [{ date: DAY, ask: 'a', said: '', right: 'b' }], constructor: heard }; assert.deepEqual(Object.keys(R.clean(store)), ['hear', 'lesson'], 'and it comes back from a backup');
+});

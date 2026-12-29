@@ -41,7 +41,10 @@ const READING_ONLY = ['mt_WZnwITSWr8', 'mt_w4wKFP3jud', 'mt_QB4qIGJIIj'];
 const dayOf = date => `${Number(date.slice(5, 7))} 月 ${Number(date.slice(8))} 日`;
 const often = w => w.days > 2 ? `两周里有 ${w.days} 天做错，卡住了` : w.times > 1 ? `这周错了 ${w.times} 次` : w.days > 1 ? `两周里有 ${w.days} 天做错` : `${dayOf(w.last)}做错过`;
 // m: the question on the screen. Then the thing to ask is about that very question
-const askLine = (w, m) => `<p class="say">问孩子：${m ? safe(QUESTION_WORDS.of(w.id, m.ask).ask) : POINT(w.id).ask}</p><p>孩子要会说：<b lang="en">${POINT(w.id).english}</b></p>`;
+// A word that was dictated: the ways to write its sound are those of its own group, so they fit the word on the screen
+const groupOfWord = m => /^听写：/.test(m?.ask) && WORD_GROUPS.find(([, list]) => list.some(([word]) => word === m.right))?.[0];
+const sayOf = (w, m) => { const g = groupOfWord(m); return g && !/^(adding|tricky)/.test(g) ? g : POINT(w.id).english; };
+const askLine = (w, m) => `<p class="say">问孩子：${m ? safe(QUESTION_WORDS.of(w.id, m.ask).ask) : POINT(w.id).ask}</p><p>孩子要会说：<b lang="en">${sayOf(w, m)}</b></p>`;
 const doneLine = w => `<p><b>怎样算懂了：</b>${POINT(w.id).done ?? INDEX.byId[w.id].done}</p>`;
 const shownOf = w => w.asked[0] ?? (typeof LANGUAGE_3 === 'undefined' ? null : REPORT.sample(state, w.id, today()));
 const original = (w, m) => m ? `${m.sample ? '<p><small>上次做错的那道没有存下来，下面是同一种的一道：</small></p>' : `<p><small>做错的原题（${dayOf(m.date)}）：</small></p>`}${missed(m, w.id)}` : '<p><small>上次做错的那道没有存下来。下次再错，这里会写出来。</small></p>';
@@ -82,11 +85,17 @@ function firstScreen(r) {
 }
 
 // ---------- Below it ----------
+const SHOWN = 2; // with the one on the first screen: three things. The others wait behind one line
 function stuckText({ weak }) {
-  const [first, ...rest] = weak, more = first?.asked.slice(1) ?? [];
-  if (!rest.length && !more.length) return '';
+  const [first, ...rest] = weak, more = first?.asked.slice(first.ear ? 0 : 1) ?? [];
+  const row = w => w.ear ? `<details class="weak-point"><summary><b>${topicName(w.id)}</b><span>${earSays(w).slice(0, -1)}</span></summary><div>${earList(w)}${w.asked.map(m => missed(m)).join('')}<p>${POINT(w.id).help}</p>${askLine(w)}${doneLine(w)}${earButton(w)}</div></details>`
+    : `<details class="weak-point"><summary><b>${topicName(w.id)}</b><span>${often(w)}</span></summary><div>${(m => original(w, m) + askLine(w, m))(shownOf(w))}${doneLine(w)}${helpButton(w)}</div></details>`;
+  // Mistakes that belong to no knowledge point, from the last two weeks
+  const store = BACKUP.questions(), own = Object.entries(REPORT.OTHERS).flatMap(([id, name]) => weak.some(w => w.id === id) ? [] : (store[id] ?? []).filter(m => m.date > addDays(today(), -14)).map(m => ({ ...m, name }))).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+  const others = own.length ? `<details class="weak-point"><summary><b>另外做错的题</b><span>${[...new Set(own.map(m => m.name))].join('、')}，${own.length} 道</span></summary><div>${own.map(m => `<p><small>${m.name}，${dayOf(m.date)}</small></p>${missed(m)}`).join('')}</div></details>` : '';
+  if (!rest.length && !more.length && !own.length) return '';
   return `${more.length ? `<details class="weak-point"><summary><b>${topicName(first.id)}</b><span>再看 ${more.length} 道最近做错的</span></summary><div>${more.map(m => `<p><small>${dayOf(m.date)}</small></p>${missed(m, first.id)}`).join('')}</div></details>` : ''}
-    ${rest.slice(0, 6).map(w => w.ear ? `<details class="weak-point"><summary><b>${topicName(w.id)}</b><span>${earSays(w).slice(0, -1)}</span></summary><div>${earList(w)}<p>${POINT(w.id).help}</p>${askLine(w)}${doneLine(w)}${earButton(w)}</div></details>` : `<details class="weak-point"><summary><b>${topicName(w.id)}</b><span>${often(w)}</span></summary><div>${(m => original(w, m) + askLine(w, m))(shownOf(w))}${doneLine(w)}${helpButton(w)}</div></details>`).join('')}${rest.length > 6 ? `<p><small>还有 ${rest.length - 6} 个只错过一次，先不用管。</small></p>` : ''}`;
+    ${rest.slice(0, SHOWN).map(row).join('')}${rest.length > SHOWN || others ? `<details class="weak-point"><summary><b>其余的，不急</b><span>${rest.length > SHOWN ? `${rest.length - SHOWN} 样` : '零散的错题'}</span></summary><div>${rest.slice(SHOWN).map(row).join('')}${others}</div></details>` : ''}`;
 }
 // Last week and this week, and what comes next
 function weekNews({ week, before, grown, fixed, weak, count, ahead }) {

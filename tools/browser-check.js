@@ -1260,6 +1260,7 @@ async function writing(browser, engine, size, base) {
 const TODAY = ['check 1', 'language', 'check 2', 'language 2', 'reading'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made math quick', challenge: 'challenge', reading: 'read', language: 'language', listen: 'pick word dict sound which build hear' };
 async function everyDay(browser, engine, size, base, right, door) {
   const t = await open(browser, engine, size, base), { page, draw } = t, bad = [], kinds = {};
+  await page.evaluate(() => { window.keptWrong = {}; const { misses } = REPORT; REPORT.misses = (item, date) => { const all = misses(item, date); (window.keptWrong[item.kind] ??= []).push(...all); return all; }; });
   for (const part of door ? [...DOORS, ...DOORS.map(d => d + ' again')] : TODAY) {
     if (!door && ['check 2', 'language 2', 'reading'].includes(part)) await page.evaluate(() => { for (const e of state.log) e.date = e.door === 'write' ? addDays(today(), -1) : '2026-01-01'; render(); }); // the next day. The writing was yesterday
     await page.evaluate(() => { renderedAt = 0; });
@@ -1292,6 +1293,12 @@ async function everyDay(browser, engine, size, base, right, door) {
   assert.ok(log.every(e => e.done));
   if (door) assert.deepEqual([log.map(e => e.door), placement.done, Object.keys(reading.texts).length], [[...DOORS, ...DOORS], false, 2]);
   else assert.deepEqual([log.filter(e => e.door !== 'write').map(e => e.day), log.filter(e => e.door === 'write').length, placement.done, Object.keys(reading.texts).length], [[undefined, 'language', undefined, 'language', 'reading'], 1, true, 1]);
+  if (!right) { // the parent page can show every question that went wrong, and what the child gave
+    const kept = await page.evaluate(() => window.keptWrong), asked = new Set(Object.values(kinds).flatMap(Object.keys)); for (const no of ['sound', 'pick', 'quick', 'writing', 'aloud', 'lines']) asked.delete(no); // nothing to get wrong, or kept by the door itself
+    for (const kind of asked) if (!kept[kind]?.length) bad.push(`${kind}: not kept`);
+    for (const [kind, list] of Object.entries(kept)) for (const m of list) if (!m.ask || !m.right || !m.said && !['word', 'dict'].includes(kind) || /undefined|null|NaN|<\w/.test(`${m.ask}|${m.said}|${m.right}`)) bad.push(`${kind}: ${JSON.stringify({ ...m, pic: 0 })}`);
+    console.log(`${engine} ${size} kept: ${Object.entries(kept).map(([k, l]) => `${k} ${l.length}`).join(', ')}`);
+  }
   const made = await page.evaluate(() => canvases.size);
   if (made !== 1) bad.push(`${made} canvases made`);
   if (size === 'landscape') console.log(`${engine} every question, all ${right ? 'right' : 'wrong'}: ${JSON.stringify(kinds)}`);

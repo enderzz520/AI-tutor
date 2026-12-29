@@ -333,6 +333,11 @@ test('the child map hides topics with no questions, and the check-up says what i
   Object.assign(state.spell.heard, Object.fromEntries(LISTENING.slice(4, 7).map(t => [t.id, { date: DAY, right: 0, of: 3 }])));
   state.spell.heard[LISTENING[2].id].date = C.addDays(DAY, -9);
   state.spell.decode = { 'sh, ch, th': { date: DAY, right: 0, of: 2, low: 2 } };
+  // A word on the screen and the letters next to it are of the same sound
+  for (const [group, list] of WORD_GROUPS) for (const [word] of list) if (T.GROUP_TOPIC[group]) {
+    const said = askLine({ id: T.GROUP_TOPIC[group] }, { ask: '听写：____', right: word }).match(/<b lang="en">(.*)<\/b>/)[1], letters = said.split(', ');
+    if (letters.every(x => /^([a-z]_e|[a-z]{1,4})$/.test(x))) assert.ok(letters.some(x => new RegExp(x.replace('_', '[a-z]')).test(word)), `${word}: ${said}`); else assert.match(group, /adding|tricky|letters|soft/);
+  }
   const weak = parentView(), first = weak.slice(weak.indexOf('class="first"'), weak.indexOf('data-block="also"'));
   assert.match(first, /听故事，听完答得出[^]*最近 3 篇一共 9 题，对了 0 题。[^]*0 \/ 3[^]*问孩子：「刚才讲的是谁[^]*data-do="readOut" data-part="hear"/);
   assert.match(weak.slice(weak.indexOf('data-block="also"')), /看着字母读出音[^]*有 1 组音连着两次没念对[^]*sh, ch, th: ship[^]*问孩子：「这几个字母合起来[^]*data-part="decode"/);
