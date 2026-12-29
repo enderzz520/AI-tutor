@@ -4,7 +4,7 @@ const C = require('../core.js'), S = require('../spelling.js'), B = require('../
 globalThis.WRITE_BETTER = B; // Today asks it for the step of a text
 
 const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const SPENT = { math: 24, language: 30, made: 55, think: 80, word: 45, dict: 110, read: 38, short: 60, challenge: 80, sound: 20, which: 15, build: 25, hear: 90, quick: 90, aloud: 240, decode: 100 }; // seconds for one question
+const SPENT = { math: 24, language: 30, made: 55, think: 80, word: 45, dict: 110, read: 38, short: 60, challenge: 80, sound: 20, which: 15, build: 25, hear: 90, quick: 90, aloud: 240, decode: 100, lines: 60 }; // seconds for one question
 
 // The next step of a text, as the Writing door does it. Ten minutes in one go draws nothing from rng, so the answers of the child stay the same
 function write(state, day, rng) {
@@ -55,4 +55,13 @@ function loadLessons() {
   Object.assign(globalThis, require('../lessons.js'));
   for (const [, f] of require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8').matchAll(/src="(lesson[-\w]*\.js)"/g)) if (f !== 'lessons.js') Object.assign(globalThis, require('../' + f));
 }
-module.exports = { pretendChild, live, seeded, loadLessons };
+// A child who has a hard time and learns: harder years and levels are right less often, and every time a point was asked and explained the next time goes better, more so after its lesson
+const LEVELS = require('../data/map.js').topics.reduce((all, t) => ({ ...all, [t.id]: t.level }), {});
+const SEEN = new WeakMap();
+function learner(item, rng, state) {
+  const topic = (item.kind === 'quick' || S.KINDS.includes(item.kind) ? null : topicOf(item)) ?? item.id, seen = SEEN.get(state) ?? SEEN.set(state, new Map()).get(state), n = seen.get(topic) ?? 0;
+  seen.set(topic, n + 1);
+  const start = [.65, .5, .35, .15, .05][item.kind === 'read' ? 1 : LEVELS[topic] ?? 2] - .1 * ((item.level ?? 1) - 1), taught = state.lessons.some(l => LESSONS.find(x => x.id === l.id)?.helps.some(h => h === topic || h === item.id));
+  return rng() < Math.min(.92, Math.max(.05, start + .07 * n + (taught ? .15 : 0)));
+}
+module.exports = { learner, pretendChild, live, seeded, loadLessons };

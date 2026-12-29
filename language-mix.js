@@ -22,7 +22,7 @@ const LANGUAGE_MIX = (() => {
     // The first one: never before what it needs, and never one more new point on a day: it comes on a day without any. After three weeks it does not wait for such a day: it takes the place of another new one in English
     const other = list.findIndex(isNew), calm = other < 0 && !chosen.made.some(isNew) && chosen.math.every(x => state.math[x.id]);
     if (list.some(x => x.id === FIXING)) ; // it is due by itself
-    else if (!last) { if (ready() && other >= 0 && !groups.length && state.log.length > 21) list[other] = { id: FIXING }; else if (ready() && calm) list.push({ id: FIXING }); }
+    else if (!last) { if (ready() && other >= 0 && chosen.isNew(list[other].id) && !groups.length && state.log.length > 21) list[other] = { id: FIXING }; else if (ready() && calm) list.push({ id: FIXING }); }
     else if (last <= addDays(today, -FIX_EVERY) && list.filter(isWrong).length < 2) list.push({ id: FIXING }); // two or more that were wrong come back first
     const at = list.findIndex(x => x.id === FIXING);
     if (at < 0) return list;

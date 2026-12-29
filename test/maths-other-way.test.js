@@ -17,9 +17,19 @@ test('is that right? The answer, the two others and the words fit, for every kin
   }
   assert.ok(n > 300 && Math.min(...sides) > n / 5, `${n}: ${sides}`);
 });
+test('a point with one way of asking has other words here: the same picture and answers, and what went wrong is still explained', () => {
+  const rng = seeded(5), W = require('../maths-why.js'); let n = 0;
+  for (const id of ['mt_PZ909yPrEC', 'mt_-P1kdZhHbL', 'mt_4lp_b5Pzik']) for (let i = 0; i < 40; i++) {
+    const made = T.makeQuestion(id, 1, rng, false), q = S.reword(made);
+    if (!q) continue;
+    n++; assert.deepEqual({ ...q, text: made.text }, made); assert.ok(!S.sameTemplate(made, q), q.text); assert.doesNotMatch(q.text, /\$/);
+    q.choices.forEach((c, at) => { if (at !== q.answer) assert.equal(W.slip(q, at), W.slip(made, at), q.text); });
+  }
+  assert.ok(n > 80, `${n}`);
+});
 test('half right for 60 days: at most a third comes again in the same words within a week (it was more than half)', () => {
-  let again = 0, same = 0;
-  for (const seed of [1, 2]) {
+  let again = 0, same = 0; // six children, no longer two: since round four a day has fewer picture questions, so two of them had only 33 that came again
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
     const s = C.newState(), rng = seeded(seed), seen = {};
     for (let d = 0; d < 60; d++) {
       const made = live(s, on(d), () => rng() < .5, rng).items.filter(i => i.kind === 'made' && !i.again && !i.example);
