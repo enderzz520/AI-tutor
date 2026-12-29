@@ -295,7 +295,7 @@ function render() {
 function workView() {
   const q = current(), rest = restNow(q);
   if (rest) return restView(rest);
-  let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, ...spellViews, language: languageView, read: readView, lesson: lessonFirst, writing: writingFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button>' + pickButton() + '<div class="road"');
+  let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, quick: QUICK_SUMS.view, ...spellViews, language: languageView, read: readView, lesson: lessonFirst, writing: writingFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button>' + pickButton() + '<div class="road"');
   if (checking() && state.session.pos === 0) html = html.replace(/<section class="(?:show|ask)">/, '$&<p class="start-note">We are finding your starting place. We do not say right or wrong yet.</p>');
   if (q.kind !== 'read') {
     const said = hearNow(q);
@@ -448,8 +448,10 @@ const actions = {
   ...spellActions,
   ...parentActions,
   ...helpActions,
+  quickGo: QUICK_SUMS.actions.quickGo,
   check() {
     const q = current();
+    if (q.kind === 'quick') { if (typed) QUICK_SUMS.actions.check(q); return; }
     if (q.kind === 'read') { checkRead(q); return; }
     if (!typed || q.form && !MATHS_FORMS.ready(q, typed) || checkSpelling(q)) return;
     if (q.kind === 'language') { checkLanguage(q); return; }
