@@ -81,7 +81,7 @@ const MATHS_SITTING = (() => {
     // No room for one more: an extra choice goes, or behind the door one that can wait or is new, then any other (Today asks it), or a word on a reading day
     const give = () => {
       const out = i => !typed(i) && i.kind === 'made' && !i.example && !i.set, spare = door || made().length > 2;
-      const x = spare && (items.findLast(i => out(i) && i.fill) ?? (door && (items.findLast(i => out(i) && (canWait(state, i) || !state.topics[i.id])) ?? items.findLast(out)))) || !door && entryOf(state).day === 'reading' && items.findLast(i => i.kind === 'word');
+      const x = spare && (items.findLast(i => out(i) && i.fill) ?? (door && (items.findLast(i => out(i) && (canWait(state, i) || !state.topics[i.id])) ?? items.findLast(i => out(i) && !needed.has(i.id))))) || !door && entryOf(state).day === 'reading' && items.findLast(i => i.kind === 'word');
       const at = items.indexOf(x), n = Number(!!items[at - 1]?.example);
       if (x) items.splice(at - n, 1 + n);
       return x;

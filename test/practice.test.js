@@ -151,14 +151,14 @@ function checkDay(old, s, today) {
   // Challenge questions of a level that is open and not too soon after the last one: one a day, or one every few days. The thinking question takes turns with it, or comes when none is ready. Both make room when the day is full.
   const { level, kinds } = old.challenge, open = T.CHALLENGES.filter(k => k.hard <= level).map(k => k.id), rest = id => kinds[id] ? C.addDays(kinds[id].date, C.CHALLENGE_GAP[kinds[id].how]) : '';
   const anyReady = open.some(id => rest(id) <= today);
-  const hard = first ? 0 : C.puzzlesToday(old, today), thinks = day === 'language' && !weak && old.log.filter(e => e.done && e.day === 'language').length % 2 === 0; // on language days they take turns, but not for a child who has a hard time
+  const hard = first ? 0 : C.puzzlesToday(old, today), thinks = day === 'language' && !C.catchingUp(old, today) && old.log.filter(e => e.done && e.day === 'language').length % 2 === 0; // on language days they take turns, but not for a child who has a hard time
   // At the very end one of two picture questions with the same words may go (maths-sitting.js): 75 seconds are free then
   const packed = spent > space - 65 - 120 - 75, want = Math.min(thinks ? 0 : hard, open.filter(id => rest(id) <= today).length), got = of('challenge').length;
   assert.ok(got === want || !got && packed, `${got} challenge questions, not ${want}`);
   for (const { id } of of('challenge')) assert.ok(open.includes(id) && rest(id) <= today, `${id} came too soon`);
   assert.ok(of('think').length <= 1 && (of('think').length || first || got || packed), 'no thinking question');
   // A picture, a text or English first. Sums are few, words and the sentence come at the end.
-  assert.ok(['made', 'read', 'language'].includes(items[0].kind) && ['made', 'read', 'language'].includes(real[0].kind), items[0].kind);
+  assert.ok(['made', 'read', 'short', 'language'].includes(items[0].kind) && ['made', 'read', 'short', 'language'].includes(real[0].kind), items[0].kind);
   assert.ok(items.filter(i => i.extra).every(i => i.kind === 'math') && items.filter(i => i.extra).length < 5 + more); // extra sums make half of the maths typed (maths-sitting.js), so more picture questions bring more of them. They change no record
   assert.ok(of('math').length <= (weak ? 4 : 2) && of('word').length <= 3 && of('dict').length <= 1);
   const listen = items.findIndex(i => ['word', 'dict'].includes(i.kind));
@@ -195,7 +195,7 @@ function checkDay(old, s, today) {
   const maths = MAP.topics.filter(t => t.subject === 'maths');
   if (maths.filter(t => t.level >= 2 && good(t.id)).length >= 4) for (const t of maths) if (t.level < 2) sure.add(t.id);
   for (const id of [...sure]) if (progress[id]) sure.delete(id);
-  const topics = [...new Set(real.filter(i => !i.calm && i.kind !== 'read' && i.kind !== 'challenge' && i.id !== C.THINK_IDS[0]).map(T.topicOf).filter(Boolean))];
+  const topics = [...new Set(real.filter(i => !i.calm && !['read', 'short'].includes(i.kind) && i.kind !== 'challenge' && i.id !== C.THINK_IDS[0]).map(T.topicOf).filter(Boolean))];
   const add = old.placement.lines.add?.level, asked = add > 1 ? SUM_RUNGS[add - 1].map(id => T.SKILL_TOPIC[id]) : []; // "where to start" found that these come next
   for (const id of topics) if (topicIds.has(id) && !progress[id] && !sure.has(id) && !asked.includes(id)) for (const i of needed(id)) assert.ok(good(i) || sure.has(i), `${id} came before ${i}`);
   for (const id of topics) if (!topicIds.has(id) && !old.topics[id]) for (const i of T.OFF_MAP[id]) assert.ok(good(i) || sure.has(i) || old.topics[i]?.stage >= 2, `${id} came before ${i}`);
@@ -210,12 +210,13 @@ function checkDay(old, s, today) {
   for (const id of topics.filter(id => harder(id) && !progress[id])) for (const i of needed(id)) assert.ok(good(i) && !progress[i].guess || C.INDEX.byId[i].level < 2 && sure.has(i), `${id} came before ${i} was sure`);
   // Wrong last time: comes first, as many as there is room for. What was wrong on two days takes one place (two when there are many), so it does not hold up the rest.
   const stuck = C.stuckPoints(old, today), held = new Set(real.filter(i => !i.calm && stuck.has(T.topicOf(i)) && old.topics[i.id]?.stage === 0 && ['made', 'language'].includes(i.kind)).map(i => i.id));
+  const areas = C.metAreas(old), waits = new Set(Object.keys(T.AREAS).filter(a => !areas.has(a)).flatMap(a => T.AREAS[a]).flatMap(id => T.OFF_MAP[id] ?? [...needed(id)]));
   for (const list of [T.MADE, T.LANGUAGE_TOPICS]) assert.ok(list.filter(id => held.has(id)).length <= 2, 'too much that is stuck');
   for (const [k, records, list] of [['math', old.math, C.SKILL_IDS], ['word', old.words, C.WORD_IDS], ['made', old.topics, T.MADE], ['language', old.topics, T.LANGUAGE_TOPICS]]) {
     const wrong = list.filter(id => records[id]?.stage === 0 && records[id].due <= today && !stuck.has(T.topicOf({ kind: k, id })) && !harder(T.topicOf({ kind: k, id })) && !C.backTo(old, T.topicOf({ kind: k, id }), records[id], today).length), // wrong twice: it waits for what it needs first
       back = wrong.filter(id => ids(k).includes(id));
-    // One place may go to a big part of Year 2 that is due, and one or two to what is stuck
-    const others = ids(k).filter(id => !wrong.includes(id) && (stuck.has(T.topicOf({ kind: k, id })) || (!progress[T.topicOf({ kind: k, id })] || records[id]?.guess) && ['made', 'math'].includes(k)));
+    // One place may go to a big part of Year 2 that is due, to what such a part waits for, or to something new in the subject that had nothing new for four practices, and one or two to what is stuck or waits
+    const others = ids(k).filter(id => !wrong.includes(id) && (records[id]?.stage === 0 || waits.has(id) || (!progress[T.topicOf({ kind: k, id })] || records[id]?.guess) && ['made', 'math', 'language'].includes(k)));
     // A child who has a hard time gets one thing at a time that was wrong or is new, and else what went well before
     if (weak && !first) { if (of(k).length && wrong.length) assert.ok(ids(k).some(id => !records[id]?.stage) || ids(k).every(id => records[id].stage), `${k}: nothing that was wrong came back`); }
     else if (of(k).length) assert.ok(back.length >= Math.min(wrong.length, ids(k).length - Math.min(others.length, 2)), `${k}: wrong ones did not come back`);

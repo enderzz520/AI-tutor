@@ -61,7 +61,7 @@ test('right the first time and right again the next day: that is enough for two 
 });
 test('60 days, 9 in 10 right: Year 2 has begun, hardly anything of Year 3 is left, and nobody meets more than 3 new points a day', () => {
   const left = [1, 2, 3].map(seed => { const s = days(60, share(.9), seed), p = C.progressOf(s); return [2, 3].map(y => [...T.COVERED].filter(id => C.INDEX.byId[id].level === y && !p[id]).length); });
-  assert.ok(left.every(([two, three]) => two <= 2 && three <= 12), JSON.stringify(left)); // before: 28 of Year 3
+  assert.ok(left.every(([two, three]) => two <= 2 && three <= 15), JSON.stringify(left)); // before: 28 of Year 3. It was 12 at most until writing, short reads and quick sums took more of the time
 });
 test('one hard question about a whole part of maths: right, and the others are taken as known until they are asked. Wrong, and nothing is', () => {
   const [id, a, b] = T.MADE, item = { kind: 'made', id, level: 3, skips: [a, b] };
