@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const C = require('../core.js'), T = require('../topics.js'), R = require('../report.js'), { POINT_WORDS } = require('../points.js');
-const { pretendChild, seeded } = require('../tools/pretend-child.js');
+const { pretendChild, records, seeded } = require('../tools/pretend-child.js');
 const DAY = '2027-02-10', ORDER = 'mt_U0waNfD8PB', day = n => C.addDays(DAY, n);
 const done = (n, more = {}) => ({ date: day(n), seconds: 300, done: true, kind: 'practice', of: 10, right: 8, ...more });
 const ready = () => Object.assign(C.newState(), { placement: { ...C.newState().placement, done: true, date: day(-40) } });
@@ -196,7 +196,31 @@ test('what belongs to no knowledge point is kept too: a story, the sounds, later
   const { asks } = SOUNDS['sh, ch, th'], [m] = R.misses({ kind: 'which', id: 'sh, ch, th', n: 0, order: [1, 0, 2], given: 0 }, DAY); assert.equal(m.right, asks[0].word); assert.notEqual(m.said, m.right); assert.doesNotMatch(m.said + m.among, /[[\]]/);
   assert.deepEqual(R.misses({ kind: 'build', id: 'ship', tiles: ['ch', 'i', 'p', 'sh', 'e'], put: [0, 1, 2] }, DAY).map(x => [x.said, x.right]), [['ch-i-p', 'sh-i-p']]);
   const [silly, rhyme] = SILLY.igh[0], words = [['night', 'igh'], [silly, 'igh'], ['light', 'igh'], ['fight', 'igh', 'teach']];
-  assert.deepEqual(R.misses({ kind: 'decode', words, got: [false, false, true, false], chose: { 1: 'boat' } }, DAY).map(x => [x.said, x.right]), [['孩子听了示范，说和自己念的不一样', 'night'], ['boat', rhyme]]);
+  assert.deepEqual(R.misses({ kind: 'decode', words, got: [false, false, true, false], chose: { 1: 'boat' } }, DAY).map(x => [x.said, x.right]), [['听了示范，说和自己念的不一样', 'night'], ['boat', rhyme]]);
   assert.deepEqual(['hear', 'which', 'decode', 'word', 'think', 'dict', 'aloud'].map(R.otherOf), ['hear', 'sounds', 'sounds', 'word', 'think', 'dict', null]);
   const store = { hear: heard, lesson: [{ date: DAY, ask: 'a', said: '', right: 'b' }], constructor: heard }; assert.deepEqual(Object.keys(R.clean(store)), ['hear', 'lesson'], 'and it comes back from a backup');
+});
+
+// The samples that people look at come from this child. Its wrong answers go through BACKUP.noteMiss as on the page, so what is missing here is missing for a real child, too
+test('the pretend child keeps what went wrong: maths, language, reading and spelling, each with the question, what it gave and one thing to ask', () => {
+  const Q = require('../parent-asks.js'), seen = new Set(), was = [globalThis.KEY, globalThis.today, globalThis.localStorage];
+  for (const seed of [4, 5, 6]) {
+    const child = pretendChild(DAY, { seed }), text = records(child), store = JSON.parse(text['ai-tutor-missed']); assert.equal(text['ai-tutor'], JSON.stringify(child));
+    assert.doesNotThrow(() => C.importBackup(text['ai-tutor']));
+    for (const [topic, list] of Object.entries(store)) for (const m of list) {
+      const says = JSON.stringify([topic, m.ask, m.said, m.right]); seen.add(/^《/.test(m.ask) ? 'reading' : topic === 'word' || /^听写/.test(m.ask) ? 'spelling' : C.INDEX.byId[topic]?.subject ?? topic);
+      assert.ok(m.ask && m.said && m.right && m.date < DAY, says); if (!m.saidPic) assert.notEqual(m.said, m.right, says); assert.doesNotMatch(m.ask + m.said + m.right, /undefined|null|NaN|<\w|说还不会/, says);
+      if (!Object.hasOwn(R.OTHERS, topic) && topic !== 'challenge') assert.ok(Q.of(topic, m.ask).known, says);
+    }
+    const kept = R.build(child, store, DAY).weak.filter(w => !w.ear); assert.ok(kept.length);
+    for (const w of kept) assert.ok(store[w.id]?.length, `${w.id} has its question`);
+  }
+  for (const part of ['reading', 'spelling']) assert.ok(seen.has(part), [...seen].join()); assert.ok(seen.size > 3, [...seen].join());
+  assert.deepEqual([globalThis.KEY, globalThis.today, globalThis.localStorage], was, 'nothing of the pretended page stays');
+});
+test('a word that was typed wrong is shown, and so is the whole word with a wrong sound in it', () => {
+  const q = { kind: 'language', text: 'Write the word.', sentence: 'My *favrite fruit.', write: 'favourite', choices: [{ text: 'My' }, { text: 'favrite' }], answer: 1 };
+  assert.equal(R.miss({ ...q, tries: ['favorit'] }, DAY).said, 'favorit'); assert.match(R.miss({ ...q, tap: true, given: 1, tries: ['favorit'] }, DAY).said, /写成了 favorit/); assert.equal(R.miss({ ...q, unsure: true }, DAY).said, '说还不会');
+  const id = Object.keys(SOUNDS).find(id => SOUNDS[id].asks?.length), a = SOUNDS[id].asks[0], w = R.miss({ kind: 'which', id, n: 0, order: [0, 1, 2], given: 1 }, DAY); assert.equal(w.right, a.word); assert.equal(w.said, a.marked.replace(/\[.*\]/, a.wrong[0]));
+  assert.equal(R.miss({ kind: 'dict', id: 'a1', marks: [false, true, false], slips: ['because'] }, DAY).said, '没写对：because、标点');
 });

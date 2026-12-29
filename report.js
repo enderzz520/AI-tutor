@@ -28,12 +28,12 @@ const REPORT = (() => {
   function miss(item, date) {
     const cut = o => Object.fromEntries(Object.entries({ date, ...o }).filter(([k, v]) => v !== undefined && (!/pic$/i.test(k) || v && v.length <= PIC)).map(([k, v]) => [k, /pic$/i.test(k) ? v : String(v).slice(0, TEXT)]));
     if (item.kind === 'word') return cut({ ask: `听写：${WORDS[item.id].replace(new RegExp(`\\b${item.id}\\b`, 'i'), '____')}`, said: item.tries?.[0] ?? (item.wrote ? '' : UNSURE), right: item.id });
-    if (item.kind === 'dict') return cut({ ask: '听写整句', said: item.tries?.[0] ?? '', right: SENTENCES.find(s => s.id === item.id).text });
+    if (item.kind === 'dict') return cut({ ask: '听写整句', said: `没写对：${[...new Set(item.slips ?? []), item.marks?.[0] === false && !item.slips && '单词', item.marks?.[1] === false && '大写', item.marks?.[2] === false && '标点'].filter(Boolean).join('、')}`, right: SENTENCES.find(s => s.id === item.id).text });
     if (item.kind === 'read' || item.kind === 'short') {
       const q = readQuestion(item), tell = x => x === undefined || x === null ? '' : q.choices ? q.choices[x].text : q.order ? x.map(i => q.order[i]).join(' → ') : READING.sentences(q.passage)[x];
       return cut({ ask: `《${q.passage.title}》${plain(q.text)}`, said: plain(tell(item.missed ?? item.given)), right: plain(tell(q.answer)) });
     }
-    if (item.kind === 'which') { const { word, wrong } = SOUNDS[item.id].asks[item.n], all = [word, ...wrong.map(w => w.replace(/[[\]]/g, ''))]; return cut({ ask: `Which spelling is right? (${word})`, among: item.order.map(i => all[i]).join(' / '), said: all[item.order[item.given]] ?? UNSURE, right: word }); }
+    if (item.kind === 'which') { const { word, marked, wrong } = SOUNDS[item.id].asks[item.n], all = [word, ...wrong.map(w => marked.replace(/\[.*\]/, w))]; return cut({ ask: `Which spelling is right? (${word})`, among: item.order.map(i => all[i]).join(' / '), said: all[item.order[item.given]] ?? UNSURE, right: word }); }
     if (item.kind === 'build') return cut({ ask: '听一个词，把字母放进格子，一格一个音', said: item.put.map(i => item.tiles[i] ?? '_').join('-'), right: SOUND_WORDS.find(w => w.word === item.id).parts.join('-') });
     if (item.fix) return cut({ ask: `${item.text} ${item.sentence}`, said: item.slips ? `点错了 ${item.slips} 次${item.wrongs ? `：${item.wrongs.join('，')}` : ''}` : UNSURE, right: item.fix.map(f => `${f.shown} → ${f.choices[f.answer].text}`).join('；') });
     if (item.form) return cut({ ...formMiss(item), pic: item.picture || undefined });
@@ -43,13 +43,13 @@ const REPORT = (() => {
     const sentence = !q.sentence ? '' : q.inside?.mark ? q.inside.parts.map(([text, i]) => i === null ? text : ` [${q.choices[i].text}]`).join('') : q.write && !q.tap ? q.sentence.split(' ').map((w, i) => i === q.answer ? `[${w}]` : w).join(' ') : q.sentence.replace(/\*(\w+)/, '[$1]');
     const among = q.choices && !q.tap && !q.write && !q.choices[0].pic ? q.choices.map(c => plain(c.text)).join(' / ') : '';
     return cut({ ask: [plain(q.text), sentence].filter(Boolean).join(' '), among: among.length < 90 && among || undefined, pic: q.picture || undefined,
-      said: given === null || toldAll ? toldAll ? '看了完整讲解，没有自己答' : UNSURE : q.write && given === q.answer ? q.tap ? '找对了是哪个词，改的时候写错了' : '' : q.choices ? chosen(given) : number(q, given), right: q.write || (q.choices ? chosen(q.answer) + (q.inside?.right ? ` → ${q.inside.right}` : '') : number(q, q.answer)),
+      said: toldAll ? '看了完整讲解，没有自己答' : q.write && q.tries?.length ? `${q.tap ? '找对了是哪个词，写成了 ' : ''}${q.tries[0]}` : given === null ? UNSURE : q.choices ? chosen(given) : number(q, given), right: q.write || (q.choices ? chosen(q.answer) + (q.inside?.right ? ` → ${q.inside.right}` : '') : number(q, q.answer)),
       saidPic: given === null || toldAll ? undefined : q.choices?.[given]?.pic, rightPic: q.choices?.[q.answer]?.pic });
   }
   // One story or one round of words has many questions: each wrong one is kept by itself
   function misses(item, date) {
     if (item.kind === 'hear') { const t = LISTENING.find(t => t.id === item.id); return item.got.flatMap((ok, n) => { const [ask, right, wrong, , form] = t.ask[n], pick = item.picks?.[n]; return ok ? [] : [{ date, ask: `听《${t.title}》：${ask}`, said: String((form ? pick : [right, ...wrong][item.orders[n][pick]]) ?? ''), right: String(right) }]; }); }
-    if (item.kind === 'decode') return item.words.flatMap(([word, , again], n) => { const a = READ_OUT.askOf(word); return again || item.got[n] !== false ? [] : [{ date, ask: a ? `读这个没有意思的词：${word}。哪个词的${a.how === 'ends' ? '结尾' : '开头'}和它一样？` : `读这个词：${word}`, said: a ? item.chose?.[n] || UNSURE : '孩子听了示范，说和自己念的不一样', right: a ? a.words[0] : word }]; });
+    if (item.kind === 'decode') return item.words.flatMap(([word, , again], n) => { const a = READ_OUT.askOf(word); return again || item.got[n] !== false ? [] : [{ date, ask: a ? `读这个没有意思的词：${word}。哪个词的${a.how === 'ends' ? '结尾' : '开头'}和它一样？` : `读这个词：${word}`, said: a ? item.chose?.[n] || UNSURE : '听了示范，说和自己念的不一样', right: a ? a.words[0] : word }]; });
     return [miss(item, date)];
   }
   const size = store => JSON.stringify(store).length;
