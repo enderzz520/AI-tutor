@@ -195,7 +195,7 @@ test('after a first wrong answer there is always one question to think about, an
       const says = READING.nudge(q, i);
       assert.match(says, /\?/, `${t.id}: ${q.text}`);
       assert.ok(!/yellow (part|sentence)/.test(says), `${t.id}: nothing is yellow yet: ${says}`);
-      assert.match(READING.nudge(q, i, true), /yellow part/);
+      assert.match(READING.nudge(q, i, i), /yellow part/);
       if (q.choices) { const right = q.choices[q.answer].text.toLowerCase().replace(/\.$/, ''); assert.ok(!new RegExp(`(?<![\\w’])${right.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w’])`).test(says.toLowerCase()) || t.exam, `${t.id}: ${says} = ${right}`); }
     }
   });

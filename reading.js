@@ -90,8 +90,17 @@ const READING = (() => {
 
   // given: a choice, a sentence number, or the places in the order the child tapped them
   const right = (q, given) => q.order ? q.answer.every((n, i) => n === given[i]) : given === q.answer;
+  // Putting things in order: a list as long as the answer, null where nothing stands yet. last: the wrong order before. What was right in it stays, so only the others are done again.
+  const places = (q, last) => q.answer.map((n, i) => last?.[i] === n ? n : null);
+  // A tap on sentence n: it gets the next free place. Tapped again, it and the ones after it are out, but not those in kept.
+  function turn(list, n, kept) {
+    const at = list.includes(n) ? list.indexOf(n) : list.indexOf(null);
+    return list.includes(n) ? list.map((x, i) => i < at || kept[i] !== null ? x : null) : list.map((x, i) => i === at ? n : x);
+  }
+  // The buttons to put in order. Those that were wrong last time are marked until they stand somewhere new, the right ones are fixed.
+  const turns = (q, list, last) => { const kept = places(q, last); return `<div class="options turns">${q.order.map((s, i) => { const at = list.indexOf(i), ok = kept.includes(i); return `<button data-turn="${i}" aria-pressed="${at >= 0}" ${ok ? 'disabled' : ''} class="${ok ? 'right' : last && at < 0 ? 'moved' : ''}"><span class="turn">${at < 0 ? last ? '✗' : '' : at + 1}</span>${s}</button>`; }).join('')}</div>`; };
   // After a first wrong answer: one question to think about, and nothing is lit. The reason beside the choice, when it asks something; else the one for this question; else one for this kind. It says where to look: at levels 1 and 2 which part, and which words to find there.
-  // After a second one (again): the sentences of hint() are lit, and the child tries once more. The answer comes after the third.
+  // For an order it says first which ones are in the wrong place. After a second one (again: what that was): what is wrong with it, the sentences of hint() are lit, and the child tries once more. The answer comes after the third.
   // The name of the part that sentence n is in, as a child would find it on the page.
   function where({ body }, n) {
     let i = 0;
@@ -110,18 +119,22 @@ const READING = (() => {
     return words && place.includes(words) ? `Go back to ${place} and read it slowly.` : words ? `Go back to ${place} and find “${words}”.` : `Look at ${place} again.`;
   }
   function nudge(q, missed, again) {
-    if (again) return q.tap ? 'The answer is in the yellow part. Which sentence is it?' : q.order ? 'Read the yellow parts from the top. Which one comes first?' : 'Read the yellow part slowly. Then choose again.';
+    const off = q.order && `${places(q, again ?? missed).includes(null) && places(q, again ?? missed).some(x => x !== null) ? 'The orange ones are' : 'All of them are'} in the wrong place.`;
+    if (again !== undefined) return q.tap ? 'The answer is in the yellow part. Which sentence is it?' : q.order ? `${off} Read the yellow parts from the top. Which one comes first?` : `${told(q, again, true) || q.choices[again].why} Read the yellow part slowly. Then choose again.`;
     const own = q.choices?.[missed]?.why ?? '', n = source(q.passage.id).ask.findIndex(a => a.ask === q.text);
     const at = lookFor(q, n, missed);
     if (/[.?]$/.test(at)) return at;
-    const says = /\?(?!”)/.test(own) ? own : NUDGES[q.passage.id]?.[n] ?? (q.tap ? ANY.tap[q.kind] : q.order ? ANY.order : ANY.choose);
-    if (q.passage.level < 3 && !q.passage.exam && !q.passage.short) return q.order ? NUDGES[q.passage.id]?.[n] ?? `${look(q, at).slice(0, -1)}, and read on from there. Which of these things comes first?` : q.tap && q.kind === 'find' ? `${look(q, at)} Which sentence there answers the question?` : `${says === ANY.choose ? own : says} ${look(q, at)}`;
+    if (q.order) return `${off} ${NUDGES[q.passage.id]?.[n] ?? `${look(q, at).slice(0, -1)}, and read on from there. Which of these things comes first?`}`;
+    if (q.tap && at) return q.kind === 'find' && !NUDGES[q.passage.id]?.[n] ? `${look(q, at)} Which sentence there answers the question?` : `${NUDGES[q.passage.id]?.[n] ?? ANY.tap[q.kind]} ${look(q, at)}`;
+    const says = /\?(?!”)/.test(own) ? own : NUDGES[q.passage.id]?.[n] ?? (q.tap ? ANY.tap[q.kind] : ANY.choose);
+    if (q.passage.level < 3 && !q.passage.exam && !q.passage.short) return `${says === ANY.choose ? own : says} ${look(q, at)}`;
     return /\b(Look|Read|Find)\b/.test(says) ? says : `Look back at the text. ${says}`;
   }
   // What is said about a wrong choice when the answer is out. It tells, and asks nothing: a reason that is a question is left out, and so is what sends the child back to the text.
   // For the meaning of a word it says what the word can mean somewhere else, and that it does not mean that here. A third thing beside a wrong choice in the data is said just as it is.
-  function told(q, picked) {
-    if (q.choices[picked].after) return q.choices[picked].after;
+  // open: the answer is not out yet, so that third thing stays away.
+  function told(q, picked, open) {
+    if (!open && q.choices[picked].after) return q.choices[picked].after;
     const says = q.choices[picked].why.split(/(?<=[.!?…][”’)]*) +(?=[“A-Z0-9])/), asks = says.some(s => /\?$/.test(s));
     if (asks && !q.word) return '';
     const tells = says.filter(s => !/\?$/.test(s) && !/^(But |Now )?(look|read|find|count|think|check|try)\b/i.test(s)).join(' ');
@@ -197,7 +210,7 @@ const READING = (() => {
 
   // One kind, in the same shape as the kinds in the maths files. codes: the Australian Curriculum (version 9).
   const KINDS = [{ id: 'reading', name: '阅读', codes: ['AC9E2LY05', 'AC9E3LY05', 'AC9E2LY03', 'AC9E3LY03', 'AC9E2LE03', 'AC9E3LA10', 'AC9E2LA03', 'AC9E3LA04', 'AC9E3LE04', 'AC9E2LY01'], topics: [...new Set([...Object.values(TOPICS), ...data.flatMap(t => t.ask.map(q => q.topic).filter(Boolean))])], make }];
-  return { TEXTS, EXAM, SHORT, KINDS, make, ask, one, shortItem, sitting, meaning, right, hint, nudge, told, page, parts, sentences, toTeach, fit, pages, turnPage, WORDS, METHODS };
+  return { TEXTS, EXAM, SHORT, KINDS, make, ask, one, shortItem, sitting, meaning, right, places, turn, turns, hint, nudge, told, page, parts, sentences, toTeach, fit, pages, turnPage, WORDS, METHODS };
 })();
 
 if (typeof module !== 'undefined') module.exports = READING;

@@ -248,7 +248,7 @@ const READING_TEXTS_2 = [
       wrong: [['the baker’s cart', 'The baker got his wheels back.'], ['the town bells', 'The bells were unwrapped.'], ['the royal ponds', 'The ponds were filled again.']],
       why: 'The king’s bed was now at the top of the tallest tower.' },
     { kind: 'main', topic: 'mt_zlSoIKPyId', ask: 'Which would be the best new title for this story?', right: 'The Noisiest Man in the Palace', proof: ['Every night, a dreadful noise', 'there was only one person in the room', 'And at last, everybody else'],
-      wrong: [['The Parrot Who Would Not Talk', 'The parrot did what Ruby asked. He made the noise.'], ['The Frogs Who Woke the King', 'The king blamed the frogs, but it was not the frogs.'], ['The Girl Who Hid the Bells', 'The bells were wrapped up before Ruby came.']],
+      wrong: [['The Parrot Who Would Not Talk', 'The parrot did what Ruby asked. He made the noise.'], ['The Frogs Who Woke the King', 'The king blamed the frogs, but it was not the frogs.'], ['The Parrot Who Snored All Night', 'The parrot only copied a sound that he had heard. Who else was in the bedroom that night?']],
       why: 'The king blamed the frogs, the bells and the cart. But the noise was his own snoring!' },
   ] },
 
@@ -284,7 +284,7 @@ const READING_TEXTS_2 = [
     { kind: 'word', ask: 'Which sentence means that one penguin was missing? Tap it.', tap: 'One morning, I was one short',
       why: '“One short” does not mean that Grace is not tall. It means that there was one less than there should be.' },
     { kind: 'main', topic: 'mt_aFvsj35QzC', ask: 'Which would be the best new title for the whole text?', right: 'A Job Full of Feathers', proof: ['I count them', 'I have to do the sweeping', 'and I love it'],
-      wrong: [['A Day with Pickles', 'Pickles is only one of the penguins.'], ['The Penguin Who Ran Away', 'One penguin was missing, but she was only asleep.'], ['A Bus Ride to the Zoo', 'Grace talks about the bus, but only in one answer.']],
+      wrong: [['A Day with Pickles', 'Pickles is only one of the penguins.'], ['The Penguin Who Ran Away', 'One penguin was missing, but she was only asleep.'], ['Five O’Clock at the Zoo', 'Five o’clock comes only in the last answer. What are all the other answers about?']],
       why: 'Grace tells us about her job: counting, feeding, sweeping and saying goodnight to the penguins.' },
   ] },
 
@@ -314,7 +314,7 @@ const READING_TEXTS_2 = [
     { kind: 'craft', ask: 'The writer makes a joke for people who go to see the mango. Tap the joke.', tap: 'You can visit it, but',
       why: 'Nobody could take home a mango as tall as a building. But somebody did take it once!' },
     { kind: 'main', topic: 'mt_sMAcZW6vWM', ask: 'Which headline would fit this story just as well?', right: 'Giant Fruit Was Never Far Away', proof: ['The Big Mango was gone', 'close to its stand', 'The Big Mango was soon back'],
-      wrong: [['Giant Fruit Found by Police', 'The police were not even looking for it.'], ['Giant Fruit Gets a New Home', 'It went back on its own stand.'], ['Giant Fruit Found on a Farm', 'It was in the bush. There is no farm in this story.']],
+      wrong: [['Giant Fruit Found by Police', 'The police were not even looking for it.'], ['Giant Fruit Gets a New Home', 'It went back on its own stand.'], ['Giant Fruit Is Still Missing', 'It was missing on Monday. What did a man tell the radio station the next day?']],
       why: 'The whole world was talking about it, but the mango was in the bush, close to its stand.' },
   ] },
 
@@ -331,7 +331,7 @@ const READING_TEXTS_2 = [
     { kind: 'infer', ask: 'A mistake helped the farmer. Tap the sentence that tells you about the mistake.', tap: 'somebody set the farmer’s alarm clock wrong',
       why: 'The clock was set wrong. He got up hours before the others and ran while they were asleep.' },
     { kind: 'find', ask: 'What did the farmer wear for the race?', right: 'long trousers', proof: ['He was 61 years old'],
-      wrong: [['gumboots', 'He wore gumboots when he ran at home.'], ['a raincoat', 'It rained a lot at home, but the story does not talk about a raincoat.'], ['a farm hat', 'He was a farmer, but the story does not talk about a hat.']],
+      wrong: [['gumboots', 'He wore gumboots when he ran at home.'], ['running shorts', 'That is what you might expect a runner to wear. How did this man look different from the others?'], ['a farm hat', 'He was a farmer, but the story does not talk about a hat.']],
       why: 'He did not look like the others, because he was wearing long trousers.' },
     { kind: 'craft', ask: 'Which sentence helps you to picture how far they had to run? Tap it.', tap: 'It is like going around a running track',
       why: '875 is a big number, and it is hard to picture. You can picture a running track.' },
