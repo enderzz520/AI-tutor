@@ -145,7 +145,7 @@ const LANGUAGE_2 = (() => {
     { id: 'list', name: '列举的逗号', codes: ['AC9E2LA10'], topics: ['mt_ntqNLHsj5n'], make: commas },
     { id: 'speech', name: '引号', levels: [2, 3, 4], codes: ['AC9E4LA07', 'AC9E4LA12'], topics: [null], missing: '星图上没有“引号（直接引语）”', make: speech },
     { id: 'conj', name: '连词', levels: [1, 2, 3, 4], codes: ['AC9E2LA06', 'AC9E4LA06'], topics: ['mt_YXVQaufkKO', 'mt_wq-1OJ_8s5', 'mt_B8JOz79O6t'], make: joining },
-    { id: 'art', name: 'a、an、each、some', codes: ['AC9E2LA07'], topics: ['mt_RioBUxHz1X'], make: articles },
+    { id: 'art', name: '名词前的小词（a、this、each、many）', codes: ['AC9E2LA07'], topics: ['mt_RioBUxHz1X'], make: articles },
     { id: 'homo', name: '读音相同的词', levels: [1, 2, 3, 4], codes: ['AC9E3LA11', 'AC9E3LY12'], topics: ['mt_37QCuGOxFe'], make: sameSound },
     { id: 'comp', name: '比较的词', codes: ['AC9E2LA07', 'AC9E3LY10'], topics: [null], missing: '星图上没有“比较级和最高级”', make: comparing },
     { id: 'plural', name: '不规则复数', codes: ['AC9E1LY15', 'AC9E2LY11'], topics: ['mt_nFBLNoChD0'], make: plural },

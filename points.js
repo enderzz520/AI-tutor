@@ -150,7 +150,7 @@ const POINT_WORDS = Object.fromEntries(Object.entries({
   mt_ntqNLHsj5n: '列举时的逗号|「一共说了几样东西？每两样中间有什么隔开？」|comma, and',
   mt_YXVQaufkKO: '用 and 连起来|「这两句说的都要，用哪个词连？」|and',
   'mt_wq-1OJ_8s5': '用 because、but、when 连起来|「后半句是原因、转折，还是时间？」|because, but, when',
-  mt_RioBUxHz1X: '选 a、an、this、these|「后面这个词，一开口是什么音？一个还是好几个？」|a, an, this, these',
+  mt_RioBUxHz1X: '选 a、an、this、each、many|「后面这个词，一开口是什么音？一个还是好几个？」|a, an, this, each, many',
   mt_nFBLNoChD0: '不规则的复数|「一颗牙是 tooth，两颗呢？」|teeth, children, mice',
   mt_u7Jxjjatkh: '主语和动词要配|「是一只还是好几只？那动词后面要不要 s？」|The dog runs. The dogs run.',
   'mt_Of-WsrRQ8B': '过去、现在、将来|「把 yesterday 换成 tomorrow，动词要怎么改？」|yesterday, today, tomorrow',

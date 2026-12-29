@@ -100,7 +100,25 @@ const LANGUAGE_MORE = {
     The *butterflies that hatched in our classroom flew out of the window before the bell rang.
     We walked *quietly past the giant, but then the baby dropped her rattle.
     The *explorer took off his helmet because a bee had flown in through the gap.
-    The *engineer who built the bridge crossed it first, with her cat on a lead.`)],
+    The *engineer who built the bridge crossed it first, with her cat on a lead.
+    The *hammer was so heavy that two people had to carry it up the ladder.
+    We could not open the gate *because a very large pig was asleep against it.
+    A *spider had made its web across the door, so we climbed in through the window.
+    The *people who live on the hill can see the whale before anybody else does.
+    When the *teacher opened the piano, a family of mice ran out of it.
+    The *doctor listened to my chest and said that she could hear a song in there.
+    Our old *computer makes a noise like a sheep when we switch it on.
+    My *shoulder still hurts from the day when I carried the pumpkin home.
+    The *station was empty, but a cup of hot tea was standing on the bench.
+    Everybody in the *middle of the row had to stand up when the giant came in late.
+    The *squirrel hid so many nuts in my boot that I could not put it on.
+    The *message inside the bottle said that somebody needed more biscuits.
+    We drew a *circle on the grass so that the balloon would know where to land.
+    The *captain of the other team shook my hand and gave me half of his orange.
+    There was a *terrible smell in the bus until we found the old fish sandwich.
+    The *monster under the bridge only wanted somebody to play cards with.
+    My uncle has a *collection of clocks, and all of them show a different time.
+    I drew a *picture of my grandmother, but she said that it looked like the dog.`)],
 
   verb: [lines(`
     The spiders [are|is|am|be] having a party in the shed. :: + spiders
@@ -140,7 +158,7 @@ const LANGUAGE_MORE = {
     Two weeks ago Jack [lost|lose|losed|losing] his other front tooth. :: t Two weeks ago
     Yesterday the monkey [hid|hide|hided|hidden] my sandwich up a tree. :: t Yesterday
     Last term our school [bought|buy|buyed|buying] six noisy chickens. :: t Last term
-    This morning the cat [sprang|spring|springed|springing] onto the table. :: t This morning
+    This morning the cat [sprang|spring|springed] onto the table. :: t This morning
     Last Monday Grace [taught|teach|teached|teaching] her dog to shake hands. :: t Last Monday
     Yesterday the clown [stuck|stick|sticked|sticking] a feather on his nose. :: t Yesterday
     Last winter we [dug|dig|digged|digging] a tunnel through the snow. :: t Last winter
@@ -189,7 +207,7 @@ const LANGUAGE_MORE = {
     If you had shaken the bottle, it would have [sprayed|spray|sprays|spraying] everywhere. :: After “would have”, we use “sprayed”.
     The puppy that we found last winter has [grown|grew|grow|growing] bigger than the couch. :: After “has”, we use “grown”, not “grew”.
     I have never [seen|saw|see|seeing] a cow climb the steps of a library before. :: After “have”, we use “seen”, not “saw”.
-    The song that the campers had [sung|sang|sing|singing] was still stuck in my head on Monday. :: After “had”, we use “sung”, not “sang”.
+    The song that the campers had [sung|sang|sing|singed] was still stuck in my head on Monday. :: After “had”, we use “sung”, not “sang”.
     When Tom opened the lid, dozens of moths flew out and [filled|fill|fills|filling] the room. :: “Opened” and “flew” are in the past, so we use “filled”.
     As soon as the giant falls asleep, the mice creep out and [tie|tied|ties|tying] his shoelaces together. :: “Falls” and “creep” are about now, and “mice” means more than one: “tie”.
     While we were waiting for the ferry, a pelican [stole|steals|steal|stealing] Dad’s hot chips. :: “Were waiting” is in the past, so we use “stole”.
@@ -243,10 +261,30 @@ const LANGUAGE_MORE = {
     Are those my socks on the dog?
     When will the paint be dry?
     Could a mouse ride on a tortoise?
-    Has anyone seen my other glove?`),
+    Has anyone seen my other glove?
+    Where do the ducks go at night?
+    Can you hear the rain on the roof?
+    Who left the gate open?
+    Why does my soup smell like socks?
+    Is that your kite in the tree?
+    How did the frog get into my hat?
+    Have you fed the chickens yet?
+    Which way is the library?
+    Did anybody see a small grey donkey?
+    When does the last bus leave?
+    What are you hiding behind your back?
+    Do snails have teeth?
+    Will the ice hold a penguin?
+    Whose muddy boots are these?
+    Are we nearly at the beach?
+    Does your robot like toast?`),
     asksCalmly: lines(`
     How long does it take to boil an egg?
-    What do you call a baby goat?`),
+    What do you call a baby goat?
+    How far is it to the lighthouse?
+    What colour is a ripe plum?
+    How many eggs are in the nest?
+    What time does the baker get up?`),
     feels: lines(`
     What a clever dog you are!
     How funny that hat looks!`),

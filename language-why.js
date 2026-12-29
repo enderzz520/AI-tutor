@@ -278,20 +278,33 @@ const LANGUAGE_WHY = (() => {
 
   // ---------- Putting it together ----------
   // [text, slip] of a fourth choice, or nothing
-  const DOUBLE = set('drop slip hop hit put cut shut run sit swim win dig get let hug nap clap trip stop snap spin begin chat');
-  const ingOf = base => /(?:ie)$/.test(base) ? base.replace(/ie$/, 'ying') : DOUBLE.has(base) ? base + base.at(-1) + 'ing' : /[^e]e$/.test(base) ? base.slice(0, -1) + 'ing' : base + 'ing';
+  const NEVER_CHANGES = /^(put|hit|shut|cut)$/;
   const HOW_SPELT = { slowly: 'slowley', quietly: 'quietley', peacefully: 'peacefuly', carefully: 'carefuly', happily: 'happyly', sadly: 'sadley', kindly: 'kindely', patiently: 'patientley', heavily: 'heavyly', politely: 'politly' };
   function fourth(id, right, wrong, note, sentence) {
     if (id === 'homo') return MISSPELT[low(right)] && (([w, slip]) => [right === low(right) ? w : cap(w), slip])(MISSPELT[low(right)]);
     if (id === 'comp') return HOW_SPELT[right] && [HOW_SPELT[right], `It sounds right, but we write ${q(right)}. ${/ily$/.test(right) ? 'The y changes to i before “ly”.' : /fully$/.test(right) ? '“Ful” and “ly” together have a double l.' : right === 'politely' ? 'The word “polite” keeps its e.' : 'We just add “ly”.'}`];
     if (id === 'owner' && /[^s]s(’|’s)?$/.test(right) || id === 'owner' && /[a-z]’s$/.test(right)) { const s = wrong.find(w => /s’$/.test(w)) ?? (/s’$/.test(right) ? right : null); return s && !/^(child|m|wom|people|geese|firemen|oxen|deer|it|her|our|your|their)/.test(right) && right.includes('’') ? [`${s}s`, owners(`${s}s`, right)] : null; }
-    if (id !== 'tense' || right.includes(' ') || isIng(wrong.at(-1)) || isPast(right) && /beside us|very cross duck|top window/.test(sentence)) return null;
+    if (id !== 'tense' && !(id === 'verb' && NEVER_CHANGES.test(right)) || right.includes(' ') || isPast(right) && /beside us|very cross duck|top window/.test(sentence)) return null;
     const base = wrong.find(w => !isPast(w) && !MADE_UP.has(w) && !/s$/.test(w)) ?? (/^(put|hit|shut)$/.test(right) || !isPast(right) && !/s$/.test(right) ? right : null);
     if (!base || BE.has(base)) return null;
-    const made = isPast(right) && [`${base}ed`, `${base}d`, `${base}${base.at(-1)}ed`].find(w => MADE_UP.has(w) && !wrong.includes(w)), text = made || ingOf(base);
-    return [text, tenses(text, right, note)];
+    const made = isPast(right) && [`${base}ed`, `${base}d`, `${base}${base.at(-1)}ed`].find(w => MADE_UP.has(w) && !wrong.includes(w));
+    return made ? [made, tenses(made, right, note)] : null;
   }
   const KINDS = { apos: [LANGUAGE_DATA_2], verb: [LANGUAGE_DATA, verbs], class: [LANGUAGE_DATA], pron: [LANGUAGE_DATA, pronouns], prep: [LANGUAGE_DATA, prepositions], conj: [LANGUAGE_DATA_2, joins], art: [LANGUAGE_DATA_2, articles], homo: [LANGUAGE_DATA_2, sounds], comp: [LANGUAGE_DATA_2, comparisons], plural: [LANGUAGE_DATA_2, plurals], tense: [LANGUAGE_DATA_4, tenses], complex: [LANGUAGE_DATA_4, joins], owner: [LANGUAGE_DATA_4, owners] };
+  // Wrong words that no child writes there: “I am” is learnt early, and “Emma winning a goldfish” only shows that a word is missing. They go when two others are left
+  const ODD_THERE = { verb: /^(am|be)$|(?<!^(br|s|r|spr))ing$/, tense: /^(am|be)$|(?<!^(br|s|r|spr))ing$/, pron: /^(my|when|where)$/i, art: /^every$/i, comp: /^mostly / };
+  // For “is” and “has” and their family: what children mix up
+  const MIXED_UP = { is: 'are were', are: 'is was', was: 'were are', were: 'was is', am: 'is are', has: 'have haves', have: 'has haves' };
+  function natural(id, x, note) {
+    const right = x.choices[x.answer].text, mixed = id === 'verb' && !/^t /.test(note) && !/ (will|to|can|should|must|might|could|would|not|n’t) ___/.test(x.sentence) && MIXED_UP[low(right)];
+    const wrong = mixed ? mixed.split(' ').map(w => ({ text: right === low(right) ? w : cap(w), slip: w === 'haves' ? `We never say “haves”. With just one we say “has”, and with more than one we say “have”.` : verbs(w, right, note) }))
+      : x.choices.filter((c, i) => i !== x.answer && !ODD_THERE[id]?.test(c.text));
+    if (wrong.length < 2 || !mixed && wrong.length === x.choices.length - 1) return x;
+    const kept = x.choices.filter((c, i) => i === x.answer || wrong.some(w => w.text === c.text)).map(c => wrong.find(w => w.text === c.text) ?? c), fresh = wrong.filter(w => !kept.some(c => c.text === w.text));
+    const choices = [...kept, ...fresh]; // a new one goes in front of the answer, or behind it
+    if (fresh.length && x.answer % 2) choices.unshift(choices.pop());
+    return { ...x, choices, answer: choices.findIndex(c => c.text === right) };
+  }
   const plain = line => line.replace(/^.* >> /, '').replace(/ :: .*$/, '').replace(/\[([^|\]]+)[^\]]*\]/, '$1').replace('*', '').replace(' | ', ' ');
   // question: a finished one. rng: only for the place of a fourth choice
   function explain(id, question, lines, slip, rng) {
@@ -301,7 +314,7 @@ const LANGUAGE_WHY = (() => {
     const listed = line.match(/\[([^\]]+)\]/)[1].split('|'), [right, ...wrong] = listed;
     const all = choices.map((c, i) => i === answer ? c : { ...c, slip: slip(c.text, right, note, line, sentence, wrong.indexOf(c.text)) }), more = all.length === 3 && fourth(id, right, wrong, note, sentence);
     if (more && !listed.includes(more[0])) all.splice(Math.floor(rng() * 4), 0, { text: more[0], slip: more[1] });
-    return { ...question, choices: all, answer: all.findIndex(c => c.text === right) };
+    return natural(id, { ...question, choices: all, answer: all.findIndex(c => c.text === right) }, note);
   }
   for (const kind of [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_4.KINDS]) if (KINDS[kind.id]) {
     const [data, slip] = KINDS[kind.id], make = kind.make, lines = new Map((kind.id === 'apos' ? [...data.short, ...data.owner, ...data.owners] : data[kind.id].flat()).map(l => [plain(l), l]));
