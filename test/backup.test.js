@@ -44,6 +44,11 @@ test('the parent page says whether the browser agreed to keep the records', () =
   box['ai-tutor-kept'] = 'yes'; assert.match(B.parent([]), /浏览器已经答应长期保留这些记录。/); assert.doesNotMatch(B.parent([]), /请每周备份一次/);
   box['ai-tutor-kept'] = 'no'; assert.match(B.parent([]), /浏览器没有答应长期保留这些记录，请每周备份一次。/);
 });
+test('the backup keeps the friend the child chose, and an old file without one still comes back', () => {
+  globalThis.state = C.newState(); globalThis.hero = 'lucy';
+  assert.equal(JSON.parse(B.text()).hero, 'lucy');
+  delete globalThis.hero; assert.ok(!('hero' in JSON.parse(B.text())));
+});
 test('the reminder comes after more than 7 days without a backup', () => {
   const s = globalThis.state = C.newState(); delete box['ai-tutor-backup']; assert.equal(B.isLate(), false);
   s.log = [{ date: '2027-02-03' }]; assert.equal(B.isLate(), false); s.log[0].date = '2027-02-02'; assert.equal(B.isLate(), true);

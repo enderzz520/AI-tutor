@@ -150,8 +150,10 @@ function checkNow() {
 function listenCheck() {
   const { id, wrong, marks, told } = checkNow(), { check } = state.spell, piece = READ_OUT.PIECES[id], dates = Object.keys(check).sort().reverse(), fresh = dates[0] > addDays(today(), -7);
   const [first, last] = takesOf(id), take = last ?? first;
+  const special = Object.keys(state.spell.tricky).map(w => ({ w, id: READ_OUT.pieceOfWord(w) })).filter(x => x.id).slice(-5);
   return block('listen-check', '每周请大人听一段', fresh ? `这周听过了（${dayOf(dates[0])}）` : '这周还没听，大约 3 分钟', `
     <p>网页听不出孩子念得对不对，请您每周听一次。${first && last ? `先听第一次的录音（${dayOf(first.date)}），再听最近一次的（${dayOf(last.date)}），比一比有没有进步。也可以请孩子当面再读一遍。` : take ? `先放孩子 ${dayOf(take.date)} 的录音，也可以请孩子当面再读一遍。` : '这一段没有录音，请孩子当面读给您听。'}</p>
+    ${special.length ? `<p><b>请特别听这几个词：</b>${special.map(({ w, id }) => `<span lang="en">${w}</span>（<span lang="en">${READ_OUT.PIECES[id].title}</span>）`).join('、')}。</p>` : ''}
     <h3 lang="en">${piece.title}</h3><div class="check-piece" lang="en">${piece.lines.map(l => `<p>${l}</p>`).join('')}</div>
     ${take ? `<div class="takes">${takeButton(first, '放第一次的录音', 'check-told')}${takeButton(last, '放最近一次的录音', 'check-told')}</div>` : ''}
     <h3>留心这三个词</h3><p>念错了就点一下，打上叉。先不要打断，读完再一起练。</p>

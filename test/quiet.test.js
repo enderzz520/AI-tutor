@@ -18,7 +18,7 @@ test('the page speaks and plays in one place only, and not in a browser that a t
   const pages = fs.readdirSync(root).filter(f => /\.(js|html)$/.test(f)), sound = /speechSynthesis\.speak|\.play\(|new Audio|AudioContext|<audio/;
   assert.deepEqual(pages.filter(f => sound.test(read(f))), ['app.js', 'map-mine.js', 'read-aloud-page.js']); // the map has no app.js, the last one plays the child's own recordings
   const app = read('app.js');
-  for (const [start, noise] of [['function say(', 'speechSynthesis.speak'], ['function readAloud(', 'player.play()']]) {
+  for (const [start, noise] of [['function say(', 'speechSynthesis.speak('], ['function readAloud(', 'player.play()']]) {
     const body = app.slice(app.indexOf(start), app.indexOf('\n}\n', app.indexOf(start))), at = body.indexOf('if (navigator.webdriver) return;');
     assert.ok(at > 0 && at < body.indexOf(noise), start); assert.equal(app.split(noise).length, 2, noise);
   }
