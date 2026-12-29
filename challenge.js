@@ -370,7 +370,7 @@ const CHALLENGE = (() => {
     const path1 = times === 2 ? [0, 1, 2] : [0, times];
     return { topic: 'mt_Y9XKzLrUAZ', key: [name(start), dot, times].join(), text: `Turn this tile ${TURNS[times][0]}. How does it look now?`, picture: svg(show(start), 'A tile with a dot'), ...c,
       hints: ['Turn the page, or your head, in the same way. Watch the dot.', `Pick the ${start.find(x => x[2])[1] === 0 ? 'top' : 'bottom'} edge of the tile. Where does it go after ${TURNS[times][1]}?`],
-      steps: [times === 2 ? 'A half turn is two quarter turns. What was at the top is now at the bottom.' : times === 1 ? 'A quarter turn to the right moves the top edge to the right side.' : 'A quarter turn to the left moves the top edge to the left side.', 'Everything turns together, so the dot stays on the same square of the tile.', 'A flipped tile looks like the picture in a mirror. No turn can make that.'],
+      steps: [times === 2 ? 'Do two quarter turns. The top is now at the bottom.' : times === 1 ? 'A quarter turn to the right moves the top edge to the right side.' : 'A quarter turn to the left moves the top edge to the left side.', 'Everything turns together, so the dot stays on the same square of the tile.', 'A flipped tile is a mirror picture. No turn can make it.'],
       explain: svg(beside(path1.flatMap((t, i) => i ? [arrowPic(times === 3 ? 'left' : 'right'), show(turned(start, t))] : [show(turned(start, t))]), 14), 'The tile, turned step by step') };
   });
 
