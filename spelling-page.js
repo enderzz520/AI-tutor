@@ -1,13 +1,12 @@
 // The screens for spelling and listening. The rules are in spelling.js. First the child writes with the pen, then types the word with the letters on the screen,
 // and the page says what is right. Nobody can go on without writing, and nobody marks their own word.
-// In a practice a question is done with one hand only (q.by): one day all with the pen, the next all with the letters. With the pen the child looks and compares;
-// that alone lights no star (recordReview in core.js), the letters on another day do. Without q.by it is both: a practice that began before this was so.
+// In a practice a question is done with one hand only (q.by): words with the letters, on every 5th day with the pen, and a whole sentence always with the pen. With the pen the child looks and compares;
+// for a word that alone lights no star (recordReview in core.js), the letters on another day do. Without q.by it is both: a practice that began before this was so.
 const byKeys = q => q.by === 'keys', byPen = q => q.by === 'pen';
 function chooseHand(q) {
   const { hand } = state.session;
   if (!hand || q.by || q.ok !== undefined || q.wrote || q.shown || q.step || !(q.kind === 'word' || q.kind === 'dict' || q.kind === 'language' && q.write)) return;
-  q.by = q.kind === 'language' ? 'keys' : hand;
-  if (q.kind === 'dict' && byKeys(q)) q.hard = SPELLING.typedWords(q.id, Math.random);
+  q.by = { language: 'keys', dict: 'pen' }[q.kind] ?? hand;
 }
 const nice = text => text.replaceAll("'", '’');
 const inBold = marked => nice(marked).replace(/\[(.*?)\]/g, '<b>$1</b>');
@@ -84,12 +83,12 @@ const overSays = (first, now, no) => `<p class="verdict ${now || first ? '' : 'a
 const DICT_AFTER = ['caps', 'marks', 'end'];
 const dictStep = q => DICT_AFTER[(q.step ?? 0) - hardOf(q).length] ?? 'word';
 function dictView(q) {
-  if (!q.wrote && !q.shown && !byKeys(q)) return work(`${tools('Listen. Write the whole sentence.')}${voiceNote(q, SPELLING.textOf(q.id))}${pad(3)}`, `${hearButton}${noSound()}${typeButton(q)}`, 'listen');
+  if (!q.shown && (!q.wrote || byPen(q) && q.ok === undefined && dictStep(q) === 'end' && !strokes.length)) return work(`${tools('Listen. Write the whole sentence.')}${voiceNote(q, SPELLING.textOf(q.id))}${pad(3)}`, `${hearButton}${noSound()}${typeButton(q)}`, 'listen');
   const step = dictStep(q), words = SPELLING.wordsOf(q.id), hard = hardOf(q), bare = i => words[i].toLowerCase();
   if (step === 'word') {
     const now = spellStage(q), want = wanted(q), ahead = hard.slice(q.step ?? 0);
     const line = `<p class="gap">${words.map((w, i) => SPELLING.same(w, want) ? '<span class="slot blank" aria-label="Your answer"></span>' : ahead.some(h => SPELLING.same(h, w)) ? '…' : bare(i)).join(' ')}</p>`;
-    if (now === 'type') return lettersView(q, `${strokes.length ? 'Look at your writing. ' : byKeys(q) ? 'Listen. ' : ''}Type the missing word.`, line);
+    if (now === 'type') return lettersView(q, `${strokes.length ? 'Look at your writing. ' : ''}Type the missing word.`, line);
     if (now === 'fix') return fixView(q);
     return spellWork('fix', `<p class="word">${nice(want)}</p>${pad(3, true)}`, `<p class="verdict" role="status">${q.tries.length > 1 ? 'Now you have it.' : 'Yes, that is right.'}</p>${onward('dictNext', 'Go on')}`);
   }
@@ -172,7 +171,7 @@ const spellActions = {
   again() { playItem(current()); },
   hearWord({ word }) { say([word], 0.7); },
   seen() { answer(true); advance(); },
-  penDone() { const q = current(); if (!wroteEnough(q)) return; hush(); inkOf.set(q, strokes); q.wrote = true; if (q.kind === 'dict') q.hard ??= byPen(q) ? [] : SPELLING.twoWords(q.id, Math.random); delete q.peek; typed = ''; },
+  penDone() { const q = current(); if (!wroteEnough(q)) return; hush(); inkOf.set(q, strokes); q.wrote = true; delete q.ticks; if (q.kind === 'dict') q.hard ??= byPen(q) ? [] : SPELLING.twoWords(q.id, Math.random); delete q.peek; typed = ''; },
   penSame() { current().self = true; answer(true); advance(); },
   penNot() { current().self = true; answer(false); },
   cover() { const q = current(); delete q.peek; if (q.look) { delete q.look; playItem(q); } else {
@@ -198,7 +197,7 @@ const spellActions = {
   dictDone() {
     const q = current();
     if (strokes.length && !q.ticks?.length && !q.noTick) { q.noTick = true; return; } // perhaps it was overlooked
-    if (byPen(q)) { const words = SPELLING.wordsOf(q.id); q.marks[0] = SPELLING.hardWords(q.id).every(h => words.some((w, i) => SPELLING.same(w, h) && q.ticks?.includes(i))); } // no typing on this day: the hard words are the ticked ones
+    if (byPen(q)) { const words = SPELLING.wordsOf(q.id); q.marks[0] = SPELLING.hardWords(q.id).every(h => words.some((w, i) => SPELLING.same(w, h) && q.ticks?.includes(i))); } // nothing was typed: the hard words are the ticked ones
     if (strokes.length && q.ticks?.length) SPELLING.noteTicks(state, q.id, q.ticks); // no tick at all: nothing was looked at, so no word is written down as missing
     answer(q.marks.every(Boolean)); advance();
   },

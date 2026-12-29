@@ -37,7 +37,7 @@
 @media (orientation: landscape) { .doors { flex: 3 1 200px; max-height: 348px; } }
 
 /* Where the friend is (trip.js): on the Today button, on the page for a new place, and on the map (map.css) */
-.spot { flex: none; position: relative; display: block; aspect-ratio: 2; overflow: hidden; border: 3px solid #fffdf8; border-radius: 22px 16px 24px 15px / 16px 22px 15px 20px; }
+.spot { background: #cfe8f3; flex: none; position: relative; display: block; aspect-ratio: 2; overflow: hidden; border: 3px solid #fffdf8; border-radius: 22px 16px 24px 15px / 16px 22px 15px 20px; }
 .spot img, .today .spot img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .spot .who, .today .spot .who { position: absolute; left: 7%; bottom: 3%; width: auto; height: 56%; }
 .today .spot { height: min(100%, 150px); min-height: 0; }

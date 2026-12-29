@@ -535,7 +535,7 @@ async function languageDay(browser, engine, size, base) {
   await page.tap(`[data-hero=${size.startsWith('portrait') ? 'lucy' : 'rosebud'}]`);
   await press('[data-do=start]');
   const plan = (await saved()).session.items, asked = plan.filter(i => !i.example), nth = {}, wrong = [];
-  assert.deepEqual(asked.map(i => i.kind).join(' '), 'made short language language language made made made made made math math think build word word word dict hear');
+  assert.match(asked.map(i => i.kind).join(' '), /^made short language language language made made made made made math math think (sound which which |build )+(word ){3,7}dict hear$/); // the words are drawn by lot: a new sound comes with them, or boxes and more words. One hand leaves time for that
   assert.equal(asked.find(i => i.kind === 'math').id, 'times5and10');
   const reload = async () => { await page.reload(); await press('[data-do=start]'); }, verdict = () => page.innerText('.verdict');
   const ask = {
@@ -617,7 +617,7 @@ async function languageDay(browser, engine, size, base) {
       else { assert.ok(await page.isDisabled('[data-do=penDone]'), 'nothing written: it does not go on'); await t.scribble(); }
       if (by === 'pen') {
         await press('[data-do=penDone]:not([disabled])'); await layout('compare'); assert.equal(await page.innerText('.compare .word'), q.id); if (!n) await t.shot('9-spelling-compare');
-        await press(n ? '[data-do=penSame]' : '[data-do=penNot]'); assert.equal((await saved()).words[q.id].stage, n ? 1 : 0);
+        const old = (await saved()).words[q.id]; await press(n ? '[data-do=penSame]' : '[data-do=penNot]'); if (n) assert.deepEqual((await saved()).words[q.id], old, 'the pen alone changes nothing'); else assert.equal((await saved()).words[q.id].stage, 0);
         while (await page.evaluate(id => state.session && current().id === id, q.id)) await t.step(true);
         return;
       }
@@ -650,20 +650,16 @@ async function languageDay(browser, engine, size, base) {
       const before = await page.evaluate(() => window.spoken.length); await press('[data-do=again]');
       assert.deepEqual((await t.heard()).slice(-2), ['ahead ' + q.id, 'ahead ' + q.id]);
       assert.equal(await page.evaluate(() => window.spoken.length), before);
-      const pen = await page.evaluate(() => current().by) === 'pen';
-      if (pen) await t.write(text.slice(0, 16), text.slice(16));
+      assert.equal(await page.evaluate(() => current().by), 'pen'); const written = async () => { await t.scribble(); await press('[data-do=penDone]:not([disabled])'); };
+      await t.write(text.slice(0, 16), text.slice(16));
       await t.shot('10-sentence');
-      if (pen) await press('[data-do=penDone]:not([disabled])');
-      for (const word of await page.evaluate(() => current().hard)) {
-        assert.ok(!(await page.innerText('.gap')).includes(word)); await layout('sentence letters');
-        await t.letters(word); await press('[data-do=spellCheck]'); await press('[data-do=dictNext]');
-      }
+      await press('[data-do=penDone]:not([disabled])'); assert.equal(await page.locator('[data-letter]').count(), 0, 'one hand only');
       for (const n of caps) await page.tap(`[data-cap="${n}"]`); await press('[data-do=capsCheck]'); assert.equal(await verdict(), 'Yes, that is right.');
       await press('[data-do=home]'); await press('[data-do=start]'); assert.equal(await verdict(), 'Yes, that is right.'); await press('[data-do=dictNext]'); // the writing is still there
       await t.step(false); assert.equal(await verdict(), 'Not yet.'); await layout('marks hint'); await t.step(true); assert.equal(await verdict(), 'Yes, that is right.'); await press('[data-do=dictNext]'); assert.match(await page.innerText('.later-list'), /^Try these next time/);
-      if (pen) await t.ticks(text, 2); await t.shot('11-sentence-answer');
-      assert.deepEqual((await saved()).session.items.find(i => i.kind === 'dict').marks, [pen ? null : true, true, false]); // with the pen the words are judged by the ticks, on Next
-      await reload(); assert.equal(await page.locator('.pad').count(), 0); assert.equal(await page.innerText('.whole'), text); assert.ok(!/your writing/i.test(await page.innerText('.work')), 'after a refresh the writing is gone: the page must not say to look at it');
+      await t.ticks(text, 2); await t.shot('11-sentence-answer');
+      assert.deepEqual((await saved()).session.items.find(i => i.kind === 'dict').marks, [null, true, false]); // the words are judged by the ticks, on Next
+      await reload(); assert.equal(await page.locator('[data-tick]').count(), 0, 'after a refresh the writing is gone: the page must not say to look at it'); await written(); await t.ticks(text, 2); // written once more, and only that
       await press('[data-do=dictDone]');
     },
   };
@@ -1591,27 +1587,31 @@ async function childAlone(browser, engine, size, base) {
   await page.evaluate(() => { navigator.canShare = undefined; }); const [file] = await Promise.all([page.waitForEvent('download'), page.tap('.save-work button')]); assert.match(file.suggestedFilename(), /^practice-backup-/);
   await page.waitForFunction(() => /已下载/.test(document.querySelector('.save-work').innerText)); assert.equal(await page.locator('.home').count(), 1); await t.layout('saved from the home page');
   await page.evaluate(() => render()); assert.equal(await page.locator('.save-work').count(), 0, 'saved: the line is gone');
+  // Five weeks later the friend is somewhere, and the place can be seen on the Today button
+  await page.evaluate(s => localStorage.setItem('ai-tutor', s), JSON.stringify(pretendChild())); await page.reload(); await page.waitForSelector('.today .spot'); await page.waitForFunction(() => [...document.querySelectorAll('.today .spot img')].every(i => i.complete));
+  const place = await page.evaluate(() => { const [scene, who] = document.querySelectorAll('.today .spot img'), r = scene.getBoundingClientRect(); return { n: TRIP.at(state), src: scene.getAttribute('src'), drawn: scene.naturalWidth > 0 && who.naturalWidth > 0, wide: r.width, high: r.height }; });
+  assert.ok(place.n > 2 && place.drawn && place.wide > 200 && place.high > 100, JSON.stringify(place));
   await t.close();
 }
 
-// Spelling: one day only the pen, the next day only the letters. Never both in one question
+// Spelling: words with the letters or, on some days, the pen. A sentence with the pen. Never both in one question
 async function oneHand(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press, saved } = t;
   for (const hand of ['pen', 'keys']) {
     await t.edit("for (const k in s) delete s[k]; Object.assign(s, newState()); s.placement.done = true; const word = id => ({ kind: 'word', id, last: true }); s.log = [{ date: arg[1], seconds: 0, done: false, kind: 'practice', door: 'listen' }]; s.session = { date: arg[1], door: 'listen', at: 0, kind: 'practice', pos: 0, more: true, hand: arg[0], items: [word('because'), word('friend'), { kind: 'dict', id: 'b9', marks: [null, null, null] }] };", [hand, C.dateStr(new Date())]);
-    await press('[data-door=listen]'); const used = new Set(), seen = new Set();
+    await press('[data-door=listen]'); const used = { word: new Set(), dict: new Set() }, seen = new Set();
     for (let n = 0; await page.locator('.work').count(); n++) {
       assert.ok(n < 60, 'it never ends');
-      const q = await page.evaluate(() => { renderedAt = 0; return { id: current().id, tries: current().tries?.length ?? 0, ok: current().ok }; });
-      if (await page.locator('.pad:not([data-fixed])').count()) used.add('pen'); if (await page.locator('[data-letter]').count()) used.add('keys');
+      const q = await page.evaluate(() => { renderedAt = 0; return { id: current().id, kind: current().kind, tries: current().tries?.length ?? 0, ok: current().ok }; });
+      if (await page.locator('.pad:not([data-fixed])').count()) used[q.kind].add('pen'); if (await page.locator('[data-letter]').count()) used[q.kind].add('keys');
       await t.layout(`${hand} ${q.id}`); seen.add(await page.locator('.work').getAttribute('class'));
       if (process.env.ALONE) await page.screenshot({ path: path.join(process.env.ALONE, `${engine}-${size}-${hand}-${n}.png`) });
       if (await page.locator('[data-tick]').count() && !await page.locator('[aria-pressed=true]').count()) for (const b of await page.locator('[data-tick]').all()) await b.tap();
       await t.step(q.id !== 'because' || q.ok === false); // the first word is wrong the first time
     }
-    assert.deepEqual([...used], [hand]);
+    assert.deepEqual([[...used.word], [...used.dict]], [[hand], ['pen']]);
     const { words, dict, log } = await saved();
-    assert.deepEqual([words.because.stage, words.friend.stage, dict.records.b9.ok, log.at(-1).dict.marks], [0, hand === 'pen' ? 1 : 2, true, [true, true, true]], hand); // own look at the pen writing lights nothing
+    assert.deepEqual([words.because.stage, words.friend?.stage, dict.records.b9.ok, log.at(-1).dict.marks], [0, hand === 'pen' ? undefined : 2, true, [true, true, true]], hand); // own look at a word written with the pen lights nothing
   }
   await t.close();
 }

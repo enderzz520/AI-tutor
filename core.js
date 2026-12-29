@@ -33,7 +33,7 @@ const SHORT_REST = 4; // a few lines to read with two questions: on three of fou
 // The doors of the home page: always open, one kind of thing each. Reading: one short text.
 const DOORS = { maths: { made: 5 }, challenge: { challenge: 3 }, reading: {}, language: { language: 5 }, listen: { word: 5, dict: 1 } };
 // A guess at the seconds a slow child needs. Change them here when real times are known. What goes first when a day comes out too long is in startSession.
-const SECONDS = { math: 30, language: 40, write: 80, fix: 150, made: 75, think: 120, challenge: 120, word: 55, dict: 160, short: 120, example: 25 }; // write: find the wrong word and write it. fix: put 3 or 4 mistakes in a text right. word, dict: as long as by hand first, then typed. SPELLING.extend knows that one hand is quicker
+const SECONDS = { math: 30, language: 40, write: 80, fix: 150, made: 75, think: 120, challenge: 120, word: 55, dict: 160, short: 120, example: 25 }; // write: find the wrong word and write it. fix: put 3 or 4 mistakes in a text right. word, dict: as long as by hand first, then typed. One hand is quicker: SPELLING.ONE_HAND
 const SOUND_SECONDS = 65; // kept free on language days: SPELLING.extend teaches a new sound in it
 const READ_SECONDS = { 1: { text: 110, ask: 32 }, 2: { text: 150, ask: 38 }, 3: { text: 220, ask: 40 }, 4: { text: 300, ask: 42 }, 5: { text: 280, ask: 44 } }; // by level: 60 to 100, 100 to 180, 180 to 280 and 280 to 380 words. 5: up to 350, and more to think about
 const CHALLENGE_GAP = { not: 3, help: 7, alone: 7 }; // days until the same kind of challenge question comes again in Today
@@ -603,6 +603,7 @@ function estimate(items) {
   let text = null;
   return items.reduce((n, i) => {
     if (i.example) return n + SECONDS.example;
+    if (i.secs) return n + i.secs; // a word done with one hand (SPELLING.extend)
     if (i.minutes) return n + i.minutes * 60; // a lesson, or a step of a text
     if (i.kind === 'quick') return n + QUICK_SUMS.SECONDS;
     if (READ_OUT.SECONDS[i.kind]) return n + READ_OUT.secondsOf(i);
@@ -1046,7 +1047,7 @@ function recordReview(state, records, item, before, today, clean) {
   if (records[item.id]?.guess && (!item.ok || item.last && !item.fill && !item.self)) settle(records, item.id, item.ok, item.kind === 'math' ? SUM_RUNGS : [WORD_GROUPS.find(([, list]) => list.some(([word]) => word === item.id))?.[1].map(([word]) => word) ?? SOUNDS[GROUP_OF[item.id]].words], today);
   if (!item.ok) { records[item.id] = item.kind === 'math' ? slip(records[item.id], today) : { stage: 0, due: today }; return; }
   if (item.fill || !item.last || (item.kind === 'math' && !item.one && !before.ok)) return;
-  if (item.self) { const r = records[item.id]; records[item.id] = r?.stage > 1 ? { ...r, due: addDays(today, GAPS[r.stage] - 1) } : { stage: 1, due: addDays(today, 1) }; return; } // written with the pen and looked at by the child: soon again, then with the letters. Not on the day that a step up would give, or growth.js takes it for one
+  if (item.self) return; // written with the pen and looked at by the child: nothing is proved yet, and nothing has to wait for it. The letters come on the next day
   records[item.id] = item.kind === 'math' && clean && records[item.id]?.stage !== 0 ? quickly(records[item.id], today) : after(records[item.id], today);
 }
 
@@ -1419,6 +1420,6 @@ function importBackup(text, lost = null) {
 }
 
 if (typeof module !== 'undefined') {
-  Object.assign(globalThis, { levelOf, estimate, LIMIT_SECONDS, SKILL_IDS, repeatable, entryOf, backTo, isHarder, mathsLevel, pastEasy }); // maths-sitting.js needs them
+  Object.assign(globalThis, { levelOf, estimate, LIMIT_SECONDS, SKILL_IDS, repeatable, entryOf, backTo, isHarder, mathsLevel, pastEasy, struggles }); // maths-sitting.js and spelling.js need them
   module.exports = { mathsLevel, pastEasy, doesTop, checkLeft, openTexts, steadyReader, pickChallenges, pausedPoints, thinkTurn, TODAY_SECONDS, enoughToday, easierFirst, easierPoints, catchingUp, backTo, lessonForTwo, firstLesson, struggles, examDay, MOST_SECONDS, writingToday, wroteForToday, puzzlesToday, canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
 }

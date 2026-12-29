@@ -142,9 +142,9 @@ test('dictation: a child who knows the easy sentences gets the next level, and a
 
 // ---------- Records ----------
 // Goes through one practice the way the page does. right(item) answers.
-function practise(s, day, right, rng, door = 'today') {
+function practise(s, day, right, rng, door = 'today', both = false) {
   C.openDoor(s, day, door, rng);
-  s.session.hand = S.hand(s, day); // the pen one day, the letters the next, as app.js does it
+  if (!both) s.session.hand = S.hand(s, day); // as app.js does it. both: every word with the pen and then with the letters, as it was before
   S.extend(s, day, rng, C.estimate(s.session.items.filter(i => !i.calm)));
   const { items, kind, hand } = s.session;
   while (s.session) {
@@ -238,15 +238,19 @@ test('wrong twice: back on another day, look first. Right the first time: one st
   S.note(s, { id: 'sky', ok: true }, true, DAY); assert.deepEqual(s.words.sky, { stage: 2, due: '2027-02-08' });
 });
 
-test('one hand a day: the pen and the letters take turns, and the pen alone proves nothing', () => {
+test('one hand for a word: the letters, on every 5th day the pen, and the pen alone proves nothing', () => {
   const s = C.newState(); s.placement.done = true; const hands = [];
-  for (let d = 0; d < 4; d++) { const day = C.addDays(DAY, d); for (const door of ['today', 'listen']) { C.openDoor(s, day, door, seeded(d)); hands.push(S.hand(s, day)); s.session = null; s.parked = {}; } }
-  assert.deepEqual(hands, ['pen', 'pen', 'keys', 'keys', 'pen', 'pen', 'keys', 'keys'], 'the same all day');
-  assert.equal(S.hand({ log: [], session: { kind: 'check' } }, DAY), 'keys', 'where to start: the letters');
+  for (let d = 0; d < 10; d++) { const day = C.addDays(DAY, d); for (const door of ['today', 'listen']) { C.openDoor(s, day, door, seeded(d)); hands.push(S.hand(s, day)); s.session = null; s.parked = {}; } }
+  assert.equal(hands.map(h => h[0]).join(''), 'kkkkkkkkppkkkkkkkkpp', 'the same all day');
+  assert.equal(S.hand({ log: Array.from({ length: 4 }, (_, d) => ({ date: C.addDays(DAY, d - 5), kind: 'practice' })), session: { kind: 'check' } }, DAY), 'keys', 'where to start: the letters');
   const look = (before, ok) => { const s = C.newState(); s.placement.done = true; if (before) s.words.zoo = { ...before }; C.openDoor(s, DAY, 'listen', seeded(1)); s.session.items = [{ kind: 'word', id: 'zoo', last: true, self: true }]; C.record(s, ok, DAY); S.note(s, s.session.items[0], !before, DAY); return s.words.zoo; };
-  assert.deepEqual([look(null, true), look({ stage: 0, due: DAY }, true), look({ stage: 1, due: DAY }, true)], Array(3).fill({ stage: 1, due: C.addDays(DAY, 1) }), 'the letters come the next day');
-  assert.deepEqual([look({ stage: 2, due: DAY }, true), look({ stage: 2, due: DAY }, false).stage], [{ stage: 2, due: C.addDays(DAY, 6) }, 0]);
-  for (const { id } of SENTENCES) { const words = S.typedWords(id, seeded(4)), at = words.map(w => S.wordsOf(id).findIndex(x => S.same(x, w))); assert.ok(words.length >= 2 && at.every((n, i) => n >= 0 && (!i || n > at[i - 1])) && S.hardWords(id).every(h => words.includes(h)), id); }
+  for (const before of [undefined, ...[0, 1, 2].map(stage => ({ stage, due: DAY }))]) { assert.deepEqual(look(before, true), before, 'nothing changes, so the letters come the next day'); assert.equal(look(before, false).stage, 0); }
+});
+
+test('60 days of Today with one hand: more words are learnt than with both hands for every word, and as many sentences are written', () => {
+  const sum = both => { let learnt = 0, sentences = 0; for (let seed = 1; seed <= 6; seed++) { const s = C.newState(), rng = seeded(seed); for (let d = 0; d < 60; d++) sentences += practise(s, C.addDays(DAY, d), () => rng() < .9, rng, 'today', both).filter(i => i.kind === 'dict').length; learnt += Object.values(s.words).filter(r => r.stage > 1 && !r.guess).length; } return [learnt / 6, sentences / 6]; };
+  const [now, before] = [sum(false), sum(true)]; console.log('one hand, both hands:', now, before);
+  assert.ok(now[0] > before[0] && now[1] > before[1] - 1);
 });
 
 test('the Listen door has new words even when core.js gives none', () => {

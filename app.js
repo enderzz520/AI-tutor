@@ -446,7 +446,7 @@ const actions = {
     navigator.storage?.persist?.().catch(() => {}); // asks Safari not to clear the records away
     won = '';
     openDoor(state, today(), door);
-    if (!state.session.pos && !state.session.more && (state.session.items[0].example || state.session.items[0].ok === undefined)) state.session.hand ??= SPELLING.hand(state, today()); // spelling with the pen, or with the letters
+    if (!state.session.pos && !state.session.more && (state.session.items[0].example || state.session.items[0].ok === undefined)) state.session.hand ??= SPELLING.hand(state, today()); // the words of today with the pen, or with the letters
     SPELLING.extend(state, today(), Math.random, estimate(state.session.items.filter(i => !i.calm)));
     enterQuestion();
     fetchClips();
