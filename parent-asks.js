@@ -48,6 +48,10 @@ Write the underlined word the right way|画线的词拼错了，写出对的|「
 One word is the wrong word|句子里有一个词用错了，读音一样，写法和意思不同：找出来改对|「这个词读音一样的还有哪个？这里说的是哪个意思？」
 There (is|are) # mistakes?|这一小段里有 {2} 处错：一处一处点出来改对|「读一句停一下，哪里看着或听着不对？」
 Which sentence is written correctly|哪一句写得完全对？看大写和标点|「每一句从头看到尾：开头、名字、句末，哪里不一样？」
+Three parts are marked. Which one is wrong|句子里标出了三处，哪一处写错了|「三处一处一处读出声：哪一处看着或听着不对？该怎么写？」
+One comma is missing|句子里少了一个逗号，该放在哪里|「读出声，在哪里会停一下？一共说了几样东西？」
+One full stop is missing|这里少了一个句号，该放在哪里|「读出声，第一句话到哪里说完？后面又是谁做了什么？」
+One * is missing: * Where does it go|句子里少了一个标点，该放在哪里|「读出声，在哪里停？哪几个字是说出来的话？」
 Which one is written correctly|哪一个写得完全对？看大写和标点|「读出声，一句话到哪里说完？那里有没有标点，下一句开头大写了吗？」
 Both sides of the equals sign are worth the same|等号两边一样多，缺的数是多少|「先算没有缺数的那一边，一共是多少？另一边还差多少？」
 Work it out in your head|心算：不用笔|「加减的是几个百、几十，还是几个？只变哪一位？」
@@ -723,6 +727,7 @@ What goes after “*”|“{1}”后面接哪个词，合成对的词|「一个�
 Tap the word that is made|点出由两个小词合成的词|「哪个词能从中间切开，两边都是你认识的词？」
 Which word|句子说的是哪个合成的词|「两个小词各是什么意思？合起来是不是句子说的？」`,
     mt__3hJj0H4HF: `
+Which word fits in both|哪个词放进两句都对？它有两个意思|「把每个词两句都放一放，哪个两句都说得通？在两句里各是什么意思？」
 What does “*” mean|“{1}”有好几个意思，在这句里是哪一个|「把每个意思放回句子里，哪个说得通？哪个词告诉你？」`,
     'mt_6-MYToNZ39': `
 Look for clues. What does “*” mean|从前后的话猜“{1}”是什么意思|「盖住这个词，你会填什么？前后哪句话告诉你的？」`,
