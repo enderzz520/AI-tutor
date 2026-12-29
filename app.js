@@ -576,7 +576,7 @@ app.addEventListener('pointerdown', e => {
   const b = e.target.closest('[data-hold]');
   if (!b) return;
   b.classList.add('holding');
-  hold = setTimeout(() => { hush(); if (b.dataset.hold === 'marks') openMarks(); else screen = 'parent'; if (b.dataset.hold === 'backup') openBlocks.add('backup'); render(); if (b.dataset.hold === 'backup') app.querySelector('.block.backup').scrollIntoView(); }, 3000);
+  hold = setTimeout(() => { hush(); if (b.dataset.hold === 'marks') openMarks(); else screen = 'parent'; render(); }, 3000);
 });
 for (const type of ['pointerup', 'pointercancel', 'pointerout']) app.addEventListener(type, release);
 app.addEventListener('contextmenu', e => { if (e.target.closest('[data-hold]')) e.preventDefault(); });

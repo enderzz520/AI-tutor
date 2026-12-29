@@ -95,7 +95,7 @@ const BACKUP = (() => {
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     done('备份文件已下载，在「文件」App 的「下载」里。', lost);
   }
-  function done(line, lost) { mark(); saying = line + lost; if (screen === 'parent') render(); }
+  function done(line, lost) { mark(); say(line + lost); if (screen === 'parent') render(); }
 
   // ---------- In ----------
   async function restore(raw) {
@@ -137,15 +137,15 @@ const BACKUP = (() => {
   const lastDay = () => { const d = read('-backup'); return /^\d{4}-\d\d-\d\d$/.test(d ?? '') ? d : null; };
   const lastSays = () => lastDay() ? `上次备份 ${lastDay()}` : isLate() ? '' : '还没有备份过'; // late: the first screen says it, once
   // More than 7 days since the last one, or since the first practice
-  function isLate(days = EVERY) { const from = lastDay() ?? state.log[0]?.date; return !!from && daysSince(from) > days; }
+  function isLate() { const from = lastDay() ?? state.log[0]?.date; return !!from && daysSince(from) > EVERY; }
   // Over the road at the top of a question: what the child answers now is not being kept. app.js calls it after every save and every new screen
   function saveSign() {
     const on = saveFailed && ['work', 'lesson'].includes(screen), sign = document.getElementById('save-sign');
     if (on && !sign) document.body.append(Object.assign(document.createElement('p'), { id: 'save-sign', textContent: 'Please get a grown-up. This iPad cannot save your answers.' })); else if (!on) sign?.remove();
     document.getElementById('save-sign')?.setAttribute('role', 'alert');
   }
-  // On the home page, next to the button for grown-ups: a small dot after two weeks. Nothing is said to the child
-  const dot = () => isLate(2 * EVERY) ? '<i class="backup-dot" aria-hidden="true"></i>' : '';
+  // At the foot of the home page, so also after Today: one line for the parent, in Chinese, and one tap makes the file. All doors stay open
+  const homeLine = () => isLate() ? `<p class="save-work" lang="zh-CN"><span class="backup-says" role="status">给家长：${lastDay() ? `${daysSince(lastDay())} 天没备份了` : '还没有备份过'}</span><button data-backup="save">备份</button></p>` : '';
   const onHome = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   function reminder() {
     if (onHome() && !state.log.length) return '<p class="remind">这个图标里还没有记录。以前在 Safari 里练过的话，先到下面「备份、恢复、换 iPad」里选备份文件恢复，再让孩子练。</p>';
@@ -192,7 +192,7 @@ const BACKUP = (() => {
       restore(raw);
     });
   }
-  return { saveSign, setBroken, brokenCopies, moved, lostSays, dot, questions, noteMiss, packInk, unpackInk, text, mark, restore, isLate, lastSays, reminder, parent };
+  return { saveSign, setBroken, brokenCopies, moved, lostSays, homeLine, questions, noteMiss, packInk, unpackInk, text, mark, restore, isLate, lastSays, reminder, parent };
 })();
 
 if (typeof module !== 'undefined') module.exports = BACKUP;

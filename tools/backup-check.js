@@ -64,12 +64,12 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
     assert.deepEqual(await t.saved(), JSON.parse(JSON.stringify(C.importBackup(old)))); assert.equal((await t.saved()).log.length, child.log.length); note(`an old backup: all ${child.log.length} practices are there`);
     await t.close();
   }
-  { // One bad record: only that one goes, today's practice goes on, and the parent page says so. Two weeks without a backup: a dot
+  { // One bad record: only that one goes, today's practice goes on, and the parent page says so. Two weeks without a backup: the line on the home page
     const t = await ipad({ ...records, 'ai-tutor-backup': C.addDays(today, -15) }, noShare), { page } = t;
     await page.locator('[data-door=today]').tap(); await page.waitForSelector('.work'); const was = await t.saved(), word = Object.keys(was.words)[0], bad = structuredClone(was); bad.words[word] = 5; bad.log[0].seconds = null;
     await page.evaluate(s => { screen = 'start'; localStorage.setItem('ai-tutor', s); }, JSON.stringify(bad)); await page.reload(); await page.waitForTimeout(400);
     const now = await t.saved(), want = structuredClone(was); delete want.words[word]; want.log.shift(); want.session.at--; assert.deepEqual(now, want);
-    assert.equal(await page.locator('.home .warn').count(), 0); assert.equal(await page.locator('.for-adults .backup-dot').count(), 1); await t.shot('late-home');
+    assert.equal(await page.locator('.home .warn').count(), 0); assert.equal(await page.locator('.foot .save-work').count(), 1); await t.shot('late-home');
     await t.parent(); assert.match(await page.innerText('.parent > .warn'), /有 2 条记录坏了，没有用（[^）]*拼写[^）]*）。其余的都还在/); assert.match(await page.innerText('.remind'), /已经 15 天没备份了/); await t.shot('one-bad');
     assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ai-tutor-broken')).map(k => localStorage.getItem(k))), [JSON.stringify(bad)]);
     note('one bad record: only that one goes, the practice goes on, and the text is set aside'); await t.close();
