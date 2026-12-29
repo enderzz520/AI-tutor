@@ -167,4 +167,10 @@ body.mine > :not(#mine, #back) { display: none !important; }
 #mine .got { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #mine ul { flex: 0 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; list-style: none; }
 #mine li { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 14px; background: #0d172bc4; font-size: 23px; line-height: 1.25; }
+/* Where the friend has been (trip.js): the newest place first, the older ones to the right */
+#mine .trip { flex: none; } #mine .trip p { margin-top: 8px; font-size: 20px; }
+#mine ol { display: flex; flex-direction: row; gap: 14px; margin: 0; padding: 0 0 4px; list-style: none; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+#mine .trip li { flex: none; width: 190px; min-height: 0; padding: 0; display: block; border: 0; background: none; font-size: 19px; line-height: 1.25; text-align: center; } #mine .trip .hidden { order: -1; }
+#mine .spot { position: relative; display: grid; place-items: center; aspect-ratio: 2; margin-bottom: 4px; overflow: hidden; border: 2px solid var(--line); border-radius: 14px; font: 600 40px var(--title); } #mine .hidden .spot { border-style: dashed; border-color: #ffd24c; }
+#mine .spot img { display: block; width: 100%; height: 100%; } #mine .spot .who { position: absolute; left: 7%; bottom: 3%; width: auto; height: 56%; }
 @media (max-width: 700px) { #mine ul { grid-template-columns: 1fr; } #mine .near b { font-size: 26px; } #mine .near .star { width: 64px; } }
