@@ -2034,7 +2034,8 @@ async function toPlan(t, slip) {
   if (slip) { for (const hint of [/^Not that one yet\. Look for/, /yellow/]) { await press(`[data-n="${parts - 1}"]`); assert.match(await page.innerText('.says'), hint); await t.layout('writing, wrong order'); } }
   for (let i = 0; i < parts; i++) await press(`[data-n="${i}"]`);
   await t.shot('writing-1-order');
-  await press('[data-do=toPlan]'); assert.match(await stepOf(page), /Step 2 of 4/); await page.waitForSelector('.choose'); await t.layout('writing, choose');
+  await press('[data-do=step]'); await t.home('Well done! Step 1 is done.'); assert.match(await stepOf(page), /Step 2 of 4/);
+  await openWritingDoor(t, '.choose'); await t.layout('writing, choose');
   await press('[data-n="1"]'); await press('[data-do=back]'); await press('[data-n="0"]'); await t.layout('writing, choose 2'); await press('[data-n="0"]');
   if (await page.evaluate(() => unitOf(piece).own === 2)) { await page.waitForSelector('.boxes'); await t.layout('writing, plan'); return; } // nothing to pick any more
   const { good, bad, need } = await page.evaluate(() => { const all = choicesOf(piece).map((c, i) => [i, c.why]); return { good: all.filter(c => !c[1]).map(c => c[0]), bad: all.filter(c => c[1]).map(c => c[0]), need: picksNeeded(piece) }; });
@@ -2375,7 +2376,7 @@ async function writingOld(browser, engine, size, base) {
   // Six are finished. First one sentence of the last text, and right after it the new one
   const next = () => page.evaluate(() => { const { id, minutes, doneToday } = WRITE_BETTER.nextWriting(state, today()); return [id, minutes, doneToday]; });
   await page.evaluate(() => { state.writing.splice(5, 0, { ...newPiece('film', 5), step: 4, date: addDays(today(), -1) }); save(); }); // a text like in a test was not long ago, so the next one is a usual one
-  assert.deepEqual(await next(), ['again', 14, true]); const was = await page.evaluate(() => state.writing.find(p => p.unit === 'goat').ink);
+  assert.deepEqual(await next(), ['again', 7, true]); const was = await page.evaluate(() => state.writing.find(p => p.unit === 'goat').ink);
   await openWritingDoor(t, '[data-do=chosen]'); assert.equal(await page.evaluate(() => piece.unit), 'goat'); await t.layout('old text, made better'); await t.draw('pen', [await across(page, '.pad canvas')]); await press('[data-do=chosen]');
   await t.write('they fell asleep'); await t.layout('old text, new sentence'); await press('[data-do=wroteBetter]'); await page.waitForSelector('.rewrite.both'); await t.layout('old text, both'); await t.shot('writing-7-again'); await written(page); await press('[data-do=againDone]'); await page.waitForSelector('.look'); // the new text, without a way home first, and without the practice: that was the warm-up
   assert.deepEqual([await page.evaluate(() => state.writing.find(p => p.unit === 'goat').ink), (await t.saved()).writing.length], [was, 9]); await t.edit('s.writing = s.writing.filter(p => texts.includes(p.unit)); '.replace('texts', JSON.stringify(texts.map(p => p.unit)))); await page.reload();
