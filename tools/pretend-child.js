@@ -15,9 +15,9 @@ function write(state, day, rng) {
   if (old) old.more = { ...old.more, again: { n: state.writing.filter(x => x.date).length, what: B.againWhat(old), date: day } };
   const p = W.beginPiece(state.writing, Date.parse(day), day, true, rng);
   if (p.more?.spent === 0 && p.step === 1) { p.step = 3; p.more.spent = 900; } // like in a test, but short
-  if (p.step === 2) { // the plan: always the first topic and side, or the first person and place, and what helps
+  if (p.step === 2 && W.unitOf(p).topics) { // the plan: always the first topic and side, or the first person and place, and what helps
     for (const { key } of W.asksOf(p)) p[key] ??= 0;
-    p.picks = W.choicesOf(p).flatMap((c, i) => c.why ? [] : [i]).slice(0, W.picksNeeded(p));
+    if (W.unitOf(p).own !== 2) p.picks = W.choicesOf(p).flatMap((c, i) => c.why ? [] : [i]).slice(0, W.picksNeeded(p));
   }
   W.finishStep(p, state, day);
 }
