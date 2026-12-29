@@ -707,7 +707,11 @@ async function languageDay(browser, engine, size, base) {
   // 15 minutes are up: this question can be finished, then it ends
   await press('[data-do=home]'); await press('[data-do=start]'); while (await page.evaluate(() => current().example)) await t.step(true);
   await t.edit('s.log.at(-1).seconds = 900;'); await press('[data-do=start]');
-  await t.step(true); await t.step(true); await t.home('You made it! Today is done.', []);
+  await t.step(true); await t.step(true);
+  // One quiet thing stays for the end of the day, also when the time is up (docs/plan.md, quietPart): nothing else may be left
+  if (await page.evaluate(() => screen === 'work')) assert.deepEqual(await page.evaluate(() => state.session.items.slice(state.session.pos).map(i => i.calm)), [true]);
+  for (let n = 0; n < 40 && await page.evaluate(() => screen === 'work'); n++) await t.step(true);
+  await t.home('You made it! Today is done.', []);
   await t.close();
 }
 
@@ -738,7 +742,9 @@ async function progress(browser, engine, size, base) {
   assert.match(await page.innerText('.first'), /这周练得怎样[^]*这周练了 4 天，够了[^]*做完 4 次[^]*现在最弱的一件事[^]*周末花 10 分钟这样帮/);
   assert.equal(await page.locator('.first section').count(), 3); assert.ok(await page.evaluate(() => { scrollTo(0, 0); return document.querySelector('.first').getBoundingClientRect().bottom <= innerHeight; }), 'the three answers fit on the first screen');
   assert.match(await page.innerText('.reading'), /短文\s*第一次就对\s*答错的问题/);
-  assert.deepEqual(await page.evaluate(() => ['lessons', 'spelling', 'writing'].map(b => document.querySelectorAll(`.block.${b} .all li`).length)), await page.evaluate(() => [LESSONS.length, LISTENING.length, WRITING_UNITS.length + WRITE_BETTER.doneRows([]).length]), 'everything is listed, done or not');
+  // Round 5: only what was done has a line, the rest is one number (the list of everything was too long to read). Together they still make everything there is
+  assert.deepEqual(await page.evaluate(() => ['lessons', 'spelling', 'writing'].map(b => document.querySelectorAll(`.block.${b} .all li`).length + [...document.querySelectorAll(`.block.${b} .not-yet`)].reduce((n, p) => n + Number(p.textContent.match(/\d+/)), 0))), await page.evaluate(() => [LESSONS.length, LISTENING.length, WRITING_UNITS.length + WRITE_BETTER.doneRows([]).length]), 'everything is listed or counted');
+  assert.equal(await page.locator('.all li:not(.done)').count(), 0);
   await shot('14-progress-parent-open');
   await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = false; }));
   await shot('14-progress-parent');
@@ -753,7 +759,7 @@ async function progress(browser, engine, size, base) {
   await page.click('#home'); await page.click('.leave'); await page.waitForSelector('.parent');
   // The child's own door: the same stars in English, and back home
   await press('[data-do=home]'); await press('[data-do=stars]'); await page.waitForSelector('#legend li', { state: 'attached' }); await page.waitForTimeout(900);
-  assert.match(await page.innerText('#mine h1'), /^The next star/); assert.ok(await page.locator('#mine li').count() > 5); assert.ok(!/Marble|Not yet/.test(await page.innerText('#mine'))); await shot('17-map-mine'); await page.tap('[data-all]'); await page.waitForTimeout(400);
+  assert.match(await page.innerText('#mine h1'), /^The next star/); assert.ok(await page.locator('#mine li').count() > 5); assert.deepEqual(await page.evaluate(() => { document.querySelector('#mine li').lastChild.textContent = 'I can say what happened, what happens and what is happening'; return [...document.querySelectorAll('#mine li')].filter(l => { const g = document.createRange(); g.selectNodeContents(l); return g.getBoundingClientRect().height > l.getBoundingClientRect().height; }).map(l => l.textContent); }), [], 'three lines fit in their box'); assert.ok(!/Marble|Not yet/.test(await page.innerText('#mine'))); await shot('17-map-mine'); await page.tap('[data-all]'); await page.waitForTimeout(400);
   assert.match(await page.innerText('#now'), /^You have got \d+ stars?\.( \d+ more things? (?:is|are) still growing\.)?$/); assert.ok(!(await chinese()));
   await shot('17-map-child');
   await page.locator('.card').first().click(); await page.waitForFunction(() => document.getElementById('stops').classList.contains('shown')); await page.waitForTimeout(900);
@@ -1265,6 +1271,7 @@ async function writing(browser, engine, size, base) {
 const TODAY = ['check 1', 'language', 'check 2', 'language 2', 'reading'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made math quick', challenge: 'challenge', reading: 'read', language: 'language', listen: 'pick word dict sound which build hear' };
 async function everyDay(browser, engine, size, base, right, door) {
   const t = await open(browser, engine, size, base), { page, draw } = t, bad = [], kinds = {};
+  await page.evaluate(() => { window.keptWrong = {}; const { misses } = REPORT; REPORT.misses = (item, date) => { const all = misses(item, date); (window.keptWrong[item.kind] ??= []).push(...all); return all; }; });
   for (const part of door ? [...DOORS, ...DOORS.map(d => d + ' again')] : TODAY) {
     if (!door && ['check 2', 'language 2', 'reading'].includes(part)) await page.evaluate(() => { for (const e of state.log) e.date = e.door === 'write' ? addDays(today(), -1) : '2026-01-01'; render(); }); // the next day. The writing was yesterday
     await page.evaluate(() => { renderedAt = 0; });
@@ -1297,6 +1304,12 @@ async function everyDay(browser, engine, size, base, right, door) {
   assert.ok(log.every(e => e.done));
   if (door) assert.deepEqual([log.map(e => e.door), placement.done, Object.keys(reading.texts).length], [[...DOORS, ...DOORS], false, 2]);
   else assert.deepEqual([log.filter(e => e.door !== 'write').map(e => e.day), log.filter(e => e.door === 'write').length, placement.done, Object.keys(reading.texts).length], [[undefined, 'language', undefined, 'language', 'reading'], 1, true, 1]);
+  if (!right) { // the parent page can show every question that went wrong, and what the child gave
+    const kept = await page.evaluate(() => window.keptWrong), asked = new Set(Object.values(kinds).flatMap(Object.keys)); for (const no of ['sound', 'pick', 'quick', 'writing', 'aloud', 'lines']) asked.delete(no); // nothing to get wrong, or kept by the door itself
+    for (const kind of asked) if (!kept[kind]?.length) bad.push(`${kind}: not kept`);
+    for (const [kind, list] of Object.entries(kept)) for (const m of list) if (!m.ask || !m.right || !m.said && !['word', 'dict'].includes(kind) || /undefined|null|NaN|<\w/.test(`${m.ask}|${m.said}|${m.right}`)) bad.push(`${kind}: ${JSON.stringify({ ...m, pic: 0 })}`);
+    console.log(`${engine} ${size} kept: ${Object.entries(kept).map(([k, l]) => `${k} ${l.length}`).join(', ')}`);
+  }
   const made = await page.evaluate(() => canvases.size);
   if (made !== 1) bad.push(`${made} canvases made`);
   if (size === 'landscape') console.log(`${engine} every question, all ${right ? 'right' : 'wrong'}: ${JSON.stringify(kinds)}`);
@@ -1552,10 +1565,11 @@ async function childAlone(browser, engine, size, base) {
   await press('[data-do=weekGo]'); await t.type(await t.solve()); await press('[data-do=check]'); assert.match(await page.innerText('.verdict'), /right/); await press('[data-do=next]');
   await t.home('You made it! Today is done.', []); assert.match(await page.innerText('.grown'), /3 questions done\. All right the first time\./); assert.ok(await page.locator('.grown li').count() >= 2); await shot('news');
   assert.deepEqual((await saved()).math, before, 'one more changes no record'); assert.equal((await saved()).log.at(-1).of, 2);
-  // The backup: a tap does nothing, 3 seconds open the parent page at the backup
-  await press('.save-work'); assert.equal(await page.locator('.parent').count(), 0);
-  const box = await page.locator('.save-work').boundingBox(); await page.mouse.move(box.x + 20, box.y + 20); await page.mouse.down(); await page.waitForSelector('.parent', { timeout: 10000 }); await page.mouse.up();
-  assert.ok(await page.evaluate(() => { const b = document.querySelector('.block.backup'), r = b.getBoundingClientRect(); return b.open && r.top >= -2 && r.top < innerHeight / 2; }), 'the backup is open and in sight');
+  // The backup: one Chinese line for the parent, and one tap makes the file. The child stays on the home page
+  assert.match(await page.innerText('.save-work'), /给家长：还没有备份过/); assert.equal(await page.locator('.door').count(), 8);
+  await page.evaluate(() => { navigator.canShare = undefined; }); const [file] = await Promise.all([page.waitForEvent('download'), page.tap('.save-work button')]); assert.match(file.suggestedFilename(), /^practice-backup-/);
+  await page.waitForFunction(() => /已下载/.test(document.querySelector('.save-work').innerText)); assert.equal(await page.locator('.home').count(), 1); await t.layout('saved from the home page');
+  await page.evaluate(() => render()); assert.equal(await page.locator('.save-work').count(), 0, 'saved: the line is gone');
   await t.close();
 }
 
@@ -1688,7 +1702,7 @@ async function smallLesson(browser, engine, size, base) {
     before = await stored();
   };
   await t.openParent();
-  assert.match(await page.innerText('.block.lessons'), /还没有上过[^]*今天学了[^]*问孩子[^]*听到这个意思就是懂了/);
+  { const says = await page.innerText('.block.lessons'); assert.match(says, /还没有上过[^]*还没做过的有 \d+ 样/); assert.doesNotMatch(says, /问孩子/); } // what to ask is only written for a lesson that was done, so the page stays short; after the lesson it is checked in lessonsDoor below
   assert.equal(await count('[data-do=lesson]'), 0); await layout('parent with the lesson');
   await press('[data-do=home]'); await press('[data-door=lessons]'); await layout('one card'); await same('looking at the cards');
 
@@ -2152,7 +2166,8 @@ async function writingDoor(browser, engine, size, base) {
     await press('[data-do=step]'); await t.home('Your writing is finished!', ['write']);
     assert.equal(await others(page), before, 'nothing else in the records has changed');
     const { log, writing } = await t.saved(); assert.equal(writing[0].date, C.dateStr(new Date())); assert.deepEqual(log.filter(e => e.door === 'write').map(e => e.done), [true, true, true, true, true]);
-    assert.ok(!JSON.stringify(await t.saved()).includes('pts'), 'no handwriting in localStorage'); assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'ai-tutor-hero')), ['ai-tutor']);
+    assert.ok(!JSON.stringify(await t.saved()).includes('pts'), 'no handwriting in localStorage'); assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'ai-tutor-hero').sort()), child ? ['ai-tutor'] : ['ai-tutor', 'ai-tutor-missed']); // missed: what the first child got wrong in the warm-up and the plan, for the parent page. The second one had everything right
+    assert.deepEqual(await page.evaluate(() => Object.entries(BACKUP.questions()).map(([k, l]) => [k, l.every(m => m.ask && m.said && m.right)]).filter(([, whole]) => !whole)), []);
 
     // The parent page, and the picture
     await page.evaluate(() => { screen = 'parent'; openBlocks.add('writing'); render(); });

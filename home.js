@@ -51,8 +51,6 @@ const DOOR_SAYS = { language: 'spelling, full stops', listen: 'listen, read alou
 const friendView = () => `<div class="plain island home pick" ${scene()}><header class="card"><div><h1>Hello! Pick a friend.</h1><p>Your friend goes with you. You can change your friend later.</p></div></header>
   <div class="friends" role="group" aria-label="Pick a friend">${Object.entries(HEROES).map(([id, name]) => `<button data-hero="${id}">${art('hero-' + id)}<b>${name}</b></button>`).join('')}</div>
   <div class="foot"><span></span>${grownups}</div></div>`;
-// No backup for a week: one line after Today. Held for 3 seconds it opens the backup on the parent page (app.js)
-const saveLine = () => cheer === 'today' && BACKUP.isLate() ? '<button class="save-work" data-hold="backup">Please ask a grown-up to save your work.<small>Grown-ups: hold for 3 seconds</small></button>' : '';
 
 function startView() {
   if (needHero) return friendView();
@@ -62,11 +60,11 @@ function startView() {
   // One label at most, and only after Today. Before that, nothing calls louder than Today
   const door = id => `<button class="door ${id === then.door ? 'then' : ''}" ${id === 'map' ? 'data-do="stars"' : ['write', 'lessons'].includes(id) ? `data-do="${id}" data-door="${id}"` : `data-do="start" data-door="${id}"`}>${DOOR_ART[id]}<b>${DOOR_NAMES[id]}</b>${DOOR_SAYS[id] ? `<span class="what">${DOOR_SAYS[id]}</span>` : ''}${id === 'write' && id === then.door ? writingDoor().replace('<small>', '<small class="help">') : id === then.door ? `<small class="help">${halfDone(id) ? 'Keep going' : 'Try this?'}</small>` : id === 'write' ? writingDoor().replace(/^<small.*/, '') : id !== 'map' && doneToday(id) ? '<i role="img" aria-label="done today">✓</i>' : ''}</button>`;
   return `<div class="plain island home" ${scene()}>
-    <header class="card"><div><h1>${title}</h1><p>${more}</p>${saveLine() ? '' : showLine()}</div>
+    <header class="card"><div><h1>${title}</h1><p>${more}</p>${BACKUP.homeLine() ? '' : showLine()}</div>
       <div class="heroes" role="group" aria-label="Pick a friend">${Object.entries(HEROES).map(([id, name]) => `<button data-hero="${id}" aria-pressed="${id === hero}" aria-label="${name}">${art('hero-' + id)}</button>`).join('')}</div></header>
     ${broken || saveFailed || inkFailed ? '<p class="warn">Please get a grown-up before you start. This iPad has a problem with saved work.</p>' : ''}
     <button class="go today" data-do="start" data-door="today">${art('hero-' + hero)}<span><b>${starting ? 'One moment …' : 'Today'}</b><small>${halfDone('today') ? `Keep going${toGo() ? `. ${toGo()} to go.` : ''}` : check ? 'Some questions will be hard. That is OK.' : doneToday('today') ? 'Done. You can go again.' : 'A mix of everything'}</small></span></button>
     ${examCard()}
     <div class="doors">${Object.keys(DOOR_NAMES).map(door).join('')}</div>
-    <div class="foot"><button class="clock" data-do="clock">${DOOR_ART.clock}Clock</button>${saveLine()}<span class="for-adults">${BACKUP.dot()}${grownups}</span></div></div>`;
+    <div class="foot"><button class="clock" data-do="clock">${DOOR_ART.clock}Clock</button>${BACKUP.homeLine()}<span class="for-adults">${grownups}</span></div></div>`;
 }

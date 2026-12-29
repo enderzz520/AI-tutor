@@ -139,7 +139,9 @@ test('reading words: 8, half of them silly, only sounds that were met or come fi
   it.got = it.words.map(() => false); R.teachAgain(it, seeded(1)); assert.equal(it.words.length, 10); assert.ok(it.words.slice(8).every(w => w[2] === 'teach' && !it.words.slice(0, 8).some(x => x[0] === w[0])));
   it.got.push(true, true); R.teachAgain(it, seeded(1)); assert.equal(it.words.length, 10);
   S.record(s, it, false, DAY); assert.deepEqual(s.spell.decode.ou, { date: DAY, right: 0, of: 2 });
+  S.record(s, { ...it, ok: undefined }, false, DAY); assert.equal(s.spell.decode.ou.low, 2, 'wrong twice in a row'); assert.equal(C.importBackup(C.exportBackup(s)).spell.decode.ou.low, 2);
   s.spell.decode.igh = { date: DAY, right: 2, of: 2 }; assert.ok(R.soundsFor(s).indexOf('ou') < R.soundsFor(s).indexOf('igh'), 'what was wrong comes first');
+  S.record(s, { ...it, ok: undefined, got: it.words.map(() => true) }, true, DAY); assert.equal(s.spell.decode.ou.low, undefined, 'right once: the count starts again');
 });
 
 test('how many are to go: every word that is still to read counts, everything else counts once', () => {

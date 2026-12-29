@@ -166,7 +166,7 @@ function setUpText(before) {
 // The first wrong answer gets a question to think about, the second one lights up where to look, and only the third one gets the answer. The first try is the one that counts.
 function checkRead(item) {
   const q = readQuestion(item), right = READING.right(q, picked);
-  if (checking()) { finish(right); return; }
+  if (checking()) { item.given = picked; finish(right); return; } // given: the parent page shows it
   if (item.ok === undefined) { item[right ? 'given' : 'missed'] = picked; answer(right); if (!right) freshPick(item); }
   else if (!right && item.missedAgain === undefined) { item.missedAgain = picked; freshPick(item); }
   else { item.given = picked; readAgain(state, item); }

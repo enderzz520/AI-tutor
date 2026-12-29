@@ -196,7 +196,7 @@ const spellActions = {
 function checkSpelling(q) {
   if (q.kind === 'dict') { q.given = Number(typed); if (q.trying) delete q.trying; else if (!(q.marks[2] = q.order[q.given] === 0)) { q.trying = true; typed = ''; } }
   else if (q.kind === 'which') { q.given = Number(typed); if (q.trying) delete q.trying; else { const right = q.order[q.given] === 0; answer(right); if (!right) { q.trying = true; typed = ''; } } }
-  else if (q.kind === 'hear') { const n = q.got.length, [, right, , , form] = LISTENING.find(t => t.id === q.id).ask[n]; q.given = form ? typed : Number(typed); q.got.push(form === 'number' ? Number(typed) === Number(right) : form ? SPELLING.same(typed, right) : q.orders[n][q.given] === 0); hush(); }
+  else if (q.kind === 'hear') { const n = q.got.length, [, right, , , form] = LISTENING.find(t => t.id === q.id).ask[n]; q.given = form ? typed : Number(typed); (q.picks ??= []).push(q.given); q.got.push(form === 'number' ? Number(typed) === Number(right) : form ? SPELLING.same(typed, right) : q.orders[n][q.given] === 0); hush(); }
   else return false;
   return true;
 }

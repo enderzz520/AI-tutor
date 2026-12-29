@@ -43,10 +43,9 @@
 .friends b { font: 700 32px/1.2 "Edu SA Beginner"; }
 @media (orientation: portrait) { .friends { grid-template-columns: 1fr 1fr; max-height: none; } }
 
-/* After Today, when there was no backup for a week. It fills up while it is held, like the button for grown-ups */
-.foot .save-work { flex: 0 1 auto; min-height: 60px; margin: 0 10px; padding: 3px 18px; font-size: 20px; line-height: 1.2; text-align: left; touch-action: none; background: #fff6dc linear-gradient(var(--line), var(--line)) no-repeat left / 0 100%; }
-.save-work small { display: block; font-size: 15px; font-weight: 500; color: var(--soft); }
-.save-work.holding { background-size: 100% 100%; transition: background-size 3s linear; }
+/* No backup for a week: one line for the parent, in Chinese (backup.js). Quieter than the doors */
+.foot .save-work { flex: 0 1 auto; margin: 0 10px; padding: 4px 6px 4px 16px; display: flex; align-items: center; gap: 12px; font-size: 17px; line-height: 1.25; border: 2px solid var(--line); border-radius: 16px; background: #fff6dc; }
+.save-work button { flex: none; min-height: 48px; padding: 2px 18px; font-size: 18px; }
 
 /* Short help in the Writing door (short.js) */
 .writer .show-me { min-height: 48px; margin-top: 8px; padding: 4px 20px; font-size: 20px; background: #fffdf8; }
@@ -126,7 +125,6 @@
   .home h1 { font-size: 30px; line-height: 40px; }
   .home .card p { font-size: 20px; }
   .grown li { font-size: 20px; }
-  .foot .save-work { padding: 0 14px; font-size: 18px; line-height: 1.1; }
 }
 /* Narrow places: the strip stays on one line, the cards of the lessons keep their room */
 .spell .verdict.yes { font-size: 28px; }

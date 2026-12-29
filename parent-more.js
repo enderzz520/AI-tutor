@@ -103,7 +103,7 @@ async function keepSounds() {
   } catch (e) { saySounds(e.name === 'QuotaExceededError' ? '这台 iPad 存满了，没有全部存下。清理一下存储空间，再点一次，会接着存。' : '没有存完，可能是网断了。连上网再点一次，会接着存。'); }
   soundsBusy = false;
 }
-const soundsText = () => `<p>单词、听写和小课的录音，平时听过一次才会留在 iPad 上。要出门、没有网，可以先全部存好。大约 ${SOUND_MB} MB，请连着 Wi-Fi 存。</p>
+const soundsText = () => `<p>单词、听写和小课的录音，联网开着网页时会在后台自动慢慢存到这台 iPad，大约 ${SOUND_MB} MB，不影响练习。马上要出门、没有网，可以点一下，几分钟就全部存好。</p>
   ${typeof caches === 'undefined' ? '<p>这样打开的网页存不了，请用 Safari 从网址打开。</p>' : '<button class="go" data-sounds>把声音都存到这台 iPad</button>'}<p role="status" id="sounds-said">${soundsSaid}</p>
   <p><small>听力故事和后加的单词没有录音，一直用 iPad 自带的声音读，没有网也行。</small></p>`;
 if (typeof document !== 'undefined') document.getElementById('app').addEventListener('click', e => { if (e.target.closest('[data-sounds]')) keepSounds(); });

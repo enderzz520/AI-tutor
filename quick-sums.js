@@ -63,7 +63,7 @@ const QUICK_SUMS = (() => {
   }
   const actions = {
     quickGo() { const q = current(); if (!q.ready) q.ready = true; else if (q.wrong) { q.wrong = null; if (over(q)) finish(state, q, today()); } else q.pair = false; shown.sum = null; },
-    check(q) { give(q, Number(typed), Date.now() - shown.at); typed = ''; if (over(q)) finish(state, q, today()); },
+    check(q) { const sum = now(q); give(q, Number(typed), Date.now() - shown.at); if (q.wrong) BACKUP.noteOwn('quick', { ask: sum, said: typed, right: String(answer(sum)) }); typed = ''; if (over(q)) finish(state, q, today()); },
   };
   return { SECONDS, item, forToday, answer, now, give, over, finish, clean, says, view, actions };
 })();

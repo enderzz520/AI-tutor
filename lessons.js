@@ -68,6 +68,8 @@ function lessonsView() {
 
 // ---------- What the lessons share ----------
 let taught = null; // the lesson on the screen
+// The first wrong try at a question done alone: the parent page shows it (backup.js)
+function noteSlip(ask, said, right, pic) { if (taught) BACKUP.noteOwn('lesson', { ask: `小课「${taught.zh}」：${ask}`.replace(/<br>/g, ' ').replace(/<[^>]*>/g, ''), said: String(said), right: String(right), ...(pic && { pic }) }); }
 const lessonView = () => taught.view();
 const lessonRoad = moves => `<div class="road" aria-hidden="true" ${scene()}>${art('buddy-pebble', 'class="pebble"')}${art('hero-' + hero, `class="hero" style="--at:${1 - .93 ** moves}"`)}</div>`;
 const lessonPage = (moves, show, act, kind = '') => `<div class="work lesson ${kind}">${lessonRoad(moves)}<section class="show">${show}</section><section class="do">${act}
@@ -136,10 +138,10 @@ if (typeof document !== 'undefined') {
 }
 
 // ---------- For the grown-ups ----------
-// The lessons of the last two weeks are open, the others wait behind one line.
+// The lessons of the last two weeks are open, the ones before them wait behind one line. A lesson that was not done yet has nothing to ask about.
 const lessonsParent = table => {
-  const about = l => `<h3>${l.zh} <span lang="en">${l.name}</span></h3><ul>${l.parent()}</ul>`, recent = LESSONS.filter(l => state.lessons.some(x => x.id === l.id && x.date > addDays(today(), -14))), rest = LESSONS.filter(l => !recent.includes(l));
+  const about = l => `<h3>${l.zh} <span lang="en">${l.name}</span></h3><ul>${l.parent()}</ul>`, recent = LESSONS.filter(l => state.lessons.some(x => x.id === l.id && x.date > addDays(today(), -14))), rest = LESSONS.filter(l => !recent.includes(l) && state.lessons.some(x => x.id === l.id));
   return `${state.lessons.length ? table(['日期', '小课', '自己做对'], state.lessons.slice(-12).reverse().map(({ id, date, right, of }) => [date, LESSONS.find(l => l.id === id)?.zh ?? '以前的小课', `${right} / ${of} 题`])) : ''}
   <p>孩子从首页的 Lessons 进去上课。${recent.length ? '最近两周上过的，花一分钟聊一聊：' : ''}</p>${recent.map(about).join('')}
-  ${rest.length ? `<details class="lesson-rest"><summary>${recent.length ? '其他小课' : '每节小课'}教什么、可以怎么问（${rest.length} 节）</summary>${rest.map(about).join('')}</details>` : ''}`;
+  ${rest.length ? `<details class="lesson-rest"><summary>以前上过的小课教什么、可以怎么问（${rest.length} 节）</summary>${rest.map(about).join('')}</details>` : ''}`;
 };
