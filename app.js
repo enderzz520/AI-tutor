@@ -342,9 +342,9 @@ const keypad = (first = '') => `<div class="keys">${first}${[1, 2, 3, 4, 5, 6, 7
 function mathView(q) {
   const answered = MATHS_TRY.isDone(q), right = q.given === q.answer, slip = answered && !right && MATHS_WHY.slip(q, q.given), shown = answered ? q.given ?? '' : typed, slot = `<span class="slot blank"${answered || typed ? '' : ' aria-label="Your answer"'}>${shown}</span>`;
   const box = pad(0, answered), help = answered ? '' : tools(q.kind === 'think' ? 'Scratch paper. Not the answer.' : '');
-  const show = tryLike(q) + help + (q.kind === 'math'
+  const show = tryLike(q) + (q.kind === 'math'
     ? `<p class="sum ${q.text.length > 12 ? 'long' : ''}">${q.text.replace('?', slot)}</p>`
-    : `<p class="story">${q.text}</p><p class="sum small">${q.unit === '$' ? '$ ' : ''}${slot}${q.unit === '$' ? '' : ` <span class="unit">${PICTURES.unitOf(q.unit, Number(shown))}</span>`}</p>`) + tryAgain(q) + box;
+    : `<p class="story">${q.text}</p><p class="sum small">${q.unit === '$' ? '$ ' : ''}${slot}${q.unit === '$' ? '' : ` <span class="unit">${PICTURES.unitOf(q.unit, Number(shown))}</span>`}</p>`) + tryAgain(q) + help + box;
   if (answered) return work(show, `<div role="status">
       ${q.example ? exampleSays : `<p class="verdict ${right ? '' : 'again'}">${right ? 'Yes, that is right.' : `You wrote ${q.given}. The answer is ${q.answer}.`}</p>`}${slip ? `<p class="slip">${slip}</p>` : ''}
       ${right && !q.example ? '' : q.steps ? `<ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>` : `<p class="hint">${keepSums(q.hint)}</p>`}</div>

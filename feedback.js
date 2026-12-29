@@ -29,8 +29,8 @@ const FEEDBACK = (() => {
       e.innerHTML = lesson ? `<span class="later">${a} </span>${b}` : `${a}<span class="later"> ${b}</span>`;
     });
     box.classList.add('folded');
-    // Beside the first line if there is room, else under the text. If that makes the page fuller than before, everything stays
-    for (const [place, css] of [['afterbegin', 'beside'], ['beforeend', '']]) {
+    // Under the text if there is room, else beside the first line. If that makes the page fuller than before, everything stays
+    for (const [place, css] of [['beforeend', ''], ['afterbegin', 'beside']]) {
       if (css && !box.querySelector('.verdict')) continue;
       const tall = box.querySelector('.verdict')?.offsetHeight;
       box.insertAdjacentHTML(place, `<button type="button" class="show-me ${css}" data-show-me>Show me more</button>`);

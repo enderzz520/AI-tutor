@@ -52,6 +52,7 @@
 .spell.which .slot.blank:empty::before { content: none; }
 .spell.typing .typerow .go { min-width: 170px; min-height: 76px; font-size: 30px; padding: 8px; }
 .spell .letters button { min-height: 62px; font-size: 38px; }
+.spell .letters .wide { font-size: 24px; }
 
 /* What was wrong */
 .spell .pair { align-self: stretch; display: grid; gap: 14px; }

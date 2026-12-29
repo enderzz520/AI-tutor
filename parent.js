@@ -65,9 +65,9 @@ function firstScreen(r) {
     return weekText(r) + card('weakest', '现在最弱的一件事', r.count < 3 ? '<p class="lead">还看不出来</p><p>再做两三次 Today，这里就会写出来。</p>' : '<p class="lead">没有反复做错的</p><p>最近两周错过的，后来都做对了。</p>')
       + card('weekend', '周末花 10 分钟这样帮', chief ? `<p>一起看看${r.ahead.fresh.includes(chief) ? '马上要学的' : '正在练的'}<b>「${topicName(chief)}」</b>。</p>${askLine({ id: chief })}${doneLine({ id: chief })}${helpButton({ id: chief })}` : '<p>让孩子挑一篇短文，读给你听。</p><button class="go" data-do="start" data-door="reading">一起读一篇短文</button>');
   }
-  const m = shownOf(w), sees = !!m, shown = original(w, m), hard = w.stuck || r.week.of >= 10 && r.week.right / r.week.of < .6; // hard: a grown-up is needed, so that comes first
+  const two = LESSONS.find(l => l.id === lessonForTwo(state, today())), m = shownOf(w), sees = !!m, shown = original(w, m), hard = w.stuck || r.week.of >= 10 && r.week.right / r.week.of < .6; // hard: a grown-up is needed, so that comes first
   return weekText(r) + card('weakest', '现在最弱的一件事', `<p class="lead">${topicName(w.id)}</p><p>${often(w)}${w.stuck ? '' : '，还不算卡住'}。</p>${shown}`)
-    + card('weekend', '周末花 10 分钟这样帮', `${hard ? `<p class="lead">这周请坐下来陪做这一${w.lesson ? '节' : '种'}</p>${helpButton(w)}` : ''}<ol><li>${ofReading(w.id) && w.asked[0] ? '点开左边的「先看短文」一起读，再看那道题，不急着说答案。' : sees ? '一起看左边这道题，不急着说答案。' : ofReading(w.id) ? '一起读一篇短文，读几句就停下来问。' : '陪孩子做一道这一种的题，不急着说答案。'}${askLine(w, m)}</li><li>${doneLine(w)}</li>${hard ? '' : `<li>${w.lesson ? '再让孩子上这节小课，讲的就是这个：' : ofReading(w.id) ? '再一起读一篇别的，你在旁边听：' : '再让孩子自己做，你在旁边看：'}${helpButton(w)}</li>`}</ol>`);
+    + card('weekend', '周末花 10 分钟这样帮', `${hard ? `<p class="lead">${two && w.lesson?.id === two.id ? '这节自己上过两次还没会，这周请坐下来陪着上' : `这周请坐下来陪做这一${w.lesson ? '节' : '种'}`}</p>${helpButton(w)}` : ''}<ol><li>${ofReading(w.id) && w.asked[0] ? '点开左边的「先看短文」一起读，再看那道题，不急着说答案。' : sees ? '一起看左边这道题，不急着说答案。' : ofReading(w.id) ? '一起读一篇短文，读几句就停下来问。' : '陪孩子做一道这一种的题，不急着说答案。'}${askLine(w, m)}</li><li>${doneLine(w)}</li>${hard ? '' : `<li>${w.lesson ? '再让孩子上这节小课，讲的就是这个：' : ofReading(w.id) ? '再一起读一篇别的，你在旁边听：' : '再让孩子自己做，你在旁边看：'}${helpButton(w)}</li>`}${two && w.lesson?.id !== two.id ? `<li>下次再陪一节：这节自己上过两次还没会。${helpButton({ lesson: two })}</li>` : ''}</ol>`);
 }
 
 // ---------- Below it ----------
