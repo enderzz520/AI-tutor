@@ -23,8 +23,10 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
       shot: async name => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${engine}-${name}.png`) }); },
       close: async () => { assert.deepEqual(bad, []); await context.close(); } };
   };
-  const child = pretendChild(today), NEAR = 'mt_own_nearest'; // stuck here too: it has no lesson, so its button makes five questions
-  child.topics[NEAR] = { stage: 0, due: today, level: 1, run: -1 }; for (const e of child.log.filter(e => e.done).slice(-4)) e.wrong = [...e.wrong ?? [], NEAR];
+  // NEAR: no lesson, so its button makes five questions (rounding has a lesson now). Wrong on two days only: after three it would rest for two weeks, without that button
+  const child = pretendChild(today), NEAR = 'mt_ehGS_uVSJv', REST = 'mt_own_nearest';
+  for (const id of [NEAR, REST]) child.topics[id] = { stage: 0, due: today, level: 1, run: -1 };
+  child.log.filter(e => e.done).slice(-4).forEach((e, n) => { e.wrong = [...e.wrong ?? [], REST, ...n > 1 ? [NEAR] : []]; });
   const noShare = () => { navigator.canShare = undefined; }, says = p => p.locator('.backup-says').last().innerText();
   const records = { 'ai-tutor': JSON.stringify(child), 'ai-tutor-missed': JSON.stringify({ mt_U0waNfD8PB: [{ date: today, ask: '3 + 4 = ?', said: '8', right: '7' }] }) };
   let file;
@@ -123,7 +125,8 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
   }
   for (const size of [{ width: 1024, height: 690 }, { width: 810, height: 1000 }]) { // A few of this kind, half of it, then the rest
     const t = await ipad(records, noShare, size), { page } = t;
-    await t.parent(); const button = page.locator('.first [data-do=practise], .weak-point [data-do=practise]').filter({ hasText: '做几题' }).first(), topic = await button.getAttribute('data-topic');
+    await t.parent(); const back = C.pausedPoints(child, today).get(REST); assert.ok((await page.innerText('.resting')).includes(`到 ${Number(back.slice(5, 7))} 月 ${Number(back.slice(8))} 日`), 'a point that rests, with its day');
+    const button = page.locator('.first [data-do=practise], .weak-point [data-do=practise]').filter({ hasText: '做几题' }).first(), topic = await button.getAttribute('data-topic');
     await page.waitForTimeout(400); await page.evaluate(() => document.querySelectorAll('.weak-point').forEach(d => { d.open = true; })); await button.tap(); await page.waitForSelector('.work'); await t.shot(`few-${size.width}`);
     const s = (await t.saved()).session; assert.equal(s.door, `help-${topic}`); assert.equal(s.items.length, 5);
     await page.reload(); await page.waitForTimeout(400); assert.deepEqual((await t.saved()).session.items.map(i => i.id), s.items.map(i => i.id), 'still there');
