@@ -94,13 +94,16 @@ test('old records and old backups open with nothing lost, and count on the map',
   C.writingEntry(s, '2027-02-07').done = true; // a day with writing has no words
   C.startSession(s, '2027-02-07', seeded(1));
   const has = id => s.session.items.some(i => i.id === id);
-  const home = has('home'); // next to a text there is not always time for a word that is due: then it comes the next day
+  const home = has('home');
   assert.ok(s.session.items.some(i => i.kind === 'made'));
   Object.assign(s, { session: null }).log.at(-1).done = true;
   s.challenge.kinds.latin = { date: '2027-02-07', how: 'alone' }; // a thinking question and a hard one take turns: now it is the thinking question's
   C.startSession(s, '2027-02-08', seeded(1)); // the language day after it
-  assert.ok(home || has('home'), 'wrong or due comes first');
   assert.ok(has('add20') && has('a2') && has('groupsPlus'), 'wrong comes first');
+  // Round five, two minutes less a day: a word that was right once can come a few days late. Two new words go first, for a child who spells well: that is worth more than the day it comes back on
+  let back = home || has('home');
+  for (const day of ['2027-02-08', '2027-02-09', '2027-02-10']) back ||= live(s, day, () => true, seeded(1)).items.some(i => i.id === 'home');
+  assert.ok(back, 'the word that is due comes within four days');
 });
 
 test('empty records: nothing is known, and the parent page has nothing to say', () => {

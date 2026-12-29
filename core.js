@@ -910,7 +910,7 @@ function addReason(state, items, today) {
   const sums = items.filter(i => i.kind === 'math' && !i.extra && !i.example && !i.one && state.math[i.id]?.stage >= KNOWN), pair = sums.filter(i => i.id === sums.at(-1).id);
   const waits = items.filter(i => MATHS_SITTING.canWait(state, i)), one = waits.findLast(i => state.topics[i.id].stage >= KNOWN) ?? waits.at(-1), out = pair.length === 2 ? pair : one ? [one] : [];
   const q = out.length && !items.some(i => i.kind === 'lesson') && MATHS_REASONS.item(state, today, repeatable(Date.parse(today) / 864e5)); // the questions after a lesson belong to it
-  if (q && estimate([...items.filter(i => !out.includes(i) && !i.calm), q]) <= (state.session.room ?? LIMIT_SECONDS)) items.splice(items.indexOf(out[0]), out.length, q); // no time for it: it waits a day too
+  if (q && !stuckPoints(state, today).has(q.id) && estimate([...items.filter(i => !out.includes(i) && !i.calm), q]) <= (state.session.room ?? LIMIT_SECONDS)) items.splice(items.indexOf(out[0]), out.length, q); // no time for it, or it is about something that is stuck: it waits a day too
 }
 
 // Something was wrong on two days: today it is taught in another way first, and then asked. The rest makes room, the most important last.
@@ -1000,7 +1000,7 @@ function changeRest(state, item) {
   for (const x of items.slice(pos + 1).filter(i => ONE_POINT.has(i.kind) && topicOf(i) === topic && !i.extra)) {
     if (['word', 'think'].includes(x.kind)) { if (!stays) items.splice(items.indexOf(x), 1); continue; }
     const [known, records] = x.kind === 'math' ? [SKILL_IDS, state.math] : [x.kind === 'made' ? MADE : LANGUAGE_TOPICS, state.topics];
-    const id = x.example ? null : known.filter(id => records[id]?.stage > 0 && !(records[id].guess && records[id].due === state.session.date) && (x.kind !== 'made' || mathsLevel(state, id) !== null) && !items.some(i => i.id === id)).map(id => [rng(), id]).sort((a, b) => year(a[1]) - year(b[1]) || a[0] - b[0])[0]?.[1], level = id && (x.kind === 'made' ? mathsLevel(state, id) : levelOf(state, { kind: x.kind, id }));
+    const id = x.example ? null : known.filter(id => records[id]?.stage > 0 && !(records[id].guess && records[id].due === state.session.date) && (x.kind === 'made' ? mathsLevel(state, id) !== null : id !== 'within10' || !pastEasy(state)) && !items.some(i => i.id === id)).map(id => [rng(), id]).sort((a, b) => year(a[1]) - year(b[1]) || a[0] - b[0])[0]?.[1], level = id && (x.kind === 'made' ? mathsLevel(state, id) : levelOf(state, { kind: x.kind, id }));
     const q = id && (x.kind === 'math' ? { extra: true, ...SKILLS.find(s => s.id === id).make(rng) } : { fill: true, ...(x.kind === 'made' ? makeQuestion(id, level, rng) : makeLanguage(id, level, rng, new Set([...items.flatMap(i => i.keys ?? []), ...state.said]), items.filter(i => i.kind === 'word').map(i => i.id))) });
     if (q?.text || !stays) items.splice(items.indexOf(x), 1, ...(q?.text ? [{ kind: x.kind, id, ...q }] : []));
   }

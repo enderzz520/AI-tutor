@@ -219,9 +219,10 @@ function weeks(p, seed, week = 7, right = share(p)) {
   return { s, n, all };
 }
 test('every week: writing two or three times, a story, reading aloud, and nothing is longer than 20 minutes', () => {
+  // Story, reading aloud and reading words take turns. From day 7 to day 59 are 7.6 weeks: a story every week is 7 or 8, by the day on which the first one falls
   for (const week of [7, 5]) for (const p of [1, .8, .45]) for (const seed of [1, 2]) {
     const { n, all } = weeks(p, seed, week), says = `${week} days, ${p}, seed ${seed}: ${JSON.stringify(n)}`;
-    assert.ok(n.writing >= 1.9 && n.writing <= 3 && n.hear >= 1 && n.aloud >= 1, says);
+    assert.ok(n.writing >= 1.9 && n.writing <= 3 && n.hear >= .9 && n.aloud >= .9, says);
     for (const { items, old } of all) {
       const calm = items.filter(i => i.calm);
       assert.ok(calm.length <= 1 && (!calm.length || items.at(-1) === calm[0]), 'one of them, at the end');

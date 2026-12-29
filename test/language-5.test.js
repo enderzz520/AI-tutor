@@ -106,10 +106,14 @@ test('every visit to the Language door has spelling, grammar or marks, and words
 });
 test('a text with mistakes comes every week, in Today or in the door, once what it needs is known', () => {
   for (const [p, door] of [[1, false], [.9, false], [1, true], [.8, true]]) for (const seed of [1, 2, 3]) {
-    const s = C.newState(), rng = seeded(seed), days = [];
-    for (let d = 1, day = '2027-02-01'; d <= 60; d++, day = C.addDays(day, 1)) for (const where of door ? ['today', 'language'] : ['today']) if (live(s, day, () => rng() < p, rng, Infinity, where, true).items.some(i => i.fix && !i.example)) days.push(d);
-    const gaps = days.slice(1).map((d, i) => d - days[i]);
-    assert.ok(days[0] <= 40 && 60 - days.at(-1) <= 7 && Math.max(...gaps) <= (p < .9 ? 16 : 7), // wrong on a third day: it rests for two weeks, as every point (core.js)
+    const s = C.newState(), rng = seeded(seed), days = [], rest = new Set();
+    for (let d = 1, day = '2027-02-01'; d <= 60; d++, day = C.addDays(day, 1)) for (const where of door ? ['today', 'language'] : ['today']) {
+      if (C.pausedPoints(s, day).has('mt_own_fixing')) rest.add(d);
+      if (live(s, day, () => rng() < p, rng, Infinity, where, true).items.some(i => i.fix && !i.example)) days.push(d);
+    }
+    // Wrong on a third day: it rests for two weeks, as every point (core.js). Those days do not count
+    const awake = (a, b) => Array.from({ length: b - a }, (_, i) => a + i + 1).filter(d => !rest.has(d)).length, gaps = days.slice(1).map((d, i) => awake(days[i], d));
+    assert.ok(days[0] <= 40 && awake(days.at(-1), 60) <= 7 && Math.max(...gaps) <= 7,
       `${p} ${door} seed ${seed}: ${days}`);
   }
 });

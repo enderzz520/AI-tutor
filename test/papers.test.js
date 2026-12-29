@@ -30,18 +30,18 @@ function minutes(items) {
 }
 for (const [name, p] of [['always right', 1], ['9 in 10 right', .9], ['8 in 10 right', .8]]) test(`60 days, ${name}: maths 40 % of the time at most, English with spelling 20 %, reading 15 %, writing 15 to 22 %, listening about 10 %`, () => {
   const sum = {}, english = [], own = [], all = [];
-  for (const seed of [1, 2, 3]) days(60, share(p), seed, (old, day, items, now) => {
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9]) days(60, share(p), seed, (old, day, items, now) => { // nine children: with three, one who reads easy texts moves every share by a point
     const m = minutes(items), whole = Object.values(m).reduce((a, b) => a + b, 0);
     for (const k in m) sum[k] = (sum[k] ?? 0) + m[k];
     if (now.log.findLast(e => !e.door).kind === 'check' || !old.log.some(e => e.day)) return;
     all.push(whole);
     assert.ok(items.filter(i => i.kind === 'challenge').length <= 1, 'one challenge question a day');
-    if (items[0].kind !== 'lesson') english.push(items.filter(i => i.kind === 'language' && !i.example && !i.again).length);
+    if (items[0].kind !== 'lesson') english.push(items.filter(i => i.kind === 'language' && !i.example && !i.again).reduce((n, i) => n + (i.fix ? 2 : 1), 0)); // a text with mistakes takes as long as four questions
   });
   const whole = Object.values(sum).reduce((a, b) => a + b, 0), of = k => sum[k] / whole, says = JSON.stringify(Object.fromEntries(Object.keys(sum).map(k => [k, Math.round(of(k) * 100)])));
   assert.ok(of('maths') <= .4 && of('maths') >= .22 && of('language') >= .17 && of('reading') >= .15 && of('writing') >= .15 && of('writing') <= .24 && of('listening') >= .08 && of('listening') <= .14, says);
-  // Round five: a day is 19 minutes by the table and not 21, a text with mistakes comes twice a week, and next to a reading text there are five questions about maths. It was 2.6; two a day on nine days in ten stays
-  assert.ok(mean(english) >= 2.1 && english.filter(n => n >= 2).length >= english.length * .9, `${mean(english)} English questions a day`);
+  // Round five: 20 minutes are the most for every child, where it was 27, and next to a reading text there are five questions about maths. So one day in eight has one English question: next to the longest texts. It was two on nine days in ten
+  assert.ok(mean(english) >= 2.4 && english.filter(n => n >= 2).length >= english.length * .87, `${mean(english)} English questions a day, two or more on ${english.filter(n => n >= 2).length} of ${english.length}`);
   // On this clock (7 seconds for 10). By the table of core.js it is 19 minutes, see steady.test.js. It was 15
   assert.ok(mean(all) >= 14.5 && mean(all) <= 18.5 && Math.max(...all) <= 20.5, `${mean(all)} minutes, ${Math.max(...all)} at most`);
 });
@@ -61,8 +61,8 @@ test('right the first time and right again the next day: that is enough for two 
 });
 test('60 days, 9 in 10 right: Year 2 has begun, most of Year 3 has begun, and nobody meets more than 3 new points a day', () => {
   const left = [1, 2, 3, 4, 5, 6, 7, 8].map(seed => { const s = days(60, share(.9), seed), p = C.progressOf(s); return [2, 3].map(y => [...T.COVERED].filter(id => C.INDEX.byId[id].level === y && !p[id]).length); });
-  // Today in round five: a day has 19 minutes by the table and not 21 to 27, what was wrong is not asked again and again, and next to a text there are four sums and one picture question. So fewer pictures, and fewer new points: 10 of Year 2 and 23 of Year 3 are left on day 60, and Year 4 begins a week earlier
-  assert.ok(mean(left.map(x => x[0])) <= 11 && left.every(([two, three]) => two <= 16 && three <= 28) && mean(left.map(x => x[1])) <= 24, JSON.stringify(left)); // round five: it was 3 children with 2 of Year 2 at most for each. Of 48 children 5 had more than that before round five, too (1.1 on average, 5 at most), so it hung on the 3 that were picked. Now 8 children, and 2 on average
+  // Today in round five: a day has 19 minutes by the table and not 21 to 27, what was wrong is not asked again and again, and next to a text there are four sums and one picture question. So fewer pictures, and fewer new points: 11 of Year 2 and 24 of Year 3 are left on day 60, and for a child who gets everything right Year 4 begins weeks earlier
+  assert.ok(mean(left.map(x => x[0])) <= 12 && left.every(([two, three]) => two <= 16 && three <= 28) && mean(left.map(x => x[1])) <= 25, JSON.stringify(left)); // round five: it was 3 children with 2 of Year 2 at most for each. Of 48 children 5 had more than that before round five, too (1.1 on average, 5 at most), so it hung on the 3 that were picked. Now 8 children, and 2 on average
   // round three: 28 of Year 3. With writing in one go, short reads and quick sums there are fewer picture questions than without them, when it was 12
 });
 test('one hard question about a whole part of maths: right, and the others are taken as known until they are asked. Wrong, and nothing is', () => {
