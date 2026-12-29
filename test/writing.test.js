@@ -156,7 +156,7 @@ test('a few lines are not a text, but whoever wrote is never stopped', () => {
   assert.equal(lines(Array.from({ length: 12 }, () => word(2, 300, 60))), 0, 'a scribble in one place'); assert.equal(lines([{ pts: [[5, 5]] }]), 0);
 });
 
-// Round five: longer from text to text, and a whole text every two weeks. Before: by counting (the third, the sixth, then every second one), so a child who only does Today had one in 60 days
+// Round five: longer from text to text, and a whole text every two to three weeks. Before: by counting (the third, the sixth, then every second one), so a child who only does Today had one in 60 days
 const wrote = (unit, date, stop) => piece(unit, { step: 4, date, more: { mode: 'pen', count: { stop } } }), later = n => addDays(DAY, n);
 test('how long the next text is: 4 sentences, 8 sentences, 3 paragraphs. Who wrote it in full goes up at once, else after two texts', () => {
   const next = (...pieces) => { const u = WRITING_UNITS.find(u => u.id === W.nextUnit([wrote('film', DAY, 0), ...pieces], DAY)); return [u.id, W.LENGTHS[W.lengthOf(u)]]; }; // film: a whole text was just done
@@ -165,7 +165,7 @@ test('how long the next text is: 4 sentences, 8 sentences, 3 paragraphs. Who wro
   assert.deepEqual(next(wrote('snail', DAY, 9)), ['goat', '3 paragraphs'], 'who writes a lot'); assert.deepEqual(next(wrote('snail', DAY, 4), wrote('cake', DAY, 8)), ['tree', '3 paragraphs']);
   assert.deepEqual(next(piece('snail', { date: DAY, step: 4, more: { mode: 'type', text: 'I ran. '.repeat(8) } })), ['goat', '3 paragraphs'], 'with the keyboard'); assert.deepEqual(next({ ...piece('snail'), unit: 'umbrella', step: 4, date: DAY, more: { count: { stop: 8 } } })[1], '3 paragraphs', 'ten minutes in one go count, too');
 });
-test('a whole text like in the test: after the 4 sentences, then every two weeks, and all 24 units come', () => {
+test('a whole text like in the test: after the 4 sentences, then every two to three weeks, and all 24 units come', () => {
   assert.ok(!W.testDue([], DAY) && !W.testDue([wrote('snail', DAY, 2)], DAY)); assert.ok(W.testDue([wrote('snail', DAY, 4)], DAY)); assert.ok(W.testDue([wrote('snail', DAY, 1), wrote('boot', DAY, 1)], DAY), 'after two texts at the latest');
   const one = [wrote('snail', DAY, 4), wrote('film', DAY, 6)]; assert.ok(!W.testDue(one, later(11)) && W.testDue(one, later(12)));
   const pieces = [], order = []; for (let i = 0; i < 60; i++) { const id = W.nextUnit(pieces, later(i * 4)); order.push(id); pieces.push(wrote(id, later(i * 4), 3)); assert.equal(W.openPiece(pieces), null); }

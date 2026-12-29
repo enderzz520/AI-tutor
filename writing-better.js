@@ -129,7 +129,7 @@ const WRITE_BETTER = (() => {
     if (why) return why.toLowerCase() === 'because' ? 'This sentence says why. Write it again and tell us more.' : `This sentence says why. Mend “${why}”, then tell us more.`;
     const n = NEXT[what][unitOf(p).kind] ?? NEXT[what]; return typeof n === 'string' ? n : n[like]; };
   // ---------- An old text, made better ----------
-  // Before a new text: one sentence of the last one, two or three minutes. It takes turns with the little practice, so that looking and planning still fit into the same sitting. Not before a text like in a test, that is long enough. n: how many texts were finished then
+  // Before a new text: one sentence of the last one, two or three minutes. It takes turns with the little practice, so that this sitting stays at 7 minutes. Not before a text like in a test, that is long enough. n: how many texts were finished then
   function dueAgain(pieces, day) {
     const last = pieces.findLast(p => p.date && unitOf(p));
     return !last || openPiece(pieces) || last.more?.again?.date || last.more?.move && !last.more.drill && !last.more.again || testNext(pieces, day) ? null : last;
@@ -150,8 +150,8 @@ const WRITE_BETTER = (() => {
     if (what !== 'text' && WRITE_BURST.due(state.writing, today)) return step('burst', 'Write for 10 minutes', WRITE_BURST.minutes(state.writing));
     if (testNext(state.writing, today)) return step('test', 'Write a whole text', 15);
     const long = () => LENGTHS[lengthOf(WRITING_UNITS.find(u => u.id === nextUnit(state.writing, today)))];
-    if (!open) return dueAgain(state.writing, today) ? step('again', `Make one old sentence better. Then get ready to write ${long()}`, 14) : step('look', `Get ready to write ${long()}`, 14);
-    if (open.step === 1) return step('look', 'Get ready to write', !open.more?.drill || open.more.drill.done ? 11 : 14);
+    if (!open) return dueAgain(state.writing, today) ? step('again', `Make one old sentence better. Then get ready to write ${long()}`, 7) : step('look', `Get ready to write ${long()}`, 7);
+    if (open.step === 1) return step('look', 'Get ready to write', !open.more?.drill || open.more.drill.done ? 4 : 7);
     if (open.step === 2 && open.more?.quick) return step('write', 'Write your text', open.more.spent !== undefined ? Math.max(3, Math.ceil((limitOf(open, 'write') - open.more.spent) / 60)) : 26 - Math.floor((open.more.clock?.think ?? 0) / 60));
     if (open.step === 2) return step('plan', 'Plan your writing', 7);
     // Against the clock: the time that is left, and the five minutes to check. So one that was left in the middle fits into Today again

@@ -40,10 +40,10 @@ function drillTap(p, n, placed = 0) {
 // The text that is not finished yet
 const openPiece = pieces => { const p = pieces.at(-1); return p && !p.date && unitOf(p) ? p : null; };
 // How long the next text is. A child who wrote as many sentences in any text goes up at once, also after the very first one; else after the two units of that length
-const LENGTHS = ['4 sentences', '8 sentences', '3 paragraphs', 'a whole text'], TEST_DAYS = 12; // from the day it was checked, and that is some days after the writing. So about two weeks from one to the next
+const LENGTHS = ['4 sentences', '8 sentences', '3 paragraphs', 'a whole text'], TEST_DAYS = 12; // from the day it was checked, and that is some days after the writing. So two to three weeks from one to the next
 const sentencesIn = p => p.more?.mode === 'type' ? sentencesOf(p.more.text ?? '').length : p.more?.count?.stop ?? 0, lengthOf = u => u.stage === 3 ? 3 : u.level - 1;
 const longestYet = pieces => { const most = Math.max(0, ...pieces.filter(p => p.date).map(sentencesIn)), done = l => WRITING_UNITS.filter(u => u.level === l).every(u => pieces.some(p => p.date && p.unit === u.id)); return most >= 8 || done(2) ? 3 : most >= 4 || done(1) ? 2 : 1; };
-// A whole text like in the test, against the clock: the first one when the child has left the 4 sentences behind, and then every two weeks
+// A whole text like in the test, against the clock: the first one when the child has left the 4 sentences behind, and then every two to three weeks
 function testDue(pieces, day) {
   const last = pieces.findLast(p => p.date && unitOf(p) && stageOf(p) === 3);
   return pieces.some(p => p.date && unitOf(p)) && (last ? addDays(last.date, TEST_DAYS) <= day : longestYet(pieces) > 1);
@@ -449,7 +449,7 @@ function orderView(p, u) {
   return writer('order', `<p class="says ${p.slips ? 'again' : ''}" role="status">${says}</p>
     <div class="cards">${(done ? u.model.map((_, i) => i) : cardsOf(p)).map(i => { const set = i < p.placed, part = u.model[i];
     return `<button data-do="card" data-n="${i}" ${set ? 'disabled' : ''} class="${set ? part.job : p.slips > 1 && i === p.placed ? 'show-me' : ''}">${set ? `<i>${i + 1}</i>` : ''}${part.lines.map(l => l[0]).join(' ')}</button>`; }).join('')}</div>
-    <footer>${done ? '<button class="go" data-do="toPlan">Now plan your own</button>' : ''}</footer>`);
+    <footer>${done ? '<button class="go" data-do="step">Step 1 is done</button>' : ''}</footer>`);
 }
 const goBack = '<button data-do="back">Go back</button>';
 function chooseView(p) {
@@ -509,7 +509,7 @@ const writingActions = {
   retry: loadInk,
   tip({ n }) { tipAt = Number(n); if (!piece.seen.includes(tipAt)) piece.seen.push(tipAt); },
   toOrder() { piece.at = 1; },
-  toPlan() { finishStep(piece, state, today()); if (needsInk(piece)) loadInk(); }, // straight on: to look and to plan is one sitting
+  toPlan() { finishStep(piece, state, today()); if (needsInk(piece)) loadInk(); },
   clock() { piece.more = { ...piece.more, clock: { think: 0, write: 0, fix: 0 } }; writingActions.toPlan(); },
   quick() { if (piece.more.spent !== undefined) Object.assign(piece, { step: 2, at: 3 }); else { piece.more.clock = { think: 0, write: 0, fix: 0 }; finishStep(piece, state, today()); } loadInk(); },
   begin() { begun = true; },
@@ -619,7 +619,7 @@ const writingParent = () => `
   <p><b>每写完一篇，只看一招，只答一个问题。</b>一篇只练一招：把理由说完整、加一个具体的细节、开头一句抓住人、换一个更有力的动词，轮着来。问题旁边配了对的和错的例子，英文不熟也能答。答完告诉您怎么夸、怎么说下一步；答「还没有」，下一篇就接着练这一招。没看也能继续写。</p>
   <button class="go" data-do="marks">只看这一招（最近一篇）</button> <button data-do="grow">第一篇和最近一篇并排看</button>
   <p>同一道题的三篇范文（中等、好、最高档），好在哪里用颜色标出：<button data-do="models" data-kind="story">故事</button> <button data-do="models" data-kind="opinion">劝说文</button></p>
-  <p><b>长度一级一级往上：4 句 → 8 句 → 三段 → 整篇。</b>有一篇写到 4 句，下一篇就是 8 句；写到 8 句，下一篇就是三段；没写到的，每一级最多两篇也往上走。过了 4 句这一级，就来第一篇整篇，以后每两周一篇，照 NAPLAN 的样子：一个题目、一张图或一句提示，先想 3 分钟，写 20 分钟，查 3 分钟（在 Today 里是想 3 分钟、写 12 分钟，隔天再查 5 分钟）。每月小考只有数学、语言、阅读，写作就靠这一篇。</p>
+  <p><b>长度一级一级往上：4 句 → 8 句 → 三段 → 整篇。</b>有一篇写到 4 句，下一篇就是 8 句；写到 8 句，下一篇就是三段；没写到的，每一级最多两篇也往上走。过了 4 句这一级，就来第一篇整篇，以后大约每两三周一篇，照 NAPLAN 的样子：一个题目、一张图或一句提示，先想 3 分钟，写 20 分钟，查 3 分钟（在 Today 里是想 3 分钟、写 12 分钟，隔天再查 5 分钟）。每月小考只有数学、语言、阅读，写作就靠这一篇。</p>
   <p>一共 24 篇，越往后给的帮助越少。这 6 篇第二次再来时，是计时 40 分钟的完整考试。其他的文章，每篇分四次做：小练习和看题、写提纲、写正文、自己检查。可以用笔写，也可以打字；打的字，网页会查大写、句号、动词、撇号和常见错词，只查得出一部分，有把握才说。用笔写的网页看不懂，孩子会自己当老师：圈出句号、在理由下面画线、勾出大写。紫色是孩子做的记号，绿色是检查时改的字。每一篇手写的，都会请他把最长的 2 句打成字，网页再查一遍。开始新的一篇以前，先花两三分钟改上一篇里的一句。</p>
   <p><b>10 分钟一口气写：</b>写完第一篇以后，Writing 门里随时能选；Today 里只在还没到整篇的时候排。写到一半的那篇先写完，它不插队。一句话加一张图，不列提纲，写到时间到；写完只回头看一眼：每句停在哪里，再查大写和常见的错拼。</p>
   <p><b>请孩子指着字，把写好的念给您听。</b>听过了，在下面那一篇里点「听他读过了」。没点也不挡孩子往下写。</p>

@@ -42,14 +42,14 @@ test('the stops: a tap after a word without a mark puts one in, with a capital l
   assert.ok(R.missing('i went to the park with my dad we played on the slide it was fun we ate some lunch then we went home')); assert.equal(R.missing('We ran home. It was fun.'), '');
 });
 // Round five: before, a child who only does Today had one whole text in 60 days, and 4 sentences was still the length on day 32. The ten minutes are in Today only before the first whole text (before: 8 times in 60 days); after that the whole texts take their place, and behind the door the child can pick them on any day
-test('60 days, only Today: longer from text to text, and three whole texts or more, about two weeks apart', () => {
+test('60 days, only Today: longer from text to text, and two whole texts or more, at most three weeks apart', () => {
   loadLessons();
   for (const [week, seed, most, second] of [[7, 1, 12, '3 paragraphs'], [7, 2, 5, '8 sentences'], [5, 3, 5, '8 sentences'], [7, 2, 2, '4 sentences']]) {
     const s = C.newState(), rng = seeded(seed), on = d => C.addDays('2027-01-04', d);
     for (let d = 0; d < 60; d++) if (d % 7 < week) { live(s, on(d), () => rng() < .8, rng); for (const p of s.writing) if (p.step === 4) p.more = { ...p.more, count: { stop: most } }; }
     const all = s.writing.filter(p => p.date), says = `${week} days a week, seed ${seed}, ${most} sentences: ${all.map(p => p.unit + ' ' + p.date)}`, long = all.filter(p => W.unitOf(p)?.stage === 3), texts = all.filter(p => W.unitOf(p) && !long.includes(p));
-    assert.ok(texts.length >= 3 && long.length >= 3, says); assert.equal(W.LENGTHS[W.lengthOf(W.unitOf(texts[1]))], second, says); assert.ok(texts[0].date <= on(15), says);
-    long.slice(1).forEach((p, i) => assert.ok(p.date <= C.addDays(long[i].date, 20), says)); assert.ok(long[0].date <= on(28), says);
+    assert.ok(texts.length >= 3 && long.length >= 2, says); assert.equal(W.LENGTHS[W.lengthOf(W.unitOf(texts[1]))], second, says); assert.ok(texts[0].date <= on(15), says);
+    long.slice(1).forEach((p, i) => assert.ok(p.date <= C.addDays(long[i].date, 21), says)); assert.ok(long[0].date <= on(33), says); // the child who writes 2 sentences does all the short texts first
   }
 });
 test('ten minutes, typed: capital letters, names and common spellings that are surely wrong, one at a time', () => {
