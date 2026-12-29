@@ -69,6 +69,15 @@ const AU = [{ name: 'US', lang: 'en-US' }, { name: 'AU', lang: 'en-AU' }];
 async function open(browser, engine, size, base, voices = AU, more = {}) {
   const context = await browser.newContext({ viewport: SIZES[size], hasTouch: true, ...more });
   await context.addInitScript(stubSpeech, voices);
+  // The height to write on. Paper behind its button is opened for this, keeps 24 px from its own buttons, and is put away again.
+  await context.addInitScript(() => { window.scratchRoom = pad => {
+    const closed = pad.closest('[hidden]'); if (!closed) return pad.clientHeight;
+    document.querySelector('.get-paper').click();
+    const r = pad.getBoundingClientRect(), near = [...closed.querySelectorAll('button')].some(el => { const b = el.getBoundingClientRect(); return Math.max(b.left - r.right, r.left - b.right, b.top - r.bottom, r.top - b.bottom) < 24; });
+    const room = near || r.bottom > innerHeight ? 0 : pad.clientHeight;
+    closed.querySelector('[data-paper]').click();
+    return closed.hidden ? room : 0;
+  }; });
   const page = await context.newPage(), problems = [];
   const cdp = engine === 'chromium' ? await context.newCDPSession(page) : null;
   page.on('pageerror', e => problems.push(e.message));
@@ -85,7 +94,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       await page.waitForFunction(({ width, height }) => {
         const c = document.querySelector('.pad canvas');
         if (innerWidth !== width || innerHeight !== height) return false;
-        if (!c) return true;
+        if (!c || c.closest('[hidden]')) return true;
         const { clientWidth: w, clientHeight: h } = c.parentNode, scale = Math.min(w / sheet.w, h / sheet.h);
         return Math.abs(c.width - sheet.w * scale * devicePixelRatio) <= 1 && Math.abs(c.height - sheet.h * scale * devicePixelRatio) <= 1;
       }, to);
@@ -115,7 +124,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
         if (/\d [+−×÷] \d/.test(loose)) out.push('sum not kept together: ' + loose);
         for (const b of document.querySelectorAll('.tools button')) if (b.offsetHeight > 60) out.push('button text on two lines: ' + b.textContent);
         const c = document.querySelector('.pad canvas');
-        if (c) {
+        if (c && !c.closest('[hidden]')) { // the scratch paper may wait behind its button
           const r = c.getBoundingClientRect(), p = c.parentNode.getBoundingClientRect(), rows = Number(c.parentNode.style.getPropertyValue('--rows'));
           if (r.left < p.left - 1 || r.right > p.right + 1 || r.bottom > p.bottom + 1 || p.bottom > innerHeight) out.push('writing area sticks out');
           // Room to write: ruled lines at least 80 px apart, less only while a grown-up reads the sentence out from the screen
@@ -214,6 +223,10 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       const tap = sel => page.locator(sel).first().tap();
       if (await page.locator('.resting').count()) return tap('[data-do=restOver]');
       if (q.has.includes('next')) return tap('[data-do=next]');
+      if (q.kind === 'quick') { // the ten quick sums
+        if (await page.locator('[data-do=quickGo]').count()) return tap('[data-do=quickGo]');
+        await t.type(await page.evaluate(ok => QUICK_SUMS.answer(QUICK_SUMS.now(current())) + (ok ? 0 : 1), right)); return tap('[data-do=check]');
+      }
       const how = page.locator('[data-method]'); // after some mistakes: how to answer this kind of question, before the text
       if (await how.count()) { if (await how.getAttribute('data-method') === 'check') { await tap('[data-try="0"]'); await page.evaluate(() => { renderedAt = 0; }); } return tap('[data-method]'); }
       // The quiet part at the end of Today. The writing itself is walked in writingDoor, reading aloud and reading words in read-aloud-check.js
@@ -953,7 +966,7 @@ async function drawings(browser, engine, size, base) {
     const where = `${item.name} ${item.level} ${done === 'example' ? done : done ? 'answered' : 'asked'}: ${item.text}`;
     await t.layout(where).catch(e => bad.push(e.message.split('\n')[0] + JSON.stringify(e.actual)));
     // The drawing is there, large enough, and inside its box
-    const [n, low, room] = await page.evaluate(() => { const all = [...document.querySelectorAll('.picture > svg, .tiles svg')].map(x => x.getBoundingClientRect()); const pad = document.querySelector('.pad'); return [all.length, Math.min(...all.map(r => r.height)), pad ? pad.clientHeight : null]; });
+    const [n, low, room] = await page.evaluate(() => { const all = [...document.querySelectorAll('.picture > svg, .tiles svg')].map(x => x.getBoundingClientRect()); const pad = document.querySelector('.pad'); return [all.length, Math.min(...all.map(r => r.height)), pad ? scratchRoom(pad) : null]; });
     if (n ? low < 50 : item.picture && !(await page.locator('.bring').count())) bad.push(`${where}: drawing ${low} high`); // some questions are only numbers to choose from
     if (!done && item.dial === undefined && !item.form && room < 85) bad.push(`${where}: only ${room} to write on`);
     if (/[一-鿿]/.test(await page.innerText('#app'))) bad.push(`${where}: Chinese words`);
@@ -962,18 +975,19 @@ async function drawings(browser, engine, size, base) {
   await t.close();
 }
 
-// Every kind of challenge question: the longest words, hints and explanations and a few by chance. Asked, with one and two hints, wrong, and explained.
+// Every kind of challenge question: the longest words, hints and explanations and a few by chance. Asked, with one and two hints, at the second try (the first hint has opened), wrong, and explained.
 async function challenges(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page } = t, bad = [];
   const items = await page.evaluate(() => CHALLENGE.KINDS.flatMap(k => {
     const some = Array.from({ length: 120 }, () => k.make(Math.random)), long = f => [...some].sort((a, b) => f(b) - f(a))[0];
     return [...new Set([long(q => q.text.length), long(q => q.hints.join('').length), long(q => q.steps.join('').length), some[0], some[1]])].map(q => ({ kind: 'challenge', id: k.id, ...q }));
   }));
-  for (const item of items) for (const way of ['asked', 'hint 1', 'hint 2', 'wrong', 'explained']) {
+  for (const item of items) for (const way of ['asked', 'hint 1', 'hint 2', 'second', 'wrong', 'explained']) {
     await page.evaluate(([item, way]) => {
       state.session = { date: today(), door: 'challenge', at: 0, kind: 'practice', pos: 0, items: [item] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }]; screen = 'work'; strokes = []; stepShown = null;
       typed = item.choices ? String((item.answer + 1) % item.choices.length) : String(item.traps[0][0]);
       if (way.startsWith('hint')) item.told = Number(way.at(-1));
+      if (way === 'second') { Object.assign(item, { trying: true, given: Number(typed), told: 1 }); typed = ''; }
       if (way === 'wrong') Object.assign(item, { ok: false, given: Number(typed) });
       if (way === 'explained') Object.assign(item, { ok: false, told: 3 });
       render();
@@ -983,15 +997,34 @@ async function challenges(browser, engine, size, base) {
     const [n, low, room, covered] = await page.evaluate(() => {
       const all = [...document.querySelectorAll('.picture > svg, .tiles svg')].map(x => x.getBoundingClientRect()), pad = document.querySelector('.pad');
       const covered = [...document.querySelectorAll('.tiles button')].some(b => { const l = b.querySelector('b').getBoundingClientRect(), v = b.querySelector('svg'), m = v.getScreenCTM(), box = v.viewBox.baseVal; return m.e < l.right && m.f < l.bottom - 4 && m.e + box.width * m.a > l.left; });
-      return [all.length, Math.min(...all.map(r => r.height)), pad ? pad.clientHeight : null, covered];
+      return [all.length, Math.min(...all.map(r => r.height)), pad ? scratchRoom(pad) : null, covered];
     });
     if (n && low < 50) bad.push(`${where}: drawing ${low} high`);
     if (covered) bad.push(`${where}: a letter is under its picture`);
-    if (room !== null && room < 85) bad.push(`${where}: only ${room} to write on`);
-    if (await count('.hints li') !== (way.startsWith('hint') ? Number(way.at(-1)) : 0) || await count('.slip') !== Number(way === 'wrong') || await count('[data-do=hint]') !== Number(!['wrong', 'explained'].includes(way))) bad.push(`${where}: hints or reason`);
+    if (room !== null && room < (way === 'second' ? 72 : 85)) /* 72: as for every second try (pictures.css) */ bad.push(`${where}: only ${room} to write on`);
+    if (await count('.hints li') !== (way.startsWith('hint') ? Number(way.at(-1)) : Number(way === 'second')) || await count('.slip') !== Number(['second', 'wrong'].includes(way)) || await count('[data-do=hint]') !== Number(!['wrong', 'explained'].includes(way))) bad.push(`${where}: hints or reason`);
     if (/[一-鿿]|undefined/.test(await page.innerText('#app'))) bad.push(`${where}: Chinese words`);
   }
-  assert.deepEqual(bad.slice(0, 12), [], `${engine} ${size}: ${bad.length} of ${items.length * 5}`);
+  assert.deepEqual(bad.slice(0, 12), [], `${engine} ${size}: ${bad.length} of ${items.length * 6}`);
+  await t.close();
+}
+
+// The ten quick sums at the front of Picture maths: one wrong, one slow, closed in the middle. The two come again, no word about being slower, once a day.
+async function quickSums(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, press, saved } = t, words = () => page.innerText('.do .big');
+  await t.edit("s.placement.done = true; for (const id of ['add20', 'sub20', 'twos']) s.math[id] = { stage: 3, due: '2099-01-01' }; s.quick = { date: '2026-01-01', knew: 6, hard: [] };");
+  await press('[data-door=maths]'); assert.match(await words(), /Take the time you need/); await t.layout('quick sums, start'); await press('[data-do=quickGo]');
+  for (let n = 0; n < 10; n++) {
+    assert.equal(await page.innerText('.part'), `${n + 1} of 10`); if (n === 1) await t.layout('a quick sum');
+    if (n === 5) { await page.reload(); await press('[data-door=maths]'); assert.equal(await page.innerText('.part'), '6 of 10', 'goes on where it was'); }
+    await t.step(n !== 2);
+    if (n === 2) { assert.equal(await words(), 'This is how it goes.'); assert.match(await page.innerText('.sum'), /= \d+$/); await t.layout('a quick sum, wrong'); await t.step(true); }
+    if (n === 7) await page.evaluate(() => { current().got[7][1] = 30000; });
+  }
+  assert.equal(await words(), 'Do these two once more.'); await t.layout('the two sums'); assert.deepEqual(await page.evaluate(() => current().twice), [2, 7]);
+  for (let n = 0; n < 3; n++) await t.step(true);
+  const { quick, math, log } = await saved(); assert.match(await words(), /^You knew [78] of the 10 straight away\. Last time it was 6\.$/); assert.equal(quick.hard.length, 2); assert.deepEqual([math.add20.stage, log.at(-1).of], [3, undefined]); await t.layout('quick sums, end');
+  await t.step(true); assert.notEqual(await page.evaluate(() => current().kind), 'quick');
   await t.close();
 }
 
@@ -1000,14 +1033,20 @@ async function challengeDoor(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press, saved, shot } = t, ids = [], hint = '[data-do=hint]';
   await t.edit('s.placement.done = true;');
   await press('[data-door=challenge]');
+  // Wrong first: the hint opens by itself, nothing is kept yet, and it is still there after closing the page. (Right then counts as right with help.)
   // Right without a hint, right after one hint, and the whole explanation
   for (const n of [0, 1, 3]) {
     ids.push(await page.evaluate(() => current().id));
     if (n === 1) await shot('challenge-1-question');
-    for (let i = 0; i < n; i++) {
+    if (n === 1) {
+      const q = await page.evaluate(() => ({ answer: current().answer, choices: current().choices?.length }));
+      if (q.choices) await press(`[data-pick="${(q.answer + 1) % q.choices}"]`); else await t.type(q.answer + 1);
+      await press('[data-do=check]'); assert.match(await page.innerText('.slip.again'), /^Not yet\. .*Read the hint and try once more\.$/); assert.equal((await saved()).challenge.kinds[ids[1]], undefined);
+      await page.reload(); await press('[data-door=challenge]'); assert.equal(await page.locator('.hints li').count(), 1, 'the open hint is still there'); await shot('challenge-2-hint');
+    } else for (let i = 0; i < n; i++) {
       assert.equal(await page.innerText(hint), ['Hint', 'One more hint', 'Show me how'][i]); await press(hint);
       if (i < 2) assert.equal(await page.locator('.hints li').count(), i + 1);
-      if (!i) { await page.reload(); await press('[data-door=challenge]'); assert.equal(await page.locator('.hints li').count(), 1, 'an open hint is still there'); if (n === 1) await shot('challenge-2-hint'); }
+      if (!i) { await page.reload(); await press('[data-door=challenge]'); assert.equal(await page.locator('.hints li').count(), 1, 'an open hint is still there'); }
     }
     if (n < 3) await t.step(true); else { assert.match(await page.innerText('.verdict'), /^The answer is /); await shot('challenge-3-explained'); }
     assert.equal(await page.locator(hint).count(), 0); assert.ok(await page.locator('.steps li').count() > (n < 3 && await page.evaluate(() => !!current().choices) ? 0 : 1)); // after a right choice only the step that says why
@@ -1016,10 +1055,12 @@ async function challengeDoor(browser, engine, size, base) {
   assert.equal(new Set(ids).size, 3); await t.home('Well done!', ['challenge']);
   const how = async () => Object.fromEntries(Object.entries((await saved()).challenge.kinds).map(([id, r]) => [id, r.how])), first = { [ids[0]]: 'alone', [ids[1]]: 'help', [ids[2]]: 'not' };
   assert.deepEqual(await how(), first);
-  // Again on the same day: other numbers, nothing counts as known, no harder level
+  // Again on the same day, when the other kinds of this level were asked later: other numbers, nothing counts as known, no harder level
+  const others = await page.evaluate(ids => CHALLENGES.filter(k => k.hard === 1 && !ids.includes(k.id)).map(k => k.id), ids), later = f => t.edit(`for (const id of ${JSON.stringify(others)}) ${f};`);
+  await later("s.challenge.kinds[id] = { date: addDays(today(), 1), how: 'alone' }");
   await press('[data-door=challenge]');
   for (let n = 0; n < 3; n++) { assert.ok(ids.includes(await page.evaluate(() => current().id))); await t.step(true); await t.step(true); }
-  assert.deepEqual([await how(), (await saved()).challenge.level], [first, 1]);
+  await later('delete s.challenge.kinds[id]'); assert.deepEqual([await how(), (await saved()).challenge.level], [first, 1]);
   await t.openParent(); const names = await page.evaluate(ids => ids.map(id => CHALLENGES.find(k => k.id === id).name), ids);
   assert.match(await page.innerText('.maths'), new RegExp(`自己会（1 种）：${names[0]}[^]*有帮助才会（1 种）：${names[1]}[^]*还不会（1 种）：${names[2]}`)); assert.match(await page.innerText('.language'), /撇号[^]*引号[^]*比较的词/); await t.layout('parent page with challenge questions');
   await t.close();
@@ -1210,7 +1251,7 @@ async function writing(browser, engine, size, base) {
 
 // Today five times (finding the start on two days, the short first one, a day with writing, a reading day) or every door twice, all right or all wrong, never loading the page again.
 // Wherever there is a writing area, a finger writes, then the pen, then a finger again.
-const TODAY = ['check 1', 'language', 'check 2', 'language 2', 'reading'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made math', challenge: 'challenge', reading: 'read', language: 'language', listen: 'pick word dict sound which build hear' };
+const TODAY = ['check 1', 'language', 'check 2', 'language 2', 'reading'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made math quick', challenge: 'challenge', reading: 'read', language: 'language', listen: 'pick word dict sound which build hear' };
 async function everyDay(browser, engine, size, base, right, door) {
   const t = await open(browser, engine, size, base), { page, draw } = t, bad = [], kinds = {};
   for (const part of door ? [...DOORS, ...DOORS.map(d => d + ' again')] : TODAY) {
@@ -1225,7 +1266,7 @@ async function everyDay(browser, engine, size, base, right, door) {
       if (door) assert.ok(DOOR_KINDS[day].split(' ').includes(kind), `${kind} behind the door ${day}`);
       if (pos !== last) { last = pos; (kinds[part] ??= {})[kind] = (kinds[part][kind] || 0) + 1; }
       await t.layout(`${part} ${kind} ${layoutAt}`).catch(e => bad.push(`${part} ${kind} ${layoutAt} ${JSON.stringify(e.actual ?? e.message)}`));
-      if (await page.locator('.pad canvas:not(.fixed)').count()) {
+      if (await page.locator('.pad canvas:not(.fixed)').filter({ visible: true }).count()) {
         const box = await page.locator('.pad canvas').boundingBox();
         let before = (await t.ink()).n;
         if (before) bad.push(`${part} ${pos} ${kind}: not empty`);
@@ -2507,7 +2548,7 @@ async function againNow(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // some parts: node tools/browser-check.js webkit portrait smallLesson,writingOld
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, readingHelp, languageDay, progress, fits, childAlone, english, drawings, movingHands, secondTry, mistakes, moreGaps, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, tallSteps, silent, writingDoor, writingUnits, writingAlone, writingBurst, writingQuick, writingOld, writingTrouble, writingFull].filter(f => !onlyPart || onlyPart.split(',').includes(f.name)).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, readingHelp, languageDay, progress, fits, childAlone, english, drawings, movingHands, secondTry, mistakes, moreGaps, challenges, quickSums, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, tallSteps, silent, writingDoor, writingUnits, writingAlone, writingBurst, writingQuick, writingOld, writingTrouble, writingFull].filter(f => !onlyPart || onlyPart.split(',').includes(f.name)).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

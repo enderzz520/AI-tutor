@@ -1,6 +1,6 @@
 // Check-up, review rules and backup. No DOM here, so Node can test it. See docs/plan.md for the rules.
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), require('./topics.js'), require('./map-rules.js'), require('./start.js'));
-if (typeof module !== 'undefined') Object.assign(globalThis, { READING: require('./reading.js'), CHALLENGE: require('./challenge.js'), EXAM: require('./exam.js'), MATHS_SITTING: require('./maths-sitting.js'), SPELLING: require('./spelling.js') }); // reading.js needs start.js
+if (typeof module !== 'undefined') Object.assign(globalThis, { READING: require('./reading.js'), CHALLENGE: require('./challenge-2.js'), EXAM: require('./exam.js'), MATHS_SITTING: require('./maths-sitting.js'), SPELLING: require('./spelling.js'), QUICK_SUMS: require('./quick-sums.js') }); // reading.js needs start.js
 
 const INDEX = indexMap({ ...MAP, links: LINKS }, COVERED, TESTS, SHOWN_BY);
 const DAILY_INDEX = indexMap({ ...MAP, links: LINKS }, new Set([...COVERED].filter(id => id !== PLANNING)), TESTS, SHOWN_BY); // for choosing the questions of the day: the Writing door must not change them
@@ -29,7 +29,6 @@ const DAYS = {
   language: { think: 1, challenge: 1, math: 1, language: 3, made: 3, word: 3, dict: 1 },
 };
 const SHORT_REST = 4; // a few lines to read with two questions: on three of four days without a text, when there is no long step of writing
-const QUICK_SECONDS = 100; // ten quick sums (QUICK_SUMS): on days with a text, which have no other sums
 // The doors of the home page: always open, one kind of thing each. Reading: one short text.
 const DOORS = { maths: { made: 5 }, challenge: { challenge: 3 }, reading: {}, language: { language: 5 }, listen: { word: 5, dict: 1 } };
 // A guess at the seconds a slow child needs. Change them here when real times are known. What goes first when a day comes out too long is in startSession.
@@ -329,11 +328,15 @@ function pickSentence(state, fresh, today) {
 // ---------- Challenge questions ----------
 // Which kinds to ask. In Today only kinds that have waited long enough, and not one that waits behind the door: not right yet, right with help, new, then known.
 // The door is always open: new ones first, then the ones that have waited long enough, and when there are too few, the ones from longest ago with other numbers.
+// Kinds like the last ones of a test take turns with the others, so they are half of what is asked; one that was wrong and has waited goes before all. The side that was asked longest ago begins.
 function pickChallenges(state, today, size, door, rng) {
   const { level, kinds } = state.challenge, waiting = Object.values(state.parked).filter(s => s.date === today).flatMap(s => s.items.slice(s.pos)).map(i => i.id);
   const rank = (id, r = kinds[id]) => waiting.includes(id) ? 6 : !r ? door ? 0 : 3 : addDays(r.date, CHALLENGE_GAP[r.how]) > today ? 5 : { not: 1, help: 2, alone: 4 }[r.how];
-  return CHALLENGES.filter(k => k.hard <= level).map(({ id }) => ({ id, rank: rank(id), date: kinds[id]?.date ?? '', by: rng() })).filter(x => door || x.rank < 5)
-    .sort((a, b) => a.rank - b.rank || (a.date < b.date ? -1 : a.date > b.date ? 1 : a.by - b.by)).slice(0, size).map(x => x.id);
+  const list = CHALLENGES.filter(k => k.hard <= level).map(({ id, test = false }) => ({ id, test, rank: rank(id), date: kinds[id]?.date ?? '', by: rng() })).filter(x => door || x.rank < 5)
+    .sort((a, b) => a.rank - b.rank || (a.date < b.date ? -1 : a.date > b.date ? 1 : a.by - b.by));
+  const side = test => list.filter(x => x.test === test && x.rank !== 1 && x.rank < 5), last = test => CHALLENGES.reduce((d, k) => !!k.test === test && kinds[k.id]?.date > d ? kinds[k.id].date : d, ''), first = last(true) <= last(false);
+  const turns = [first, !first].flatMap((test, n) => side(test).map((x, i) => ({ x, at: 2 * i + n }))).sort((a, b) => a.at - b.at).map(t => t.x);
+  return [...list.filter(x => x.rank === 1), ...turns, ...list.filter(x => x.rank >= 5)].slice(0, size).map(x => x.id);
 }
 // How many in Today: one. While catching up only one every few days.
 const catchingUp = (state, today) => struggles(state) || [...stuckPoints(state, today)].filter(id => subjectOf(id) === 'maths').length >= MATHS_STUCK;
@@ -554,8 +557,8 @@ function estimate(items) {
   let text = null;
   return items.reduce((n, i) => {
     if (i.example) return n + SECONDS.example;
-    if (i.takes) return n + i.takes; // ten quick sums
     if (i.minutes) return n + i.minutes * 60; // a lesson, or a step of a text
+    if (i.kind === 'quick') return n + QUICK_SUMS.SECONDS;
     if (READ_OUT.SECONDS[i.kind]) return n + READ_OUT.SECONDS[i.kind];
     if (i.kind !== 'read') return n + (SECONDS[i.fix ? 'fix' : i.write ? 'write' : i.kind] ?? SPELLING.SECONDS[i.kind]);
     const { text: whole, ask } = READ_SECONDS[TEXTS[i.id]?.[0] ?? 1], first = text !== i.id;
@@ -756,8 +759,9 @@ function startSession(state, today, rng = Math.random, door = 'today') {
     for (let i = 0; i < 80 && (!q || items.some(x => x.text === q.text && (i < 50 || x.picture === q.picture))); i++) q = makeQuestion(id, chosen.skips[id] ? Math.min(3, topLevel(id)) : levelFor({ kind: 'made', id }), rng); // some always ask in the same words: then another picture
     items.push({ kind: 'made', id, fill, ...(!state.topics[id] && chosen.sure(id) ? { confirm: true } : {}), ...(chosen.skips[id] && { skips: chosen.skips[id] }), ...q });
   }
-  const quick = day === 'reading' && typeof QUICK_SUMS !== 'undefined' && QUICK_SUMS.forToday(state, today, rng);
-  if (quick) items.push({ ...quick, takes: QUICK_SECONDS });
+  // Ten quick sums: on days with a text, which have no other sums. Behind the door Picture maths they come first (at the end). Their own draw, so the other questions stay as they are
+  const quick = (day === 'reading' || door === 'maths') && QUICK_SUMS.forToday(state, today, repeatable(Date.parse(today) / 864e5));
+  if (quick && day) items.push(quick);
   // A language day begins with a picture. Sums come late, listening comes last.
   if (day === 'language') { const first = items.findIndex(i => i.kind === 'made'); if (first > 0) items.unshift(...items.splice(first, 1)); }
   for (const id of puzzles) items.push({ kind: 'challenge', id, ...CHALLENGE.KINDS.find(k => k.id === id).make(rng) });
@@ -796,6 +800,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   // What was right before goes first, then what is new, then what was wrong
   const again = i => i.id === chosen.must ? 0 : state.topics[i.id]?.stage > 0 || i.fill ? 2 : state.topics[i.id] ? 0 : 1;
   const few = (kind, n) => { for (const x of real(kind).sort((a, b) => again(a) - again(b)).slice(n).reverse()) drop(i => i === x || i.example && items[items.indexOf(i) + 1] === x); };
+  const [thought] = real('think');
   drop(i => i.example && i.kind === 'think');
   drop(i => i.kind === 'math' && i.fill && i.id !== chosen.must);
   if (day) { few('language', 3); if (!weak) few('word', 2); }
@@ -803,6 +808,8 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   // One thinking or challenge question a day stays as long as there is a word less to give. One that was wrong stays longest
   const thinkLate = real('think').some(i => thinkRecords(state)[i.id]?.stage === 0) ? [] : [['think', 0]];
   if (day) for (const [kind, n] of [['made', 4], ['word', 2], ['language', 3], ['made', 2], ['word', 1], ...(weak ? [['made', 1], ['word', 0], ['math', 0], ...thinkLate, ['dict', 0], ['challenge', 0]] : [['word', 0], ['math', 0], ...thinkLate, ['challenge', 0], ['made', 1], ['dict', 0]]), ['language', 1], ['think', 0], ['language', 0]]) few(kind, n);
+  // What went after the thinking question may have made room for it
+  if (day && thought && !items.includes(thought) && !long([...items, thought])) { const at = items.findIndex(i => ['word', 'dict'].includes(i.kind)); items.splice(at < 0 ? items.length : at, 0, thought); }
   if (quiet) items.push(quiet.item);
   LANGUAGE_TYPE.writeSome(items); // two English questions with something to write, not only to choose
   // There are only three of them now. When two cannot be written: other sentences about the same points
@@ -815,6 +822,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
     if (now.type || now.write) { items[items.indexOf(old)] = now; state.said = [...state.said, ...q.keys].slice(-REMEMBER); }
   }
   MATHS_SITTING.tidy(state, items);
+  if (quick && !day) items.unshift(quick);
   const opened = [...new Set(items.filter(i => !i.extra && !['read', 'short', 'challenge', 'lesson'].includes(i.kind) && (!i.calm || i.kind === 'dict')).map(topicOf).filter(topic => topic && chosen.isNew(topic)))];
   if (opened.length) entryOf(state).opened = opened;
 }
@@ -902,7 +910,7 @@ function record(state, ok, today) {
   else if (item.kind === 'think') { entry.think = { id: item.id, ok }; recordThink(state, item.id, ok); }
   else if (item.kind === 'challenge') recordChallenge(state, item, today);
   else if (item.kind === 'dict') { recordSentence(state.dict, item.id, ok, today); entry.dict = { id: item.id, marks: item.marks }; }
-  else if (item.kind === 'made' || item.kind === 'language') recordMade(state, item, today);
+  else if (item.kind === 'made' || item.kind === 'language') { recordMade(state, item, today); if (item.kind === 'made' && item.text) MATHS_SITTING.asked(state, item, today); }
   else if (item.kind === 'read') recordRead(state, item, today);
   else if (item.kind === 'short') recordShort(state, item, today);
   else {
@@ -1015,6 +1023,8 @@ function likeIt(state) {
   const { items, pos, door, kind } = state.session, item = items[pos];
   if (kind !== 'practice' || !LIKE_DOORS.has(door) || !LIKE_KINDS.has(item.kind) || item.ok !== false || item.example || item.again || item.fix) return; // a second text would take too long
   if (items.filter(i => i.again).length >= 3) return;
+  const all = items.filter(i => !i.example && (LIKE_KINDS.has(i.kind) || ['read', 'challenge'].includes(i.kind))), hard = all.filter(i => isHarder(topicOf(i))).length;
+  if (door === 'today' && isHarder(topicOf(item)) && hard + 1 > (all.length + 1) * HARDER) return; // two wrong ones of Year 4 must not fill the day with it
   const level = Number.isInteger(item.level) ? item.level : levelOf(state, item), text = item.text || '';
   let s = pos * 13 + level;
   for (let i = 0; i < text.length; i++) s = Math.imul(s ^ text.charCodeAt(i), 0x5bd1e995);
@@ -1126,7 +1136,7 @@ function mathsYear(state, today) {
 }
 
 // Look for the start again. Practice history, sentences, pictures, challenge questions, English questions and the texts stay.
-const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, challenge: state.challenge, reading: state.reading, said: state.said, echo: state.echo, lessons: state.lessons, writing: state.writing, spell: state.spell, exam: state.exam, log: state.log });
+const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, challenge: state.challenge, reading: state.reading, said: state.said, echo: state.echo, lessons: state.lessons, writing: state.writing, spell: state.spell, exam: state.exam, log: state.log, ...(state.quick && { quick: state.quick }), ...(state.ways && { ways: state.ways }) });
 
 // ---------- Backup ----------
 const exportBackup = ({ session, parked, ...rest }) => JSON.stringify(rest);
@@ -1208,6 +1218,8 @@ function importBackup(text, lost = null) {
   need(raw.v === 2);
   const p = part('placement'), t = part('think'), d = part('dict'), place0 = (make, empty) => field('placement', make, empty), think = make => field('think', make, 0);
   const examTools = { need, obj, int, bool, date, list }, exam = x => EXAM.clean(x, examTools), oneTest = t => exam({ tests: [t], open: false, later: null }).tests[0];
+  // Newer, and only helps: what is right in it is kept, and it is told when something was left out
+  const helper = (name, clean) => { const some = clean(raw[name])[name]; return raw[name] === undefined ? {} : { [name]: field(name, () => { need(JSON.stringify(some) === JSON.stringify(raw[name])); return some; }, some) }; };
   const state = {
     v: 2,
     placement: {
@@ -1230,6 +1242,7 @@ function importBackup(text, lost = null) {
     echo: rows('echo', raw.echo ?? [], x => { need(typeof x === 'string' && x.length < 200 && !/[<>&]/.test(x)); return x; }), // newer: sentences of the question after a mistake
     lessons: rows('lessons', raw.lessons ?? [], l => ({ id: match(obj(l).id, /^[a-z0-9-]{1,20}$/), date: date(l.date), right: place(l.right), of: place(l.of), ...(l.passed === true && { passed: true }) })), // newer. passed: the last two alone were right at once
     writing: rows('writing', raw.writing ?? [], piece), // newer
+    ...helper('quick', QUICK_SUMS.clean), ...helper('ways', MATHS_SITTING.clean), // newer
     spell: SPELLING.clean(raw.spell), // newer. What it does not know is left out, the rest still comes back
     exam: raw.exam === undefined ? newState().exam : !lost ? exam(raw.exam) : (x => ({ tests: rows('exam', x.tests, oneTest), open: field('exam', () => bool(x.open), false), later: field('exam', () => x.later === null ? null : date(x.later), null) }))(part('exam')), // newer
     log: rows('log', raw.log, e => {
@@ -1265,5 +1278,5 @@ function importBackup(text, lost = null) {
 
 if (typeof module !== 'undefined') {
   Object.assign(globalThis, { levelOf, estimate, LIMIT_SECONDS, SKILL_IDS, repeatable, entryOf, backTo, isHarder }); // maths-sitting.js needs them
-  module.exports = { catchingUp, backTo, lessonForTwo, firstLesson, struggles, speedOf, examDay, MOST_SECONDS, writingToday, wroteForToday, puzzlesToday, canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
+  module.exports = { pickChallenges, catchingUp, backTo, lessonForTwo, firstLesson, struggles, speedOf, examDay, MOST_SECONDS, writingToday, wroteForToday, puzzlesToday, canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
 }

@@ -6,8 +6,6 @@ const T = require('../topics.js');
 const S = require('../spelling.js');
 const { live, seeded, loadLessons, learner } = require('../tools/pretend-child.js');
 loadLessons();
-// Ten quick sums: until their own file brings them, something that takes as long
-globalThis.QUICK_SUMS ??= { forToday: () => ({ kind: 'quick', id: 'quick' }) };
 
 const START = '2027-02-01', on = n => C.addDays(START, n), copy = structuredClone, mean = list => list.reduce((a, b) => a + b, 0) / list.length;
 const share = p => (i, rng) => rng() < p;

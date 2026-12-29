@@ -4,7 +4,7 @@ const C = require('../core.js'), S = require('../spelling.js'), B = require('../
 globalThis.WRITE_BETTER = B; // Today asks it for the step of a text
 
 const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const SPENT = { math: 24, language: 30, made: 55, think: 80, word: 45, dict: 110, read: 38, short: 60, challenge: 80, sound: 20, which: 15, build: 25, hear: 90, aloud: 240, decode: 100, lines: 60 }; // seconds for one question
+const SPENT = { math: 24, language: 30, made: 55, think: 80, word: 45, dict: 110, read: 38, short: 60, challenge: 80, sound: 20, which: 15, build: 25, hear: 90, quick: 90, aloud: 240, decode: 100, lines: 60 }; // seconds for one question
 
 // The next step of a text, as the Writing door does it. Ten minutes in one go draws nothing from rng, so the answers of the child stay the same
 function write(state, day, rng) {
@@ -24,7 +24,7 @@ function live(state, day, isRight, rng, stopAfter = Infinity, door = 'today', sp
     const item = items[state.session.pos];
     if (item.kind === 'writing') { write(state, day, rng); C.wroteForToday(state, day); continue; }
     if (item.kind === 'lesson') { state.lessons.push({ id: item.id, date: day, right: 2, of: 3 }); C.next(state, day, rng); continue; }
-    if (item.takes && !item.example) { item.ok = isRight(item); entry.seconds += item.takes * .7; C.next(state, day, rng); continue; } // ten quick sums: only the time counts here
+    if (item.kind === 'quick') { while (!QUICK_SUMS.over(item)) QUICK_SUMS.give(item, QUICK_SUMS.answer(QUICK_SUMS.now(item)), 3000), item.wrong = null; QUICK_SUMS.finish(state, item, day); }
     if (item.ok === undefined) {
       // The question after a mistake has its own draw. Its right or wrong must not move the questions already chosen.
       const ok = item.again ? false : isRight(item);
@@ -59,7 +59,7 @@ function loadLessons() {
 const LEVELS = require('../data/map.js').topics.reduce((all, t) => ({ ...all, [t.id]: t.level }), {});
 const SEEN = new WeakMap();
 function learner(item, rng, state) {
-  const topic = (item.takes || S.KINDS.includes(item.kind) ? null : topicOf(item)) ?? item.id, seen = SEEN.get(state) ?? SEEN.set(state, new Map()).get(state), n = seen.get(topic) ?? 0;
+  const topic = (item.kind === 'quick' || S.KINDS.includes(item.kind) ? null : topicOf(item)) ?? item.id, seen = SEEN.get(state) ?? SEEN.set(state, new Map()).get(state), n = seen.get(topic) ?? 0;
   seen.set(topic, n + 1);
   const start = [.65, .5, .35, .15, .05][item.kind === 'read' ? 1 : LEVELS[topic] ?? 2] - .1 * ((item.level ?? 1) - 1), taught = state.lessons.some(l => LESSONS.find(x => x.id === l.id)?.helps.some(h => h === topic || h === item.id));
   return rng() < Math.min(.92, Math.max(.05, start + .07 * n + (taught ? .15 : 0)));

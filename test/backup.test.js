@@ -10,7 +10,7 @@ const plain = x => JSON.parse(JSON.stringify(x)), ORDER = 'mt_U0waNfD8PB';
 test('kept, saved to a file and put back: the same', () => {
   const s = globalThis.state = pretendChild('2027-02-10');
   C.openDoor(s, '2027-02-10', 'maths');
-  const item = s.session.items.find(i => !i.example), topic = T.topicOf(item);
+  const item = s.session.items.find(i => !i.example && i.kind !== 'quick'), topic = T.topicOf(item);
   item.given = item.choices ? (item.answer + 1) % item.choices.length : item.answer + 1;
   B.noteMiss(item);
   const kept = B.questions(); assert.equal(kept[topic].length, 1);
