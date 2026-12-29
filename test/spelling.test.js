@@ -190,6 +190,21 @@ test('60 days, mostly right: more than 150 words are met, as the mean of 24 chil
   assert.ok(sizes.reduce((a, b) => a + b) / 24 > 150, sizes.join(' '));
 });
 
+test('60 days, 9 or 8 in 10 right: a word that was wrong comes back within 5 days nine times in ten. New words do not take the time for its sound', () => {
+  for (const p of [.9, .8]) {
+    const lag = [];
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+      const s = C.newState(), rng = seeded(seed), wrong = {};
+      for (let d = 0; d < 60; d++) for (const i of practise(s, C.addDays(DAY, d), () => rng() < p, rng, 'today')) if (i.kind === 'word') {
+        if (i.id in wrong) { lag.push(d - wrong[i.id]); delete wrong[i.id]; }
+        if (i.ok === false) wrong[i.id] = d;
+      }
+    }
+    lag.sort((a, b) => a - b);
+    assert.ok(lag.length > 80 && lag[Math.floor(lag.length * .9)] <= 5, `${p}: ${lag}`); // it was 14 and 8 days
+  }
+});
+
 test('nothing is lost or changed for a child who has practised before', () => {
   const s = C.newState();
   s.placement.done = true; s.placement.group = 5;

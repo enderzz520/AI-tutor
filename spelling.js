@@ -57,9 +57,10 @@ const SPELLING = (() => {
       // A word that is only there to fill the time makes room for a new one
       for (const i of words) if (!OLD.has(i.id) && !state.words[i.id] || i.fill && wrong < 2) { if (next.length) { i.id = next.shift(); delete i.fill; } }
       const has = () => new Set(items.map(i => i.id)), due = Object.keys(state.words).filter(w => WORDS[w] && state.words[w].stage < 3 && state.words[w].due <= today && !has().has(w));
+      const teach = SECONDS.sound + 2 * SECONDS.which, owed = words.some(i => state.words[i.id]?.stage === 0 && needsTeaching(state, i.id)) ? teach : 0; // a word that was wrong needs the time for its sound before another word comes
       while (items.filter(i => i.kind === 'word').length < WORDS_A_DAY[s.door]) {
         const begun = items.filter(i => i.kind === 'word' && !state.words[i.id]).length, id = sure && begun < PROBE && !wrong ? next.shift() ?? due.shift() : due.shift() ?? (wrong < 2 ? next.shift() : null);
-        if (!id || !pay(SECONDS.word)) break;
+        if (!id || left < SECONDS.word + owed || !pay(SECONDS.word)) break;
         items.splice(items.findLastIndex(i => i.kind === 'word') + 1 || Math.max(sentence, 0), 0, { kind: 'word', id, last: true });
       }
       for (const i of items.filter(i => i.kind === 'word')) {
@@ -67,7 +68,7 @@ const SPELLING = (() => {
         if ((state.spell.missed[i.id] ?? 0) > 1) i.look = true;
         if (sure && !state.words[i.id] && canProbe(state, g) && hardest(g).includes(i.id)) { i.probe = g; continue; }
         if (!needsTeaching(state, i.id) || items.some(x => x.kind === 'sound' && x.id === g)) continue;
-        const teach = SECONDS.sound + 2 * SECONDS.which; // a sound is always taught before it is asked
+        // a sound is always taught before it is asked
         if (left < teach) { items.splice(items.indexOf(i), 1); left += SECONDS.word; continue; } // no time for it: the word comes on another day
         left -= teach;
         items.splice(items.indexOf(i), 0, { kind: 'sound', id: g }, ...SOUNDS[g].asks.map((a, n) => { const order = shuffled(rng, [0, 1, 2]); return { kind: 'which', id: g, n, order, answer: order.indexOf(0) }; }));
