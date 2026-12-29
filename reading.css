@@ -218,6 +218,7 @@
 .two section h2 { margin: 0 0 8px; }
 .two section p { margin: 0; }
 .two section p + p { margin-top: 14px; }
+.two .verse .s { display: block; }
 
 /* A text that wants to change your mind */
 .opinion { border-left: 14px solid #e0a91b; }

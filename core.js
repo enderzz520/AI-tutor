@@ -34,7 +34,7 @@ const DOORS = { maths: { made: 5 }, challenge: { challenge: 3 }, reading: {}, la
 // A guess at the seconds a slow child needs. Change them here when real times are known. What goes first when a day comes out too long is in startSession.
 const SECONDS = { math: 30, language: 40, write: 80, fix: 150, made: 75, think: 120, challenge: 120, word: 55, dict: 160, short: 120, example: 25 }; // write: find the wrong word and write it. fix: put 3 or 4 mistakes in a text right. write, word, dict: by hand first, then typed
 const SOUND_SECONDS = 65; // kept free on language days: SPELLING.extend teaches a new sound in it
-const READ_SECONDS = { 1: { text: 110, ask: 32 }, 2: { text: 150, ask: 38 }, 3: { text: 220, ask: 40 }, 4: { text: 300, ask: 42 } }; // by level: 60 to 100, 100 to 180, 180 to 280 and 280 to 380 words
+const READ_SECONDS = { 1: { text: 110, ask: 32 }, 2: { text: 150, ask: 38 }, 3: { text: 220, ask: 40 }, 4: { text: 300, ask: 42 }, 5: { text: 280, ask: 44 } }; // by level: 60 to 100, 100 to 180, 180 to 280 and 280 to 380 words. 5: up to 350, and more to think about
 const CHALLENGE_GAP = { not: 3, help: 7, alone: 7 }; // days until the same kind of challenge question comes again in Today
 // Knowledge points started in one practice, at most: 2, and more or fewer by how the last 3 practices went (right on the first try). A short text comes by its level, so its questions do not count
 // 4 only in the first practices after "where to start" (TUNE), when much of it is probably known already
@@ -684,8 +684,11 @@ const lessonSoon = (state, today) => state.placement.done && lessonToday(state, 
 const nextDay = (state, today) => easyDay(state, today) || examDay(state, today) || writingToday(state, today) || lessonSoon(state, today) || state.log.findLast(e => e.done && e.day)?.day === 'reading' ? 'language' : 'reading';
 
 // A text of the child's level that is not read yet, else of the nearest level. When all are read: the one from longest ago. Texts of level 4 wait until the child is there.
-function nextText({ reading: { level, texts } }, rng) {
-  const ids = Object.keys(TEXTS).filter(id => TEXTS[id][0] < 4 || level === 4), left = ids.filter(id => !texts[id]), away = id => Math.abs(TEXTS[id][0] - level) + (TEXTS[id][0] > level ? .5 : 0);
+// The ones of level 5 are a challenge for a child who reads level 4 well: 3 of the last 4 texts were good. Then every second new text is one of them, but not in Today when the child has a hard time: that day everything is easier. The child's own level stays 4, so a hard one that goes wrong never sends the child down.
+const steadyReader = ({ level, recent = [] }) => level === 4 && recent.filter(r => r === 2).length > 2;
+const openTexts = reading => Object.keys(TEXTS).filter(id => TEXTS[id][0] < 4 || reading.level === 4 && (TEXTS[id][0] === 4 || steadyReader(reading)));
+function nextText(state, rng) {
+  const { reading, session } = state, { texts } = reading, hard = steadyReader(reading) && Object.keys(texts).length % 2 && !(session?.door === 'today' && struggles(state)), ids = openTexts(reading), left = ids.filter(id => !texts[id]), level = hard ? 5 : reading.level, away = id => Math.abs(TEXTS[id][0] - level) + (TEXTS[id][0] > level ? .5 : 0);
   if (!left.length) return ids.reduce((a, b) => texts[b].date < texts[a].date ? b : a);
   const near = Math.min(...left.map(away)), some = left.filter(id => away(id) === near);
   return some[Math.floor(rng() * some.length)];
@@ -1296,5 +1299,5 @@ function importBackup(text, lost = null) {
 
 if (typeof module !== 'undefined') {
   Object.assign(globalThis, { levelOf, estimate, LIMIT_SECONDS, SKILL_IDS, repeatable, entryOf, backTo, isHarder }); // maths-sitting.js needs them
-  module.exports = { pickChallenges, catchingUp, backTo, lessonForTwo, firstLesson, struggles, speedOf, examDay, MOST_SECONDS, writingToday, wroteForToday, puzzlesToday, canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
+  module.exports = { openTexts, steadyReader, pickChallenges, catchingUp, backTo, lessonForTwo, firstLesson, struggles, speedOf, examDay, MOST_SECONDS, writingToday, wroteForToday, puzzlesToday, canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
 }
