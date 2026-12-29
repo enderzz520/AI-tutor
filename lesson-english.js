@@ -96,7 +96,7 @@ const EN_STOP = englishLesson({
 });
 
 // ---------- Apostrophes ----------
-const enShort = (letters, gone, right, wrong) => [enTap('letter', letters.split('').map((c, i) => c === ' ' ? '␣/space' : i === gone ? c + '*' : c + '/stays').join(' ')), enPick('short', '___', `${right} | ${wrong[0]}/no-mark | ${wrong[1]}/spot`, '', letters)];
+const enShort = (letters, gone, right, wrong) => [enTap('letter', letters.split('').map((c, i) => c === ' ' ? 'space/space' : i === gone ? c + '*' : c + '/stays').join(' ')), enPick('short', '___', `${right} | ${wrong[0]}/no-mark | ${wrong[1]}/spot`, '', letters)];
 const enOwn = (sentence, owner, thing, one) => [enTap('who', sentence), enPick('own', `the ___ ${thing}`, `${owner}’s | ${owner}s/plural | ${owner}s’/many`, '', one)];
 const enMore = (text, word) => [enPick('belongs', '___', 'no | yes/nothing', '', text.replace('___', `<b>${word}s</b>`)), enPick('more', text, `${word}s | ${word}’s/not-owner | ${word}s’/not-owners`, '')];
 const EN_APOS = englishLesson({
