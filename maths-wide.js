@@ -31,7 +31,7 @@ const MATHS_WIDE = (() => {
   };
   const wholesFrom = by => rng => { // so many halves: how many whole ones
     const food = oneOf(rng, FOOD), n = by === 2 ? int(rng, 2, 9) : int(rng, 2, 5), [one, all] = PARTS[by], foods = food === 'loaf of bread' ? 'loaves of bread' : food === 'sandwich' ? 'sandwiches' : `${food}s`, k = n * by;
-    return typed(`Some ${foods} are cut into ${all}. There are ${k} ${all} on the table. How many whole ${foods} do they make?`, '', n, foods, [[k * by, `You went the wrong way. ${cap(all)} are smaller than whole ones, so there are fewer whole ones.`], [k, `That is how many ${all} there are.`], [k - by, `You took away ${by}. Put the ${all} together in groups of ${by}.`]],
+    return typed(`Some ${foods} are cut into ${all}. There are ${k} ${all} on the table. How many whole ${foods} do they make?`, '', n, foods, [[n + 1, 'That is one whole too many. Count the groups of ' + by + ' again.'], [k, `That is how many ${all} there are.`], [k - by, `You took away ${by}. Put the ${all} together in groups of ${by}.`]],
       [`${by} ${all} make 1 whole.`, `Put the ${k} ${all} together in groups of ${by}: ${k} ÷ ${by} = ${n}.`], svg(hops(range(Math.min(n, 5) + 1, i => String(i * by)), range(Math.min(n, 5), i => `whole ${i + 1}`)), `Every ${by} ${all} make a whole`));
   };
   const moreThanHalf = rng => {
@@ -259,7 +259,7 @@ const MATHS_WIDE = (() => {
   // ---------- Tens, counting, small sums ----------
   const tensMissing = rng => {
     const t = int(rng, 2, 9), who = kid(rng), money = rng() < .5;
-    return typed(money ? `${who} has ${many(t, 'note')} of $10. How many more notes of $10 make $100?` : `${who} has ${t} full boxes with 10 pencils in each. How many more full boxes make 100 pencils?`, '', 10 - t, money ? 'notes' : 'boxes', [[100 - t * 10, `That is how ${money ? 'many dollars' : 'many pencils'} are missing. How many tens is that?`], [100 - t, `You took ${t} ones away. They are ${t} tens.`], [10, 'You need 10 altogether. Some are there already.']], ['10 tens make 100.', `${t} are there already: 10 − ${t} = ${10 - t}.`]);
+    return typed(money ? `${who} has ${many(t, 'note')} of $10. How many more notes of $10 make $100?` : `${who} has ${t} full boxes with 10 pencils in each. How many more full boxes make 100 pencils?`, '', 10 - t, money ? 'notes' : 'boxes', [[10 - t + 1, 'That is one too many. Count up to 10 from what is there.'], [10 - t - 1, 'That is one too few. One more is still needed.'], [10, 'You need 10 altogether. Some are there already.']], ['10 tens make 100.', `${t} are there already: 10 − ${t} = ${10 - t}.`]);
   };
   const countBack = (rng, level) => {
     const up = rng() < .4, k = level === 2 ? int(rng, 3, 5) : int(rng, 6, 9), ten = int(rng, 2, 9) * 10, from = up ? ten - int(rng, 1, 3) : ten + int(rng, 1, 3), end = up ? from + k : from - k, list = range(k + 1, i => up ? from + i : from - i);
