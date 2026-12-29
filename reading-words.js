@@ -154,7 +154,7 @@ const READING_WORDS = {
   booknote: { 'gave up': 'stopped trying' },
   lastclock: { 'mend·ed': 'made broken things work again', 'wind·ing': 'turning a key so that a clock keeps going', 'struck': 'rang to tell the time', 'a·pron': 'what you wear over your clothes to keep them clean' },
   seedroom: { 'sam·ples': 'small amounts of something, to keep or to test', 'har·vest': 'all that a farmer picks or cuts in one year', 'dis·ease': 'an illness', 'wa·ter·proof': 'made so that no water can get in' },
-  voiceoff: { 'blame': 'to say that somebody did the wrong thing', 'crook·ed': 'not straight', 'stud·y': 'careful work to find something out', 'ham·mer': 'to hit with a tool' },
+  voiceoff: { 'blame': 'to say that somebody did the wrong thing', 'crook·ed': 'not straight', 'ham·mer': 'to hit with a tool' },
   bestline: { 'judge': 'the person who picks the winner', 'tilt·ed': 'moved to one side', 'man·da·rin': 'a small, sweet fruit like an orange', 'blunt': 'not sharp' },
   lasttram: { 'groans': 'makes a long, low, sad noise', 'may·or': 'the person who leads the town', 'com·pa·ny': 'the people who own the trams and run them', 'brass': 'a yellow metal' },
   mothlamp: { 'wan·der': 'to go here and there with no plan', 'odd': 'strange', 'trapped': 'caught, and not able to get away', 'mil·lions': 'a very, very big number' },
