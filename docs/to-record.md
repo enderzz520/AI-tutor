@@ -4,7 +4,7 @@
 现在这些都由 iPad 自带的声音念（先找澳洲英语）。家长同意以后再录。录好的词，要在 `spelling.js` 的 `recorded` 里登记，网页才会放录音。
 
 - 词：541 个，每个念「词、句子」。
-- 短文：65 段，按句子分成 576 个文件。
+- 短文：83 段，按句子分成 964 个文件。
 - 朗读示范：36 段，319 行。
 - 听写：80 句，按听写的速度慢慢念。
 - 旧的 100 个词和 40 句听写都有录音，没有改过。
@@ -15,7 +15,7 @@
 
 1. 在 `tools/make-audio.py` 的 `LESSONS` 里，去掉 `listen=…` 那一行最前面的 `#`。
 2. 运行 `python tools/make-audio.py`。它只补还没有的，会听一遍检查，最后列出要人工再听的文件。
-3. 在 `test/audio.test.js` 的 `LINES` 里加上 `LISTEN_LINES`，并放宽 16 MB 的上限。这些一共大约 44 分钟，48 kbit/s 时约 16 MB，要先想好 iPad 离线时存不存。
+3. 在 `test/audio.test.js` 的 `LINES` 里加上 `LISTEN_LINES`，并放宽 16 MB 的上限。这些一共大约 63 分钟，48 kbit/s 时约 23 MB，要先想好 iPad 离线时存不存。
 4. 网页现在还是用 iPad 自带的声音念，要另外改成放录音。
 
 ## 词
@@ -1298,6 +1298,78 @@ Everybody wanted to be the dragon in the school play. Emma wanted it most of all
 
 If you slept upside down, your family would worry about you. For a bat it is the most normal thing in the world. Let’s find out why. A bat has big, thin wings, but its legs are small and weak. A bird can jump up from the ground and fly away. For most bats that is very hard. So a bat climbs up high and hangs there. When it wants to leave, it just lets go. It drops, it opens its wings, and off it flies. But doesn’t it get tired? If you hang from a bar, your hands soon begin to hurt. A bat’s feet work in a different way. Its own weight pulls its toes shut, and they lock like a hook. That is why a bat can sleep up there and not fall down. The biggest bats in Australia are called flying foxes. They are not foxes, but their furry faces do look a bit like a fox’s face. During the day, thousands of them can hang in the same group of trees. It is noisy, it is smelly, and they squabble over the best branch. When the sun goes down, they fly out to find food. A flying fox can travel fifty kilometres in one night. It eats fruit, and it drinks the sweet juice in flowers. While it drinks, it gets yellow dust all over its face. It carries this dust to the flowers of the next tree, and then that tree can make seeds. So the forest needs its bats. And how does a flying fox go to the toilet? That is a very good question. It turns the right way up, holds on with its thumbs, and turns back when it is finished. Never touch a bat, even if it looks sad or hurt. If you find one on the ground, tell a grown-up. There are people who know how to help it.
 
+### The voice under the bridge（echo）
+
+Sam and Grace rode their bikes along the creek. The path went under a wide stone bridge. Sam rang the bell on his bike. Ding! A moment later, they heard it again. Ding! “Somebody is down there,” said Grace. “Hello!” she called. “Hello!” said the voice. “Who are you?” called Sam. “Who are you?” said the voice. Sam was a bit cross. “Stop copying us!” he shouted. You can guess what the voice said. Grace began to laugh. She clapped two times, and waited. Two claps came back. “I know who it is,” she said. “It is you, Sam, and it is me, too. Let’s teach it a song.”
+
+### Make orange ice blocks（iceblocks）
+
+Would you like to make ice blocks? You need orange juice, four small cups and four sticks. First, pour the juice into the cups. Do not fill them right up to the top. Juice needs more room when it turns to ice. Next, put the cups in the freezer for one hour. The juice will be thick and slushy, but not hard yet. That is the right time for the sticks. Push one into the middle of each cup. It will stand up by itself. Then put the cups back and leave them there all night. In the morning, hold a cup in your warm hands for a minute. Now pull the stick gently.
+
+### Where is the library book?（fishbook）
+
+“Mum, I can’t find my library book,” said Max. “It has to go back today.” “Where did you read it last?” asked Mum. “In bed, on Monday. It isn’t there. I looked under the bed, too.” “And on Tuesday?” “On Tuesday I read it in the car, on the way to swimming. But it isn’t in the car.” Mum thought for a moment. “It rained when we came out of the pool,” she said. “You ran to the car with something over your head.” Max went red. He ran to the laundry and opened his swimming bag. There was a wet towel. There was something flat and wet under it, too. “Oh no,” said Max. “It was a book about fish. Now it has been swimming as well.”
+
+### A message from the pool（poolnews）
+
+Good morning, swimmers! Here are three things to know today. The big pool is open, but the small pool is closed until lunchtime. Somebody dropped a glass bottle next to it, and we are still looking for the last pieces. The water slide opens at ten o’clock. You must be as tall as the blue dolphin on the wall to go down it. If you are not, please do not stand on your toes. The dolphin can tell. Last, we have found a pair of glasses, one green thong and a set of false teeth. The teeth are in a cup at the front desk. We hope that their owner comes before lunch.
+
+### How ants find the jam（antpath）
+
+One ant finds a drop of jam on your kitchen floor. An hour later there are fifty. How did the others know? Ants cannot talk, but they can smell very well. When an ant has found food, it walks home and leaves a thin line of smell on the ground. The next ant follows the line with its feelers, finds the jam and walks back the same way. Now the smell is stronger, and more ants come. When the jam is gone, the ants leave no more smell, and the line fades away. So if you wipe the floor only where the jam was, the ants may still come. Wipe the path, too.
+
+### The jumper with three arms（threearms）
+
+Grandma was knitting a jumper for Jack. She knitted while she watched the football. Her team was winning, and she did not look at her hands at all. At half time she had the back and the front. At the end of the match she had the arms. “Come and try it on!” she called. Jack pulled it over his head. One arm went in on the left. One arm went in on the right. Then he looked down. There was another arm in the middle of his tummy. Grandma looked at it for a long time. “What a match that was,” she said. Jack put his apple in the third arm. “Don’t change it,” he said. “It is the best jumper in the world.”
+
+### The cat that went to school（schoolcat）
+
+Every morning, Ruby’s cat walked with her to the school gate. Then Pepper turned around and went home. At least, that is what Ruby thought. One Friday, Ruby forgot her reading folder. She ran back to the classroom at four o’clock to get it. On the wall there was a new photo of all the teachers. In the front row, on her own little chair, sat a grey cat with one white ear. Ruby looked twice. “That is Pepper!” she said. “No, that is Monday,” said the cleaner. “We call her that because she came on a Monday. She sleeps next to the printer. At lunch she gets the ham from the teachers’ sandwiches.” Now Ruby understood a lot of things. She knew why Pepper was never hungry at dinner. She knew why Pepper always smelled of paper. On Saturday morning, Pepper sat at the front door and meowed. “Not today,” said Ruby. “It is the weekend.” Pepper looked very sad.
+
+### How to wash a dog（washdog）
+
+Washing a dog is easy if you get ready first. You need a tub, warm water, dog shampoo and three old towels. Do not use your own shampoo. It smells lovely, but it can make a dog’s skin itch. Take the dog for a long walk before you start. A tired dog stands still. Put one towel in the bottom of the tub, so that the dog does not slip. Now wet the dog, but begin at the back and leave the head until last. As soon as its head is wet, a dog wants to shake. Rub in the shampoo, and wash all of it out again. When you have finished, take two big steps back. Wait. Now you know what the second towel is for. The third one is for the dog. Keep the dog inside until it is dry. A clean, wet dog loves nothing more than a heap of dirt.
+
+### A night in the tent（tentnight）
+
+“Tonight we sleep in the tent,” said Emma. “All night. Promise?” “Promise,” said Tom. “I’m not scared of anything.” At eight o’clock it was dark in the garden. “What was that?” asked Tom. “That was the neighbour’s gate,” said Emma. “And that?” “That is the tree. It is windy.” “Something is breathing,” said Tom. Emma listened. Something was breathing, and it was very near. It pushed against the side of the tent. It had a wet nose. “It is only Biscuit,” said Emma. “He wants to come in.” Biscuit lay down on Tom’s feet, and Tom felt much better. “Are you warm enough?” asked Emma after a while. “Yes,” said Tom. “But Biscuit is scared. He told me. I think that he wants to sleep in the house.” “Poor Biscuit,” said Emma. “You had better take him in, then.” “Will you be all right by yourself?” asked Tom. Emma picked up her pillow. “Somebody has to carry the torch,” she said.
+
+### The school radio（schoolradio）
+
+Good morning! This is the school radio, with Sam and Grace. First, the weather. It is hot today, so please wear a hat and fill your bottle. Now the news. A magpie has made its nest in the tall tree next to the bike shed. It may fly at people who come too close to its eggs. Until the babies have grown up, please put your bikes behind the hall. Next, the lost things. On the table at the office there are nine jumpers, four lunch boxes and one shoe. We would like to know how somebody went home with only one shoe. Last, sport. Yesterday our team played against the teachers. After ten minutes, Mr Brown asked for a break, and then for another one. We won by six goals. Mr Brown says that the ball was too small. That is all for today. Tomorrow we have a special guest. It is Mr Brown. He wants to talk about the ball.
+
+### The animal that is never in a hurry（sloth）
+
+A sloth lives high up in the rainforest, and it does nothing fast. In a whole day it may move only about forty metres. You can walk that far in half a minute. A sloth hangs upside down from a branch by its long claws. It can even sleep like that. It eats leaves, and leaves do not give it much energy, so it has to save what it has. Being slow has another good side. Tiny green plants grow in the sloth’s fur. They would never grow on an animal that runs around. An eagle that is looking for its lunch sees only a tree. About once a week, the sloth climbs all the way down to the ground. It goes to the toilet there, and then it climbs up again. On the ground, a hungry animal could catch it. But there is one surprise. When a sloth falls into a river, it can swim well. In the water it is much faster than on the ground.
+
+### Who took the biscuits?（jambiscuits）
+
+On Saturday, Max and Tom made eight jam biscuits. Then Tom went home. Max put the biscuits on a plate and covered them with a cloth. “They’re for Grandma’s birthday,” he said. “Nobody is allowed to touch them.” After lunch he lifted the cloth. There were only five. Max wanted to find out who it was. He wrote a list. Dad had been in the garden all the time. Mum did not like jam. Ruby had been in her room with a book. Then Max had an idea. He went to each of them and asked, “How was the strawberry jam?” “What jam? I was in the garden,” said Dad. “You know that I don’t eat jam,” said Mum. “Strawberry?” said Ruby. “But it was apricot!” Then she put her hand over her mouth. Max did not get cross. “We need three more before four o’clock,” he said. “You are going to help me, and you will wash the bowl.” So Grandma got eight biscuits. “These three are the best,” she said, and Ruby smiled.
+
+### The note in the green bottle（greenbottle）
+
+Jack and Ben found a green bottle on the beach. There was a piece of paper in it. The paper was yellow and thin, but they could still read it. “Go to the old jetty,” it said. “Walk twenty steps to the big rock. Dig where its shadow ends at noon.” “Treasure!” said Ben. They ran home for a spade, and came back at four o’clock. Jack counted the steps. They found the rock, and they dug where its shadow ended. They dug and dug until their arms were tired. There was nothing in it but sand and one angry crab. “It is only a silly joke,” said Ben. Jack sat down on the rock to think. He looked at the shadow. It was even longer than before. “Ben,” he said slowly, “noon is in the middle of the day.” The next day they came back at twelve o’clock. Now the shadow was short, and it ended close to the rock. This time they dug only for a minute. The spade hit something hard. It was a tin. In the tin there were six old marbles, a toy car and another piece of paper. “Well done!” it said. “I was eight when I hid this. Now it is your turn.” That evening, Ben and Jack looked for a tin with a good lid. They already had a bottle.
+
+### The trip to the museum（museumtrip）
+
+Hello, families of Year 2. This is a message about our excursion to the museum on Wednesday. We meet in the hall at half past eight, not in the classroom. The bus leaves at nine, and it cannot wait. Everybody needs a hat, a bottle of water and a lunch. There is no kitchen for us at the museum, so nobody can warm up any food. Please do not bring any money. There is a shop, but last year we spent a whole hour in it, and only ten minutes with the dinosaurs. Now something about those dinosaurs. The biggest one moves its head and roars every fifteen minutes. It is only a machine. Some children love it, and some do not. If your child is not so sure, please tell the teacher. We know a quiet way around it. We need four more grown-ups to come with us. You do not have to know anything about dinosaurs. You only have to be able to count to twenty, again and again. The bus will be back at three o’clock. Last of all, please look in your child’s bag on Wednesday night. Last year, somebody took home a bone. It was made of plastic, but the museum would still like to have it back.
+
+### An egg on two feet（eggonfeet）
+
+It is winter in Antarctica. It is dark nearly all day, and the wind is terribly cold. Most animals have gone away to the sea. But the emperor penguins are standing on the ice. The mother has laid one big egg. She is very hungry now, so she walks to the sea to catch fish. It can be more than fifty kilometres away, and she does not come back for about two months. The father stays with the egg. There is nothing here to build a nest with. So he carries the egg on his feet. A warm fold of skin hangs down over it like a blanket. If the egg rolled onto the ice, it would freeze very quickly. All this time the father eats nothing at all. He lives on the fat under his skin. Hundreds of fathers stand close together in one big crowd. In the middle it is warm. On the outside the wind bites. But nobody has to stay outside forever. The whole crowd moves with tiny steps, and everybody gets a turn in the middle. At last the mother comes home. She cannot find her family by looking, because all the fathers look the same. So she calls, and he calls back. Then it is his turn to go fishing.
+
+### Grandpa on the phone（grandpacall）
+
+“Hello, Grandpa! It’s Emma. Can you hear me?” “I can hear you, but I can’t see you,” said Grandpa. “Where is your face?” “You have to press the green button,” said Emma. “Oh,” said Grandpa. “Now I can see a ceiling.” “That’s your ceiling, Grandpa! Turn the phone around.” “Ah, there you are! You have grown,” said Grandpa. “What is new?” “I lost a tooth,” said Emma, “and I can ride my bike without the training wheels.” “Both on the same day?” asked Grandpa. “It was the same minute, really,” said Emma. “Oh dear,” said Grandpa. “Did it hurt?” “Only my knee,” said Emma. “The tooth was loose anyway. We were in your garden while you were at the shops. Dad looked for it in the grass for an hour.” “Did he find it?” asked Grandpa. “No, but he found your watch! You said that a magpie had taken it. It was under the apple tree. Did you climb that tree again, Grandpa?” It was quiet for a moment. “Is your mother in the room?” asked Grandpa. “She is standing right behind me,” said Emma. “Then the answer is no,” said Grandpa. “Of course I didn’t. I am seventy-three years old.” Mum laughed. “I will bring you the watch tomorrow,” she said, “and I am taking your ladder home with me.”
+
+### How to make a treasure hunt（treasurehunt）
+
+A treasure hunt is fun to play, but it is even more fun to make. First, choose a treasure. It can be small, like a bag of marbles. Hide it well, but not too high. Now you need six notes. Every note tells the players where the next one is. Here is the trick. Do not begin with the first note. Begin at the treasure and work backwards. Write the last note, and put it in its place. Then write the one before it. That way, you will not get mixed up. Do not write, “Look in the bath.” That is too easy. Write, “I am cold inside, and my light comes on when you open the door.” Then they have to think. If small children play too, draw a picture next to the words. Check the weather before you hide a note outside, or put it in a little plastic bag. Keep the first note in your pocket until everybody is ready. One more thing. Make a list of all the places where you hid a note. Ben did not do that. That was in March. In June, his father put on his gumboots, and there was something in the left one. “Look where the bread gets brown,” it said.
+
+### The smallest player（yellowshirt）
+
+Grace was the smallest player in the team. She never got the ball, because nobody could see her behind the others. At every match she ran up and down and hoped. On Saturday it rained hard. The field was full of puddles, and it got muddier and muddier. After half an hour the players were covered in mud. The children could not tell any more who was in which team. Tom passed the ball to a girl from the other side. Max said sorry to a goalpost. The coach took off his glasses, but it did not help. Only one player still had a clean shirt. Grace was so quick and so light that she ran over the mud and did not fall once. Her yellow shirt shone like a lamp. “Pass it to the yellow one!” shouted Tom. “That one is ours!” All at once, the ball came to Grace again and again. She kicked it into the goal three times. After the match, the coach wanted to take a photo of the team. “Smile!” he said. When the photo came, there were nine muddy children in it, and you could not tell who was who. In the middle stood Grace. This time, nobody had to look for her.
+
 ## 朗读示范，一行一个文件
 
 | 文件名 | 台词 |
@@ -2202,3 +2274,391 @@ If you slept upside down, your family would worry about you. For a bat it is the
 | listen-story-bats-28 | Never touch a bat, even if it looks sad or hurt. |
 | listen-story-bats-29 | If you find one on the ground, tell a grown-up. |
 | listen-story-bats-30 | There are people who know how to help it. |
+| listen-story-echo-1 | Sam and Grace rode their bikes along the creek. |
+| listen-story-echo-2 | The path went under a wide stone bridge. |
+| listen-story-echo-3 | Sam rang the bell on his bike. |
+| listen-story-echo-4 | Ding! |
+| listen-story-echo-5 | A moment later, they heard it again. |
+| listen-story-echo-6 | Ding! |
+| listen-story-echo-7 | Somebody is down there, said Grace. |
+| listen-story-echo-8 | Hello! |
+| listen-story-echo-9 | she called. |
+| listen-story-echo-10 | Hello! |
+| listen-story-echo-11 | said the voice. |
+| listen-story-echo-12 | Who are you? |
+| listen-story-echo-13 | called Sam. |
+| listen-story-echo-14 | Who are you? |
+| listen-story-echo-15 | said the voice. |
+| listen-story-echo-16 | Sam was a bit cross. |
+| listen-story-echo-17 | Stop copying us! |
+| listen-story-echo-18 | he shouted. |
+| listen-story-echo-19 | You can guess what the voice said. |
+| listen-story-echo-20 | Grace began to laugh. |
+| listen-story-echo-21 | She clapped two times, and waited. |
+| listen-story-echo-22 | Two claps came back. |
+| listen-story-echo-23 | I know who it is, she said. |
+| listen-story-echo-24 | It is you, Sam, and it is me, too. |
+| listen-story-echo-25 | Let's teach it a song. |
+| listen-story-iceblocks-1 | Would you like to make ice blocks? |
+| listen-story-iceblocks-2 | You need orange juice, four small cups and four sticks. |
+| listen-story-iceblocks-3 | First, pour the juice into the cups. |
+| listen-story-iceblocks-4 | Do not fill them right up to the top. |
+| listen-story-iceblocks-5 | Juice needs more room when it turns to ice. |
+| listen-story-iceblocks-6 | Next, put the cups in the freezer for one hour. |
+| listen-story-iceblocks-7 | The juice will be thick and slushy, but not hard yet. |
+| listen-story-iceblocks-8 | That is the right time for the sticks. |
+| listen-story-iceblocks-9 | Push one into the middle of each cup. |
+| listen-story-iceblocks-10 | It will stand up by itself. |
+| listen-story-iceblocks-11 | Then put the cups back and leave them there all night. |
+| listen-story-iceblocks-12 | In the morning, hold a cup in your warm hands for a minute. |
+| listen-story-iceblocks-13 | Now pull the stick gently. |
+| listen-story-fishbook-1 | Mum, I can't find my library book, said Max. |
+| listen-story-fishbook-2 | It has to go back today. |
+| listen-story-fishbook-3 | Where did you read it last? |
+| listen-story-fishbook-4 | asked Mum. |
+| listen-story-fishbook-5 | In bed, on Monday. |
+| listen-story-fishbook-6 | It isn't there. |
+| listen-story-fishbook-7 | I looked under the bed, too. |
+| listen-story-fishbook-8 | And on Tuesday? |
+| listen-story-fishbook-9 | On Tuesday I read it in the car, on the way to swimming. |
+| listen-story-fishbook-10 | But it isn't in the car. |
+| listen-story-fishbook-11 | Mum thought for a moment. |
+| listen-story-fishbook-12 | It rained when we came out of the pool, she said. |
+| listen-story-fishbook-13 | You ran to the car with something over your head. |
+| listen-story-fishbook-14 | Max went red. |
+| listen-story-fishbook-15 | He ran to the laundry and opened his swimming bag. |
+| listen-story-fishbook-16 | There was a wet towel. |
+| listen-story-fishbook-17 | There was something flat and wet under it, too. |
+| listen-story-fishbook-18 | Oh no, said Max. |
+| listen-story-fishbook-19 | It was a book about fish. |
+| listen-story-fishbook-20 | Now it has been swimming as well. |
+| listen-story-poolnews-1 | Good morning, swimmers! |
+| listen-story-poolnews-2 | Here are three things to know today. |
+| listen-story-poolnews-3 | The big pool is open, but the small pool is closed until lunchtime. |
+| listen-story-poolnews-4 | Somebody dropped a glass bottle next to it, and we are still looking for the last pieces. |
+| listen-story-poolnews-5 | The water slide opens at ten o'clock. |
+| listen-story-poolnews-6 | You must be as tall as the blue dolphin on the wall to go down it. |
+| listen-story-poolnews-7 | If you are not, please do not stand on your toes. |
+| listen-story-poolnews-8 | The dolphin can tell. |
+| listen-story-poolnews-9 | Last, we have found a pair of glasses, one green thong and a set of false teeth. |
+| listen-story-poolnews-10 | The teeth are in a cup at the front desk. |
+| listen-story-poolnews-11 | We hope that their owner comes before lunch. |
+| listen-story-antpath-1 | One ant finds a drop of jam on your kitchen floor. |
+| listen-story-antpath-2 | An hour later there are fifty. |
+| listen-story-antpath-3 | How did the others know? |
+| listen-story-antpath-4 | Ants cannot talk, but they can smell very well. |
+| listen-story-antpath-5 | When an ant has found food, it walks home and leaves a thin line of smell on the ground. |
+| listen-story-antpath-6 | The next ant follows the line with its feelers, finds the jam and walks back the same way. |
+| listen-story-antpath-7 | Now the smell is stronger, and more ants come. |
+| listen-story-antpath-8 | When the jam is gone, the ants leave no more smell, and the line fades away. |
+| listen-story-antpath-9 | So if you wipe the floor only where the jam was, the ants may still come. |
+| listen-story-antpath-10 | Wipe the path, too. |
+| listen-story-threearms-1 | Grandma was knitting a jumper for Jack. |
+| listen-story-threearms-2 | She knitted while she watched the football. |
+| listen-story-threearms-3 | Her team was winning, and she did not look at her hands at all. |
+| listen-story-threearms-4 | At half time she had the back and the front. |
+| listen-story-threearms-5 | At the end of the match she had the arms. |
+| listen-story-threearms-6 | Come and try it on! |
+| listen-story-threearms-7 | she called. |
+| listen-story-threearms-8 | Jack pulled it over his head. |
+| listen-story-threearms-9 | One arm went in on the left. |
+| listen-story-threearms-10 | One arm went in on the right. |
+| listen-story-threearms-11 | Then he looked down. |
+| listen-story-threearms-12 | There was another arm in the middle of his tummy. |
+| listen-story-threearms-13 | Grandma looked at it for a long time. |
+| listen-story-threearms-14 | What a match that was, she said. |
+| listen-story-threearms-15 | Jack put his apple in the third arm. |
+| listen-story-threearms-16 | Don't change it, he said. |
+| listen-story-threearms-17 | It is the best jumper in the world. |
+| listen-story-schoolcat-1 | Every morning, Ruby's cat walked with her to the school gate. |
+| listen-story-schoolcat-2 | Then Pepper turned around and went home. |
+| listen-story-schoolcat-3 | At least, that is what Ruby thought. |
+| listen-story-schoolcat-4 | One Friday, Ruby forgot her reading folder. |
+| listen-story-schoolcat-5 | She ran back to the classroom at four o'clock to get it. |
+| listen-story-schoolcat-6 | On the wall there was a new photo of all the teachers. |
+| listen-story-schoolcat-7 | In the front row, on her own little chair, sat a grey cat with one white ear. |
+| listen-story-schoolcat-8 | Ruby looked twice. |
+| listen-story-schoolcat-9 | That is Pepper! |
+| listen-story-schoolcat-10 | she said. |
+| listen-story-schoolcat-11 | No, that is Monday, said the cleaner. |
+| listen-story-schoolcat-12 | We call her that because she came on a Monday. |
+| listen-story-schoolcat-13 | She sleeps next to the printer. |
+| listen-story-schoolcat-14 | At lunch she gets the ham from the teachers' sandwiches. |
+| listen-story-schoolcat-15 | Now Ruby understood a lot of things. |
+| listen-story-schoolcat-16 | She knew why Pepper was never hungry at dinner. |
+| listen-story-schoolcat-17 | She knew why Pepper always smelled of paper. |
+| listen-story-schoolcat-18 | On Saturday morning, Pepper sat at the front door and meowed. |
+| listen-story-schoolcat-19 | Not today, said Ruby. |
+| listen-story-schoolcat-20 | It is the weekend. |
+| listen-story-schoolcat-21 | Pepper looked very sad. |
+| listen-story-washdog-1 | Washing a dog is easy if you get ready first. |
+| listen-story-washdog-2 | You need a tub, warm water, dog shampoo and three old towels. |
+| listen-story-washdog-3 | Do not use your own shampoo. |
+| listen-story-washdog-4 | It smells lovely, but it can make a dog's skin itch. |
+| listen-story-washdog-5 | Take the dog for a long walk before you start. |
+| listen-story-washdog-6 | A tired dog stands still. |
+| listen-story-washdog-7 | Put one towel in the bottom of the tub, so that the dog does not slip. |
+| listen-story-washdog-8 | Now wet the dog, but begin at the back and leave the head until last. |
+| listen-story-washdog-9 | As soon as its head is wet, a dog wants to shake. |
+| listen-story-washdog-10 | Rub in the shampoo, and wash all of it out again. |
+| listen-story-washdog-11 | When you have finished, take two big steps back. |
+| listen-story-washdog-12 | Wait. |
+| listen-story-washdog-13 | Now you know what the second towel is for. |
+| listen-story-washdog-14 | The third one is for the dog. |
+| listen-story-washdog-15 | Keep the dog inside until it is dry. |
+| listen-story-washdog-16 | A clean, wet dog loves nothing more than a heap of dirt. |
+| listen-story-tentnight-1 | Tonight we sleep in the tent, said Emma. |
+| listen-story-tentnight-2 | All night. |
+| listen-story-tentnight-3 | Promise? |
+| listen-story-tentnight-4 | Promise, said Tom. |
+| listen-story-tentnight-5 | I'm not scared of anything. |
+| listen-story-tentnight-6 | At eight o'clock it was dark in the garden. |
+| listen-story-tentnight-7 | What was that? |
+| listen-story-tentnight-8 | asked Tom. |
+| listen-story-tentnight-9 | That was the neighbour's gate, said Emma. |
+| listen-story-tentnight-10 | And that? |
+| listen-story-tentnight-11 | That is the tree. |
+| listen-story-tentnight-12 | It is windy. |
+| listen-story-tentnight-13 | Something is breathing, said Tom. |
+| listen-story-tentnight-14 | Emma listened. |
+| listen-story-tentnight-15 | Something was breathing, and it was very near. |
+| listen-story-tentnight-16 | It pushed against the side of the tent. |
+| listen-story-tentnight-17 | It had a wet nose. |
+| listen-story-tentnight-18 | It is only Biscuit, said Emma. |
+| listen-story-tentnight-19 | He wants to come in. |
+| listen-story-tentnight-20 | Biscuit lay down on Tom's feet, and Tom felt much better. |
+| listen-story-tentnight-21 | Are you warm enough? |
+| listen-story-tentnight-22 | asked Emma after a while. |
+| listen-story-tentnight-23 | Yes, said Tom. |
+| listen-story-tentnight-24 | But Biscuit is scared. |
+| listen-story-tentnight-25 | He told me. |
+| listen-story-tentnight-26 | I think that he wants to sleep in the house. |
+| listen-story-tentnight-27 | Poor Biscuit, said Emma. |
+| listen-story-tentnight-28 | You had better take him in, then. |
+| listen-story-tentnight-29 | Will you be all right by yourself? |
+| listen-story-tentnight-30 | asked Tom. |
+| listen-story-tentnight-31 | Emma picked up her pillow. |
+| listen-story-tentnight-32 | Somebody has to carry the torch, she said. |
+| listen-story-schoolradio-1 | Good morning! |
+| listen-story-schoolradio-2 | This is the school radio, with Sam and Grace. |
+| listen-story-schoolradio-3 | First, the weather. |
+| listen-story-schoolradio-4 | It is hot today, so please wear a hat and fill your bottle. |
+| listen-story-schoolradio-5 | Now the news. |
+| listen-story-schoolradio-6 | A magpie has made its nest in the tall tree next to the bike shed. |
+| listen-story-schoolradio-7 | It may fly at people who come too close to its eggs. |
+| listen-story-schoolradio-8 | Until the babies have grown up, please put your bikes behind the hall. |
+| listen-story-schoolradio-9 | Next, the lost things. |
+| listen-story-schoolradio-10 | On the table at the office there are nine jumpers, four lunch boxes and one shoe. |
+| listen-story-schoolradio-11 | We would like to know how somebody went home with only one shoe. |
+| listen-story-schoolradio-12 | Last, sport. |
+| listen-story-schoolradio-13 | Yesterday our team played against the teachers. |
+| listen-story-schoolradio-14 | After ten minutes, Mr Brown asked for a break, and then for another one. |
+| listen-story-schoolradio-15 | We won by six goals. |
+| listen-story-schoolradio-16 | Mr Brown says that the ball was too small. |
+| listen-story-schoolradio-17 | That is all for today. |
+| listen-story-schoolradio-18 | Tomorrow we have a special guest. |
+| listen-story-schoolradio-19 | It is Mr Brown. |
+| listen-story-schoolradio-20 | He wants to talk about the ball. |
+| listen-story-sloth-1 | A sloth lives high up in the rainforest, and it does nothing fast. |
+| listen-story-sloth-2 | In a whole day it may move only about forty metres. |
+| listen-story-sloth-3 | You can walk that far in half a minute. |
+| listen-story-sloth-4 | A sloth hangs upside down from a branch by its long claws. |
+| listen-story-sloth-5 | It can even sleep like that. |
+| listen-story-sloth-6 | It eats leaves, and leaves do not give it much energy, so it has to save what it has. |
+| listen-story-sloth-7 | Being slow has another good side. |
+| listen-story-sloth-8 | Tiny green plants grow in the sloth's fur. |
+| listen-story-sloth-9 | They would never grow on an animal that runs around. |
+| listen-story-sloth-10 | An eagle that is looking for its lunch sees only a tree. |
+| listen-story-sloth-11 | About once a week, the sloth climbs all the way down to the ground. |
+| listen-story-sloth-12 | It goes to the toilet there, and then it climbs up again. |
+| listen-story-sloth-13 | On the ground, a hungry animal could catch it. |
+| listen-story-sloth-14 | But there is one surprise. |
+| listen-story-sloth-15 | When a sloth falls into a river, it can swim well. |
+| listen-story-sloth-16 | In the water it is much faster than on the ground. |
+| listen-story-jambiscuits-1 | On Saturday, Max and Tom made eight jam biscuits. |
+| listen-story-jambiscuits-2 | Then Tom went home. |
+| listen-story-jambiscuits-3 | Max put the biscuits on a plate and covered them with a cloth. |
+| listen-story-jambiscuits-4 | They're for Grandma's birthday, he said. |
+| listen-story-jambiscuits-5 | Nobody is allowed to touch them. |
+| listen-story-jambiscuits-6 | After lunch he lifted the cloth. |
+| listen-story-jambiscuits-7 | There were only five. |
+| listen-story-jambiscuits-8 | Max wanted to find out who it was. |
+| listen-story-jambiscuits-9 | He wrote a list. |
+| listen-story-jambiscuits-10 | Dad had been in the garden all the time. |
+| listen-story-jambiscuits-11 | Mum did not like jam. |
+| listen-story-jambiscuits-12 | Ruby had been in her room with a book. |
+| listen-story-jambiscuits-13 | Then Max had an idea. |
+| listen-story-jambiscuits-14 | He went to each of them and asked, How was the strawberry jam? |
+| listen-story-jambiscuits-15 | What jam? |
+| listen-story-jambiscuits-16 | I was in the garden, said Dad. |
+| listen-story-jambiscuits-17 | You know that I don't eat jam, said Mum. |
+| listen-story-jambiscuits-18 | Strawberry? |
+| listen-story-jambiscuits-19 | said Ruby. |
+| listen-story-jambiscuits-20 | But it was apricot! |
+| listen-story-jambiscuits-21 | Then she put her hand over her mouth. |
+| listen-story-jambiscuits-22 | Max did not get cross. |
+| listen-story-jambiscuits-23 | We need three more before four o'clock, he said. |
+| listen-story-jambiscuits-24 | You are going to help me, and you will wash the bowl. |
+| listen-story-jambiscuits-25 | So Grandma got eight biscuits. |
+| listen-story-jambiscuits-26 | These three are the best, she said, and Ruby smiled. |
+| listen-story-greenbottle-1 | Jack and Ben found a green bottle on the beach. |
+| listen-story-greenbottle-2 | There was a piece of paper in it. |
+| listen-story-greenbottle-3 | The paper was yellow and thin, but they could still read it. |
+| listen-story-greenbottle-4 | Go to the old jetty, it said. |
+| listen-story-greenbottle-5 | Walk twenty steps to the big rock. |
+| listen-story-greenbottle-6 | Dig where its shadow ends at noon. |
+| listen-story-greenbottle-7 | Treasure! |
+| listen-story-greenbottle-8 | said Ben. |
+| listen-story-greenbottle-9 | They ran home for a spade, and came back at four o'clock. |
+| listen-story-greenbottle-10 | Jack counted the steps. |
+| listen-story-greenbottle-11 | They found the rock, and they dug where its shadow ended. |
+| listen-story-greenbottle-12 | They dug and dug until their arms were tired. |
+| listen-story-greenbottle-13 | There was nothing in it but sand and one angry crab. |
+| listen-story-greenbottle-14 | It is only a silly joke, said Ben. |
+| listen-story-greenbottle-15 | Jack sat down on the rock to think. |
+| listen-story-greenbottle-16 | He looked at the shadow. |
+| listen-story-greenbottle-17 | It was even longer than before. |
+| listen-story-greenbottle-18 | Ben, he said slowly, noon is in the middle of the day. |
+| listen-story-greenbottle-19 | The next day they came back at twelve o'clock. |
+| listen-story-greenbottle-20 | Now the shadow was short, and it ended close to the rock. |
+| listen-story-greenbottle-21 | This time they dug only for a minute. |
+| listen-story-greenbottle-22 | The spade hit something hard. |
+| listen-story-greenbottle-23 | It was a tin. |
+| listen-story-greenbottle-24 | In the tin there were six old marbles, a toy car and another piece of paper. |
+| listen-story-greenbottle-25 | Well done! |
+| listen-story-greenbottle-26 | it said. |
+| listen-story-greenbottle-27 | I was eight when I hid this. |
+| listen-story-greenbottle-28 | Now it is your turn. |
+| listen-story-greenbottle-29 | That evening, Ben and Jack looked for a tin with a good lid. |
+| listen-story-greenbottle-30 | They already had a bottle. |
+| listen-story-museumtrip-1 | Hello, families of Year 2. |
+| listen-story-museumtrip-2 | This is a message about our excursion to the museum on Wednesday. |
+| listen-story-museumtrip-3 | We meet in the hall at half past eight, not in the classroom. |
+| listen-story-museumtrip-4 | The bus leaves at nine, and it cannot wait. |
+| listen-story-museumtrip-5 | Everybody needs a hat, a bottle of water and a lunch. |
+| listen-story-museumtrip-6 | There is no kitchen for us at the museum, so nobody can warm up any food. |
+| listen-story-museumtrip-7 | Please do not bring any money. |
+| listen-story-museumtrip-8 | There is a shop, but last year we spent a whole hour in it, and only ten minutes with the dinosaurs. |
+| listen-story-museumtrip-9 | Now something about those dinosaurs. |
+| listen-story-museumtrip-10 | The biggest one moves its head and roars every fifteen minutes. |
+| listen-story-museumtrip-11 | It is only a machine. |
+| listen-story-museumtrip-12 | Some children love it, and some do not. |
+| listen-story-museumtrip-13 | If your child is not so sure, please tell the teacher. |
+| listen-story-museumtrip-14 | We know a quiet way around it. |
+| listen-story-museumtrip-15 | We need four more grown-ups to come with us. |
+| listen-story-museumtrip-16 | You do not have to know anything about dinosaurs. |
+| listen-story-museumtrip-17 | You only have to be able to count to twenty, again and again. |
+| listen-story-museumtrip-18 | The bus will be back at three o'clock. |
+| listen-story-museumtrip-19 | Last of all, please look in your child's bag on Wednesday night. |
+| listen-story-museumtrip-20 | Last year, somebody took home a bone. |
+| listen-story-museumtrip-21 | It was made of plastic, but the museum would still like to have it back. |
+| listen-story-eggonfeet-1 | It is winter in Antarctica. |
+| listen-story-eggonfeet-2 | It is dark nearly all day, and the wind is terribly cold. |
+| listen-story-eggonfeet-3 | Most animals have gone away to the sea. |
+| listen-story-eggonfeet-4 | But the emperor penguins are standing on the ice. |
+| listen-story-eggonfeet-5 | The mother has laid one big egg. |
+| listen-story-eggonfeet-6 | She is very hungry now, so she walks to the sea to catch fish. |
+| listen-story-eggonfeet-7 | It can be more than fifty kilometres away, and she does not come back for about two months. |
+| listen-story-eggonfeet-8 | The father stays with the egg. |
+| listen-story-eggonfeet-9 | There is nothing here to build a nest with. |
+| listen-story-eggonfeet-10 | So he carries the egg on his feet. |
+| listen-story-eggonfeet-11 | A warm fold of skin hangs down over it like a blanket. |
+| listen-story-eggonfeet-12 | If the egg rolled onto the ice, it would freeze very quickly. |
+| listen-story-eggonfeet-13 | All this time the father eats nothing at all. |
+| listen-story-eggonfeet-14 | He lives on the fat under his skin. |
+| listen-story-eggonfeet-15 | Hundreds of fathers stand close together in one big crowd. |
+| listen-story-eggonfeet-16 | In the middle it is warm. |
+| listen-story-eggonfeet-17 | On the outside the wind bites. |
+| listen-story-eggonfeet-18 | But nobody has to stay outside forever. |
+| listen-story-eggonfeet-19 | The whole crowd moves with tiny steps, and everybody gets a turn in the middle. |
+| listen-story-eggonfeet-20 | At last the mother comes home. |
+| listen-story-eggonfeet-21 | She cannot find her family by looking, because all the fathers look the same. |
+| listen-story-eggonfeet-22 | So she calls, and he calls back. |
+| listen-story-eggonfeet-23 | Then it is his turn to go fishing. |
+| listen-story-grandpacall-1 | Hello, Grandpa! |
+| listen-story-grandpacall-2 | It's Emma. |
+| listen-story-grandpacall-3 | Can you hear me? |
+| listen-story-grandpacall-4 | I can hear you, but I can't see you, said Grandpa. |
+| listen-story-grandpacall-5 | Where is your face? |
+| listen-story-grandpacall-6 | You have to press the green button, said Emma. |
+| listen-story-grandpacall-7 | Oh, said Grandpa. |
+| listen-story-grandpacall-8 | Now I can see a ceiling. |
+| listen-story-grandpacall-9 | That's your ceiling, Grandpa! |
+| listen-story-grandpacall-10 | Turn the phone around. |
+| listen-story-grandpacall-11 | Ah, there you are! |
+| listen-story-grandpacall-12 | You have grown, said Grandpa. |
+| listen-story-grandpacall-13 | What is new? |
+| listen-story-grandpacall-14 | I lost a tooth, said Emma, and I can ride my bike without the training wheels. |
+| listen-story-grandpacall-15 | Both on the same day? |
+| listen-story-grandpacall-16 | asked Grandpa. |
+| listen-story-grandpacall-17 | It was the same minute, really, said Emma. |
+| listen-story-grandpacall-18 | Oh dear, said Grandpa. |
+| listen-story-grandpacall-19 | Did it hurt? |
+| listen-story-grandpacall-20 | Only my knee, said Emma. |
+| listen-story-grandpacall-21 | The tooth was loose anyway. |
+| listen-story-grandpacall-22 | We were in your garden while you were at the shops. |
+| listen-story-grandpacall-23 | Dad looked for it in the grass for an hour. |
+| listen-story-grandpacall-24 | Did he find it? |
+| listen-story-grandpacall-25 | asked Grandpa. |
+| listen-story-grandpacall-26 | No, but he found your watch! |
+| listen-story-grandpacall-27 | You said that a magpie had taken it. |
+| listen-story-grandpacall-28 | It was under the apple tree. |
+| listen-story-grandpacall-29 | Did you climb that tree again, Grandpa? |
+| listen-story-grandpacall-30 | It was quiet for a moment. |
+| listen-story-grandpacall-31 | Is your mother in the room? |
+| listen-story-grandpacall-32 | asked Grandpa. |
+| listen-story-grandpacall-33 | She is standing right behind me, said Emma. |
+| listen-story-grandpacall-34 | Then the answer is no, said Grandpa. |
+| listen-story-grandpacall-35 | Of course I didn't. |
+| listen-story-grandpacall-36 | I am seventy-three years old. |
+| listen-story-grandpacall-37 | Mum laughed. |
+| listen-story-grandpacall-38 | I will bring you the watch tomorrow, she said, and I am taking your ladder home with me. |
+| listen-story-treasurehunt-1 | A treasure hunt is fun to play, but it is even more fun to make. |
+| listen-story-treasurehunt-2 | First, choose a treasure. |
+| listen-story-treasurehunt-3 | It can be small, like a bag of marbles. |
+| listen-story-treasurehunt-4 | Hide it well, but not too high. |
+| listen-story-treasurehunt-5 | Now you need six notes. |
+| listen-story-treasurehunt-6 | Every note tells the players where the next one is. |
+| listen-story-treasurehunt-7 | Here is the trick. |
+| listen-story-treasurehunt-8 | Do not begin with the first note. |
+| listen-story-treasurehunt-9 | Begin at the treasure and work backwards. |
+| listen-story-treasurehunt-10 | Write the last note, and put it in its place. |
+| listen-story-treasurehunt-11 | Then write the one before it. |
+| listen-story-treasurehunt-12 | That way, you will not get mixed up. |
+| listen-story-treasurehunt-13 | Do not write, Look in the bath. |
+| listen-story-treasurehunt-14 | That is too easy. |
+| listen-story-treasurehunt-15 | Write, I am cold inside, and my light comes on when you open the door. |
+| listen-story-treasurehunt-16 | Then they have to think. |
+| listen-story-treasurehunt-17 | If small children play too, draw a picture next to the words. |
+| listen-story-treasurehunt-18 | Check the weather before you hide a note outside, or put it in a little plastic bag. |
+| listen-story-treasurehunt-19 | Keep the first note in your pocket until everybody is ready. |
+| listen-story-treasurehunt-20 | One more thing. |
+| listen-story-treasurehunt-21 | Make a list of all the places where you hid a note. |
+| listen-story-treasurehunt-22 | Ben did not do that. |
+| listen-story-treasurehunt-23 | That was in March. |
+| listen-story-treasurehunt-24 | In June, his father put on his gumboots, and there was something in the left one. |
+| listen-story-treasurehunt-25 | Look where the bread gets brown, it said. |
+| listen-story-yellowshirt-1 | Grace was the smallest player in the team. |
+| listen-story-yellowshirt-2 | She never got the ball, because nobody could see her behind the others. |
+| listen-story-yellowshirt-3 | At every match she ran up and down and hoped. |
+| listen-story-yellowshirt-4 | On Saturday it rained hard. |
+| listen-story-yellowshirt-5 | The field was full of puddles, and it got muddier and muddier. |
+| listen-story-yellowshirt-6 | After half an hour the players were covered in mud. |
+| listen-story-yellowshirt-7 | The children could not tell any more who was in which team. |
+| listen-story-yellowshirt-8 | Tom passed the ball to a girl from the other side. |
+| listen-story-yellowshirt-9 | Max said sorry to a goalpost. |
+| listen-story-yellowshirt-10 | The coach took off his glasses, but it did not help. |
+| listen-story-yellowshirt-11 | Only one player still had a clean shirt. |
+| listen-story-yellowshirt-12 | Grace was so quick and so light that she ran over the mud and did not fall once. |
+| listen-story-yellowshirt-13 | Her yellow shirt shone like a lamp. |
+| listen-story-yellowshirt-14 | Pass it to the yellow one! |
+| listen-story-yellowshirt-15 | shouted Tom. |
+| listen-story-yellowshirt-16 | That one is ours! |
+| listen-story-yellowshirt-17 | All at once, the ball came to Grace again and again. |
+| listen-story-yellowshirt-18 | She kicked it into the goal three times. |
+| listen-story-yellowshirt-19 | After the match, the coach wanted to take a photo of the team. |
+| listen-story-yellowshirt-20 | Smile! |
+| listen-story-yellowshirt-21 | he said. |
+| listen-story-yellowshirt-22 | When the photo came, there were nine muddy children in it, and you could not tell who was who. |
+| listen-story-yellowshirt-23 | In the middle stood Grace. |
+| listen-story-yellowshirt-24 | This time, nobody had to look for her. |

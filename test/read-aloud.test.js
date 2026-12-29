@@ -125,10 +125,24 @@ test('once a week a grown-up listens: three words of each piece with a hint, and
   S.record(s, it, true, '2027-02-04'); assert.equal(R.item('aloud', s).step, 'look'); assert.equal(s.spell.check[DAY].done, true); assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
 });
 
-test('long stories: only when asked for, at the third level, every second time', () => {
+test('stories get longer: about 50 words, then 100, 150 and 200, three good ones for each step. Bad ones and it goes back until three went well again', () => {
+  const s = child(9), step = id => LISTENING.find(t => t.id === id).step ?? 1, got = []; let d = 0;
+  const hear = right => { const it = R.item('hear', s, seeded(d)); got.push(step(it.id)); doIt(s, it, C.addDays(DAY, d++), right); return it; };
+  for (let i = 0; i < 17; i++) hear(() => true);
+  assert.deepEqual(got.splice(0), [1, 1, 1, 2, 1, 2, 1, 2, 1, 3, 1, 3, 1, 3, 1, 4, 1], 'a short one in between'); assert.equal(R.hearStep(s), 4);
+  hear(() => false); assert.equal(got.pop(), 4); hear(() => false); assert.equal(got.pop(), 1); assert.equal(R.hearStep(s), 4, 'a bad short one changes nothing');
+  while (R.hearStep(s) === 4) hear(() => false); assert.ok(got.length <= 6, got.splice(0).join()); got.length = 0;
+  while (R.hearStep(s) === 3) hear(() => true); assert.equal(got.splice(0).filter(x => x === 3).length, 3, 'three good ones, and up again');
+  // A child who did all the short ones well before there were longer ones begins with 100 words, not with 200
+  const old = child(9); for (const t of LISTENING.filter(t => !t.step)) old.spell.heard[t.id] = { date: DAY, right: 3, of: 3 }; assert.equal(R.hearStep(old), 2); assert.equal(step(R.item('hear', old, seeded(1)).id), 2);
+  // The time that Today keeps for it
+  for (const [n, seconds] of [[1, 110], [2, 150], [3, 190], [4, 230]]) { const it = { kind: 'hear', id: LISTENING.find(t => (t.step ?? 1) === n).id }; assert.equal(R.secondsOf(it), seconds); assert.equal(C.estimate([it]), seconds); }
+});
+
+test('stories of two minutes: only when asked for, at the last step, every second time', () => {
   const s = child(9), long = id => !!LISTENING.find(t => t.id === id).long, got = [];
-  for (let d = 0; d < 18; d++) { const it = R.item('hear', s, seeded(d), true); got.push(long(it.id)); doIt(s, it, C.addDays(DAY, d), () => true); }
-  assert.deepEqual(got.slice(0, 6), Array(6).fill(false)); assert.deepEqual(got.slice(6, 12), [true, false, true, false, true, false]);
+  for (let d = 0; d < 15; d++) { const it = R.item('hear', s, seeded(d), true); got.push(long(it.id)); doIt(s, it, C.addDays(DAY, d), () => true); }
+  assert.deepEqual(got.slice(0, 9), Array(9).fill(false)); assert.deepEqual(got.slice(9), [true, false, true, false, true, false]);
   for (let d = 0; d < 9; d++) assert.equal(long(R.item('hear', s, seeded(d)).id), false);
 });
 
@@ -148,10 +162,10 @@ test('how many are to go: every word that is still to read counts, everything el
   it.ok = true; assert.equal(R.extra(session), 0);
 });
 
-test('the level of the stories goes up and down, and no story comes twice before all near ones were heard', () => {
-  const s = child(9), levels = [], ids = [];
-  for (let d = 0; d < 60; d++) { const it = R.item('hear', s, seeded(d)); levels.push(LISTENING.find(t => t.id === it.id).level); ids.push(it.id); doIt(s, it, C.addDays(DAY, d), () => true); }
-  assert.deepEqual(levels.slice(0, 8), [1, 1, 1, 2, 2, 2, 3, 3]); assert.equal(new Set(ids).size, 60);
+test('no story comes twice before all near ones were heard, and a child who finds them hard stays with the short, easy ones', () => {
+  const s = child(9), ids = [];
+  for (let d = 0; d < 78; d++) { const it = R.item('hear', s, seeded(d)); ids.push(it.id); doIt(s, it, C.addDays(DAY, d), () => true); }
+  assert.equal(new Set(ids).size, 78);
   const low = child(9); for (let d = 0; d < 9; d++) { const it = R.item('hear', low, seeded(d)); assert.equal(LISTENING.find(t => t.id === it.id).level, 1); doIt(low, it, C.addDays(DAY, d), () => false); }
 });
 
