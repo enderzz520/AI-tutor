@@ -261,7 +261,7 @@ const CHECK_PLAN = 17; // questions in one sitting of "where to start", more or 
 let stepShown = null; // where the hero stood on the last screen
 function roadView() {
   const { items, pos, kind } = state.session, check = kind === 'check';
-  const q = items[pos], settled = q.kind === 'read' ? readDone(q) : !q.example && MATHS_TRY.isDone(q);
+  const q = items[pos], settled = isRead(q) ? readOver(q) : !q.example && MATHS_TRY.isDone(q);
   const step = pos + settled, before = stepShown ?? step, moved = step !== before;
   stepShown = step;
   // The check-up has no fixed length. Its road only counts questions, so it cannot give away right or wrong.
@@ -294,9 +294,9 @@ function render() {
 function workView() {
   const q = current(), rest = restNow(q);
   if (rest) return restView(rest);
-  let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, ...spellViews, language: languageView, read: readView, lesson: lessonFirst, writing: writingFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button>' + pickButton() + '<div class="road"');
+  let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, ...spellViews, language: languageView, read: readView, short: readView, lesson: lessonFirst, writing: writingFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button>' + pickButton() + '<div class="road"');
   if (checking() && state.session.pos === 0) html = html.replace(/<section class="(?:show|ask)">/, '$&<p class="start-note">We are finding your starting place. We do not say right or wrong yet.</p>');
-  if (q.kind !== 'read') {
+  if (!isRead(q)) {
     const said = hearNow(q);
     const line = hearRow(voice() && said ? hearHtml(said) : '');
     if (line) html = html.replace('<section class="show">', `<section class="show">${line}`);
@@ -388,7 +388,7 @@ function enterQuestion() {
   screen = 'work';
   const q = current();
   if (q.wrote) strokes = inkOf.get(q) ?? [];
-  if (q.kind === 'read') freshPick(q);
+  if (isRead(q)) freshPick(q);
   playFirst(q);
 }
 // The log keeps the first 3 questions that came after a mistake (importBackup in core.js). The others are only practice, and so are the ones after a challenge question.
@@ -449,7 +449,7 @@ const actions = {
   ...helpActions,
   check() {
     const q = current();
-    if (q.kind === 'read') { checkRead(q); return; }
+    if (isRead(q)) { checkRead(q); return; }
     if (!typed || q.form && !MATHS_FORMS.ready(q, typed) || checkSpelling(q)) return;
     if (q.kind === 'language') { checkLanguage(q); return; }
     q.given = Number(typed);
@@ -462,7 +462,7 @@ const actions = {
   hear() { const line = hearNow(current()); if (line) say([line], 0.8); },
   drawing() { current().hinted = true; },
   unsure() { finish(false); },
-  next: advance,
+  next() { if (!tellFirst(current())) advance(); },
   redo() {
     const { items, pos } = state.session, q = MATHS_AGAIN[items[pos].again && !items[pos].other ? 'other' : 'next'](items[pos], items);
     if (!q) return advance();

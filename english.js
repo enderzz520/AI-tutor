@@ -71,12 +71,14 @@ function checkLanguage(q) {
 // The text stays, only the question beside it changes. picked: a choice, a sentence, or the places tapped so far.
 let picked = null;
 const readDone = q => q.ok === true || !!q.done;
+const isRead = q => q.kind === 'read' || q.kind === 'short', readOver = q => readDone(q) && (q.kind === 'read' || q.got.length === q.of); // a short read has two questions in one item
 const freshPick = q => { picked = readQuestion(q).order ? [] : null; };
 const cap = s => s[0].toUpperCase() + s.slice(1), stop = s => /[.!?]$/.test(s) ? s : s + '.';
 
 function readView(q) {
   const method = methodNow(q);
   if (method) return methodView(method);
+  if (telling) return tellView(q);
   const held = state.session.items.filter(i => i.kind === 'read' && i.id === q.id && !readDone(i)).map(i => readQuestion(i).word).filter(Boolean); // no meaning yet for a word that a question still asks about
   return `<div class="work read">${roadView()}
     <div class="paper"><div class="listen" role="group" aria-label="Reading aloud"></div><div class="pane" tabindex="0" role="region" aria-label="The text" data-text="${q.id}">${READING.page(readQuestion(q).passage, !checking(), held)}</div><div class="meaning" role="status" hidden></div><button class="more" data-more>More ↓</button></div>
@@ -94,7 +96,7 @@ function askView(item) {
     : again ? `<p class="verdict again">Not yet.</p><p class="look">${READING.nudge(q, missed, missedAgain !== undefined)}</p>`
     : !done ? '' : q.choices ? `<p class="verdict again">The answer is: ${stop(cap(q.choices[q.answer].text))}</p><p><span class="yours">You chose “${stop(cap(q.choices[given].text))}”</span> ${READING.told(q, given)}</p>`
     : `<p class="verdict again">${q.tap ? 'The answer is the yellow sentence.' : 'Here is the right order.'}</p>`;
-  return `<section class="ask">${checking() ? '' : `<p class="part">Question ${(item.at ?? item.n) + 1} of ${item.of ?? textSize(item.id)}</p>`}<p class="question">${q.text}</p>
+  return `${checking() ? '' : `<div class="head"><p class="part">Question ${(item.at ?? item.n) + 1} of ${item.of ?? textSize(item.id)}</p>${done ? '' : '<button data-back hidden>Look back</button>'}</div>`}<section class="ask"><p class="question">${q.text}</p>
     ${again ? `<div role="status" class="note">${says}</div>` : ''}${give}
     ${done ? `<div role="status" class="note">${says}<p>${q.steps.join(' ')}</p></div>` : ''}</section><button class="more" data-more="ask" hidden></button><div class="foot">${done ? '<button class="go" data-do="next">Next</button>' : checkButton(ready) + dontKnow()}</div>`;
 }
@@ -109,20 +111,30 @@ function markText(item, scroll) {
     s.classList.toggle('mine', mine);
     for (const [name, value] of [['role', 'button'], ['tabindex', 0], ['aria-pressed', mine]]) if (on) s.setAttribute(name, value); else s.removeAttribute(name);
   }
-  if (!scroll || !lit.length) return;
-  const spots = [...pane.querySelectorAll('.lit')].map(s => s.getBoundingClientRect()), frame = pane.getBoundingClientRect();
+  if (!scroll) return;
+  if (lit.length) showSpots([...pane.querySelectorAll('.lit')]); else if (item.missed !== undefined && !done) seekAnswer(item);
+}
+// Brings the part of the text with the answer into view. It does not say which sentence it is: the child reads that part again.
+function seekAnswer(item) {
+  const [first] = readQuestion(item).evidence, part = app.querySelector(`.pane [data-s="${first}"]`).closest('p, li, h1, h2');
+  showSpots([part]);
+}
+function showSpots(list) {
+  const pane = app.querySelector('.pane'), spots = list.map(s => s.getBoundingClientRect()), frame = pane.getBoundingClientRect();
   const top = Math.min(...spots.map(r => r.top)), bottom = Math.max(...spots.map(r => r.bottom));
   if (top >= frame.top && bottom <= frame.bottom) return;
   pane.scrollTop += top - frame.top - Math.max(16, (frame.height - (bottom - top)) / 2);
 }
 // The bar under the text goes down one page at a time, and back to the top from the end.
-const atEnd = pane => pane.scrollTop + pane.clientHeight > pane.scrollHeight - 24;
 function moreText() {
   const pane = app.querySelector('.pane'), bar = app.querySelector('.paper .more');
   if (!pane) return;
   READING.fit(app.querySelector('.side'));
   bar.hidden = pane.scrollHeight <= pane.clientHeight + bar.offsetHeight;
-  bar.textContent = atEnd(pane) ? 'Back to the top ↑' : 'More ↓';
+  const { now, of, says } = READING.pages(pane), back = app.querySelector('[data-back]');
+  bar.textContent = says;
+  bar.style.setProperty('--read', `${100 * now / of}%`);
+  if (back) back.hidden = bar.hidden;
 }
 // After every new screen. before: { text, top }, where the text was on the last one.
 function setUpText(before) {
@@ -131,7 +143,7 @@ function setUpText(before) {
   if (!pane) return;
   if (before && before.text === pane.dataset.text) pane.scrollTop = before.top;
   pane.addEventListener('scroll', moreText, { passive: true });
-  if (app.querySelector('.method')) markMethod(); else markText(current(), true);
+  if (app.querySelector('.method')) markMethod(); else if (!telling) markText(current(), true);
   moreText();
 }
 // The first wrong answer gets a question to think about, the second one lights up where to look, and only the third one gets the answer. The first try is the one that counts.
@@ -151,8 +163,9 @@ document.addEventListener('click', e => {
   app.querySelector('[data-do=check]').disabled = !typed.trim();
 });
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-choice], [data-turn], .tapping .s, [data-more]');
+  const b = e.target.closest('[data-choice], [data-turn], .tapping .s, [data-more], [data-back]');
   if (!b || stroke) return;
+  if ('back' in b.dataset) { seekAnswer(current()); return; }
   const { choice, turn, s } = b.dataset;
   if ('more' in b.dataset) {
     READING.turnPage(app.querySelector(b.dataset.more ? '.ask' : '.pane'));
@@ -163,8 +176,8 @@ document.addEventListener('click', e => {
   else { const n = Number(turn); picked = picked.includes(n) ? picked.slice(0, picked.indexOf(n)) : [...picked, n]; }
   const box = app.querySelector('.side'), top = box.querySelector('.ask').scrollTop;
   box.innerHTML = askView(current());
-  READING.fit(box);
   box.querySelector('.ask').scrollTop = top;
+  moreText();
   markText(current());
   const [name, value] = Object.entries(b.dataset)[0]; // drawing the question again drops the focus
   app.querySelector(`[data-${name}="${value}"]`)?.focus({ preventScroll: true });

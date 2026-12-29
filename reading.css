@@ -17,21 +17,24 @@
 .texts small { font-size: 16px; font-weight: 400; color: var(--soft); }
 
 /* The text on the left, the question on the right. Each scrolls on its own, so the text is always there. */
-.read { height: 100vh; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(360px, 39%); }
+.read { height: 100vh; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(340px, 36%); }
 .read nav { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 6px 24px; border-bottom: 2px solid var(--line); }
 .read nav button { min-height: 48px; padding: 4px 20px; font-size: 20px; }
 .read .part { padding: 4px 16px; border-radius: 14px; background: #fdeeb5; font-size: 20px; font-weight: 600; }
 .read .paper { min-height: 0; display: flex; flex-direction: column; background: #efe6d2; }
-.read .pane { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 24px; -webkit-overflow-scrolling: touch; }
+.read .pane { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 12px 20px; -webkit-overflow-scrolling: touch; }
 .read .pane:focus-visible { outline: 4px solid #6aa7c4; outline-offset: -4px; }
 .read .more { flex: none; min-height: 48px; padding: 4px; border-width: 2px 0 0; border-radius: 0; background: #fdeeb5; font-size: 20px; }
 .read .more[hidden] { display: none; }
+.read .head [hidden] { display: block; visibility: hidden; } /* keeps its room, so nothing moves when it comes */
+.read .paper .more { background: linear-gradient(to right, #f7d774 var(--read, 0%), #fdeeb5 0); } /* how much is read */
 .read .side { min-height: 0; display: flex; flex-direction: column; background: var(--panel); border-left: 2px solid var(--line); }
 .read .ask { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 22px; display: flex; flex-direction: column; gap: 12px; }
 .read .ask > :first-child { margin-top: auto; }
 .read .ask > :last-child { margin-bottom: auto; }
 .read .ask > * { flex: none; }
-.read .ask > .part { align-self: flex-start; }
+.read .head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 22px 0; }
+.read .head button { min-height: 44px; padding: 3px 14px; font-size: 18px; }
 .read .question { font-size: 25px; font-weight: 650; line-height: 1.35; }
 .read .how { font-size: 19px; color: var(--soft); }
 .read .options { display: grid; gap: 9px; margin: 0; }
@@ -41,7 +44,7 @@
 .read .ask .options .right { background: #e2f1e6; border-color: var(--go); color: var(--ink); }
 .read .ask .options .right::after { content: " ✓"; color: var(--go); }
 .read .ask .options .wrong { background: #fbeadb; border-color: var(--again); color: var(--again); text-decoration: line-through; }
-.read .ask .turns button { display: flex; align-items: center; gap: 12px; }
+.read .ask .turns button, .read.tell .options button { display: flex; align-items: center; gap: 12px; }
 .read .turn { flex: none; width: 36px; height: 36px; border: 2px dashed #b39f78; border-radius: 50%; line-height: 32px; text-align: center; }
 .read [aria-pressed=true] > .turn { border: 2px solid var(--go); background: var(--go); color: #fff; }
 .read .told { padding-left: 1.4em; font-size: 22px; line-height: 1.3; font-weight: 600; }
@@ -58,7 +61,8 @@
 .read .tight .note { padding: 8px 12px; font-size: 19px; line-height: 1.3; }
 .read .tight .note p + p { margin-top: 4px; }
 .read .tight .ask .verdict { font-size: 21px; }
-.read .tight .ask > .part { padding: 1px 12px; font-size: 18px; }
+.read .tight .head { padding: 4px 18px 0; }
+.read .tight .part { padding: 1px 12px; font-size: 18px; }
 .read .tight .yours, .read .tight .note ~ .how { display: none; } /* the button of the choice is still there, in red */
 .read .tight .foot { padding-top: 6px; padding-bottom: 8px; }
 .read .note { padding: 12px 16px; border-radius: 14px; background: #fffdf8; font-size: 21px; line-height: 1.4; }
