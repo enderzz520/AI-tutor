@@ -570,7 +570,7 @@ function estimate(items) {
     if (i.example) return n + SECONDS.example;
     if (i.minutes) return n + i.minutes * 60; // a lesson, or a step of a text
     if (i.kind === 'quick') return n + QUICK_SUMS.SECONDS;
-    if (READ_OUT.SECONDS[i.kind]) return n + READ_OUT.SECONDS[i.kind];
+    if (READ_OUT.SECONDS[i.kind]) return n + READ_OUT.secondsOf(i);
     if (i.kind !== 'read') return n + (SECONDS[i.fix ? 'fix' : i.write ? 'write' : i.kind] ?? SPELLING.SECONDS[i.kind]);
     const { text: whole, ask } = READ_SECONDS[TEXTS[i.id]?.[0] ?? 1], first = text !== i.id;
     text = i.id;
@@ -676,7 +676,7 @@ function quietPart(state, today, day, rng) {
   const item = due.part === 'aloud' && long && Object.values(state.spell.read).some(r => r.date > addDays(today, -6)) ? READ_OUT.item('hear', state, rng) : due.item;
   // The sentence itself is chosen with the rest of the practice
   if (item.kind === 'hear' && day === 'reading' && Object.values(state.spell.heard).some(r => r.date > addDays(today, -6)) && late) return { seconds: SECONDS.dict, item: { kind: 'dict', marks: [null, null, null], calm: true } };
-  return { seconds: READ_OUT.SECONDS[item.kind], item: { ...item, calm: true } };
+  return { seconds: READ_OUT.secondsOf(item), item: { ...item, calm: true } };
 }
 const roomFor = seconds => Math.min(LIMIT_SECONDS, Math.max(QUIET_SECONDS - seconds, Math.min(QUESTIONS_KEEP, MOST_SECONDS - 60 - seconds)));
 // The step that Today was waiting for is done, whichever way the child came to it. Gives the questions of that Today, or null
@@ -827,6 +827,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   drop(i => i.example && i.kind === 'think');
   drop(i => i.kind === 'math' && i.fill && i.id !== chosen.must);
   if (day) { few('language', 3); if (!weak) few('word', 2); }
+  const english = real('language').sort((a, b) => again(a) - again(b)).slice(0, 1).flatMap(i => items[items.indexOf(i) - 1]?.example ? [items[items.indexOf(i) - 1], i] : [i]);
   if (day) {
     for (const [kind, n] of [['made', 4], ['word', 2], ['word', 1]]) few(kind, n);
     for (const x of real('made').slice(1).filter(i => i.fill).reverse()) drop(i => i === x); // one more about something known goes before the thinking question
@@ -839,6 +840,8 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   if (day) for (const [kind, n] of [['math', 0], ...(weak ? [['dict', 0], ['challenge', 0]] : [['challenge', 0], ['made', 1], ['dict', 0]]), ['word', 0], ['language', 1], ['quick', 0], ['lines', 0], ['think', 0], ['language', 0]]) few(kind, n);
   // What went after the thinking question may have made room for it
   if (day && thought && !items.includes(thought) && !long([...items, thought])) { const at = items.findIndex(i => ['word', 'dict'].includes(i.kind)); items.splice(at < 0 ? items.length : at, 0, thought); }
+  // Next to one of the longest texts, reading aloud leaves no time for any English question: then the question stays and a story ends this day. Reading aloud comes the next day
+  if (day === 'reading' && quiet?.item.kind === 'aloud' && english.length && !real('language').length) { const at = items.findIndex(i => ['word', 'dict'].includes(i.kind)); items.splice(at < 0 ? items.length : at, 0, ...english); quiet.item = { ...READ_OUT.item('hear', state, rng), calm: true }; const now = roomFor(READ_OUT.secondsOf(quiet.item)); state.session.space = space += now - room; state.session.room = now; }
   if (quiet) items.push(quiet.item);
   LANGUAGE_TYPE.writeSome(items); // two English questions with something to write, not only to choose
   // There are only three of them now. When two cannot be written: other sentences about the same points

@@ -61,19 +61,23 @@ hip-po jel-ly jun-gle kitch-en kit-ten lad-der luck-y mar-ket mid-night mis-take
 const ALOUD_ODD = new Set('ah only scary water has fast last past mask bath grass cough rough laugh climb bear wear orange said was one two who does come comes some have you your are were there their they what once eye of to do the goes says where here could would his he she we be me my love give gone science laughed laughs watch watched want warm put pull pulled push pushes both only climbed eight tongue knight knows straight wrong four floor door our half all called small tall ball built lose whole wash roll through puts yours oh shh waaa brother other nothing coming many ready breakfast breathing early island colour biscuit biscuits minutes anchor echidna machine worry smiled shoe shoes soup front work school no so go by is as i a koo-koo-koo-ka-ka-ka'.split(' '));
 
 // ---------- Words that do not exist ----------
-// For reading a word from its sounds, and not from memory: group of words-2.js: 'silly word, a real word that rhymes with it'. The real word has the same letters at the end, so nobody has to guess, and the voice of the iPad says it right.
+// For reading a word from its sounds, and not from memory: group of words-2.js: 'silly word, a real word that rhymes with it'. The real word has the same letters at the end.
+// Only letters that are read in one way: no zown (town, or grown?), no zeat (seat, or threat?), no zork (fork, or work?).
 const SILLY = Object.fromEntries(Object.entries({
-  'sh, ch, th': 'shog dog|thap cap|chim him|shup cup|vish fish', 'ck, k': 'vack black|zock sock|mesk desk|zick kick|vilk milk', 'ng, nk': 'ving king|zong long|zank bank|vink pink',
-  'ff, ll, ss, zz': 'vill hill|zess dress|vuzz buzz|zell bell|smiff sniff', 'two sounds at the start': 'frim swim|plog frog|crin grin|swug plug|flum drum', 'two sounds at the end': 'vand hand|kest nest|zoft soft|zump jump|zent tent',
-  'wh, qu': 'quib rib|quen when|wheem seem|quade made|queel wheel', 'ai, ay': 'glain chain|blail snail|zay stay|thray spray|chaint paint', a_e: 'vake shake|zame game|blace space|prave brave|smade shade',
-  ee: 'zeet sweet|dreep sleep|zeek week|freet street|smee tree', ea: 'zeam team|zeat seat|smeak speak|smeam dream', igh: 'zight fight|zigh high|glight bright', 'i_e, ie': 'vime time|blize prize|smide slide|fline shine|zie pie',
-  'y at the end': 'gry dry|zunny funny|vuddy muddy|zucky lucky', 'oa, ow': 'zoat goat|zoast toast|froap soap|zellow yellow', o_e: 'zoke joke|vope rope|frone bone|glope rope|froke joke',
-  'oo as in zoo': 'voom broom|zool school|smoof roof|ploo zoo', 'ew, ue': 'snew chew|frue true|plew threw', 'u_e, ew, ue: yoo': 'zuge huge|vute cute|zuse fuse', ou: 'zound round|vout shout|blouth mouth|floud loud',
-  'ow as in cow': 'zown town|smown down|zower flower', 'oi, oy': 'voin coin|zoint point|floy toy|smoil boil', ar: 'zark park|varp sharp|zart start|glar star', 'or, ore': 'zork fork|vorth north|plore more|glore score',
-  'aw, au': 'zaw saw|blawn lawn|fraw claw', 'air, are, ear': 'zair chair|smair hair|zare share', 'er at the end': 'zister sister|vinter winter|zutter butter|pladder ladder', 'ir, ur': 'zirt shirt|glurt hurt|zird third|zurn burn',
-  'ear, eer': 'gleer cheer|zeer deer|plear clear', 'all, al': 'zall ball|vall wall|snall small', 'double in the middle': 'zitten kitten|vinner dinner|fillow pillow|zubble bubble', le: 'zandle candle|vottle bottle|zuddle puddle|blungle jungle',
-  'kn, wr, mb': 'knump jump|wrill hill|wrog dog', 'ph, gh': 'phesk desk|phim swim|phamp lamp', 'ge, dge': 'zage page|fludge judge|bledge hedge|vidge fridge', 'ce, ci, cy': 'vace face|blice ice|zence fence|frice mice',
-  'tch, dge': 'zatch catch|flatch catch|gritchen kitchen', 'er, ir, ur': 'zurse nurse|plird bird|glurn turn', 'a_e, ai, ay': 'zake cake|smain train|glay play', 'ee, ea': 'smeen green|gleach beach|frean clean', 'i_e, igh': 'vike bike|zile smile|snight night', 'o_e, oa, ow': 'vone stone|froad road|smoat boat',
+  'sh, ch, th': 'shog dog|thap cap|chim him|shup cup|vish fish', 'ck, k': 'vack back|zock sock|vusk dusk|zick kick|gleck neck', 'ng, nk': 'ving wing|zong long|zunk bunk|vink pink',
+  'ff, ll, ss, zz': 'vill hill|zess mess|vuzz buzz|zell bell|smiff cliff', 'two sounds at the start': 'frim swim|plog log|crin grin|swug rug|flum gum',
+  'two sounds at the end': 'velt belt|kest nest|zift lift|zump dump|zent tent', 'wh, qu': 'quib rib|quen men|wheem seem|quade made|queel wheel',
+  'ai, ay': 'glain rain|blail tail|zay say|thray tray|chaint paint', a_e: 'vake shake|zame game|blace face|prake wake|smade shade', ee: 'zeet feet|dreep sleep|zeek week|freet sheet|smee tree',
+  ea: 'zeam team|zeap leap|smeam steam|smeach peach', igh: 'zight fight|zigh high|glight bright', 'i_e, ie': 'vime time|blize prize|smide slide|fline shine|zie pie',
+  'y at the end': 'gry dry|zunny bunny|vuddy muddy', 'oa, ow': 'zoat goat|zoast toast|froap soap', o_e: 'zoke poke|vope rope|glope slope|froke broke|frobe robe',
+  'oo as in zoo': 'voom broom|smoon moon|smoof roof|ploo moo', 'ew, ue': 'snew new|frue true|plew flew', 'u_e, ew, ue: yoo': 'zube cube|vute cute|vule mule',
+  ou: 'zound ground|vout shout|floud cloud', 'ow as in cow': 'vowd crowd|zowd crowd|trowd crowd', 'oi, oy': 'voin coin|zoint point|floy toy|smoil boil',
+  ar: 'zark park|varp sharp|zart cart|glar star', 'or, ore': 'zorn corn|smort short|plore more|glore score', 'aw, au': 'zaw saw|blawn lawn|fraw claw', 'air, are, ear': 'zair chair|smair hair|zare share',
+  'er at the end': 'zister sister|vetter better|zutter butter|pladder ladder', 'ir, ur': 'zirt shirt|glurt hurt|zird bird|zurn burn', 'ear, eer': 'gleer cheer|zeer deer|smeer steer',
+  'all, al': 'zall ball|vall wall|snall small', 'double in the middle': 'zitten kitten|vinner dinner|zopping shopping|zubble bubble', le: 'zettle kettle|vottle bottle|zuddle puddle|blungle jungle',
+  'kn, wr, mb': 'knump dump|wrill hill|wrog dog', 'ph, gh': 'phesk desk|phim swim|phamp lamp', 'ge, dge': 'zage page|fludge budge|bledge hedge|vidge bridge',
+  'ce, ci, cy': 'vace face|smice rice|smace race|frice mice', 'tch, dge': 'zatch catch|flatch hatch|zutch hutch', 'er, ir, ur': 'zurse nurse|plird bird|glurn turn',
+  'a_e, ai, ay': 'zake snake|smain brain|glay clay', 'ee, ea': 'smeen green|gleach beach|frean mean', 'i_e, igh': 'vike bike|zile smile|snight night', 'o_e, oa, ow': 'zole hole|zoach coach|smoat boat',
 }).map(([group, list]) => [group, list.split('|').map(x => x.split(' '))]));
 
 if (typeof module !== 'undefined') module.exports = { SILLY, ALOUD_TEXTS, ALOUD_BEATS, ALOUD_ODD };

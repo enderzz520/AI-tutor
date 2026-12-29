@@ -156,3 +156,5 @@
   .lang .word { font-size: 52px; }
   .lang .tools button { min-height: 48px; font-size: 18px; }
 }
+/* A hint about a typed word: the letter that is not right (language-type.js) */
+.slip .odd { padding: 0 3px; background: #ffd9c7; border-bottom: 3px solid #b3401c; border-radius: 4px; }

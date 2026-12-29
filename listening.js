@@ -100,4 +100,4 @@ const LISTENING = [
     ['What is the joke at the end?', 'Your fall could be seen for ever', ['The moon is made of cheese', 'You cannot fall on the moon', 'The wind will push you over'], 'Marks on the moon stay, so everyone would see where you fell.']] },
 ];
 
-if (typeof module !== 'undefined') { module.exports = { LISTENING }; require('./listening-2.js'); require('./listening-3.js'); } // both add their pieces to LISTENING
+if (typeof module !== 'undefined') { module.exports = { LISTENING }; require('./listening-2.js'); require('./listening-3.js'); require('./listening-4.js'); } // all add their pieces to LISTENING
