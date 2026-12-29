@@ -19,7 +19,9 @@ test('the best English voice: Premium, Enhanced or Siri first, the accent that f
   assert.equal(chooseVoice([v('Karen'), v('Siri')]).name, 'Siri');
   assert.equal(chooseVoice([v('Siri', 'en-GB'), v('Karen', 'en-AU')]).name, 'Karen');
   assert.equal(chooseVoice([v('Daniel', 'en-GB'), v('Alice', 'en-US')]).lang, 'en-GB');
-  assert.equal(chooseVoice([v('Whisper', 'en-AU'), v('Zarvox', 'en-US')]), null);
+  assert.equal(chooseVoice([v('Whisper', 'en-AU'), v('Samantha', 'en-US')]).name, 'Samantha');
+  assert.equal(chooseVoice([v('Eddy', 'en-US'), v('Flo', 'en-GB'), v('Anna', 'de-DE')]).name, 'Flo'); // some iPads give a page only these: better than silence
+  assert.equal(chooseVoice([v('Anna', 'de-DE')]), null);
 });
 Object.assign(globalThis, require('../core.js'), require('../topics.js')); // use.js finds them on the page
 const { SKILLS, THINK } = require('../questions.js');

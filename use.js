@@ -32,12 +32,11 @@ function tidy(text) {
   return String(text ?? '').replace(/<[^>]+>/g, ' ').replace(/[“”]/g, '').replace(/[‘’]/g, "'").replace(/\*/g, '').replace(/___+/g, ' blank ').replace(/\s+/g, ' ').trim();
 }
 
-// Pick the best voice of an accent: Premium, Enhanced or Siri first, then any ordinary one. Never a joke voice
+// Pick the best voice of an accent: Premium, Enhanced or Siri first, then any ordinary one. A joke or robot voice only when the iPad offers the page nothing else
 const FUNNY_VOICE = /\b(bells?|zarvox|whisper|bahh|boing|bubbles|cellos|good news|bad news|jester|organ|superstar|trinoids|wobble|albert|junior|ralph|fred|kathy|princess|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
 function chooseVoice(voices) {
-  const good = (voices || []).filter(v => v && v.lang && !FUNNY_VOICE.test(v.name || ''));
-  for (const lang of ['en-AU', 'en-GB', 'en']) {
-    const same = good.filter(v => v.lang.replace('_', '-').startsWith(lang));
+  for (const funny of [false, true]) for (const lang of ['en-AU', 'en-GB', 'en']) {
+    const same = (voices || []).filter(v => v?.lang?.replace('_', '-').startsWith(lang) && FUNNY_VOICE.test(v.name || '') === funny);
     if (same.length) return same.map((v, i) => ({ v, i, good: /premium|enhanced|siri/i.test(v.name || '') })).sort((a, b) => (b.good - a.good) || (a.i - b.i))[0].v;
   }
   return null;
