@@ -107,10 +107,12 @@ Listen and write 里先选一样：写词、听故事、Read aloud、Read words�
 - `app.js`、`style.css`、`index.html`：界面
 - `reading-data.js`、`reading-data-2.js`、`reading-data-3.js`、`reading-data-4.js`、`reading-data-5.js`：阅读短文的前 97 篇和 607 道题（五个文件各 12 篇 70 题、12 篇 73 题、9 篇 56 题、28 篇 196 题、36 篇 212 题），分 4 档，每题写着正确答案、证据句和每个错项错在哪。它们都在每天的练习里，`topics.js` 的 `TEXTS` 列着每篇的档、题数和标题
 - `reading-data-6.js`：第六批 18 篇说明文、告示和图表文，多半要看图或看表才能答；事实的出处在 [docs/reading-sources.md](docs/reading-sources.md)
+- `reading-data-7.js`：第七批 24 篇第 4 档，298 到 376 词，每篇 7 道题；其中 6 篇是两篇放在一起比。说明文的出处也在 [docs/reading-sources.md](docs/reading-sources.md)
+- `reading-short.js`：短读 60 段，每档 15 段，4 到 6 句，每段 2 道题，约 2 分钟，没有配图。给没有长文的那天用：`READING.shortItem(state, rng)` 出一段没读过的，这一档读完出低一档的，都读完返回 null。结果算进阅读的知识点，不动阅读的档；读过的记在 `reading.short`
 - `reading-more.js`：后来给前五批补的题，接在每篇原来的题后面，旧题的编号不变。一篇里的题多过一次要做的数目（第 1 档 5 道，第 2 档 6 道，第 3、4 档 7 道）时，`reading.js` 的 `sitting` 每次挑一部分，必有一道词义题；挑了哪几道存在 `reading.now.asks`
 - `reading-words.js`：难词和按文中意思写的解释，第 1、2 档每篇 1 到 4 个，第 3、4 档 3 到 5 个，再加上考过的那个词，答完那道题才能点。`reading-nudges.js`：第一次答错后说的一句话，不说答案；第 1、2 档的 `READING_LOOK` 写着回去找哪个词，在哪一段由 `reading.js` 算出来。`reading-methods.js`：9 类题的方法示范，每类 2 个，各带一道试做题
 - `reading-data-exam.js`：只给小考用的 18 篇短文，分六套（`exam: 1` 到 `6`），每套第 1、2、3 档各一篇，六套一样难。它们不在练习里，也不在 `reading.html` 的普通列表里，要看就打开 `reading.html?exam`
-- `reading.js`、`reading-art.js`、`reading-art-2.js`：出题、判对错，和前两批的配图。第三批到第六批和小考的配图是 `art/read-*.svg`，显示到那一篇才下载，由 `tools/make-reading-art.js`、`tools/make-reading-art-4.js`、`tools/make-reading-art-5.js` 和 `tools/make-reading-art-6.js` 画出来。返回的样子和带图数学题接近，多了短文和证据句
+- `reading.js`、`reading-art.js`、`reading-art-2.js`：出题、判对错，和前两批的配图。第三批到第七批和小考的配图是 `art/read-*.svg`，显示到那一篇才下载，由 `tools/make-reading-art.js`、`tools/make-reading-art-4.js`、`tools/make-reading-art-5.js`、`tools/make-reading-art-6.js` 和 `tools/make-reading-art-7.js` 画出来。返回的样子和带图数学题接近，多了短文和证据句
 - `reading.html`、`reading-page.js`、`reading.css`：看这些短文样子的页面，没有从别处链接，也不保存记录
 - `audio/`：拼写词、听写句子和小课的录音，`list.json` 记着每个文件读的是什么
 - `art/`：英雄、伙伴、怪物和 9 座岛的图片，来自 [SmartHog](https://github.com/enderzz520/smarthog-adventure) 的 `smarthog-v1` 分支，已压缩

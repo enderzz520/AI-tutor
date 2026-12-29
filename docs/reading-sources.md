@@ -24,3 +24,47 @@
 | windscale | 1805 年 Beaufort 按船帆定 0 到 12 级；以前每个军官用自己的话；陆上的样子是后来加的；各级的样子和速度 | rmets.org（Beaufort wind scale）；met.ie（Beaufort scale）；metoffice.gov.uk（Beaufort 档案页）；usni.org（origins of the Beaufort scale）；reg.bom.gov.au（wind） |
 | whichlight | 每座灯塔闪法不同，海图上写着；灯一直亮，透镜转；现在多用电脑开关；白天靠颜色认 | lighthouses.net.au（how lighthouses work）；en.wikipedia.org/wiki/Light_characteristic；engineersaustralia.org.au（Green Cape）。四座灯塔是编的，文里写明了 |
 | compost | 绿料棕料；底下铺树枝透气；潮而不滴；约一周翻一次；约三个月；中间会热；太臭加棕料并翻；肉、奶酪、面包招老鼠；好了是深色、松散、像雨后的树林 | environment.sa.gov.au（goodliving: guide to composting）；dpi.nsw.gov.au（compost factsheet 2）；esc.nsw.gov.au（home composting）；brisbane.qld.gov.au（composting fact sheet）；wastestartswithu.com.au（Composting Tips） |
+
+## 第七批（`reading-data-7.js`，24 篇第 4 档）
+
+只列写事实的几篇。故事、诗、信、日记、意见文和告示里的人、店、镇和数字是编的。
+
+| 短文 | 事实 | 出处 |
+|---|---|---|
+| dish | Parkes 望远镜直径 64 米；1998 年起的怪信号 peryton；2015 年查明是微波炉没停就开门；真正的快速射电暴来自银河系外 | atnf.csiro.au；arxiv.org/abs/1504.02165 |
+| fence | 野狗围栏五千多公里，从南澳海边的崖到昆士兰；围栏两边的袋鼠、草、狐狸和猫不一样；有科学家说从太空看得出 | wdrc.qld.gov.au；pir.sa.gov.au；unsw.edu.au |
+| dugout | Coober Pedy 约一半人住地下；屋里全年约 23 到 24 度；1915 年一个 14 岁男孩找到 opal；竖井；没有草的高尔夫球场；铁做的树 | cooberpedy.com；science.nasa.gov；safework.sa.gov.au |
+| banknotes | 1966 年假的十元钞；1988 年第一张塑料钞；1996 年全部换成塑料；2016 年起有给盲人摸的点 | museum.rba.gov.au；csiropedia.csiro.au；abc.net.au |
+| cassowary | 爪长可到 12 厘米；整颗吞果子、带走种子；父亲孵蛋约 50 天、带小鸟几个月；喂食和公路的危险 | qld.gov.au；dcceew.gov.au；wettropics.gov.au；publish.csiro.au |
+| binbird | 白鹮原来多在内陆湿地；河水用掉、多年干旱后进城 | australian.museum；environment.nsw.gov.au |
+| midwinter | 六月太阳不升起的南极站；仲冬节跳进冰洞；站里种菜；冬天没有船 | antarctica.gov.au |
+| bluethief | 缎蓝园丁鸟收集蓝东西、搭的不是窝；雌鸟自己在树上做窝；塑料圈会卡住鸟 | birdlife.org.au |
+| stormcount | 声音约三秒走一公里；听见雷就进屋；最后一声雷后等 30 分钟；不站在树下、不靠近窗 | noaa.gov；schools.aidr.org.au |
+| flydoc | 公路上的跑道线；降落前先赶走袋鼠；没有灯时用装了燃料的罐子照明 | flyingdoctor.org.au；theguardian.com |
+| swoop | 只有约十分之一的雄鸟会冲人；约六周；记得人的脸；画眼睛多半没用；下车走 | theconversation.com（Darryl Jones） |
+| rip | 离岸流的样子；往外带、不往下拉；别逆着游，漂着举手；在红黄旗之间游 | beachsafe.org.au；royallifesaving.com.au |
+| airschool | 1951 年在 Alice Springs 开始的无线电学校；课本靠邮车；现在用屏幕上课，一年聚几次。两封信是编的，文里写明了 | schooloftheair.net.au；naa.gov.au |
+| dropbear | 考拉不是熊、有育儿袋；桉树叶难消化、有毒；一天睡或歇到 20 小时；会从树上掉下来。drop bear 是澳洲人逗游客的老笑话 | savethekoala.com；wwf.org.au |
+
+## 短读（`reading-short.js`）
+
+| 编号 | 说的是什么 | 出处 |
+|---|---|---|
+| s103 | 猫的胡须 | vcahospitals.com；bluecross.org.uk |
+| s106 | 鸟睡觉时靠平衡，不是抓紧 | pubmed.ncbi.nlm.nih.gov/22539208 |
+| s111 | 小袋鼠 | australian.museum |
+| s202 | 针鼹往下挖 | environment.nsw.gov.au；britannica.com |
+| s205 | 狐蝠倒挂 | esc.nsw.gov.au |
+| s211 | 太阳是白的 | solar-center.stanford.edu；nasa.gov |
+| s214 | 桉树的种子在火后落下 | planning.nsw.gov.au；mdpi.com |
+| s302 | 手指泡水起皱 | scientificamerican.com；ncbi.nlm.nih.gov/pmc |
+| s305 | 树的年轮 | noaa.gov；climate.gov |
+| s309 | 罐子里做云 | weather.gov；orise.orau.gov |
+| s311 | 冢雉用落叶堆孵蛋 | environment.nsw.gov.au |
+| s313 | 鞋子以前不分左右 | metmuseum.org；satra.com |
+| s402 | 火烈鸟的颜色 | britannica.com；sandiegozoo.org |
+| s404 | 一朵云有多重 | usgs.gov |
+| s406 | 斑尾塍鹬 11 天不停地飞 | guinnessworldrecords.com；birdlife.org |
+| s408 | 用南十字找南方 | teara.govt.nz；abc.net.au |
+| s411 | 电话里为什么说 hello | npr.org；nytimes.com |
+| s414 | 打哈欠会传染 | health.harvard.edu；ncbi.nlm.nih.gov/pmc |

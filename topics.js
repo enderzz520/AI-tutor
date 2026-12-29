@@ -172,6 +172,30 @@ const TEXTS = { // id: [level, questions, title]
   windscale: [4, 7, 'How to Measure the Wind with Your Eyes'],
   whichlight: [4, 7, 'Which Light Is That?'],
   compost: [4, 8, 'How to Make Compost'],
+  auction: [4, 7, 'Sold!'],
+  scones: [4, 7, 'Nan’s Secret'],
+  blackout: [4, 7, 'The Night the Street Went Dark'],
+  dish: [4, 7, 'The Signal from the Kitchen'],
+  fence: [4, 7, 'The Longest Fence in the World'],
+  dugout: [4, 7, 'The Town with No Front Lawns'],
+  banknotes: [4, 7, 'Money That Can Go for a Swim'],
+  cassowary: [4, 7, 'The Gardener with the Dangerous Feet'],
+  binbird: [4, 7, 'Be Nice to the Bin Chicken'],
+  cookday: [4, 7, 'Give Us the Kitchen'],
+  busfour: [4, 7, 'To the Driver of Bus 4'],
+  midwinter: [4, 7, 'A Letter from the Bottom of the World'],
+  scareddog: [4, 7, 'The Sheepdog Who Was Scared of Sheep'],
+  waitrain: [4, 7, 'The Bucket on the Step'],
+  bluethief: [4, 7, 'Blue Thief Caught Behind the Hall'],
+  stormcount: [4, 7, 'How Far Away Is the Storm?'],
+  bottlelamb: [4, 7, 'Diary of a Lamb’s Mum'],
+  flydoc: [4, 7, 'Ask a Flying Doctor Pilot'],
+  swoop: [4, 7, 'Look Behind You!'],
+  cakestall: [4, 7, 'Rain at the Spring Fair'],
+  jetty: [4, 7, 'What Shall We Do with the Old Jetty?'],
+  rip: [4, 7, 'The Quiet Water'],
+  airschool: [4, 7, 'Two Letters from Far Away'],
+  dropbear: [4, 7, 'Look Out Above!'],
 };
 const READING_TOPICS = ['mt_E5KC4AnRLW', 'mt_ukLvUD8DFA', 'mt_WZnwITSWr8', 'mt_zlSoIKPyId', 'mt_w4wKFP3jud', 'mt_ZhUuT__i2H', 'mt_QB4qIGJIIj', 'mt_JcLwbDGGvJ', 'mt_aFvsj35QzC', 'mt_OltpfaX7l6', 'mt_sMAcZW6vWM'];
 // Points of the picture and English questions that are not on the map (test/daily.test.js finds any that are missing here). They are practised, but the map
@@ -276,7 +300,7 @@ const MADE = [...new Set(MAKERS.flatMap(k => k.topics))]; // points with questio
 const PLANNING = 'mt_9P9o6d0Qm3'; // the Writing door: putting a text in order and picking what fits. The text itself is never marked, so no other point of writing moves
 const COVERED = new Set([PLANNING, ...MADE, ...LANGUAGE_TOPICS, ...READING_TOPICS, ...ALSO_PRACTISES, ...[SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC].flatMap(Object.values)].filter(id => ON_MAP.has(id))); // points on the map with questions
 
-const topicOf = ({ kind, id, topic }) => kind === 'challenge' || kind === 'lesson' ? null : kind === 'made' || kind === 'language' ? id : kind === 'read' ? topic : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind][id];
+const topicOf = ({ kind, id, topic }) => kind === 'challenge' || kind === 'lesson' ? null : kind === 'made' || kind === 'language' ? id : kind === 'read' || kind === 'short' ? topic : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind][id];
 
 // A question about this point, at this level or the nearest one that has any. Says which level it really is.
 const noSuch = new Set(); // levels where 100 tries found nothing. The rarest kind there is comes up once in 10

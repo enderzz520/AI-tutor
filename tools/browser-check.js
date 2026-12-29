@@ -209,7 +209,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
     },
     // Answers the question on the screen, one step at a time, right or wrong. Goes on after an answer.
     step: async right => {
-      const q = await page.evaluate(() => { renderedAt = 0; const { picture, explain, ...q } = current(), r = q.kind === 'read' && readQuestion(q);
+      const q = await page.evaluate(() => { renderedAt = 0; const { picture, explain, ...q } = current(), r = isRead(q) && readQuestion(q);
         return { ...q, has: ['next', 'cover', 'penDone', 'spellCheck', 'dictNext', 'dictDone', 'capsCheck', 'seen', 'buildCheck', 'ready', 'hearNext', 'hearDone', 'tellDone'].filter(x => app.querySelector(`[data-do=${x}]`)), want: q.write || ['word', 'dict'].includes(q.kind) ? wanted(q) : '', caps: q.kind === 'dict' ? SPELLING.capitals(q.id) : [], words: q.kind === 'dict' ? SPELLING.wordsOf(q.id) : [], parts: q.kind === 'build' ? partsOf(q) : [], ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
       const tap = sel => page.locator(sel).first().tap();
       if (await page.locator('.resting').count()) return tap('[data-do=restOver]');
@@ -415,6 +415,22 @@ async function readingHelp(browser, engine, size, base) {
   const { taught, now: text } = (await saved()).reading; assert.equal(taught.infer.times, 1); assert.deepEqual(text.got, []);
   await page.reload(); assert.deepEqual((await saved()).reading.taught, taught);
   await t.close();
+
+  // Look back goes to the part with the answer and lights nothing. After every fourth text the child tells a grown-up about it
+  const more = await open(browser, engine, size, base), seen = () => more.page.evaluate(() => { const p = document.querySelector('.pane').getBoundingClientRect(), a = document.querySelector(`.pane [data-s="${readQuestion(current()).evidence[0]}"]`).getBoundingClientRect(); return a.bottom > p.top && a.top < p.bottom; });
+  await more.edit("s.placement.done = true; s.reading.level = 4; s.reading.now = { id: 'flydoc', seed: 5, got: [true, true, true, true, true], asks: [0, 1, 2, 3, 4, 5, 6] }; for (const id of ['snail', 'wombat', 'cup']) s.reading.texts[id] = { date: '2026-01-01', right: 5, of: 6, missed: [] };");
+  await more.press('[data-door=reading]'); assert.match(await more.page.innerText('.paper .more'), /^Page 1 of \d\. More/); assert.ok(!await seen());
+  await more.press('[data-back]'); assert.ok(await seen()); assert.equal(await more.page.locator('.pane .lit').count(), 0); await more.layout('look back');
+  await more.page.evaluate(() => { document.querySelector('.pane').scrollTop = 0; }); await more.step(false); assert.ok(await seen(), 'a wrong answer goes there, too'); assert.equal(await more.page.locator('.pane .lit').count(), 0);
+  for (let i = 0; i < 4 && !await more.page.locator('[data-told]').count(); i++) await more.step(true);
+  assert.equal(await more.page.locator('[data-told]').count(), 3); await more.page.tap('[data-told="1"]'); assert.equal(await more.page.getAttribute('[data-told="1"]', 'aria-pressed'), 'true'); await more.shot('reading-11-tell'); await more.layout('tell a grown-up');
+  const told = (await more.saved()).reading; assert.equal(Object.keys(told.texts).length, 4); await more.press('[data-do=next]'); assert.equal(await more.page.locator('[data-told]').count(), 0); assert.deepEqual((await more.saved()).reading, told);
+  // A short read: two questions in one place on the road
+  await more.page.evaluate(() => { state.session = { date: today(), door: 'today', at: 0, kind: 'practice', pos: 0, items: [READING.shortItem(state, () => .5)] }; state.log.push({ date: today(), seconds: 0, done: false, kind: 'practice' }); screen = 'work'; freshPick(current()); render(); });
+  assert.match(await more.page.innerText('.part'), /Question 1 of 2/); await more.layout('short read'); await more.step(true); await more.step(true);
+  assert.match(await more.page.innerText('.part'), /Question 2 of 2/); await more.step(false); await more.layout('short read, a hint'); await more.step(true); await more.step(true);
+  assert.deepEqual(Object.values((await more.saved()).reading.short).map(x => [x.right, x.of]), [[1, 2]]);
+  await more.close();
 
   const quiet = await open(browser, engine, size, base, []); // no voice, no buttons
   await quiet.edit("s.placement.done = true;"); await quiet.press('[data-door=reading]');
