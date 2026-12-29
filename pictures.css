@@ -181,13 +181,17 @@
 /* The scratch paper behind a button, when the drawing needs its place (picture-size.js). It opens over the keys. */
 .get-paper { min-height: 44px; padding: 4px 22px; font-size: 19px; }
 .work .do { position: relative; }
-.work .paper { position: absolute; inset: 0; z-index: 2; padding: 16px 24px; display: flex; flex-direction: column; background: var(--panel); }
-.work .paper[hidden] { display: none; }
-.work .paper .pad.pad { flex: 1 1 0; min-height: 90px; margin-bottom: 24px; }
-.work .paper .tools.tools { margin: 0 0 24px; flex-wrap: wrap; }
+.work .scratch { position: absolute; inset: 0; z-index: 2; padding: 16px 24px; display: flex; flex-direction: column; background: var(--panel); }
+.work .scratch[hidden] { display: none; }
+.work .scratch .pad.pad { flex: 1 1 0; min-height: 90px; margin-bottom: 24px; }
+.work .scratch .tools.tools { margin: 0 0 24px; flex-wrap: wrap; }
 .work.made.paperless.choose .do { min-height: 0; }
 .work.work.work.made.tight .show { gap: 3px; padding-top: 4px; padding-bottom: 4px; }
 .work.work.work.made.tight .do { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+.work.made.tight .show .tools.tools:has(+ .pad) { margin-bottom: 21px; }
+.work.made.tight .do > .tools.tools:has(+ .pad) { margin-bottom: 16px; }
+.work.made.tight .do > .pad.pad + * { margin-top: 16px; }
+.work.made.tight .show:has(> .pad) { padding-bottom: 14px; }
 .work.made.tight .show .askline, .work.made.tight .show .askline .hear { min-height: 44px; }
 .work.made.tight .tiles { gap: 6px; }
 .work.made.paperless .sum.small { font-size: 32px; }

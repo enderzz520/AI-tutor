@@ -15,20 +15,25 @@ const PICTURE_SIZE = (() => {
   }
   function putAway() {
     const pad = app.querySelector('.work .pad'), side = app.querySelector('.work .do');
-    if (!pad || pad.closest('.paper')) return;
+    if (!pad || pad.closest('.scratch')) return;
     const row = pad.previousElementSibling, paper = document.createElement('div');
     row.insertAdjacentHTML('beforebegin', '<button type="button" class="get-paper" data-paper>Scratch paper</button>');
-    paper.className = 'paper';
+    paper.className = 'scratch';
     paper.hidden = true;
     paper.append(row, pad);
     paper.insertAdjacentHTML('beforeend', '<button type="button" data-paper>Put the paper away</button>');
     side.append(paper);
     side.closest('.work').classList.add('paperless');
   }
+  // A palm on the paper must not reach a button
+  function near() {
+    const pad = app.querySelector('.work .pad'), r = pad?.offsetHeight && pad.getBoundingClientRect();
+    return !!r && [...app.querySelectorAll('.work button')].some(el => { const b = el.getBoundingClientRect(); return b.height && Math.max(b.left - r.right, r.left - b.right, b.top - r.bottom, r.top - b.bottom) < 23.5; });
+  }
   function fit() {
     const work = screen === 'work' && innerWidth > 600 && app.querySelector('.work.made:not(.done)');
     if (!work) return;
-    const bad = () => { grow(); return small() || full(); }, beside = () => innerWidth > innerHeight && !!work.querySelector('.do > .pad'); // paper beside the drawing takes nothing from it
+    const bad = () => { grow(); return small() || full() || near(); }, beside = () => innerWidth > innerHeight && !!work.querySelector('.do > .pad'); // paper beside the drawing takes nothing from it
     work.classList.remove('tight');
     if (!bad()) return;
     work.classList.add('tight');
@@ -39,7 +44,7 @@ const PICTURE_SIZE = (() => {
 addEventListener('resize', PICTURE_SIZE.fit);
 document.addEventListener('click', e => {
   if (!e.target.closest?.('[data-paper]') || stroke) return; // a palm must not press it while the pen is writing
-  const paper = app.querySelector('.paper');
+  const paper = app.querySelector('.scratch');
   paper.hidden = !paper.hidden;
   if (!paper.hidden) drawPad();
 });

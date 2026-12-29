@@ -69,6 +69,15 @@ const AU = [{ name: 'US', lang: 'en-US' }, { name: 'AU', lang: 'en-AU' }];
 async function open(browser, engine, size, base, voices = AU, more = {}) {
   const context = await browser.newContext({ viewport: SIZES[size], hasTouch: true, ...more });
   await context.addInitScript(stubSpeech, voices);
+  // The height to write on. Paper behind its button is opened for this, keeps 24 px from its own buttons, and is put away again.
+  await context.addInitScript(() => { window.scratchRoom = pad => {
+    const closed = pad.closest('[hidden]'); if (!closed) return pad.clientHeight;
+    document.querySelector('.get-paper').click();
+    const r = pad.getBoundingClientRect(), near = [...closed.querySelectorAll('button')].some(el => { const b = el.getBoundingClientRect(); return Math.max(b.left - r.right, r.left - b.right, b.top - r.bottom, r.top - b.bottom) < 24; });
+    const room = near || r.bottom > innerHeight ? 0 : pad.clientHeight;
+    closed.querySelector('[data-paper]').click();
+    return closed.hidden ? room : 0;
+  }; });
   const page = await context.newPage(), problems = [];
   const cdp = engine === 'chromium' ? await context.newCDPSession(page) : null;
   page.on('pageerror', e => problems.push(e.message));
@@ -85,7 +94,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       await page.waitForFunction(({ width, height }) => {
         const c = document.querySelector('.pad canvas');
         if (innerWidth !== width || innerHeight !== height) return false;
-        if (!c) return true;
+        if (!c || c.closest('[hidden]')) return true;
         const { clientWidth: w, clientHeight: h } = c.parentNode, scale = Math.min(w / sheet.w, h / sheet.h);
         return Math.abs(c.width - sheet.w * scale * devicePixelRatio) <= 1 && Math.abs(c.height - sheet.h * scale * devicePixelRatio) <= 1;
       }, to);
@@ -115,7 +124,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
         if (/\d [+−×÷] \d/.test(loose)) out.push('sum not kept together: ' + loose);
         for (const b of document.querySelectorAll('.tools button')) if (b.offsetHeight > 60) out.push('button text on two lines: ' + b.textContent);
         const c = document.querySelector('.pad canvas');
-        if (c) {
+        if (c && !c.closest('[hidden]')) { // the scratch paper may wait behind its button
           const r = c.getBoundingClientRect(), p = c.parentNode.getBoundingClientRect(), rows = Number(c.parentNode.style.getPropertyValue('--rows'));
           if (r.left < p.left - 1 || r.right > p.right + 1 || r.bottom > p.bottom + 1 || p.bottom > innerHeight) out.push('writing area sticks out');
           // Room to write: ruled lines at least 80 px apart, less only while a grown-up reads the sentence out from the screen
@@ -934,7 +943,7 @@ async function drawings(browser, engine, size, base) {
     const where = `${item.name} ${item.level} ${done === 'example' ? done : done ? 'answered' : 'asked'}: ${item.text}`;
     await t.layout(where).catch(e => bad.push(e.message.split('\n')[0] + JSON.stringify(e.actual)));
     // The drawing is there, large enough, and inside its box
-    const [n, low, room] = await page.evaluate(() => { const all = [...document.querySelectorAll('.picture > svg, .tiles svg')].map(x => x.getBoundingClientRect()); const pad = document.querySelector('.pad'); return [all.length, Math.min(...all.map(r => r.height)), pad ? pad.clientHeight : null]; });
+    const [n, low, room] = await page.evaluate(() => { const all = [...document.querySelectorAll('.picture > svg, .tiles svg')].map(x => x.getBoundingClientRect()); const pad = document.querySelector('.pad'); return [all.length, Math.min(...all.map(r => r.height)), pad ? scratchRoom(pad) : null]; });
     if (n ? low < 50 : item.picture && !(await page.locator('.bring').count())) bad.push(`${where}: drawing ${low} high`); // some questions are only numbers to choose from
     if (!done && item.dial === undefined && !item.form && room < 85) bad.push(`${where}: only ${room} to write on`);
     if (/[一-鿿]/.test(await page.innerText('#app'))) bad.push(`${where}: Chinese words`);
@@ -965,7 +974,7 @@ async function challenges(browser, engine, size, base) {
     const [n, low, room, covered] = await page.evaluate(() => {
       const all = [...document.querySelectorAll('.picture > svg, .tiles svg')].map(x => x.getBoundingClientRect()), pad = document.querySelector('.pad');
       const covered = [...document.querySelectorAll('.tiles button')].some(b => { const l = b.querySelector('b').getBoundingClientRect(), v = b.querySelector('svg'), m = v.getScreenCTM(), box = v.viewBox.baseVal; return m.e < l.right && m.f < l.bottom - 4 && m.e + box.width * m.a > l.left; });
-      return [all.length, Math.min(...all.map(r => r.height)), pad ? pad.clientHeight : null, covered];
+      return [all.length, Math.min(...all.map(r => r.height)), pad ? scratchRoom(pad) : null, covered];
     });
     if (n && low < 50) bad.push(`${where}: drawing ${low} high`);
     if (covered) bad.push(`${where}: a letter is under its picture`);
@@ -1234,7 +1243,7 @@ async function everyDay(browser, engine, size, base, right, door) {
       if (door) assert.ok(DOOR_KINDS[day].split(' ').includes(kind), `${kind} behind the door ${day}`);
       if (pos !== last) { last = pos; (kinds[part] ??= {})[kind] = (kinds[part][kind] || 0) + 1; }
       await t.layout(`${part} ${kind} ${layoutAt}`).catch(e => bad.push(`${part} ${kind} ${layoutAt} ${JSON.stringify(e.actual ?? e.message)}`));
-      if (await page.locator('.pad canvas:not(.fixed)').count()) {
+      if (await page.locator('.pad canvas:not(.fixed)').filter({ visible: true }).count()) {
         const box = await page.locator('.pad canvas').boundingBox();
         let before = (await t.ink()).n;
         if (before) bad.push(`${part} ${pos} ${kind}: not empty`);
