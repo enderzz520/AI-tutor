@@ -209,3 +209,6 @@
 .writer .empty { box-shadow: 0 0 0 5px var(--again); border-radius: 8px; }
 .writer .empty.pad canvas { box-shadow: none; }
 @media (orientation: landscape) { .step-3 .small-plan .ink { width: 84%; } }
+/* The first screen of the door, when something new would begin */
+.writer.offers .middle button { width: min(100%, 560px); min-height: 96px; padding: 12px 24px; }
+.writer.offers .middle small { display: block; margin-top: 4px; font-size: 18px; font-weight: 400; }

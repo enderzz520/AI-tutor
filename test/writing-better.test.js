@@ -107,15 +107,52 @@ test('three places for grown-ups: every way to tap gives something to praise, an
   const q = piece('jobs'); assert.equal(W.chooseDrill([done('tree', DAY, { more: { three: { stops: 0, parts: 2, aloud: 1 } } }), q], q).id, 'marks', 'the next practice');
 });
 // ---------- By hand: what the page can and cannot say ----------
-test('every second text by hand: three sentences are typed, in the place of the swapped word. And no good word for stops that do not fit the paper', () => {
-  const pen = (u, copy) => done(u, DAY, { more: { mode: 'pen', ...(copy !== undefined && { copy }) } }), now = piece('cake', { step: 4 });
-  assert.ok(B.copyTurn([now], now)); assert.ok(!B.copyTurn([pen('snail', 'We ran.'), now], now)); assert.ok(B.copyTurn([pen('snail', 'We ran.'), pen('boot'), now], now));
-  assert.ok(!B.copyTurn([], piece('cake', { more: { mode: 'type' } }))); assert.ok(!B.copyTurn([pen('snail', ''), done('umbrella', DAY, { more: { spent: 600 } }), now], now), 'the one in one go does not count');
+// Round five: every text by hand, two sentences. Before: every second text, three sentences. enter() gives it to a text at the beginning of step 4 (the browser check walks through it)
+test('by hand: two sentences are typed, in the place of the swapped word, so it takes no more time. And no good word for stops that do not fit the paper', () => {
   const has = more => B.stationsOf(piece('cake', { more })); assert.ok(has({ copy: '' }).includes('copy') && !has({ copy: '' }).includes('word') && has({}).includes('word') && !has({}).includes('copy')); assert.equal(has({ copy: '' }).length, has({}).length);
   const p = piece('snail'), odd = (stop, lines) => B.oddText(p, { stop, lines });
   assert.ok(odd(9, 3), 'nine stops in three lines'); assert.ok(odd(4, 2), 'two lines'); assert.ok(!odd(4, 3) && !odd(6, 5) && !odd(9, undefined));
   assert.match(B.leftOver(piece('snail', { more: { count: { stop: 9, cap: 9, lines: 3 } } })), /read it with you/); assert.equal(B.leftOver(piece('snail', { more: { count: { stop: 5, cap: 5, lines: 5 } } })), null);
   assert.ok(!B.seen(p) && B.seen(piece('snail', { more: { read: true } })));
+});
+// ---------- Round five: is it really the reason, the ending? ----------
+const ASK_TEXT = ['I think we should eat lunch outside every day.', 'My brother is seven.', 'We can sit on the grass because it is soft.', 'Fresh air wakes us up.', 'Bananas are yellow.', 'Sam has a red hat.', 'So please let us eat outside.'];
+const asks = (i, at, all = ASK_TEXT, parts = [], unit = 'snail', more = {}) => B.askBack(piece(unit, { topic: 0, side: 0, picks: [0, 1], step: 4, ...more, more: { mode: 'type', parts } }), i, at, all)?.[1] ?? null;
+test('a tapped reason or ending: the page asks once when nothing in it says why, and says it when it is the first sentence or the same one again', () => {
+  for (const [i, at, want] of [[0, 0, 'Does this say why?'], [0, 1, 'Does this say why?'], [0, 2, null], [0, 3, null], [1, 4, 'Does this say why?'], [1, 5, 'Does this say why?'], [2, 6, null], [2, 5, 'Does this finish your writing?'], [2, 2, 'Is this your ending?']]) assert.equal(asks(i, at), want, `${i}: ${ASK_TEXT[at]}`);
+  assert.equal(asks(2, 6, ASK_TEXT, [{ how: 'found', text: ASK_TEXT[6] }]), 'Is it your ending, too?'); assert.equal(asks(0, 0, ['I like snails because they are quiet.', 'x']), null, 'the first sentence may say why');
+  assert.equal(asks(0, 1, ['I think so.', 'I like it becos it is fun.']), null, 'also when it is spelled wrong');
+  const story = ['One day Ben found a key.', 'He put it in his bag.', 'But then the bag was gone.', 'At last Ben saw it on the bus.'], s = (i, at, parts) => asks(i, at, story, parts, 'boot', { who: 0, where: 0, picks: [0] }), trouble = [null, { how: 'found', text: story[2] }];
+  assert.deepEqual([s(0, 0), s(0, 3), s(1, 0), s(1, 2), s(2, 1, trouble), s(2, 3, trouble), s(2, 2, trouble)], [null, 'Does this tell us who and where?', 'Does something go wrong here?', null, 'Is the problem fixed here?', null, 'Is it the part where it is fixed, too?']);
+});
+test('good reasons and endings are not asked about, sentences about something else are', () => {
+  let good = 0, all = 0, off = 0, tried = 0;
+  const see = (unit, more, i, at, list) => { all++; if (asks(i, at, list, [], unit, more)) good++; };
+  for (const u of WRITING_UNITS.filter(u => u.kind === 'opinion')) {
+    u.topics?.forEach((t, topic) => t.sides.forEach((s, side) => (s.reasons ?? []).forEach(r => see(u.id, { topic, side }, 0, 1, [s.idea, r, 'x.', 'y.']))));
+    if (u.sample) { const list = u.sample.flatMap(([job, text]) => sentencesOf(text).map(s => [job, s.text])), texts = list.map(x => x[1]); see(u.id, {}, 0, list.findIndex(x => x[0] === 'reason'), texts); see(u.id, {}, 2, texts.length - 1, texts); }
+    for (const t of ['My brother is seven.', 'I like pizza.', 'Bananas are yellow.', 'My cat is brown.', 'We went to the beach.', 'Sam has a new hat.', 'It is good.', 'I like it.']) { tried++; if (asks(0, 1, ['I think it is good.', t, 'x.', 'y.'], [], u.id)) off++; }
+  }
+  assert.ok(all > 40 && good === 0, `${good} of ${all}`); assert.ok(off / tried > .95, `${off} of ${tried}`);
+});
+test('by pen: a line in the same place, an ending with a lot of writing after it, a problem that is fixed before it is there', () => {
+  const p = piece('snail'), s = piece('boot'), q = (p, spots, last) => B.askPen(p, spots, last)?.[1] ?? null;
+  assert.equal(q(p, [[1, 100, 500]], 5), null); assert.equal(q(p, [[1, 100, 500], [1, 120, 480]], 5), 'Is it your second reason, too?'); assert.equal(q(p, [[1, 20, 300], [1, 380, 700]], 5), null, 'two reasons on one line');
+  assert.equal(q(p, [[1, 0, 9], null, [2, 100, 500]], 9), 'Is this your ending?'); assert.equal(q(p, [[1, 0, 9], null, [8, 100, 500]], 9), null); assert.equal(q(s, [[0, 0, 500], [3, 0, 500], [2, 0, 500]], 5), 'Is the problem fixed here?');
+});
+test('a weak text: first what the child really did, and nothing that is not there', () => {
+  const did = (unit, text) => B.didOf(piece(unit, { topic: 0, side: 0, who: 0, where: 0, picks: [0, 1], more: { mode: 'type', text } }), text);
+  assert.deepEqual(did('snail', 'We eat lunch outside its good. I like it.'), ['You wrote about “lunch”. That is in your question.', 'You wrote 2 sentences and ended them with a stop.']);
+  assert.deepEqual(did('boot', 'One day a boy went. He was sad'), ['You began with “One day”. That is a good way to start a story.', 'You wrote 8 words.'], 'one stop is not two sentences');
+  assert.deepEqual(did('snail', 'i like it it is good'), ['You wrote 6 words.']); assert.deepEqual(did('snail', 'asdf qwer zxcv sdfg wert xcvb dfgh'), []); assert.deepEqual(did('snail', ''), []);
+});
+test('the door: two things to pick from when something new would begin, the best one first', () => {
+  const s = C.newState(), pick = () => B.doorChoices(s, DAY)?.map(x => [x.what, x.minutes]) ?? null, old = C.addDays(DAY, -9);
+  assert.equal(pick(), null, 'the very first text'); s.writing = [done('snail', old)]; assert.deepEqual(pick(), [['burst', 10], ['text', 10]]); assert.match(B.doorChoices(s, DAY)[1].say, /one old sentence better/);
+  s.writing.push(piece('boot', { step: 2 })); assert.deepEqual(pick(), [['burst', 10], ['text', 7]], 'a plan can wait or go on'); s.writing[1].step = 3; assert.equal(pick(), null, 'half of a text goes on');
+  s.writing = [done('snail', old), done('umbrella', C.addDays(DAY, -1))]; assert.deepEqual(pick(), [['text', 10], ['burst', 10]]); s.writing[1].date = DAY; assert.equal(pick(), null, 'one in a day');
+  s.writing = [done('snail', old), done('umbrella', C.addDays(DAY, -1)), done('boot', old)]; assert.deepEqual(pick(), [['text', 25], ['burst', 10]], 'like in a test');
+  s.writing = [done('snail', old), { ...W.newPiece('umbrella', 1), step: 3 }]; assert.equal(pick(), null, 'the ten minutes that were begun');
 });
 test('backup: the marks come back, broken ones are left out', () => {
   const more = { count: { stop: 3, cap: 2 }, parts: [{ how: 'found', text: 'It is fun.' }, { how: 'none' }], pair: { like: 0, old: 'It is good.', now: 'It is good because it is ours.' }, again: { n: 4, what: 'stop', date: DAY, old: 'a', now: 'b' }, three: { stops: 1, parts: 2, aloud: 0 } };

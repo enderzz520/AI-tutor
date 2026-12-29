@@ -1998,7 +1998,8 @@ const inStore = page => page.evaluate(async () => Object.fromEntries((await inkS
 const written = page => page.waitForFunction(() => !saving && !unsaved.size);
 // Taps without the wait for a double tap; that wait has its own check
 const quick = t => ({ ...t, press: async sel => { await t.page.evaluate(() => { renderedAt = 0; }); await t.page.tap(sel); } });
-const openWritingDoor = async ({ page, press }, sel) => { await press('[data-door=write]'); await page.waitForSelector(sel); };
+// When the door has two things to pick from, the first one is taken
+const openWritingDoor = async ({ page, press }, sel) => { await press('[data-door=write]'); if (await page.locator('.offers').count()) await press('.offers .go'); await page.waitForSelector(sel); };
 // The little practice before a text. slip: a wrong tap in every question. The page is closed once in the middle
 async function warmUp(t, slip) {
   const { page, press } = t;
@@ -2078,9 +2079,9 @@ async function teacher(t, name) {
     const typed = await there('.tap-lines'), mark = async () => typed ? press(`[data-do=tap][data-n="${i % 2}"]`) : t.draw('pen', [await across(page, '.pad canvas', i % 5)]);
     if (await there('[data-do=counted]')) { await mark(); await press('[data-do=counted]'); }
     else if (await there('[data-do=found]')) { await mark(); await press('[data-do=found]'); }
-    else if (await there('[data-do=copied]')) { // three sentences from the paper, typed: too little, then with two mistakes
+    else if (await there('[data-do=copied]')) { // two sentences from the paper, typed: too little, then with two mistakes
       if (!await there('[data-do=forward]')) { await press('[data-do=copied]'); assert.equal(await there('[data-do=forward]'), 1, 'the child may go on without typing'); }
-      else { await page.fill('#copy', 'We should eat inside. Yesterday we go out in the sun. The flies was bad.'); await press('[data-do=copied]'); assert.match(await page.innerText('aside'), /go/); }
+      else { await page.fill('#copy', 'Yesterday we go out in the sun. The flies was bad.'); await press('[data-do=copied]'); assert.match(await page.innerText('aside'), /go/); }
     }
     else if (await there('[data-do=copyAgain]')) { if (/Look here again/.test(await page.innerText('aside'))) await press('[data-do=copyLeave]'); else await press('[data-do=copyAgain]'); }
     else if (await there('[data-do=copyGreen]')) await press('[data-do=copyGreen]');
@@ -2319,6 +2320,31 @@ async function writingBurst(browser, engine, size, base) {
   await page.evaluate(() => { screen = 'parent'; openBlocks.add('writing'); render(); }); assert.match(await page.innerText('.block.writing'), /一口气写：/); await page.locator('.piece summary').nth(1).tap(); await page.waitForSelector('[data-seen]'); await page.locator('[data-seen]').first().tap(); await page.waitForFunction(() => state.writing[1].more.read); assert.match(await page.innerText('.block.writing'), /看过了/); await t.shot('parent-writing-burst');
   await t.close();
 }
+// What the door shows first, one old sentence made better, what the page says about a weak text, and what it asks about a tapped reason and ending
+async function writingAsk(browser, engine, size, base) {
+  const t = quick(await open(browser, engine, size, base)), { page, press } = t, big = () => page.innerText('aside .big'), tap = n => press(`[data-do=tap][data-n="${n}"]`);
+  const set = (...list) => page.evaluate(list => { state.writing = list.map(([unit, days, more], i) => ({ ...newPiece(unit, i + 1), step: 4, date: days === null ? null : addDays(today(), -days), topic: 0, side: 0, who: 0, where: 0, picks: [0, 1], ...more })); save(); screen = 'start'; render(); }, list);
+  const both = () => page.locator('.offers .middle button').evaluateAll(all => all.map(b => b.dataset.what));
+  await set(['snail', 9, { more: { mode: 'type', text: 'I like it. We can sit on the grass.' } }]); await press('[data-door=write]'); await page.waitForSelector('.offers'); assert.deepEqual(await both(), ['burst', 'text']); await t.layout('door, ten minutes first'); await t.shot('writing-11-door');
+  await press('[data-do=hear]'); assert.match(await page.evaluate(() => spoken.join(' ')), /What do you want to write today/);
+  await press('[data-what=text]'); await page.waitForSelector('.tap-lines'); await t.layout('again, tap it'); await t.shot('writing-11-again'); await tap(0); await press('[data-do=chosen]'); await page.fill('#better', 'I like it because we sit on the grass.'); await press('[data-do=wroteBetter]'); await page.waitForSelector('.rewrite.both'); await press('[data-do=againDone]');
+  await page.waitForSelector('.drill'); assert.equal(await page.evaluate(() => piece.unit), 'boot', 'the new text comes next, not the ten minutes');
+  await set(['snail', 9, { more: { again: { date: '2026-10-01' } } }], ['umbrella', 2]); await press('[data-door=write]'); await page.waitForSelector('.offers'); assert.deepEqual(await both(), ['text', 'burst']); await t.layout('door, a new text first'); await press('[data-do=home]'); await press('[data-door=write]'); await press('[data-what=burst]'); await page.waitForSelector('.prompt.burst'); assert.equal(await page.evaluate(() => state.writing.length), 3);
+  // A weak text with the keyboard
+  await set(['snail', null, { more: { mode: 'type', text: 'I think we should eat lunch outside. My brother is seven. Bananas are yellow. it is hot. I like it.' } }]); await press('[data-door=write]'); await page.waitForSelector('.look-panel');
+  assert.match(await page.innerText('.look-panel'), /You did this:\s*You wrote about “lunch”/); await t.layout('weak text'); await t.shot('writing-11-weak');
+  while (await page.locator('[data-do=look]').count()) await press(await page.locator('[data-do=leave]').count() ? '[data-do=leave]' : '[data-do=look]');
+  await press('[data-do=forward]'); await tap(1); await press('[data-do=found]'); assert.equal(await big(), 'Does this say why?'); await t.layout('no reason'); await t.shot('writing-11-why');
+  await tap(0); assert.doesNotMatch(await big(), /say why/); await press('[data-do=found]'); assert.match(await page.innerText('aside'), /how your writing begins/); await press('[data-do=found]'); // the second tap on the same one goes on
+  await tap(2); await press('[data-do=found]'); await press('[data-do=found]'); await tap(2); await press('[data-do=found]'); assert.match(await page.innerText('aside'), /for your second reason/); await t.layout('the same sentence again'); await tap(4); await press('[data-do=found]'); assert.equal(await big(), 'Does this finish your writing?'); await press('[data-do=found]');
+  assert.deepEqual(await page.evaluate(() => piece.more.parts.map(x => x.text)), ['I think we should eat lunch outside.', 'Bananas are yellow.', 'I like it.']);
+  // By pen: two lines in the same place
+  await set(['snail', null, { more: { mode: 'pen' } }]); await page.evaluate(() => inkStore('readwrite', s => s.put({ piece: state.writing[0].id, name: 'page-0', unit: 'snail', topic: 0, lines: Array.from({ length: 24 }, (_, i) => ({ p: Float32Array.from([20 + i % 8 * 60, 40 + (i >> 3) * 90, 24 + i % 8 * 60, 70 + (i >> 3) * 90, 40 + i % 8 * 60, 40 + (i >> 3) * 90]), fix: false })) }, `${state.writing[0].id}/page-0`)));
+  await press('[data-door=write]'); await page.waitForSelector('[data-do=counted]'); await page.evaluate(() => { piece.at = stationsAt(piece); WRITE_BETTER.enter(piece); render(); function stationsAt(p) { return WRITE_BETTER.stationsOf(p).indexOf('part0'); } });
+  for (const n of [0, 1]) { await t.draw('pen', [await across(page, '.pad canvas', 1)]); await press('[data-do=found]'); if (!n) assert.match(await page.innerText('aside'), /your second reason/); }
+  assert.equal(await big(), 'Is it your second reason, too?'); await t.layout('by pen, the same place'); await press('[data-do=found]'); assert.equal(await page.evaluate(() => piece.more.parts.length), 2); await written(page);
+  await t.close();
+}
 // The six old texts as they were saved before, one of them half done: everything opens and goes on
 async function writingOld(browser, engine, size, base) {
   const t = quick(await open(browser, engine, size, base)), { page, press } = t;
@@ -2552,7 +2578,7 @@ async function againNow(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // some parts: node tools/browser-check.js webkit portrait smallLesson,writingOld
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, readingHelp, languageDay, progress, fits, childAlone, english, drawings, movingHands, secondTry, mistakes, moreGaps, challenges, quickSums, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, tallSteps, silent, writingDoor, writingUnits, writingAlone, writingBurst, writingQuick, writingOld, writingTrouble, writingFull].filter(f => !onlyPart || onlyPart.split(',').includes(f.name)).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, readingHelp, languageDay, progress, fits, childAlone, english, drawings, movingHands, secondTry, mistakes, moreGaps, challenges, quickSums, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, tallSteps, silent, writingDoor, writingUnits, writingAlone, writingBurst, writingAsk, writingQuick, writingOld, writingTrouble, writingFull].filter(f => !onlyPart || onlyPart.split(',').includes(f.name)).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);
