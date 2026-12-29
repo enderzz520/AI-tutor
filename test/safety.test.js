@@ -21,6 +21,7 @@ function full() {
   const one = p => EXAM.PARTS.reduce((o, x) => ({ ...o, [x]: { given: [], late: [], seconds: 5, done: false, print: 7 } }), {});
   s.exam = { tests: [{ version: 1, seed: 1, parts: one(), began: DAY }, { version: 1, seed: 2, parts: one(), began: DAY }], open: false, later: null };
   s.quick = { date: DAY, knew: 7, hard: [['twos', '2 × 4 = ?'], ['twos', '2 × 7 = ?']] }; s.ways = { [first(s.topics)]: [{ date: DAY, text: 'how many' }, { date: DAY, text: 'how much', check: true }] };
+  s.reason = { date: DAY, ids: ['hundreds', 'turned'] };
   return copy(C.importBackup(JSON.stringify(s)));
 }
 const first = o => Object.keys(o)[0];
@@ -33,6 +34,7 @@ test('one bad record of each kind: it goes, all the others are still there', () 
     reading: [s => { s.reading.texts[k.text].right = 'all'; }, s => { delete s.reading.texts[k.text]; }], said: [s => { s.said[0] = '<b>'; }, s => { s.said.shift(); }], echo: [s => { s.echo[1] = 7; }, s => { s.echo.pop(); }], lessons: [s => { s.lessons[0].date = null; }, s => { s.lessons.shift(); }],
     writing: [s => { s.writing[0].step = 9; }, s => { s.writing.shift(); }], spell: [s => { s.spell.taught[k.sound] = 'x'; }, s => { delete s.spell.taught[k.sound]; }], exam: [s => { s.exam.tests[0].seed = 'x'; }, s => { s.exam.tests.shift(); }], log: [s => { s.log[3].seconds = null; }, s => { s.log.splice(3, 1); }],
     quick: [s => { s.quick.hard[0] = 'x'; }, s => { s.quick.hard.shift(); }], ways: [s => { s.ways[first(s.ways)][0].date = 'x'; }, s => { s.ways[first(s.ways)].shift(); }],
+    reason: [s => { s.reason.ids[0] = 'x'; }, s => { s.reason.ids.shift(); }],
     placement: [s => { s.placement.lines[k.line].level = 9; }, s => { delete s.placement.lines[k.line]; }],
   };
   assert.deepEqual(Object.keys(cases).sort(), Object.keys(good).filter(x => !['v', 'session', 'parked'].includes(x)).sort(), 'every kind of record is tried');
@@ -73,6 +75,7 @@ test('what could not be read is set aside with its date, next to the one before,
   DAY = '2027-02-25'; assert.equal(B.lostSays(), ''); DAY = '2027-02-10';
 });
 
-test('two weeks without a backup: a dot on the home page, and never a word to the child', () => {
-  globalThis.state = { log: [{ date: '2027-01-27' }] }; assert.equal(B.dot(), ''); state.log[0].date = '2027-01-26'; assert.match(B.dot(), /^<i class="backup-dot" aria-hidden="true"><\/i>$/); B.mark(); assert.equal(B.dot(), '');
+test('more than a week without a backup: one Chinese line for the parent on the home page, with the button that saves', () => {
+  globalThis.state = { log: [{ date: '2027-02-03' }] }; assert.equal(B.homeLine(), ''); state.log[0].date = '2027-02-02'; assert.match(B.homeLine(), /给家长：还没有备份过<.*<button data-backup="save">备份<\/button>/);
+  B.mark(); assert.equal(B.homeLine(), ''); DAY = '2027-02-18'; assert.match(B.homeLine(), /给家长：8 天没备份了</); DAY = '2027-02-10';
 });

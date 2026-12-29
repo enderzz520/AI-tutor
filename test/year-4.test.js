@@ -163,7 +163,7 @@ test('one new Year 4 point a day, through every door', () => {
 });
 
 test('wrong twice in a row on a Year 4 point: the points before it come first, and it waits for them', () => {
-  for (const id of YEAR_4.filter(id => T.MADE.includes(id))) {
+  for (const id of YEAR_4.filter(id => T.MADE.includes(id) && MATHS_GRADES.fit(id, 1, {}) !== null)) { // the others are challenges on every level and wait for a child who gets nearly all right (maths-grades.js)
     const s = ready(), before = needs(id);
     for (const i of before) if (T.MADE.includes(i)) s.topics[i] = { ...sure }; else for (const k of C.SKILL_IDS) if (T.SKILL_TOPIC[k] === i) s.math[k] = { stage: 3, due: on(40) };
     s.topics[id] = { stage: 2, due: START, level: 2, run: 0 };
@@ -179,7 +179,7 @@ test('wrong twice in a row on a Year 4 point: the points before it come first, a
     assert.ok(!asked.includes(id), 'it waits');
     // Two places in front may go to a part of Year 2 that is due and to something new
     for (const i of pictures.slice(0, 5)) assert.ok(asked.indexOf(i) >= 0 && asked.indexOf(i) <= pictures.length + 1, `${i} does not come first`);
-    for (const i of before) if (s.topics[i]) answer({ kind: 'made', id: i }, true, on(1)); else for (const k of C.SKILL_IDS) if (T.SKILL_TOPIC[k] === i) s.math[k] = { stage: 3, due: on(40) };
+    for (const i of before) if (s.topics[i]) answer({ kind: 'made', id: i }, true, on(2)); else for (const k of C.SKILL_IDS) if (T.SKILL_TOPIC[k] === i) s.math[k] = { stage: 3, due: on(40) };
     Object.assign(s, { session: null, parked: {} });
     C.openDoor(s, on(3), 'maths', seeded(1));
     assert.ok(s.session.items.some(i => i.id === id), 'and then it comes back, after a day of rest');
@@ -189,7 +189,7 @@ test('wrong twice in a row on a Year 4 point: the points before it come first, a
 // ---------- How many new points ----------
 test('new points in a practice: 1 to 3, by the last three practices, and 2 when there is nothing to go by', () => {
   const s = C.newState(), pace = (...list) => { s.log = list.map(right => ({ date: START, seconds: 1, done: true, kind: 'practice', of: 20, right })); return C.newTopics(s); };
-  assert.deepEqual([pace(), pace(20, 20), pace(20, 20, 20), pace(19, 19, 19), pace(18, 18, 18), pace(17, 17, 17), pace(16, 16, 16), pace(12, 12, 12), pace(11, 11, 11), pace(0, 0, 0)], [2, 2, 3, 3, 3, 3, 2, 2, 1, 1]);
+  assert.deepEqual([pace(), pace(20, 20), pace(20, 20, 20), pace(19, 19, 19), pace(18, 18, 18), pace(17, 17, 17), pace(16, 16, 16), pace(12, 12, 12), pace(11, 11, 11), pace(0, 0, 0)], [2, 2, 3, 3, 3, 3, 3, 2, 1, 1]); // round five: 3 from three in four right, so that a child with 8 in 10 gets to harder things
   assert.equal(pace(0, 0, 20, 20, 20), 3, 'only the last three');
   s.placement.tune = 3; assert.equal(pace(20, 20, 20), 4, 'just after "where to start"'); s.placement.tune = 0;
   s.log = [1, 2, 3].map(() => ({ date: START, seconds: 1, done: true, kind: 'practice' }));

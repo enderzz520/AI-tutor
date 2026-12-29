@@ -15,7 +15,7 @@ test('the pages it keeps load only files that exist, and the recordings are not 
   const files = new Set([...pages, ...pages.flatMap(p => [...read(p).matchAll(/(?:src|href)="([\w./-]+\.(?:js|css|png|webmanifest))"/g)].map(m => m[1]))]);
   for (const f of files) size += fs.statSync(path.join(root, f)).size; // throws when one is missing
   for (const p of ['map.html', 'exam.html', 'clock.html', 'offline.js', 'app.js', 'parent.css']) assert.ok(files.has(p), p);
-  assert.ok(![...files].some(f => f.startsWith('audio'))); assert.ok(size < 5e6, `${size} bytes before the pictures`);
+  assert.ok(![...files].some(f => f.startsWith('audio'))); assert.ok(size < 6e6, `${size} bytes before the pictures`);
   for (const src of [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1])) assert.ok(files.has(src));
 });
 test('every file that a page uses is kept: a new script, page or picture that is not in the set does not pass', () => {

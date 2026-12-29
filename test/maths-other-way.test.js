@@ -7,7 +7,7 @@ const START = '2027-02-01', on = n => C.addDays(START, n);
 test('is that right? The answer, the two others and the words fit, for every kind with a number as its answer', () => {
   const rng = seeded(3), sides = [0, 0, 0]; let n = 0;
   for (const id of T.MADE) for (const level of [1, 2, 3]) for (let i = 0; i < 6; i++) {
-    const made = T.makeQuestion(id, level, rng, false), real = made && S.asNumber(made)?.answer, q = made && S.checkIt(made, rng);
+    const made = T.makeQuestion(id, level, rng), real = made && S.asNumber(made)?.answer, q = made && S.checkIt(made, rng);
     if (!q) continue;
     n++; sides[q.answer]++;
     const said = Number(q.text.match(/ says \$?(\d+)[^.]*\. Is that right\?$/)[1]);
@@ -20,7 +20,7 @@ test('is that right? The answer, the two others and the words fit, for every kin
 test('a point with one way of asking has other words here: the same picture and answers, and what went wrong is still explained', () => {
   const rng = seeded(5), W = require('../maths-why.js'); let n = 0;
   for (const id of ['mt_PZ909yPrEC', 'mt_-P1kdZhHbL', 'mt_4lp_b5Pzik']) for (let i = 0; i < 40; i++) {
-    const made = T.makeQuestion(id, 1, rng, false), q = S.reword(made);
+    const made = T.makeQuestion(id, 1, rng), q = S.reword(made);
     if (!q) continue;
     n++; assert.deepEqual({ ...q, text: made.text }, made); assert.ok(!S.sameTemplate(made, q), q.text); assert.doesNotMatch(q.text, /\$/);
     q.choices.forEach((c, at) => { if (at !== q.answer) assert.equal(W.slip(q, at), W.slip(made, at), q.text); });

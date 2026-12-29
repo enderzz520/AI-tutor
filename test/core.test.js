@@ -190,7 +190,7 @@ const run = (state, day, isRight, rng, stopAfter) => {
 const some = seed => { const s = C.newState(), rng = seeded(seed); for (let d = 0; d < 21; d++) live(s, C.addDays(START, d), () => rng() < 0.8, rng); return s; };
 
 // All pictures and English questions known and no challenge question ready, so nothing takes time from the sums
-const calm = () => { const s = C.newState(); s.placement.done = true; for (const id of [...MADE, ...LANGUAGE_TOPICS]) s.topics[id] = { stage: 3, due: C.addDays(START, 300), level: 1, run: 0 }; s.challenge.kinds = Object.fromEntries(CHALLENGES.map(k => [k.id, { date: C.addDays(START, 300), how: 'alone' }])); return s; };
+const calm = () => { const s = C.newState(); s.placement.done = true; s.reason = { date: C.addDays(START, 300), ids: [] }; /* no question about why, which takes the place of two sums */ for (const id of [...MADE, ...LANGUAGE_TOPICS]) s.topics[id] = { stage: 3, due: C.addDays(START, 300), level: 1, run: 0 }; s.challenge.kinds = Object.fromEntries(CHALLENGES.map(k => [k.id, { date: C.addDays(START, 300), how: 'alone' }])); return s; };
 
 // ---------- Review rules ----------
 const known = (n, stage, due) => Object.fromEntries(C.SKILL_IDS.slice(0, n).map(id => [id, { stage, due }]));
@@ -207,32 +207,38 @@ test('choosing: wrong first, new only when there is room, then checks, then the 
   assert.deepEqual(picked(known(18, 3, later)), [17, 16, 15]); // nothing left to learn
 });
 
-test('right answers go 3, 7, 14, 14 days after a mistake. A sum that was never wrong: 1, 14, 14', () => {
-  for (const gaps of [[3, 7, 14, 14], [1, 14, 14]]) {
+test('right answers go 3, 7, 14, 30, 60, 90, 90 days after a mistake. A sum that was never wrong: 1, 14, 30', () => {
+  for (const gaps of [[3, 7, 14, 30, 60, 90, 90], [1, 14, 30]]) {
     const s = calm();
-    if (gaps[0] === 3) s.log.push({ date: C.addDays(START, -9), seconds: 1, done: true, kind: 'practice', wrong: [topicOf({ kind: 'math', id: 'within10' })] });
-    Object.assign(s.placement, { notYet: ['within10'], groupsNotYet: [0] });
+    if (gaps[0] === 3) s.log.push({ date: C.addDays(START, -9), seconds: 1, done: true, kind: 'practice', wrong: [topicOf({ kind: 'math', id: 'sub20' })] });
+    Object.assign(s.placement, { notYet: ['sub20'], groupsNotYet: [0] });
     let day = START;
     for (const gap of gaps) {
-      s.math = { ...known(C.SKILL_IDS.length, 3, C.addDays(START, 300)), within10: s.math.within10 }; if (!s.math.within10) delete s.math.within10; // on its own, so nothing new competes for the place
-      s.words = { ...Object.fromEntries(C.WORD_IDS.map(id => [id, { stage: 3, due: C.addDays(START, 300) }])), cake: s.words.cake }; if (!s.words.cake) delete s.words.cake;
+      s.math = { ...known(C.SKILL_IDS.length, 3, C.addDays(START, 900)), sub20: s.math.sub20 }; if (!s.math.sub20) delete s.math.sub20; // on its own, so nothing new competes for the place
+      s.words = { ...Object.fromEntries(C.WORD_IDS.map(id => [id, { stage: 3, due: C.addDays(START, 900) }])), cake: s.words.cake }; if (!s.words.cake) delete s.words.cake;
       run(s, day, () => true, seeded(1));
-      assert.equal(s.math.within10.due, C.addDays(day, gap));
+      assert.equal(s.math.sub20.due, C.addDays(day, gap));
       if (gaps[0] === 3) assert.equal(s.words.cake.due, C.addDays(day, gap)); // words always go this way
-      day = s.math.within10.due;
+      day = s.math.sub20.due;
     }
   }
 });
 
-test('one wrong of two goes back to the start, then 3 days again', () => {
+// Round five: one slip in what was right on two days comes back the next day, for every child, and only wrong again it begins anew
+test('one wrong of two: again the next day. Wrong then too: back to the start, then 3 days again', () => {
   for (const wrongAt of [1, 2]) {
     const s = calm();
-    s.math.within10 = { stage: 2, due: START };
+    s.math = { ...known(C.SKILL_IDS.length, 3, C.addDays(START, 300)), sub20: { stage: 2, due: START } }; // nothing new competes for the place
     let n = 0;
-    run(s, START, i => i.kind !== 'math' || ++n !== wrongAt, seeded(1));
-    assert.deepEqual(s.math.within10, { stage: 0, due: START });
-    run(s, C.addDays(START, 2), () => true, seeded(1));
-    assert.deepEqual(s.math.within10, { stage: 1, due: C.addDays(START, 5) });
+    const slip = i => i.kind !== 'math' || ++n !== wrongAt, next = C.addDays(START, 2);
+    run(s, START, slip, seeded(1));
+    assert.deepEqual(s.math.sub20, { stage: 1, due: C.addDays(START, 1) });
+    n = 0;
+    run(s, next, slip, seeded(1));
+    assert.deepEqual(s.math.sub20, { stage: 0, due: next });
+    s.log.forEach(e => delete e.wrong); // or it rests now
+    run(s, C.addDays(START, 4), () => true, seeded(1));
+    assert.deepEqual(s.math.sub20, { stage: 1, due: C.addDays(START, 7) });
   }
 });
 
@@ -244,11 +250,11 @@ test('fill questions: right changes nothing, wrong goes back to the start', () =
   const day2 = C.addDays(START, 2), good = structuredClone(s), bad = structuredClone(s);
   const fills = run(good, day2, () => true, seeded(2)).items.filter(i => i.fill && ['math', 'word'].includes(i.kind));
   assert.deepEqual([...new Set(fills.map(i => i.kind))], ['math', 'word']);
-  run(bad, day2, () => false, seeded(2));
+  const asked = run(bad, day2, () => false, seeded(2)).items; // round five: what is wrong twice makes the rest of it go
   for (const f of fills) {
     const k = f.kind === 'math' ? 'math' : 'words';
     assert.deepEqual(good[k][f.id], s[k][f.id]);
-    assert.equal(bad[k][f.id].stage, 0);
+    if (asked.some(i => i.kind === f.kind && i.id === f.id)) assert.equal(bad[k][f.id].stage, 0);
   }
 });
 
@@ -262,7 +268,7 @@ test('time up after one of two: right changes nothing, wrong goes back; the rest
     const { items } = run(structuredClone(s), START, () => ok, seeded(1)), sum = items.findIndex(i => i.kind === 'math' && !i.again), at = sum + items.slice(0, sum).filter(i => i.kind === 'short').length; // a short read has two questions
     run(s, START, () => ok, seeded(1), at + 1);
     assert.equal(s.session, null);
-    assert.deepEqual(s.math[first.id], ok ? before.math[first.id] : { stage: 0, due: START });
+    assert.deepEqual(s.math[first.id], ok ? before.math[first.id] : { stage: 1, due: C.addDays(START, 1) });
     delete s.math[first.id]; delete before.math[first.id];
     assert.deepEqual([s.math, s.words, s.dict], [before.math, before.words, before.dict]);
   }
@@ -275,23 +281,24 @@ test('time up at random points: it always carries on', () => {
   }
 });
 
-test('thinking: a new kind each time, wrong repeats, 3 wrong in a row waits a week and asks for help', () => {
+test('thinking: a new kind each time, wrong comes again, wrong on 2 days waits a week, and 3 wrong in a row asks for help', () => {
   const s = C.newState(), texts = [];
   s.placement.done = true;
   s.math = known(18, 3, C.addDays(START, 300)); // everything needed first is there,
   s.topics.mt_VAWV_l7J0D = { stage: 3, due: C.addDays(START, 300), level: 1, run: 0 }; // one-step word problems too
   s.challenge.kinds = Object.fromEntries(CHALLENGES.map(k => [k.id, { date: C.addDays(START, 300), how: 'alone' }])); // no challenge question is ready, so there is a thinking question every day
   let day = START;
-  const go = ok => { const q = run(s, day, i => i.kind !== 'think' || ok, seeded(texts.length)).items.find(i => i.kind === 'think'); texts.push(q.text); day = C.addDays(day, 1); return q.id; };
+  const go = ok => { const q = run(s, day, i => i.kind !== 'think' || (ok.call ? ok(i) : ok), seeded(texts.length)).items.find(i => i.kind === 'think'); texts.push(q.text); day = C.addDays(day, 1); return q.id; };
   assert.equal(go(true), 'gainLose');
   assert.deepEqual([go(false), go(false)], ['moreThan', 'moreThan']);
   assert.notEqual(texts[1], texts[2]);
   assert.deepEqual(s.think.help, []);
-  assert.equal(go(false), 'moreThan');
+  // Round five: not a third day in a row. It comes when something easier was right, or after a week
+  const later = [];
+  while (later.at(-1) !== 'moreThan') { later.push(go(i => i.id !== 'moreThan')); assert.ok(later.length < 12, later.join()); }
+  assert.ok(later.length > 1);
   assert.deepEqual(s.think.help, ['moreThan']);
-  const later = Array.from({ length: 7 }, () => go(true));
-  assert.equal(later[0], 'gainLose'); // due again after 3 days
-  assert.ok(!later.slice(0, 5).includes('moreThan') && later.includes('moreThan')); // back after a week
+  s.think.help = [];
   assert.deepEqual(s.think.help, []);
   const all = new Set(later);
   for (let i = 0; i < 160; i++) all.add(go(true));

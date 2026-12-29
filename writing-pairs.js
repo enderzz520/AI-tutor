@@ -44,4 +44,63 @@ const WRITING_PAIRS = {
   land: [{ what: 'end', weak: 'We should build a skate park here. Big kids and little kids could use it. It would keep us fit. My board is red.', strong: 'We should build a skate park here. Big kids and little kids could use it. It would keep us fit. *Say yes, and we will help to paint it!*' }],
   prints: [{ what: 'end', weak: 'Ruby followed the footprints along the beach. They stopped at a rock. A crab in big boots sat there. The sea was blue.', strong: 'Ruby followed the footprints along the beach. They stopped at a rock. A crab in big boots sat there. *“I only wanted to look tall,” he said, and they both laughed.*' }],
 };
-if (typeof module !== 'undefined') module.exports = { WRITING_PAIRS };
+// One text, one thing to get better at. The practice before the text, the two samples, the sentence that is written again and the one question for grown-ups are all about it.
+//   drill: the practice in writing-drills.js. ask: what to look for in the two samples. next: the step after the pick, [more like the weak one, more like the strong one]. For why and detail it is in writing-better.js (NEXT)
+//   grown: for the parent page: [what to look at, a right one, a wrong one]. say: [praise, what to do next], each in English and Chinese. pairs: used when the text has no pair of its own about this
+const WRITING_MOVES = {
+  why: {
+    name: 'Say all of your reason', zh: '把理由说完整', drill: 'example', ask: 'Does the reason say why?',
+    grown: ['请孩子指出一个理由。读完以后，知道「为什么」了吗？', 'We should get a dog because dogs make us go for walks.', 'We should get a dog. Dogs are good.'],
+    say: [['You told me why. Now I understand it.', '你说出了为什么，我听懂了。'], ['Can you finish it with “because”? Tell me first.', '用 because 把它说完，好吗？先讲给我听。']],
+    pairs: { opinion: [
+      { weak: 'We should have a fish tank. Fish are good. I want one.', strong: 'We should have a fish tank *because watching fish makes everybody calm*.' },
+      { weak: 'Our school needs more bins. We need them. Bins are useful.', strong: 'Our school needs more bins *because the wind blows our rubbish into the creek*.' },
+      { weak: 'We should start a bike club. Bikes are cool. It would be good.', strong: 'We should start a bike club *because then nobody has to ride alone*.' }] },
+  },
+  detail: {
+    name: 'Add one real detail', zh: '加一个具体的细节', drill: 'detail', ask: 'Can you see it or hear it?',
+    grown: ['请孩子指出最好的一句。闭上眼睛听，能「看见」或「听见」吗？', 'The dog shook mud all over Grandpa’s clean shirt.', 'The dog was dirty.'],
+    say: [['I can see it when you read it to me.', '你念的时候，我好像看见了。'], ['What did it look like? What did it sound like?', '它是什么样子？有什么声音？']],
+    pairs: {
+      story: [
+        { weak: 'Max opened the old box. There was something in it. He was surprised.', strong: 'Max opened the old box. *Two green eyes blinked at him from under a sock.*' },
+        { weak: 'It was a stormy night. The house was noisy. Ruby did not like it.', strong: 'It was a stormy night. *The windows rattled, and the wind howled down the chimney.* Ruby hid under her blanket.' },
+        { weak: 'Ben had a sandwich. It was not nice. He did not eat it.', strong: 'Ben had a sandwich. *It was grey, and something in it moved.* He did not eat it.' }],
+      opinion: [
+        { weak: 'We need a new bus shelter. The old one is bad. People do not like it.', strong: 'We need a new bus shelter. *Last Monday, eleven of us stood in the rain under one small umbrella.*' },
+        { weak: 'Our library is a good place. You can do things there. It is nice.', strong: 'Our library is a good place. *On Saturdays, a man with a puppet reads to thirty children on the floor.*' },
+        { weak: 'We should plant flowers at the gate. It looks bad there. Flowers are nice.', strong: 'We should plant flowers at the gate. *Now there is only dry dirt and one old tyre.*' }] },
+  },
+  open: {
+    name: 'A first sentence that pulls us in', zh: '开头一句抓住人', drill: 'open', ask: 'Does the first sentence make you want to read on?',
+    next: ['Write your first sentence again. Begin with a sound, a question or a surprise.', 'Yours does it, too? Make your first sentence shorter or stranger.'],
+    grown: ['只念第一句。您想不想接着听？', 'My lunch was running away.', 'I am going to tell you about my lunch.'],
+    say: [['Your first sentence makes me want to hear more.', '你的第一句让我想接着听。'], ['Can you begin with a sound, a question or a surprise?', '开头用一个声音、一个问题，或一件怪事，好吗？']],
+    pairs: {
+      story: [
+        { weak: 'This story is about a boy and a shark. The shark was in the pool.', strong: '*There was a shark in the school pool, and nobody believed Sam.*' },
+        { weak: 'One day Emma was at home. Then she heard a noise.', strong: '*Thump! Something heavy landed on Emma’s roof.* She did not dare to move.' },
+        { weak: 'I will write about a goat that was in our kitchen.', strong: '*The goat was wearing Mum’s hat when we found it.*' }],
+      opinion: [
+        { weak: 'I am going to write about school lunch. I think it should be longer.', strong: '*Have you ever tried to eat a whole apple in two minutes?* We need a longer lunch.' },
+        { weak: 'This is about our park. I think that it needs a tap.', strong: '*Our park has nine swings and not one tap.* It needs one now.' },
+        { weak: 'I will tell you what I think about plastic bags. They are bad.', strong: '*A plastic bag can look just like dinner to a turtle.* Let us stop using them.' }] },
+  },
+  verb: {
+    name: 'A stronger doing word', zh: '换一个更有力的动词', drill: 'words', ask: 'Does the doing word show us how?',
+    next: ['Find went, said, got or looked. Write that sentence again with a stronger word.', 'Yours does it, too? Swap one more plain doing word.'],
+    grown: ['请孩子指出一个「做什么」的词。光看这个词，知道是「怎么做」的吗？', 'Jack crept down the stairs.', 'Jack went down the stairs.'],
+    say: [['That word shows me just how it happened.', '这个词让我知道是怎么做的。'], ['How did they move? Show me. What is the word for that?', '是怎么走的？做给我看。那个动作用哪个词？']],
+    pairs: {
+      story: [
+        { weak: 'The cat went up the curtain. “Get down!” said Dad.', strong: 'The cat *scrambled* up the curtain. “Get down!” *yelled* Dad.' },
+        { weak: 'Tom went across the ice. The dog went after him.', strong: 'Tom *slid* across the ice. The dog *galloped* after him.' },
+        { weak: 'The ship went onto the rocks. Water got in.', strong: 'The ship *crashed* onto the rocks. Water *poured* in.' }],
+      opinion: [
+        { weak: 'Cars go past our school. Small children have to go across the road.', strong: 'Cars *race* past our school. Small children have to *dash* across the road.' },
+        { weak: 'If we get a slide, everybody will go to the playground.', strong: 'If we *build* a slide, everybody will *rush* to the playground.' },
+        { weak: 'When it is hot, we go under the only tree. We need more shade.', strong: 'When it is hot, we *squeeze* under the only tree. We need more shade.' }] },
+  },
+};
+
+if (typeof module !== 'undefined') module.exports = { WRITING_PAIRS, WRITING_MOVES };

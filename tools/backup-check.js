@@ -23,8 +23,10 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
       shot: async name => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${engine}-${name}.png`) }); },
       close: async () => { assert.deepEqual(bad, []); await context.close(); } };
   };
-  const child = pretendChild(today), NEAR = 'mt_own_nearest'; // stuck here too: it has no lesson, so its button makes five questions
-  child.topics[NEAR] = { stage: 0, due: today, level: 1, run: -1 }; for (const e of child.log.filter(e => e.done).slice(-4)) e.wrong = [...e.wrong ?? [], NEAR];
+  // NEAR: no lesson, so its button makes five questions (rounding has a lesson now). Wrong on two days only: after three it would rest for two weeks, without that button
+  const child = pretendChild(today), NEAR = 'mt_ehGS_uVSJv', REST = 'mt_own_nearest';
+  for (const id of [NEAR, REST]) child.topics[id] = { stage: 0, due: today, level: 1, run: -1 };
+  child.log.filter(e => e.done).slice(-4).forEach((e, n) => { e.wrong = [...e.wrong ?? [], REST, ...n > 1 ? [NEAR] : []]; });
   const noShare = () => { navigator.canShare = undefined; }, says = p => p.locator('.backup-says').last().innerText();
   const records = { 'ai-tutor': JSON.stringify(child), 'ai-tutor-missed': JSON.stringify({ mt_U0waNfD8PB: [{ date: today, ask: '3 + 4 = ?', said: '8', right: '7' }] }) };
   let file;
@@ -64,12 +66,12 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
     assert.deepEqual(await t.saved(), JSON.parse(JSON.stringify(C.importBackup(old)))); assert.equal((await t.saved()).log.length, child.log.length); note(`an old backup: all ${child.log.length} practices are there`);
     await t.close();
   }
-  { // One bad record: only that one goes, today's practice goes on, and the parent page says so. Two weeks without a backup: a dot
+  { // One bad record: only that one goes, today's practice goes on, and the parent page says so. Two weeks without a backup: the line on the home page
     const t = await ipad({ ...records, 'ai-tutor-backup': C.addDays(today, -15) }, noShare), { page } = t;
     await page.locator('[data-door=today]').tap(); await page.waitForSelector('.work'); const was = await t.saved(), word = Object.keys(was.words)[0], bad = structuredClone(was); bad.words[word] = 5; bad.log[0].seconds = null;
     await page.evaluate(s => { screen = 'start'; localStorage.setItem('ai-tutor', s); }, JSON.stringify(bad)); await page.reload(); await page.waitForTimeout(400);
     const now = await t.saved(), want = structuredClone(was); delete want.words[word]; want.log.shift(); want.session.at--; assert.deepEqual(now, want);
-    assert.equal(await page.locator('.home .warn').count(), 0); assert.equal(await page.locator('.for-adults .backup-dot').count(), 1); await t.shot('late-home');
+    assert.equal(await page.locator('.home .warn').count(), 0); assert.equal(await page.locator('.foot .save-work').count(), 1); await t.shot('late-home');
     await t.parent(); assert.match(await page.innerText('.parent > .warn'), /有 2 条记录坏了，没有用（[^）]*拼写[^）]*）。其余的都还在/); assert.match(await page.innerText('.remind'), /已经 15 天没备份了/); await t.shot('one-bad');
     assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ai-tutor-broken')).map(k => localStorage.getItem(k))), [JSON.stringify(bad)]);
     note('one bad record: only that one goes, the practice goes on, and the text is set aside'); await t.close();
@@ -110,7 +112,7 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
   }
   { // An English question that went wrong: the parent page has the question itself, what the child chose, and Chinese
     const t = await ipad(records, noShare), { page } = t;
-    const topic = await page.evaluate(() => { const id = 'mt_u7Jxjjatkh'; state.topics[id] = { stage: 0, due: today(), level: 1, run: -1 }; REPORT.practise(state, id, today()); const q = state.session.items.find(i => i.kind === 'language' && i.choices && !i.tap && !i.write && !i.inside); state.session.items = [q]; enterQuestion(); save(); render(); return id; });
+    const topic = await page.evaluate(() => { const id = 'mt_u7Jxjjatkh'; state.topics[id] = { stage: 0, due: today(), level: 1, run: -1 }; let q; for (let n = 0; !q && n < 20; n++) { REPORT.practise(state, id, today()); q = state.session.items.find(i => i.kind === 'language' && i.choices && !i.tap && !i.write && !i.type && !i.inside); } /* five at random: sometimes all of them are typed */ state.session.items = [q]; enterQuestion(); save(); render(); return id; });
     const q = await page.evaluate(() => ({ ask: current().text, answer: current().answer, texts: current().choices.map(c => c.text) })), wrong = (q.answer + 1) % q.texts.length;
     await page.waitForTimeout(400); await page.locator(`[data-pick="${wrong}"]`).first().tap(); await page.locator('[data-do=check]').tap();
     const kept = JSON.parse(await t.missed())[topic][0]; assert.equal(kept.said, q.texts[wrong]); assert.equal(kept.right, q.texts[q.answer]);
@@ -123,7 +125,8 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
   }
   for (const size of [{ width: 1024, height: 690 }, { width: 810, height: 1000 }]) { // A few of this kind, half of it, then the rest
     const t = await ipad(records, noShare, size), { page } = t;
-    await t.parent(); const button = page.locator('.first [data-do=practise], .weak-point [data-do=practise]').filter({ hasText: '做几题' }).first(), topic = await button.getAttribute('data-topic');
+    await t.parent(); const back = C.pausedPoints(child, today).get(REST); assert.ok((await page.innerText('.resting')).includes(`到 ${Number(back.slice(5, 7))} 月 ${Number(back.slice(8))} 日`), 'a point that rests, with its day');
+    const button = page.locator('.first [data-do=practise], .weak-point [data-do=practise]').filter({ hasText: '做几题' }).first(), topic = await button.getAttribute('data-topic');
     await page.waitForTimeout(400); await page.evaluate(() => document.querySelectorAll('.weak-point').forEach(d => { d.open = true; })); await button.tap(); await page.waitForSelector('.work'); await t.shot(`few-${size.width}`);
     const s = (await t.saved()).session; assert.equal(s.door, `help-${topic}`); assert.equal(s.items.length, 5);
     await page.reload(); await page.waitForTimeout(400); assert.deepEqual((await t.saved()).session.items.map(i => i.id), s.items.map(i => i.id), 'still there');

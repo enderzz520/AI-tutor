@@ -38,12 +38,16 @@ test('the next star says what is missing, and one more right answer really light
   const w = base({}); w.words[Object.keys(T.WORD_TOPIC)[0]] = { stage: 1, due: DAY };
   assert.equal(GROWTH.next(w).almost, false);
 });
-test('explanations: two sentences stay, a tag is never cut, and in a lesson the last ones stay', () => {
+test('explanations: two sentences stay, a tag is never cut, and in a lesson the one that says what to do stays', () => {
   assert.deepEqual(FEEDBACK.sentences('Tens: <span class="eq">2 + 3 = 5</span>. Ones: 4. Then 54.'), ['Tens: <span class="eq">2 + 3 = 5</span>.', 'Ones: 4.', 'Then 54.']);
   assert.deepEqual(FEEDBACK.sentences('A <b>one. Two</b> x.'), ['A <b>one. Two</b> x.']);
   assert.deepEqual(FEEDBACK.sentences('It costs $4.50 now.'), ['It costs $4.50 now.']);
-  assert.deepEqual(FEEDBACK.keep([1, 2, 1], 2, false), [1, 1, 0]);
-  assert.deepEqual(FEEDBACK.keep([3], 2, true), [2]);
+  assert.deepEqual(FEEDBACK.keep([1, 2, 1], 2), [1, 1, 0]);
+  assert.deepEqual(FEEDBACK.keepToDo(3, 2), [1, 2], 'no star: it is at the end');
+  assert.deepEqual(FEEDBACK.keepToDo(4, 2, [3]), [1, 2], '“You wrote 7.” stands before the line');
+  assert.deepEqual(FEEDBACK.keepToDo(3, 2, [3, 1]), [0, 2]);
+  assert.deepEqual(FEEDBACK.keepToDo(3, 1, [2, 1]), [1, 2], 'two stars: both stay, even next to a note');
+  assert.deepEqual(FEEDBACK.keepToDo(1, 2, [3]), [0], 'a hint that could not be cut');
 });
 test('where to start: a rest after 6 and after 12, once each, never in the middle of a text', () => {
   const taken = []; let seen = 0;

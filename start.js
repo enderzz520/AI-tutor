@@ -41,7 +41,7 @@ const START_LINES = (() => {
   const skill = ids => (rng, level) => { const id = oneOf(ids[level - 1], rng); return { kind: 'math', id, ...SKILLS.find(s => s.id === id).make(rng) }; };
   const think = ids => (rng, level) => { const id = oneOf(ids[level - 1], rng); return { kind: 'think', id, ...THINK.find(t => t.id === id).make(rng) }; };
   const text = first => (rng, level) => { const n = first + level - 1, { topic, kind } = READING.one('start', n, rng); return { kind: 'read', id: 'start', n, seed: Math.floor(rng() * 1e9), topic, about: kind }; };
-  const typed = q => !q.choices, chosen = q => q.choices && !q.choices[0].pic;
+  const typed = q => !q.choices && !q.form, chosen = q => q.choices && !q.choices[0].pic;
   // rungs: the knowledge points that are taken as known when the child starts above that level. topics: the other points that start at the line's level.
   return {
     place: { name: '位值', rungs: [['mt_THl9GLxwoL'], ['mt_aPBzD28_mT', 'mt_8gy7uxRlF6'], ['mt_VFsuftfvYM']], topics: ['mt_ewmuMMPAzP'], make: picture('place', [['mt_THl9GLxwoL'], ['mt_aPBzD28_mT'], ['mt_aPBzD28_mT', 'mt_ewmuMMPAzP']], typed) },

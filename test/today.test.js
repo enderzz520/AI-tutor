@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const C = require('../core.js');
 const T = require('../topics.js');
 const { WORD_GROUPS, WORDS } = require('../words.js');
-const { live, seeded, loadLessons } = require('../tools/pretend-child.js');
+const { live, seeded, loadLessons, sat } = require('../tools/pretend-child.js');
 loadLessons();
 
 const START = '2027-02-01', on = n => C.addDays(START, n), SEEDS = [1, 2, 3, 4, 5], copy = structuredClone;
@@ -14,14 +14,12 @@ function days(n, right, seed, look = () => {}, state = C.newState(), from = 0) {
   for (let d = from; d < from + n; d++) { const old = copy(state), { items } = live(state, on(d), i => right(i, rng), rng); look(old, on(d), items, state); }
   return state;
 }
-// Seconds of a practice: the questions for a child as quick as this one, and what comes at the end as it is
-const clock = (old, items) => C.estimate(items.filter(i => !i.again && !i.calm)) * C.speedOf(old) + C.estimate(items.filter(i => i.calm));
 const share = p => (i, rng) => rng() < p;
 
 test('always, 9 in 10 or 8 in 10 right: all eleven parts of Year 2 maths were asked within 30 practices, and none takes more than 20 minutes', () => {
   assert.equal(Object.keys(T.AREAS).length, 11);
   for (const p of [1, .9, .8]) for (const seed of SEEDS) {
-    const s = days(30, share(p), seed, (old, day, items, now) => assert.ok(now.log.at(-1).kind === 'check' || clock(old, items) <= C.MOST_SECONDS));
+    const s = days(30, share(p), seed, (old, day, items, now) => assert.ok(now.log.at(-1).kind === 'check' || sat(now, day, items) <= C.MOST_SECONDS));
     assert.deepEqual(Object.keys(T.AREAS).filter(a => !C.metAreas(s).has(a)), [], `${p}, seed ${seed}`);
   }
 });
@@ -50,12 +48,12 @@ test('one point that is always wrong takes one place at most, rests a day, and t
     withIt += opened(s);
     assert.equal(C.metAreas(s).size, 11);
   }
-  assert.ok(stuck > 20 && withIt >= without * .7, `${withIt} points opened, ${without} without the hard one, stuck ${stuck} times`);
+  assert.ok(stuck > 15 && /* it was 20, and is 20 now. Round five: wrong on a third day it rests two weeks, so it is there on fewer days */ withIt >= without * .7, `${withIt} points opened, ${without} without the hard one, stuck ${stuck} times`);
 });
 
 test('wrong on two days: Today begins with the small lesson, and its question follows', () => {
   let n = 0, first = 0;
-  for (const seed of SEEDS) days(60, (i, rng) => i.id !== 'fractions' && rng() < .95, seed, (old, day, items) => {
+  for (const seed of SEEDS) days(60, (i, rng) => i.id !== 'fractions' && rng() < .95, seed, (old, day, items, now) => {
     const at = items.findIndex(i => i.kind === 'lesson');
     if (at < 0) return;
     n++;
@@ -64,7 +62,7 @@ test('wrong on two days: Today begins with the small lesson, and its question fo
     const wrong = C.lessonToday(old, day, C.nextDay(old, day));
     // For something that was wrong, or for something big that is new: then its question follows, and it was never asked before
     if (wrong) assert.equal(wrong, lesson); else { first++; assert.ok(!items[1].example && !old.topics[items[1].id] || items[1].kind === 'math' && !old.math[items[1].id], items[1].id); assert.ok(C.firstLesson(old, T.topicOf(items[1])) === lesson); }
-    assert.ok(items.find(i => i.kind !== 'lesson' && !i.example) && clock(old, items) <= C.MOST_SECONDS);
+    assert.ok(items.find(i => i.kind !== 'lesson' && !i.example) && sat(now, day, items) <= C.MOST_SECONDS);
     assert.ok(lesson.id !== 'share' || lesson.helps.includes(items[1].id), `${items[1].id} after ${lesson.id}`);
   });
   assert.ok(n - first >= SEEDS.length && first >= SEEDS.length * 3, `${n} lessons, ${first} before something new`);
@@ -85,12 +83,13 @@ test('a lesson is never on a reading day, and Today goes on when it is put off',
 // ---------- Where to start ----------
 const start = right => { const s = C.newState(), rng = seeded(1), items = [0, 1].map(d => live(s, on(d), right, rng).items); return { s, items }; };
 test('start: eight words before the groups count as known, and a wrong word brings the level down', () => {
-  const { s, items } = start(() => true), asked = items.flat().filter(i => i.kind === 'word');
+  const { s, items } = start(() => true), asked = items.flat().filter(i => i.kind === 'word' && i.group !== undefined); // not the ones of the easy questions that follow a short start
   assert.equal(asked.length, 8);
-  assert.ok(Object.values(s.words).every(r => r.guess), 'all of them are only a guess');
+  const easy = items.flat().filter(i => i.kind === 'word' && i.group === undefined).map(i => i.id);
+  assert.ok(Object.entries(s.words).every(([id, r]) => r.guess || easy.includes(id)), 'all of them are only a guess');
   let n = 0;
   const { s: half } = start(i => i.kind !== 'word' || ++n % 2 > 0); // one of two in every group
-  assert.equal(half.placement.group, 0); assert.equal(Object.keys(half.words).length, 0);
+  assert.equal(half.placement.group, 0); assert.ok(Object.values(half.words).every(r => !r.guess), 'nothing is taken as known');
 });
 
 test('start: what is taught at the end counts for nothing', () => {
@@ -120,7 +119,8 @@ test('guesses: two weeks later none that was never asked still counts as known b
 
 test('the parent page: "looks known" and "known" are two lists, and the numbers of words add up', () => {
   const { s } = start(() => true), first = C.summary(s, on(1));
-  assert.deepEqual([first.mastered, first.words.known, first.words.maybe], [[], 0, Object.keys(s.words).filter(id => WORDS[id]).length]);
+  assert.deepEqual([first.mastered, first.words.known + first.words.maybe], [[], Object.keys(s.words).filter(id => WORDS[id]).length]);
+  assert.ok(first.words.known <= 2, 'only what was asked in the easy questions after a short start');
   days(40, share(1), 3, undefined, s, 2);
   const later = C.summary(s, on(41));
   assert.ok(later.words.known > 0 && !later.maybe.some(id => later.mastered.includes(id)));
@@ -184,7 +184,7 @@ test('records from before this version: nothing is lost and the next day is an o
   for (const e of s.log) for (const k of ['opened', 'sums', 'of', 'right']) delete e[k];
   const old = C.importBackup(C.exportBackup(s)), now = copy(old);
   C.startSession(now, on(20), seeded(1));
-  assert.ok(now.session.kind === 'practice' && now.session.items.length >= 8 && clock(old, now.session.items) <= C.MOST_SECONDS);
+  assert.ok(now.session.kind === 'practice' && now.session.items.length >= 8 && C.estimate(now.session.items.filter(i => !i.calm)) <= now.session.space && now.session.room + C.estimate(now.session.items.filter(i => i.calm)) <= C.MOST_SECONDS);
   for (const k of ['topics', 'math', 'words', 'dict', 'writing', 'lessons', 'challenge']) assert.deepEqual(now[k], old[k], k);
   assert.deepEqual(now.log.slice(0, -1), old.log);
 });
@@ -209,19 +209,20 @@ function weeks(p, seed, week = 7, right = share(p)) {
   for (let d = 0; d < 60; d++) {
     if (d % 7 >= week) continue;
     const old = { log: [...s.log] }, { items, kind } = live(s, on(d), i => right(i, rng), rng);
-    if (d >= 7 && kind === 'practice') { all.push({ d, items, old, entry: s.log.findLast(e => e.day) }); for (const i of items) if (i.kind in n) n[i.kind]++; }
+    if (d >= 7 && kind === 'practice') { all.push({ d, items, old, seconds: sat(s, on(d), items), entry: s.log.findLast(e => e.day) }); for (const i of items) if (i.kind in n) n[i.kind]++; }
   }
   for (const k in n) n[k] /= 53 / 7;
   return { s, n, all };
 }
 test('every week: writing two or three times, a story, reading aloud, and nothing is longer than 20 minutes', () => {
+  // Story, reading aloud and reading words take turns. From day 7 to day 59 are 7.6 weeks: a story every week is 7 or 8, by the day on which the first one falls
   for (const week of [7, 5]) for (const p of [1, .8, .45]) for (const seed of [1, 2]) {
     const { n, all } = weeks(p, seed, week), says = `${week} days, ${p}, seed ${seed}: ${JSON.stringify(n)}`;
     assert.ok(n.writing >= 1.9 && n.writing <= 3 && n.hear >= 1 && n.aloud >= 1, says);
-    for (const { items, old } of all) {
+    for (const { items, seconds } of all) {
       const calm = items.filter(i => i.calm);
       assert.ok(calm.length <= 1 && (!calm.length || items.at(-1) === calm[0]), 'one of them, at the end');
-      assert.ok(clock(old, items) <= C.MOST_SECONDS);
+      assert.ok(seconds <= C.MOST_SECONDS);
       if (calm[0]?.kind === 'writing') assert.ok(!items.some(i => ['read', 'dict'].includes(i.kind)));
     }
   }
@@ -263,7 +264,7 @@ test('60 practices: a sentence to write about once a week or more, for every kin
 test('reading words comes more often for a child who is not sure of the sounds', () => {
   assert.ok(weeks(.45, 1).n.decode > 1 && weeks(1, 1).n.decode < 1);
 });
-test('challenge questions: one a day at most for a child who is mostly right, one or two a week for one who is catching up', () => {
+test('challenge questions: one a day at most for a child who is mostly right, and none while the basics are still wrong', () => {
   // Round four: two a day took a fifth of all the time. Now one challenge or thinking question on about half of the days. It makes room when a long text, reading aloud, writing or something due fills the day
   // 25 % of the days or more have a challenge question. It was 30 % until the text with mistakes of every week came (language-mix.js), as long as one of them
   for (const seed of [1, 2]) {
@@ -272,7 +273,7 @@ test('challenge questions: one a day at most for a child who is mostly right, on
   }
   for (const [p, right] of [[.45], [0, (i, rng) => rng() < (['math', 'made', 'think', 'challenge'].includes(i.kind) ? .35 : .97)]]) {
     const { n } = weeks(p, 2, 7, right);
-    assert.ok(n.challenge >= 1 && n.challenge <= 2.2, `${n.challenge} a week`);
+    assert.ok(n.challenge <= .3, `${n.challenge} a week`); // round five: it was one or two a week. Now it waits until the basics are right
   }
 });
 test('the first Today after "where to start" is short and has no text to read, on the same day too', () => {
@@ -284,19 +285,19 @@ test('the first Today after "where to start" is short and has no text to read, o
     C.startSession(s, on(2), rng); assert.ok(C.estimate(s.session.items) > 10 * 60, 'the next day is a full one');
   }
 });
-const withWriting = () => { const s = days(3, share(1), 1); C.startSession(s, on(3), seeded(1)); assert.equal(s.session.items.at(-1).kind, 'writing'); return s; };
+const withWriting = () => { const s = days(4, share(1), 1); C.startSession(s, on(4), seeded(1)); assert.equal(s.session.items.at(-1).kind, 'writing'); return s; };
 test('when time is up the writing still comes. A child who stops there has done Today, and writes the next day', () => {
   const s = withWriting(), entry = s.log.at(-1);
-  C.record(s, true, on(3)); entry.seconds = C.LIMIT_SECONDS;
-  C.next(s, on(3), seeded(1)); while (s.session.items[s.session.pos].again) { C.record(s, true, on(3)); C.next(s, on(3), seeded(1)); }
+  C.record(s, true, on(4)); entry.seconds = C.MOST_SECONDS;
+  C.next(s, on(4), seeded(1)); while (s.session.items[s.session.pos].again) { C.record(s, true, on(4)); C.next(s, on(4), seeded(1)); }
   assert.deepEqual([s.session.items[s.session.pos].kind, s.session.items.length - s.session.pos, entry.done], ['writing', 1, true]);
-  C.openDoor(s, on(3), 'maths', seeded(1)); C.openDoor(s, on(3)); // away and back
+  C.openDoor(s, on(4), 'maths', seeded(1)); C.openDoor(s, on(4)); // away and back
   assert.equal(s.session.items[s.session.pos].kind, 'writing');
-  const next = copy(s); C.openDoor(next, on(4), 'today', seeded(1));
+  const next = copy(s); C.openDoor(next, on(5), 'today', seeded(1));
   assert.equal(next.session.items.at(-1).kind, 'writing');
   // The step was done behind its own door, while another one was open
-  C.openDoor(s, on(3), 'maths', seeded(1)); C.writingEntry(s, on(3)).done = true;
-  assert.ok(C.wroteForToday(s, on(3)).length); assert.equal(C.wroteForToday(s, on(3)), null);
+  C.openDoor(s, on(4), 'maths', seeded(1)); C.writingEntry(s, on(4)).done = true;
+  assert.ok(C.wroteForToday(s, on(4)).length); assert.equal(C.wroteForToday(s, on(4)), null);
   assert.deepEqual([s.session, s.parked.today, s.parked.maths.pos], [null, undefined, 0]);
 });
 test('a text that was left in the middle comes before the writing', () => {

@@ -151,7 +151,7 @@ const MATHS_2 = (() => {
     return pic(Math.max(...pts.map(p => p[0])) + 10, Math.max(...pts.map(p => p[1])) + 10, poly(pts, [tell ? PAPER : SUN[0], INK], 4, 'stroke-linejoin="round" class="shape"') + same.map((two, k) => two.map(i => line(...side(i)[0], ...side(i)[1], [SKY[1], CORAL[1], LEAF[1]][k], 8, 'stroke-linecap="round"')).join('')).join('') + square);
   }
   function lines(rng, level) {
-    const base = { topic: 'mt_u23IGDxOpk' }, want = rng() < .5 ? 'parallel' : 'perpendicular', steps = [want === 'parallel' ? ALWAYS : SQUARE];
+    const base = { topic: 'mt_u23IGDxOpk' }, want = rng() < .5 || level < 3 ? 'parallel' : 'perpendicular', steps = [want === 'parallel' ? ALWAYS : SQUARE];
     const lean = () => oneOf(rng, [1, 2, 4, 5, 7, 8, 10, 11]) * 15 + int(rng, -3, 3); // never flat and never straight up
     if (level === 1 && rng() < .3) {
       const flat = rng() < .5, right = flat ? 0 : 90, tile = d => svg(pic(180, 160, rect(0, 0, 180, 160, ['none', 'none']) + stroke([90, 80], d, 120)), 'One straight line'), LEAN = 'This line leans. One end is higher than the other end.';
@@ -162,14 +162,14 @@ const MATHS_2 = (() => {
     if (level === 1 || level === 2 && rng() < .5) {
       const deg = () => level === 1 ? oneOf(rng, [0, 90, 45, 135]) : lean(), two = (turn, apart) => [deg(), turn, apart, ...size(), int(rng, -12, 12)];
       const near = two(oneOf(rng, [-1, 1]) * int(rng, 20, 28), 58), cross = s => two(s * int(rng, 38, 56), 0), par = two(0, int(rng, 40, 54)), per = two(90, 0), right = want === 'parallel' ? par : per;
-      const wrong = want === 'parallel' ? [[near, 'These lines get closer at one end. Make them longer, and they will meet.'], [per, 'These lines cross and make square corners. They are perpendicular.'], [cross(1), 'These lines cross. Parallel lines never meet.']]
+      const wrong = want === 'parallel' ? [[near, 'These lines get closer at one end. Make them longer, and they will meet.'], [per, 'These lines cross and make square corners. Parallel lines never meet.'], [cross(1), 'These lines cross. Parallel lines never meet.']]
         : [[cross(1), 'These lines cross, but they do not make square corners.'], [par, 'These lines never meet. They are parallel.'], [level === 1 ? cross(-1) : near, level === 1 ? 'These lines cross, but two corners are wide and two are narrow.' : 'Even if you make these lines longer, they do not make a square corner.']];
       return { ...base, text: `Which two lines are ${want}?`, picture: '', ...pick(rng, right, wrong, p => svg(pair(p), LINES)), steps: [...steps, want === 'parallel' ? 'One line can be longer than the other. That does not matter.' : 'The lines can lean. Turn your head and look for the square corner.'], explain: svg(pair(right, true), LINES) };
     }
     if (level === 2) { // one red line, and four others to compare it with
       const deg = lean(), turns = shuffle(rng, [0, 90, int(rng, 24, 34), -int(rng, 32, 44)]), spots = [[76, 74], [424, 74], [76, 236], [424, 236]], right = turns.indexOf(want === 'parallel' ? 0 : 90), len = turns.map(() => int(rng, 78, 116));
       const draw = tell => pic(500, 310, rect(0, 0, 500, 310, ['none', 'none']) + stroke([250, 155], deg, 170, CORAL[1], 'red') + turns.map((t, i) => { const [a, b] = spin(deg + t + 90, 26), s = b > 0 ? -1 : 1; return stroke(spots[i], deg + t, len[i], tell && i === right ? LEAF[1] : SKY[1], `other" data-name="${'ABCD'[i]}`) + label(spots[i][0] + s * a, spots[i][1] + s * b, 'ABCD'[i], 26); }).join(''));
-      const say = t => t === 0 ? 'This line never meets the red one. They are parallel.' : t === 90 ? 'This line would make a square corner with the red one. They are perpendicular.' : want === 'parallel' ? 'This line leans a different way. Make both longer, and they will meet.' : 'Make both lines longer. They meet, but not in a square corner.';
+      const say = t => t === 0 ? 'This line never meets the red one. They are parallel.' : t === 90 ? want === 'parallel' ? 'This line would make a square corner with the red one. Parallel lines never meet.' : 'This line would make a square corner with the red one. They are perpendicular.' : want === 'parallel' ? 'This line leans a different way. Make both longer, and they will meet.' : 'Make both lines longer. They meet, but not in a square corner.';
       return { ...base, text: `Which line is ${want} to the red line?`, picture: svg(draw(), 'A red line and four blue lines'), ...pick(rng, `Line ${'ABCD'[right]}`, turns.map((t, i) => [`Line ${'ABCD'[i]}`, say(t)]).filter((_, i) => i !== right)),
         steps: [...steps, want === 'parallel' ? 'Look for the line that leans the same way as the red one. It can be shorter.' : 'Think of the red line as one side of a page. Look for the side next to it.'], explain: svg(draw(true), 'The answer is green') };
     }

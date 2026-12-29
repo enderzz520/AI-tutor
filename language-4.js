@@ -67,7 +67,7 @@ const LANGUAGE_4 = (() => {
       return shown;
     });
     const right = text.replace(MISTAKE, (_, code, inside) => inside.split('|')[0]);
-    return { topic: null, text: `There are ${fix.length} mistakes. Tap a word that is wrong.`, picture: '', sentence, choices: [], answer: 0, fix, steps: why, keys: [right.match(/^.+?[.?!]”?(?= )/)[0]] };
+    return { topic: null, text: level === 4 ? 'Some words or marks are wrong. Nobody has counted them. Find them all.' : `There are ${fix.length} mistakes. Tap a word that is wrong.`, picture: '', sentence, choices: [], answer: 0, fix, ...(level === 4 && { uncounted: true }), steps: why, keys: [right.match(/^.+?[.?!]”?(?= )/)[0]] };
   }
 
   // codes, topics, missing: see language-3.js
@@ -76,7 +76,7 @@ const LANGUAGE_4 = (() => {
     { id: 'tense', name: '时态前后一致', codes: ['AC9E3LA08'], topics: ['mt_enj1sMcfOT', 'mt_Of-WsrRQ8B'], make: tense },
     { id: 'complex', name: '复合句和句中逗号', codes: ['AC9E3LA06'], topics: ['mt_wq-1OJ_8s5'], make: complex },
     { id: 'refer', name: '代词指的是谁', codes: ['AC9E2LA05', 'AC9E3LA04'], topics: ['mt_9yFAtUkoYr'], make: refer },
-    { id: 'fix', name: '一段话改错', codes: ['AC9E2LY07', 'AC9E3LY07'], topics: [null], missing: '星图上没有“改错”', make: corrections },
+    { id: 'fix', name: '一段话改错', levels: [1, 2, 3, 4], codes: ['AC9E2LY07', 'AC9E3LY07'], topics: [null], missing: '星图上没有“改错”', make: corrections },
   ];
   return { KINDS };
 })();

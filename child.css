@@ -10,15 +10,15 @@
 .folded :is(.steps, .why):not(:has(li:not(.later))) { display: none; }
 .folded .steps { padding-left: 0; list-style: none; }
 .work .show-me { min-height: 48px; margin-top: 8px; padding: 4px 20px; font-size: 20px; background: #fffdf8; }
-.work .show-me.beside { float: right; position: relative; margin: -5px 0 0 12px; }
+.work .show-me.beside { float: right; position: relative; margin: 0 0 0 12px; }
 
 /* Home, right after Today */
 .after-today { flex: 1 1 164px; min-height: 164px; max-height: 240px; display: flex; gap: 12px; }
-.home .after-today .today { flex: 0 0 184px; min-width: 0; flex-direction: column; min-height: 0; max-height: none; padding: 8px 14px; gap: 10px; }
+.home .after-today .today { flex: 0 0 184px; min-width: 0; flex-direction: column; min-height: 0; max-height: none; padding: 8px 14px; gap: 6px; }
 .after-today .today img { height: 58px; }
 .after-today .today span { text-align: center; }
 .after-today .today b { font-size: 36px; }
-.after-today .today small { display: block; font-size: 18px; line-height: 1.25; }
+.after-today .today small { display: block; margin-top: 4px; font-size: 18px; line-height: 1.25; }
 .grown { flex: 1; min-width: 0; padding: 8px 20px; display: flex; align-items: center; gap: 18px; text-align: left; background: #fffdf8; border: 3px solid var(--go); border-radius: 34px 26px 38px 24px / 26px 36px 24px 32px; }
 .grown > div { min-width: 0; }
 .grown h2 { margin: 0; font: 700 28px/1.15 "Edu SA Beginner"; color: var(--go); }
@@ -36,6 +36,19 @@
 @container (min-height: 308px) { .door .what { display: block; } }
 @media (orientation: landscape) { .doors { flex: 3 1 200px; max-height: 348px; } }
 
+/* Where the friend is (trip.js): on the Today button, on the page for a new place, and on the map (map.css) */
+.spot { background: #cfe8f3; flex: none; position: relative; display: block; aspect-ratio: 2; overflow: hidden; border: 3px solid #fffdf8; border-radius: 22px 16px 24px 15px / 16px 22px 15px 20px; }
+.spot img, .today .spot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.spot .who, .today .spot .who { position: absolute; left: 7%; bottom: 3%; width: auto; height: 56%; }
+.today .spot { height: min(100%, 150px); min-height: 0; }
+.after-today .today .spot { height: 54px; max-width: 100%; } .after-today .today .spot img { height: 100%; } .after-today .today .spot .who { height: 56%; }
+.trip-page .wide { width: min(100%, 150vh - 420px, 1000px); } .trip-page .spot { width: 100%; border-color: var(--line); }
+.trip-page .spot .who { animation: arrive 1.4s ease-out; }
+@keyframes arrive { from { left: -30%; } }
+@media (prefers-reduced-motion: reduce) { .trip-page .spot .who { animation: none; } }
+.trip-page .card p { font-size: 26px; }
+.resting .well { display: flex; align-items: center; gap: 12px; font-size: 25px; line-height: 1.3; } .well .star { width: 44px; }
+
 /* The first time: pick a friend */
 .friends { flex: 1; min-height: 0; max-height: 640px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .pick .friends button { min-height: 0; padding: 20px 12px; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 12px; border-width: 4px; }
@@ -43,10 +56,9 @@
 .friends b { font: 700 32px/1.2 "Edu SA Beginner"; }
 @media (orientation: portrait) { .friends { grid-template-columns: 1fr 1fr; max-height: none; } }
 
-/* After Today, when there was no backup for a week. It fills up while it is held, like the button for grown-ups */
-.foot .save-work { flex: 0 1 auto; min-height: 60px; margin: 0 10px; padding: 3px 18px; font-size: 20px; line-height: 1.2; text-align: left; touch-action: none; background: #fff6dc linear-gradient(var(--line), var(--line)) no-repeat left / 0 100%; }
-.save-work small { display: block; font-size: 15px; font-weight: 500; color: var(--soft); }
-.save-work.holding { background-size: 100% 100%; transition: background-size 3s linear; }
+/* No backup for a week: one line for the parent, in Chinese (backup.js). Quieter than the doors */
+.foot .save-work { flex: 0 1 auto; margin: 0 10px; padding: 4px 6px 4px 16px; display: flex; align-items: center; gap: 12px; font-size: 17px; line-height: 1.25; border: 2px solid var(--line); border-radius: 16px; background: #fff6dc; }
+.save-work button { flex: none; min-height: 48px; padding: 2px 18px; font-size: 18px; }
 
 /* Short help in the Writing door (short.js) */
 .writer .show-me { min-height: 48px; margin-top: 8px; padding: 4px 20px; font-size: 20px; background: #fffdf8; }
@@ -126,7 +138,6 @@
   .home h1 { font-size: 30px; line-height: 40px; }
   .home .card p { font-size: 20px; }
   .grown li { font-size: 20px; }
-  .foot .save-work { padding: 0 14px; font-size: 18px; line-height: 1.1; }
 }
 /* Narrow places: the strip stays on one line, the cards of the lessons keep their room */
 .spell .verdict.yes { font-size: 28px; }

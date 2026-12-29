@@ -59,8 +59,8 @@ test('sounds in boxes: the parts make the word, and nothing else fits', () => {
   for (const { word, parts, more } of SOUND_WORDS) { assert.ok(WORDS[word], word); assert.ok(parts.length >= 2 && parts.length <= 6); assert.equal(more.length, 2); assert.ok(!more.some(m => parts.includes(m)), word); }
 });
 
-test('listening: 60 pieces of 30 to 60 words, 20 of each level, three questions with four answers; five long ones, with answers to write; three cues for each', () => {
-  const short = LISTENING.filter(t => !t.long), long = LISTENING.filter(t => t.long);
+test('listening: 60 pieces of 30 to 60 words, 20 of each level, three questions with four answers; 18 longer ones in three steps; five long ones, with answers to write; three cues for each', () => {
+  const short = LISTENING.filter(t => !t.long && !t.step), steps = LISTENING.filter(t => t.step), long = LISTENING.filter(t => t.long);
   assert.deepEqual([1, 2, 3].map(l => short.filter(t => t.level === l).length), [20, 20, 20]);
   assert.ok(long.length === 5 && long.filter(t => ['news', 'tell'].includes(t.sort)).length === 2);
   for (const { id, level, text, ask } of long) {
@@ -68,14 +68,20 @@ test('listening: 60 pieces of 30 to 60 words, 20 of each level, three questions 
     assert.ok(level === 3 && n >= 240 && n <= 330, `${id}: ${n}`); assert.ok(ask.length === 5 && wrote.length >= 1 && wrote.length <= 2, id);
     for (const [q, right, wrong, , form] of wrote) { assert.deepEqual(wrong, [], q); assert.match(right, form === 'number' ? /^\d{1,3}$/ : /^[a-z]{3,8}$/); assert.ok(['number', 'word'].includes(form)); }
   }
+  // About 100, 150 and 200 words, with 4, 5 and 6 questions
+  for (const step of [2, 3, 4]) {
+    const list = steps.filter(t => t.step === step); assert.equal(list.length, 6); assert.equal(new Set(list.map(t => t.sort)).size, 5, 'five sorts in every step');
+    for (const { id, text, ask } of list) { const n = text.split(/\s+/).length, [from, to] = { 2: [95, 130], 3: [145, 175], 4: [195, 230] }[step]; assert.ok(n >= from && n <= to, `${id}: ${n}`); assert.equal(ask.length, step + 2, id); }
+  }
+  assert.equal(new Set(LISTENING.map(t => t.title)).size, LISTENING.length);
   assert.deepEqual(Object.keys(LISTEN_CUES).sort(), LISTENING.map(t => t.id).sort());
   for (const [id, cues] of Object.entries(LISTEN_CUES)) { assert.equal(new Set(cues).size, 3, id); for (const c of cues) assert.ok(c.length <= 20, c); }
   for (const l of [1, 2, 3]) assert.equal(new Set(MORE_LISTENING.filter(t => t.level === l).map(t => t.sort)).size, 5, 'five sorts in every level');
   assert.equal(new Set(LISTENING.map(t => t.id)).size, LISTENING.length);
   for (const { id, text, ask } of LISTENING) {
     const n = text.split(/\s+/).length;
-    assert.ok(n >= 30 && n <= 60 || long.some(t => t.id === id), `${id}: ${n}`);
-    assert.ok(ask.length === 3 || long.some(t => t.id === id), id);
+    assert.ok(n >= 30 && n <= 60 || !short.some(t => t.id === id), `${id}: ${n}`);
+    assert.ok(ask.length === 3 || !short.some(t => t.id === id), id);
     for (const [q, right, wrong, why, form] of ask) { assert.match(q, /\?$/); if (!form) assert.equal(new Set([right, ...wrong]).size, 4, q); assert.match(why, /[.”]$/); }
     assert.equal(S.spoken(text).join(' '), text.replace(/[“”]/g, '').replaceAll('’', "'"), 'every word is read out');
   }
@@ -136,16 +142,17 @@ test('dictation: a child who knows the easy sentences gets the next level, and a
 
 // ---------- Records ----------
 // Goes through one practice the way the page does. right(item) answers.
-function practise(s, day, right, rng, door = 'today') {
+function practise(s, day, right, rng, door = 'today', both = false) {
   C.openDoor(s, day, door, rng);
+  if (!both) s.session.hand = S.hand(s, day); // as app.js does it. both: every word with the pen and then with the letters, as it was before
   S.extend(s, day, rng, C.estimate(s.session.items.filter(i => !i.calm)));
-  const { items, kind } = s.session;
+  const { items, kind, hand } = s.session;
   while (s.session) {
     const i = s.session.items[s.session.pos];
     if (i.kind === 'writing') { C.writingEntry(s, day).done = true; C.wroteForToday(s, day); continue; }
     const first = !s.words[i.id];
     if (i.ok === undefined) {
-      const ok = right(i);
+      const ok = right(i); if (i.kind === 'word' && hand === 'pen') i.self = true;
       if (S.KINDS.includes(i.kind)) { if (i.kind === 'hear') i.got = i.orders.map(() => ok); if (i.kind === 'decode') i.got = i.words.map(() => ok); S.record(s, i, ok, day); }
       else { if (i.kind === 'dict') i.marks = [ok, true, true]; if (i.kind === 'read' && !ok) i.missed = 0; C.record(s, ok, day); if (i.kind === 'word' && kind === 'practice') S.note(s, i, first, day); }
     }
@@ -195,13 +202,14 @@ test('60 days, 9 or 8 in 10 right: a word that was wrong comes back within 5 day
     const lag = [];
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
       const s = C.newState(), rng = seeded(seed), wrong = {};
-      for (let d = 0; d < 60; d++) for (const i of practise(s, C.addDays(DAY, d), () => rng() < p, rng, 'today')) if (i.kind === 'word') {
+      // Round five: a spelling rule that was wrong on two days rests for a week, and its words with it
+      for (let d = 0; d < 60; d++) { for (const id of Object.keys(wrong)) if (C.stuckPoints(s, C.addDays(DAY, d)).has(WORD_TOPIC[id])) delete wrong[id]; for (const i of practise(s, C.addDays(DAY, d), () => rng() < p, rng, 'today')) if (i.kind === 'word') {
         if (i.id in wrong) { lag.push(d - wrong[i.id]); delete wrong[i.id]; }
         if (i.ok === false) wrong[i.id] = d;
-      }
+      } }
     }
     lag.sort((a, b) => a - b);
-    assert.ok(lag.length > 80 && lag[Math.floor(lag.length * .9)] <= 5, `${p}: ${lag}`); // it was 14 and 8 days
+    assert.ok(lag.length > (p === .9 ? 35 : 70) && lag[Math.floor(lag.length * .9)] <= 5, `${p}: ${lag}`); // it was 14 and 8 days
   }
 });
 
@@ -228,6 +236,21 @@ test('wrong twice: back on another day, look first. Right the first time: one st
   C.openDoor(s, '2027-02-02', 'listen', seeded(2)); S.extend(s, '2027-02-02', seeded(2), 300); assert.equal(s.session.items.find(i => i.id === 'zoo').look, true);
   S.note(s, { id: 'zoo', ok: true }, false, DAY); assert.equal(s.spell.missed.zoo, undefined);
   S.note(s, { id: 'sky', ok: true }, true, DAY); assert.deepEqual(s.words.sky, { stage: 2, due: '2027-02-08' });
+});
+
+test('one hand for a word: the letters, on every 5th day the pen, and the pen alone proves nothing', () => {
+  const s = C.newState(); s.placement.done = true; const hands = [];
+  for (let d = 0; d < 10; d++) { const day = C.addDays(DAY, d); for (const door of ['today', 'listen']) { C.openDoor(s, day, door, seeded(d)); hands.push(S.hand(s, day)); s.session = null; s.parked = {}; } }
+  assert.equal(hands.map(h => h[0]).join(''), 'kkkkkkkkppkkkkkkkkpp', 'the same all day');
+  assert.equal(S.hand({ log: Array.from({ length: 4 }, (_, d) => ({ date: C.addDays(DAY, d - 5), kind: 'practice' })), session: { kind: 'check' } }, DAY), 'keys', 'where to start: the letters');
+  const look = (before, ok) => { const s = C.newState(); s.placement.done = true; if (before) s.words.zoo = { ...before }; C.openDoor(s, DAY, 'listen', seeded(1)); s.session.items = [{ kind: 'word', id: 'zoo', last: true, self: true }]; C.record(s, ok, DAY); S.note(s, s.session.items[0], !before, DAY); return s.words.zoo; };
+  for (const before of [undefined, ...[0, 1, 2].map(stage => ({ stage, due: DAY }))]) { assert.deepEqual(look(before, true), before, 'nothing changes, so the letters come the next day'); assert.equal(look(before, false).stage, 0); }
+});
+
+test('60 days of Today with one hand: more words are learnt than with both hands for every word, and as many sentences are written', () => {
+  const sum = both => { let learnt = 0, sentences = 0; for (let seed = 1; seed <= 6; seed++) { const s = C.newState(), rng = seeded(seed); for (let d = 0; d < 60; d++) sentences += practise(s, C.addDays(DAY, d), () => rng() < .9, rng, 'today', both).filter(i => i.kind === 'dict').length; learnt += Object.values(s.words).filter(r => r.stage > 1 && !r.guess).length; } return [learnt / 6, sentences / 6]; };
+  const [now, before] = [sum(false), sum(true)]; console.log('one hand, both hands:', now, before);
+  assert.ok(now[0] > before[0] && now[1] > before[1] - 1);
 });
 
 test('the Listen door has new words even when core.js gives none', () => {

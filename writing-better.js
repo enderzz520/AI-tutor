@@ -8,17 +8,17 @@ const WRITE_BETTER = (() => {
   // The parts of step 4, one thing at a time. p.at is a place in this list. pen: marks on the paper. typed: taps on the sentences
   const isTyped = p => p.more?.mode === 'type', isStory = p => unitOf(p).kind === 'story';
   function stationsOf(p) {
+    if (p.more?.move) return isTyped(p) ? ['look', 'part0', 'part1', 'part2', 'topic', 'pair'] : ['stop', 'part0', 'part1', ...(isStory(p) ? ['part2'] : []), 'cap', 'copy', 'pair']; // one thing to get better at: the last part
+    // A text from before that
     const drill = drillOf(p) ? ['drill'] : [], swap = p.more?.drill?.id === 'words' ? [] : ['word']; // the practice “words” asks for the same. New parts go last: p.at is in the records
-    return isTyped(p) ? ['look', 'part0', 'part1', 'part2', 'topic', ...drill, 'pair', ...swap] : ['stop', 'part0', 'part1', ...(isStory(p) ? ['part2'] : []), 'cap', ...(p.more?.copy !== undefined ? ['copy', ...drill, 'pair'] : [...drill, 'pair', ...swap])];
+    return isTyped(p) ? ['look', 'part0', 'part1', 'part2', 'topic', ...drill, 'pair', ...swap] : ['stop', 'part0', 'part1', ...(isStory(p) ? ['part2'] : []), 'cap', ...(p.more?.copy !== undefined ? ['copy', ...drill, 'pair'] : [...drill, 'pair', ...swap])]; // without copy: a text that was half checked before every one had it
   }
   // How many sentences the plan needs: one for every box, or as many as the unit asks for
-  const plannedOf = p => Math.max(4, leastOf(p));
+  const plannedOf = p => p.more?.move ? unitOf(p).stage === 3 ? 6 : [4, 8, 9][unitOf(p).level - 1] : [4, 5, 6][unitOf(p).level - 1]; // the second: texts that were begun when they were shorter
   // No stop, or not even half of the plan: the page does not say that this is all right. The child puts one in, or a grown-up has a look
   const tooFew = (p, stops) => !!unitOf(p) && stops !== undefined && stops < plannedOf(p) / 2;
   // The stops do not fit the paper: more than two on every line, or a text of only a few lines. Then the page says nothing good, and a grown-up has a look
   const oddText = (p, { stop = 0, lines } = {}) => lines !== undefined && (oddCount(stop, lines) || lines < Math.ceil(plannedOf(p) * .6));
-  // Every second text by hand, beginning with the first: the child types three of its sentences, and the page can read those
-  const copyTurn = (pieces, p) => !isTyped(p) && pieces.filter(x => x !== p && x.date && unitOf(x) && !isTyped(x)).at(-1)?.more?.copy === undefined;
   const seen = p => !!p.more?.read || !!p.more?.marks || threeDone(p);
   // What a grown-up should still look at, as the end of “Ask them …”. Null: the child really checked everything
   function leftOver(p) {
@@ -70,19 +70,58 @@ const WRITE_BETTER = (() => {
     const mine = mainWords(text), want = u => new Set(wordsOf(u).map(w => stem(w.toLowerCase()))), all = PROMPT_WORDS[p.unit] ? new Set(wordsOf(text).map(w => stem(w.toLowerCase()))) : mine;
     return [...(PROMPT_WORDS[p.unit] ? want(t.words) : mainWords(t.words))].some(w => all.has(w)) ? null : t.say;
   }
+  // ---------- Is it really the part that it was tapped for? ----------
+  // The page cannot know. When the place or the words do not fit it asks once about this sentence, and the child has the last word. Both give [what the page saw, the question, where to look] or null
+  const LINKS = /\b(?:so|also|first|firstly|second|secondly|another|reasons?|if|when|for example)\b/i, ENDS = /\b(?:please|so|should|must|let[’']s|that(?: is|[’']s) why|finally|in the end|hope|think|believe)\b/i;
+  const topicOf = p => { const u = unitOf(p); return mainWords(u.prompt ? `${u.prompt} ${PROMPT_WORDS[u.id] ?? ''}` : [aboutOf(p)?.words, ...u.topics[p.topic ?? 0].sides?.[p.side]?.reasons ?? []].join(' ')); };
+  // i: which part. at: which of the sentences in all
+  function askBack(p, i, at, all) {
+    const text = all[at], names = PARTS[unitOf(p).kind], parts = p.more?.parts ?? [], old = parts.findIndex((x, n) => n < i && x?.text === text.slice(0, 300));
+    if (old >= 0) return [`You tapped this for ${names[old].name}.`, `Is it ${names[i].name}, too?`, ''];
+    if (isStory(p)) {
+      if (i === 0) return at > 1 ? ['Your story began before this.', 'Does this tell us who and where?', ''] : null;
+      if (i === 1) return at === 0 ? ['That is how your story begins.', 'Does something go wrong here?', ''] : null;
+      return at < all.findIndex(t => t.slice(0, 300) === parts[1]?.text) ? ['This comes before the problem.', 'Is the problem fixed here?', ''] : null;
+    }
+    const topic = topicOf(p), words = [...mainWords(text)], near = words.some(w => topic.has(w));
+    if (i === 2) return at < all.length - 2 ? ['There is more writing after this.', 'Is this your ending?', ''] : ENDS.test(text) || /[!?]$/.test(text) || near ? null : ['Look again.', 'Does this finish your writing?', 'It tells the reader what you want.'];
+    if (LINKS.test(text) || saysWhy(text)) return null;
+    if (at === 0) return ['That is how your writing begins.', 'Does this say why?', 'Look for because, so or also.'];
+    const begin = mainWords(all[0]);
+    return words.some(w => !begin.has(w)) && (near || /\b(?:they|them|it|us|you|your|we (?:can|could|will|would|need|get|might|do|are|learn|have))\b/i.test(text)) ? null : ['Look again.', 'Does this say why?', 'Look for because, so or also.'];
+  }
+  // By pen the page only sees where the lines are. spots: for every part so far [row, left, right], the rows of all pages in one count. last: the last row with writing
+  function askPen(p, spots, last) {
+    const i = spots.length - 1, names = PARTS[unitOf(p).kind], [row, left, right] = spots[i], over = s => s && s[0] === row && Math.min(s[2], right) - Math.max(s[1], left) > Math.min(s[2] - s[1], right - left) / 2, old = spots.slice(0, i).findIndex(over);
+    if (old >= 0) return [`You drew a line here for ${names[old].name}.`, `Is it ${names[i].name}, too?`, ''];
+    if (isStory(p)) return i === 2 && spots[1] && row < spots[1][0] ? ['This comes before the problem.', 'Is the problem fixed here?', ''] : null;
+    return i === 2 && last - row > 2 ? ['There is more writing after this line.', 'Is this your ending?', ''] : null;
+  }
+  // What a weak text did all the same. Only what the page can count or find in it, so it is always true
+  function didOf(p, text) {
+    const all = sentencesOf(text), words = wordsOf(text), first = all[0]?.text ?? '', stops = all.filter(s => s.closed).length, topic = topicOf(p), out = [];
+    if (!words.length || strangeWords(text)) return out;
+    const own = mainWords(unitOf(p).prompt ?? aboutOf(p)?.say ?? ''), word = words.find(w => [...mainWords(w)].some(x => topic.has(x) && own.has(x)));
+    if (word) out.push(`You wrote about “${word.toLowerCase()}”. That is in your ${isStory(p) && !unitOf(p).prompt ? 'plan' : 'question'}.`);
+    const begins = isStory(p) ? /^(?:One (?:day|night|morning|afternoon|evening)|Once|Long ago|Last (?:week|night|year|summer|winter|spring|autumn))\b/.exec(first) : /\bI (?:think|believe)\b/i.exec(first);
+    if (begins) out.push(isStory(p) ? `You began with “${begins[0]}”. That is a good way to start a story.` : `You began with “${begins[0]}”. That tells us your idea.`);
+    out.push(stops > 1 ? `You wrote ${stops} sentences and ended them with a stop.` : `You wrote ${words.length} words.`);
+    return out;
+  }
   // Two samples about the same question. what: the one thing to look at
-  const pairOf = p => { const all = WRITING_PAIRS[p.unit]; return all[p.topic ?? 0] ?? all[0]; };
+  const pairOf = p => { const all = WRITING_PAIRS[p.unit], own = all[p.topic ?? 0] ?? all[0], id = p.more?.move?.id, more = WRITING_MOVES[id]?.pairs[unitOf(p).kind]; return !more || own.what === id ? own : { what: id, ...more[p.seed % more.length] }; };
   const WHAT = {
-    why: 'Does the reason say why?', detail: { opinion: 'Is there something that really happened?', story: 'Can you see it or hear it?' }, end: 'Does the last sentence finish the job?',
+    why: 'Does the reason say why?', detail: { opinion: 'Is there something that really happened?', story: 'Can you see it or hear it?' }, open: WRITING_MOVES.open.ask, verb: WRITING_MOVES.verb.ask, end: 'Does the last sentence finish the job?',
   };
   // The next step after the pick: [more like the weak one, more like the strong one]
   const NEXT = {
-    why: ['Find a reason. Write it again with “because”.', 'You think yours says why, too. Find a short reason and tell us more.'],
-    detail: { opinion: ['Find a reason. Write it again and add something that really happened.', 'You think yours tells us about real things, too. Find a plain sentence and add a name, a number or a place.'],
-      story: ['Find a plain sentence. Write it again, so we can see it or hear it.', 'You think we can picture your story, too. Find a plain sentence and add a colour, a sound or a smell.'] },
-    end: { opinion: ['Find your last sentence. Write it again and ask the reader to do something.', 'You think yours finishes the job, too. Find your last sentence and make it stronger.'],
-      story: ['Find your last sentence. Write it again and tell us how the story ends.', 'You think yours finishes the job, too. Find your last sentence and add a small surprise.'] },
-    stop: 'Find a sentence with no capital letter or no stop. Write it again with both.',
+    why: ['Write one reason again with “because”.', 'Yours says why, too? Tell us more about one reason.'],
+    detail: { opinion: ['Write one reason again. Add something that really happened.', 'Yours does it, too? Add a name, a number or a place to one sentence.'],
+      story: ['Write one sentence again, so we can see it or hear it.', 'Yours does it, too? Add a colour, a sound or a smell to one sentence.'] },
+    end: { opinion: ['Write your last sentence again. Ask the reader to do something.', 'Yours does it, too? Make your last sentence stronger.'],
+      story: ['Write your last sentence again. Tell us how the story ends.', 'Yours does it, too? Add a small surprise to your last sentence.'] },
+    open: WRITING_MOVES.open.next, verb: WRITING_MOVES.verb.next,
+    stop: 'Write one sentence again with a capital letter and a stop.',
   };
   // old: the sentence that the child picked. When it says why already, the page does not ask for “because” again
   const nextStep = (p, what, like, old = '') => {
@@ -90,10 +129,10 @@ const WRITE_BETTER = (() => {
     if (why) return why.toLowerCase() === 'because' ? 'This sentence says why. Write it again and tell us more.' : `This sentence says why. Mend “${why}”, then tell us more.`;
     const n = NEXT[what][unitOf(p).kind] ?? NEXT[what]; return typeof n === 'string' ? n : n[like]; };
   // ---------- An old text, made better ----------
-  // Before every new text: one sentence of the last one, two or three minutes. Not before a text like in a test, that is long enough. n: how many texts were finished then
-  function dueAgain(pieces) {
+  // Before a new text: one sentence of the last one, two or three minutes. It takes turns with the little practice, so that this sitting stays at 7 minutes. Not before a text like in a test, that is long enough. n: how many texts were finished then
+  function dueAgain(pieces, day) {
     const last = pieces.findLast(p => p.date && unitOf(p));
-    return !last || openPiece(pieces) || last.more?.again?.date || testNext(pieces) ? null : last;
+    return !last || openPiece(pieces) || last.more?.again?.date || last.more?.move && !last.more.drill && !last.more.again || testNext(pieces, day) ? null : last;
   }
   // Fewer stops than planned: that first. Else the thing that its samples were not about
   function againWhat(p) {
@@ -103,18 +142,30 @@ const WRITE_BETTER = (() => {
   }
   // ---------- For Today ----------
   // The next small step of the Writing door: { id, say, minutes, doneToday }. A button with data-do="write" (or openWriting() and render()) opens exactly this step.
-  // burst: ten minutes in one go, about once a week (writing-burst.js). A text like in a test is 15 minutes in Today (data-steps="1" on the button), and 25 when the child opens the door.
+  // burst: ten minutes in one go, about once a week (writing-burst.js). A whole text like in a test is 15 minutes in Today (data-steps="1" on the button), and 26 when the child opens the door.
   // When the step is finished, the page goes home, and the log has a new entry with door 'write' and done: true. Then doneToday is true. “Stop for today” in the middle of step 3 does the same, and the next step is 'write' again.
-  function nextWriting(state, today) {
+  // what: 'text' leaves the ten minutes out, for a child who picked the text
+  function nextWriting(state, today, what) {
     const doneToday = state.log.some(e => e.door === 'write' && e.done && e.date === today), step = (id, say, minutes) => ({ id, say, minutes, doneToday }), open = openPiece(state.writing);
-    if (WRITE_BURST.due(state.writing, today)) return step('burst', 'Write for 10 minutes', WRITE_BURST.minutes(state.writing));
-    if (testNext(state.writing)) return step('test', 'Write for 15 minutes', 15);
-    if (!open) return dueAgain(state.writing) ? step('again', 'Make one old sentence better. Then start a new text', 10) : step('look', 'Start a new text', 7);
+    if (what !== 'text' && WRITE_BURST.due(state.writing, today)) return step('burst', 'Write for 10 minutes', WRITE_BURST.minutes(state.writing));
+    if (testNext(state.writing, today)) return step('test', 'Write a whole text', 15);
+    const long = () => LENGTHS[lengthOf(WRITING_UNITS.find(u => u.id === nextUnit(state.writing, today)))];
+    if (!open) return dueAgain(state.writing, today) ? step('again', `Make one old sentence better. Then get ready to write ${long()}`, 7) : step('look', `Get ready to write ${long()}`, 7);
     if (open.step === 1) return step('look', 'Get ready to write', !open.more?.drill || open.more.drill.done ? 4 : 7);
+    if (open.step === 2 && open.more?.quick) return step('write', 'Write your text', open.more.spent !== undefined ? Math.max(3, Math.ceil((limitOf(open, 'write') - open.more.spent) / 60)) : 26 - Math.floor((open.more.clock?.think ?? 0) / 60));
     if (open.step === 2) return step('plan', 'Plan your writing', 7);
     // Against the clock: the time that is left, and the five minutes to check. So one that was left in the middle fits into Today again
-    if (open.step === 3) return step('write', 'Write your text', open.more?.spent !== undefined ? Math.max(3, Math.ceil((limitOf(open, 'write') - open.more.spent) / 60)) : open.more?.clock ? Math.max(5, Math.ceil((limitOf(open, 'write') - open.more.clock.write) / 60)) + 5 : { 1: 8, 2: 10, 3: 15 }[unitOf(open).level]);
+    if (open.step === 3) return step('write', 'Write your text', open.more?.spent !== undefined ? Math.max(3, Math.ceil((limitOf(open, 'write') - open.more.spent) / 60)) : open.more?.clock ? Math.max(5, Math.ceil((limitOf(open, 'write') - open.more.clock.write) / 60)) + limitOf(open, 'fix') / 60 : { 1: 8, 2: 12, 3: 15 }[unitOf(open).level]);
     return step('check', 'Be the teacher', stationsOf(open).length - open.at > 2 ? 10 : 5);
+  }
+  // When the child opens the door and something new would begin: what there is, the best one first, each { what, say, minutes }. Only one before the first text is finished, or when the ten minutes were done today. Null: one that was begun waits, and it is finished first
+  function doorChoices(state, today) {
+    const pieces = state.writing, due = WRITE_BURST.due(pieces, today), burst = { what: 'burst', say: 'Write in one go. Do not stop.', minutes: 10 };
+    const half = WRITE_BURST.openOne(pieces) && openPiece(pieces); // both were begun, before the ten minutes waited for the other text
+    if (!half && (openPiece(pieces) || WRITE_BURST.openOne(pieces))) return null;
+    const next = nextWriting(state, today, 'text'), text = { what: 'text', ...next.id === 'test' ? { say: 'Write a whole text today', minutes: 26 } : { say: next.say, minutes: next.minutes } };
+    if (!pieces.some(p => p.date && unitOf(p)) || pieces.some(p => WRITE_BURST.is(p) && p.date === today)) return [text];
+    return due && !half ? [burst, text] : [text, burst];
   }
   // ---------- For grown-ups: three places to look at ----------
   // Each: [what to do, a right one, a wrong one, the buttons from the weakest to the best]. The number of the button is what is kept
@@ -125,9 +176,12 @@ const WRITE_BETTER = (() => {
       story: ['找 But then、Suddenly 后面：出了什么麻烦？再看最后：麻烦怎么解决的？没有这些词也可能写了，请孩子指给您看。', 'But then the ball fell in the pond. Sam hooked it out with a stick.', 'We went to the park. We played. We went home.', ['没有出事', '出了事，没解决', '出了事，也解决了']] },
     { id: 'aloud', name: '请孩子念一遍', both: ['您不用懂每个词，只听他在哪里卡住、念不下去。卡住了就停在那里，请他看看是不是漏了词、词的顺序不对。有错他自己改；只是词难念，就不用改。', 'I fell because I ran too fast.', 'I fell because ran fast too.', ['有不通的地方', '都念得通']] },
   ];
-  const threeDone = p => !!p.more?.three && THREE.every(t => p.more.three[t.id] !== undefined);
+  // One question about the move of the text. Its answer is more.move.seen: 0 not yet, 1 nearly, 2 yes
+  const oneOf = p => { const m = WRITING_MOVES[p.more.move.id]; return { name: m.zh, both: [...m.grown, ['还没有', '有一点', '有']] }; };
+  const threeDone = p => p.more?.move ? p.more.move.seen !== undefined : !!p.more?.three && THREE.every(t => p.more.three[t.id] !== undefined);
   // The first weak one counts. praise and next: what to say to the child, in English and Chinese. drill: the little practice of the next text
   function threeResult(p, kind = unitOf(p).kind) {
+    if (p.more.move) { const { say: [praise, next], drill } = WRITING_MOVES[p.more.move.id], { seen } = p.more.move; return { praise: seen ? praise : ['You wrote it all on your own.', '这篇全是你自己写的。'], next: seen === 2 ? null : next, drill: seen === 0 ? drill : null }; }
     const m = p.more.three, story = kind === 'story';
     const praise = m.parts === 2 ? story ? ['Your story has a problem, and you fixed it.', '你的故事出了麻烦，也解决了。'] : ['You gave two good reasons.', '你说出了两个理由。'] : m.stops ? ['You know where your sentences stop.', '你知道每句话停在哪里。'] : m.aloud ? ['It was good to listen to you.', '听你念很舒服。'] : ['You wrote it all on your own.', '这篇全是你自己写的。'];
     const next = !m.stops ? ['Let’s find one place that needs a full stop.', '我们一起找一个要加句号的地方。'] : m.parts < 2 ? story ? ['What went wrong? How was it fixed? Tell me first, then write it.', '出了什么事？怎么解决的？先讲给我听，再写下来。'] : ['Can you tell me one more reason why?', '还有什么理由？再说一个给我听。'] : !m.aloud ? ['Let’s fix the one sentence where you stopped.', '我们把你卡住的那一句改好。'] : null;
@@ -137,15 +191,20 @@ const WRITE_BETTER = (() => {
   // For the list of everything on the parent page: [what, how often]
   function doneRows(pieces) {
     const n = has => { const all = pieces.filter(p => has(p.more ?? {})).length; return all ? `${all} 篇` : ''; };
-    return [['自己圈句号、勾大写（手写的）', n(m => m.count?.stop || m.count?.cap)], ['自己找理由和结尾，或故事的几部分', n(m => m.parts?.length)], ['和两段短范文比，改好自己的一句', n(m => m.pair?.like !== undefined)], ['开新的一篇以前，先改上一篇的一句', n(m => m.again?.date)], ['手写的，打 3 句给网页查', n(m => m.copy)], ['10 分钟一口气写', n(m => m.spent !== undefined && !m.quick)], ['大人只看 3 处', n(m => m.three)]];
+    return [['自己圈句号、勾大写（手写的）', n(m => m.count?.stop || m.count?.cap)], ['自己找理由和结尾，或故事的几部分', n(m => m.parts?.length)], ['和两段短范文比，改好自己的一句', n(m => m.pair?.like !== undefined)], ['开新的一篇以前，先改上一篇的一句', n(m => m.again?.date)], ['手写的，打最长的 2 句给网页查', n(m => m.copy)], ['10 分钟一口气写', n(m => m.spent !== undefined && !m.quick)], ['大人看过这一招（以前是只看 3 处）', n(m => m.three || m.move?.seen !== undefined)]];
   }
 
-  const rules = { oddText, copyTurn, seen, doneRows, stationsOf, plannedOf, tooFew, leftOver, PARTS, countMarks, mainWords, sameReason, offTopic, pairOf, WHAT, NEXT, nextStep, dueAgain, againWhat, nextWriting, THREE, threeDone, threeResult };
+  // For the top of the part on the parent page: how long the texts are now, and what the last one was about
+  const moveSay = pieces => { const last = pieces.findLast(p => unitOf(p) && p.more?.move), level = longestYet(pieces); return `<p><b>现在写到「${['4 句', '8 句', '三段'][level - 1]}」这一级。</b>${last ? `最近一篇练的是：${WRITING_MOVES[last.more.move.id].zh}。` : ''}</p>`; };
+
+  const rules = { moveSay, oddText, askBack, askPen, didOf, doorChoices, seen, doneRows, stationsOf, plannedOf, tooFew, leftOver, PARTS, countMarks, mainWords, sameReason, offTopic, pairOf, WHAT, NEXT, nextStep, dueAgain, againWhat, nextWriting, THREE, threeDone, threeResult };
   if (typeof document === 'undefined') return rules;
 
   // ---------- Step 4 on the screen ----------
   // sub: where the child is inside one part. It starts again after the page was closed; the marks and the words are kept
-  let copySkip = [], copySaid = ''; // the three sentences that are typed: what stays as it is, and what the page said last
+  let copySkip = [], copySaid = ''; // the two sentences that are typed: what stays as it is, and what the page said last
+  let looks = 0; // how often the child counted the stops, or the capital letters, of this text and they did not fit
+  let asked = new Set(), sure = null; // the sentences that the page asked about, and the question that is on the screen
   let sub = '', short = false, pick = null, before = 0, was = '', again = false; // short: "Write a bit more first". pick: the sentence that was tapped. before: green lines that were there already. again: this is an old text
   const STOPS = { stop: ['stop', 'stops'], cap: ['capital letter', 'capital letters'] }, many = (n, [one, more]) => `${n} ${n === 1 ? one : more}`;
   const here = p => again ? 'pair' : stationsOf(p)[p.at], partAt = p => Number(here(p).slice(4)), partName = p => `part${partAt(p) + 1}`;
@@ -158,9 +217,9 @@ const WRITE_BETTER = (() => {
 
   // Gets the part ready that comes now. Called when the text is opened and after every part
   function enter(p) {
-    if (!again && p.step === 4 && !p.at && !isTyped(p) && (p.more ??= {}).copy === undefined && copyTurn(state.writing, p)) p.more.copy = '';
+    if (!again && p.step === 4 && !p.at && !isTyped(p)) (p.more ??= {}).copy ??= ''; // every text by hand: the child types its two longest sentences, and the page can read those
     copySkip = []; copySaid = '';
-    short = false; pick = null;
+    short = false; pick = null; asked = new Set(); sure = null; looks = 0;
     let at = here(p);
     if (at === 'topic' && !offTopic(p)) { p.at++; at = here(p); }
     if (at === 'look' || !at) { sub = ''; if (!isTyped(p)) paper('page-0'); return; }
@@ -187,6 +246,8 @@ const WRITE_BETTER = (() => {
     if (sub === 'mend') return says('Your green pen', kind === 'stop' ? 'Put in the stop that is missing.' : 'Make it a capital letter.', 'You can write on your own words now.', go('count', 'Count again'));
     if (sub === 'mark') return says(progress(), kind === 'stop' ? 'You are the teacher. Circle every stop.' : 'Tick every capital letter that begins a sentence.', `${kind === 'stop' ? 'Look for . and ? and !' : 'Do not tick small letters.'} <b id="tally">${tally(kind)}</b>`, go('counted', 'That is all'));
     const mend = kind === 'stop' ? 'Put in a stop' : 'Mend a letter';
+    // Looked twice, and it still does not fit: that is enough for a child alone. The number is on the parent page (stopsSay, marksSay)
+    if (looks > 1) return says('', 'You looked two times. That is enough.', 'A grown-up can look at this with you later.', go('forward', 'Go on'), plain('mend', mend));
     if (sub === 'ask') return says('', 'Show this to a grown-up, now or later.', kind === 'stop' ? 'Read it to them and listen for the stops.' : 'Look for the capital letters together.', go('forward', 'Go on'), plain('mend', mend));
     // Too few stops say nothing about the capital letters. Then the plan counts, so 0 is never enough
     const byPlan = kind === 'stop' || tooFew(p, stops), low = n < (byPlan ? plan : stops), stuck = kind === 'stop' ? tooFew(p, n) : n === 0;
@@ -196,11 +257,14 @@ const WRITE_BETTER = (() => {
     return says(progress(), `${first} ${found}`, !low ? byPlan ? 'That is enough for your plan.' : 'That is one for every stop.' : kind === 'stop' ? 'Where does your voice stop?' : n ? 'Which sentence begins with a small letter?' : 'Look at the first letter after every stop.',
       ...low ? [go('mend', mend), stuck ? plain('askGrownUp', 'Ask a grown-up to look') : plain('forward', 'They are all there')] : [go('forward', 'Go on')]);
   }
+  // Do the marks not fit the plan, the paper or the stops?
+  const offCount = (p, kind) => { const n = p.more.count[kind], stops = p.more.count.stop ?? 0; return kind === 'stop' ? n < plannedOf(p) || oddText(p, p.more.count) : n < (tooFew(p, stops) ? plannedOf(p) : stops); };
   const tally = kind => `You ${kind === 'cap' ? 'ticked' : 'found'} ${total(kind)}.`;
   function partPanel(p) {
     const part = PARTS[unitOf(p).kind][partAt(p)], typed = isTyped(p);
     if (sub === 'add') return says(short ? more : 'No problem. Write it now.', part.name[0].toUpperCase() + part.name.slice(1), `You can begin: <i>${part.begin}</i>${typed ? '' : ' Then draw an arrow to its place.'}`, go('added', 'I wrote it'), plain('leaveOut', 'Not now'));
     if (sub === 'same') return says(progress(), 'Are these the same reason?', 'They use the same words.', go('forward', 'No, they are different'), plain('add', 'Yes. I will write a new one'));
+    if (sure) return says(sure[0], sure[1], `${sure[2]} ${typed ? 'Or tap another one.' : 'Or rub it out and draw a new line.'}`.trim(), go('found', 'Yes'), plain('add', 'I cannot find it'));
     return says(progress(), `${typed ? 'Tap' : 'Draw a line under'} ${part.name}.`, short ? 'That was your first reason. Is there another one?' : part.how, go('found', typed ? 'This one' : 'I drew it', typed ? pick !== null : marksOf(partName(p)).length), plain('add', 'I cannot find it'));
   }
   const nextLine = p => nextStep(p, whatOf(p), again ? 0 : recordOf(p).like, sub === 'old' ? '' : recordOf(p).old);
@@ -215,6 +279,12 @@ const WRITE_BETTER = (() => {
   const choices = p => sentencesOf(p.more.text ?? '').map(s => s.text);
   const tapSheet = (p, panel) => writer('paper-and-plan step-4 tap-lines', `<aside>${panel}</aside><section class="sheet-side"><div class="own-lines">${choices(p).map((t, i) => `<button data-do="tap" data-n="${i}" aria-pressed="${pick === i}">${t}</button>`).join('')}</div></section>`);
 
+  // Where the lines of one part are: [row, left, right]. The rows of all pages are counted on
+  const rowOf = (name, list) => { const high = PAGE[1] / PAGE[2], rows = list.map(s => Math.max(0, Math.min(PAGE[2] - 1, Math.floor((s.pts.reduce((n, q) => n + q[1], 0) / s.pts.length - high * .3) / high)))); return [Math.min(...rows), Math.max(...rows)].map(r => r + PAGE[2] * Number(name.split('-')[1])); };
+  function spotOf(kind) {
+    const name = marksOf(kind)[0], xs = name ? kept.pages[name].flatMap(s => s.pts.map(q => q[0])) : [];
+    return name ? [rowOf(name, kept.pages[name])[0], Math.min(...xs), Math.max(...xs)] : null;
+  }
   // The rows of the paper that the line under the old sentence touches. The line is a little below its words
   function oldRows() {
     const name = marksOf(OLD())[0], ys = kept.pages[name].flatMap(s => s.pts.map(p => p[1])), high = PAGE[1] / PAGE[2], row = y => Math.max(0, Math.min(PAGE[2] - 1, Math.floor((y - high * .3) / high)));
@@ -236,21 +306,21 @@ const WRITE_BETTER = (() => {
   function pairView(p) {
     const pair = pairOf(p), shown = sub === 'told', list = [['weak', 0], ['strong', 1]];
     if (p.seed % 2) list.reverse();
-    hears(shown ? nextLine(p) : `Here are parts of two texts. Which one is more like yours? Look at one thing: ${WHAT[pair.what][unitOf(p).kind] ?? WHAT[pair.what]}`);
-    return writer('pair', `<p class="says" role="status">${shown ? `The yellow part does it.` : 'Here are parts of two texts. Which one is more like yours?'}</p><p class="own-ask">${shown ? nextLine(p) : `Look at one thing: <b>${WHAT[pair.what][unitOf(p).kind] ?? WHAT[pair.what]}</b>`}</p>
+    hears(shown ? nextLine(p) : `Here are parts of two texts. Which one is more like yours? ${WHAT[pair.what][unitOf(p).kind] ?? WHAT[pair.what]}`);
+    return writer('pair', `${p.more?.move && !shown ? `<p class="move"><b>${WRITING_MOVES[p.more.move.id].name}</b></p>` : ''}<p class="says" role="status">${shown ? `The yellow part does it.` : 'Which one is more like yours?'}</p><p class="own-ask">${shown ? nextLine(p) : `<b>${WHAT[pair.what][unitOf(p).kind] ?? WHAT[pair.what]}</b>`}</p>
       <div class="cards">${list.map(([k, n]) => `<button data-do="like" data-n="${n}" ${shown ? 'disabled' : ''} class="${shown && recordOf(p).like === n ? 'picked' : ''}">${shown ? HIGHLIGHT(pair[k]) : pair[k].replace(/\*/g, '')}</button>`).join('')}</div>
       <footer>${shown ? go('toOld', 'Show me my writing') : ''}</footer>`);
   }
 
-  // Three sentences from the paper with the keyboard, and the page reads them by the fixed rules
+  // The two longest sentences from the paper with the keyboard, and the page reads them by the fixed rules
   const copyFix = p => fixesOf(p.more.copy ?? '', { least: 0 }).filter(f => !COULD_BE.test(f.key) && !copySkip.includes(f.key))[0];
   function copyView(p) {
     if (sub === 'green') return paperView(p, says('Your green pen', 'Now mend it on your paper, too.', 'Look for the same mistake in the rest of your writing.', go('forward', 'Go on')));
-    const fix = sub === 'looked' ? copyFix(p) : null, good = sub === 'looked' && !fix ? praisesOf(p.more.copy)[0]?.say ?? '' : '', n = Number(pageAt.split('-')[1]);
-    const top = sub === 'copy' ? says(short ? more : '', 'Type 3 sentences from your paper.', 'Type them just as you wrote them.') : fix ? says(copySaid === fix.key ? 'Look here again:' : 'Make this better:', fix.say, copySaid === fix.key ? fix.help : fix.quote ? `<q>${fix.quote}</q>` : '')
-      : says('', good || (copySkip.length ? 'That is all I can check.' : 'I found nothing to mend here.'), 'I can only check a few things. A grown-up can find more.');
+    const fix = sub === 'looked' ? copyFix(p) : null, good = sub === 'looked' ? praisesOf(p.more.copy)[0]?.say ?? didOf(p, p.more.copy)[0] ?? '' : '', n = Number(pageAt.split('-')[1]);
+    const top = sub === 'copy' ? says(short ? 'Type a bit more first.' : '', 'Find your 2 longest sentences. Type them here.', 'Type them just as you wrote them.') : fix ? (good && !copySaid ? `<p class="how">${good}</p>` : '') + says(copySaid === fix.key ? 'Look here again:' : 'Make this better:', fix.say, copySaid === fix.key ? fix.help : fix.quote ? `<q>${fix.quote}</q>` : '')
+      : says(good, (copySkip.length ? 'That is all I can check.' : 'I found nothing to mend here.'), 'I can only check a few things. A grown-up can find more.');
     const act = sub === 'copy' ? go('copied', 'I typed them') + (short ? plain('forward', 'Not now') : '') : fix ? go('copyAgain', 'Look again') + plain('copyLeave', 'Leave it like this') : go(copySaid ? 'copyGreen' : 'forward', 'Go on');
-    return writer('paper-and-plan step-4 copying', `<aside>${top}<textarea id="copy" aria-label="Three of your sentences" maxlength="900" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Type here.">${p.more.copy ?? ''}</textarea><div class="copy-buttons">${act}</div></aside><section class="sheet-side">${p.pages > 1 ? `<div class="tools"><div class="pages"><span>Page</span>${Array.from({ length: p.pages }, (_, i) => `<button data-do="page" data-n="${i}" aria-pressed="${i === n}" aria-label="Page ${i + 1}">${i + 1}</button>`).join('')}</div></div>` : ''}${inkSvg(kept.pages[`page-${n}`], PAGE)}</section>`);
+    return writer('paper-and-plan step-4 copying', `<aside>${top}<textarea id="copy" aria-label="Your two longest sentences" maxlength="900" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Type here.">${p.more.copy ?? ''}</textarea><div class="copy-buttons">${act}</div></aside><section class="sheet-side">${p.pages > 1 ? `<div class="tools"><div class="pages"><span>Page</span>${Array.from({ length: p.pages }, (_, i) => `<button data-do="page" data-n="${i}" aria-pressed="${i === n}" aria-label="Page ${i + 1}">${i + 1}</button>`).join('')}</div></div>` : ''}${inkSvg(kept.pages[`page-${n}`], PAGE)}</section>`);
   }
 
   function view(p) {
@@ -276,21 +346,24 @@ const WRITE_BETTER = (() => {
     return low < PAGE[1] * 4 / PAGE[2] || p.pages >= MOST_PAGES ? n : p.pages++;
   }
   const actions = {
-    counted() { const p = piece, at = here(p); ((p.more ??= {}).count ??= {})[at] = total(at); if (at === 'stop') p.more.count.lines = linesNow(); sub = 'counted'; },
+    counted() { const p = piece, at = here(p); ((p.more ??= {}).count ??= {})[at] = total(at); if (at === 'stop') p.more.count.lines = linesNow(); sub = 'counted'; looks += offCount(p, at); },
     askGrownUp() { sub = 'ask'; },
     mend() { sub = 'mend'; if (!isTyped(piece)) paper(`page-${pageAt.split('-')[1]}`); },
     count() { sub = 'mark'; paper(`${here(piece)}-${pageAt.split('-')[1]}`); },
     forward() { const at = here(piece); if (at.startsWith('part') && sub === 'same') keepPart('found'); forward(piece); },
-    tap({ n }) { pick = pick === Number(n) ? null : Number(n); short = false; },
+    tap({ n }) { pick = pick === Number(n) ? null : Number(n); short = false; sure = null; },
     found() {
       const p = piece, i = partAt(p), text = choices(p)[pick], one = p.more?.parts?.[0]?.text;
       if (isTyped(p) && i === 1 && !isStory(p) && one) {
         if (text === one) { short = true; pick = null; return; }
         if (sameReason(one, text, aboutOf(p)?.say)) { sub = 'same'; return; }
       }
+      const key = isTyped(p) ? pick : 'pen';
+      sure = asked.has(key) ? null : isTyped(p) ? askBack(p, i, pick, choices(p)) : askPen(p, Array.from({ length: i + 1 }, (_, n) => spotOf(`part${n + 1}`)), Math.max(...pageNames().filter(hasInk).map(n => rowOf(n, kept.pages[n]).at(-1))));
+      if (sure) { asked.add(key); return; }
       keepPart('found'); forward(p);
     },
-    add() { sub = 'add'; short = false; pick = null; if (!isTyped(piece)) { paper(`page-${freePage(piece)}`); before = greens(); } else before = wordsOf(piece.more.text ?? '').length; },
+    add() { sub = 'add'; sure = null; short = false; pick = null; if (!isTyped(piece)) { paper(`page-${freePage(piece)}`); before = greens(); } else before = wordsOf(piece.more.text ?? '').length; },
     added() {
       short = isTyped(piece) ? wordsOf(piece.more.text ?? '').length < before + 3 : greens() <= before || noSentence(strokes.filter(s => s.fix).slice(before - greens()), PAGE);
       if (short) return;
@@ -304,8 +377,8 @@ const WRITE_BETTER = (() => {
     chosen() { if (isTyped(piece)) recordOf(piece).old = choices(piece)[pick].slice(0, 900); sub = 'new'; pick = null; if (!isTyped(piece)) paper(NEW()); },
     wroteBetter() { short = isTyped(piece) ? wordsOf(recordOf(piece).now).length < 3 : noSentence(strokes); if (short) return; sub = 'both'; strokes = []; },
     swap() { const r = recordOf(piece); piece.more.text = keepText(piece.more.text.replace(r.old, () => r.now)); forward(piece); },
-    againDone() { piece.more.again.date = today(); again = false; openWriting(); }, // and now the new text
-    copied() { short = fewWords(piece.more.copy ?? '') || wordsOf(piece.more.copy).length < 9; if (!short) { sub = 'looked'; copySaid = ''; } },
+    againDone() { piece.more.again.date = today(); again = false; openWriting({ what: 'text' }); }, // and now the new text
+    copied() { short = fewWords(piece.more.copy ?? '') || wordsOf(piece.more.copy).length < 8; if (!short) { sub = 'looked'; copySaid = ''; } },
     copyAgain() { const f = copyFix(piece); copySaid = f?.key ?? copySaid; },
     copyLeave() { const f = copyFix(piece); copySkip.push(f.key); },
     copyGreen() { sub = 'green'; paper(pageAt); },
@@ -340,7 +413,7 @@ const WRITE_BETTER = (() => {
   function marksSay(p) {
     if (!p || !unitOf(p)) return '';
     const { count, parts } = p.more ?? {}, all = PARTS[unitOf(p).kind], out = [];
-    if (count?.cap !== undefined) out.push(`勾出 ${count.cap} 个句首大写`);
+    if (count?.cap !== undefined) out.push(`勾出 ${count.cap} 个句首大写${count.cap < (count.stop ?? 0) ? `，比圈的句号少 ${count.stop - count.cap} 个，请一起看看哪一句开头是小写` : ''}`);
     (parts ?? []).forEach((x, i) => x && out.push(`${all[i].zh}：${{ found: '找到了', added: '检查时补写的', none: '没找到' }[x.how]}`));
     return stopsSay(p) + (out.length ? `<p class="child-marks">孩子自己检查的：${out.join('；')}。${isTyped(p) ? '' : '紫色是孩子做的记号，绿色是检查时补的字。'}</p>` : '');
   }
@@ -348,7 +421,7 @@ const WRITE_BETTER = (() => {
   function betterSay(p, pages) {
     const strip = name => pages[name]?.length ? inkSvg(pages[name], STRIP) : '';
     const pairs = [[p?.more?.pair, 'new-0', '改写的一句'], [p?.more?.again, 'newa-0', '过了一阵再改的一句']].map(([r, name, title]) => { const now = r?.now ? words(r.now) : strip(name); return now ? `<h3>${title}</h3><div class="sheets" lang="en">${r?.old ? `${words(r.old)}` : ''}${now}</div>` : ''; });
-    return (p?.more?.copy ? `<h3>从纸上打下来的 3 句</h3>${typedMarks(p.more.copy)}` : '') + pairs.join('');
+    return (p?.more?.copy ? `<h3>从纸上打下来的句子</h3>${typedMarks(p.more.copy)}` : '') + pairs.join('');
   }
   // A typed text with a number at every place that is surely wrong, and one line for each number. What the page is not sure of is not here
   function typedMarks(text) {
@@ -359,21 +432,21 @@ const WRITE_BETTER = (() => {
     return `${sure.length ? `<div class="sure"><p><b>网页查出 ${sure.length} 个问题，有把握的才标（同一个错出现几次，用同一个号码）：</b></p><ol>${list}</ol></div>` : '<p class="sure">网页没有查出有把握的错。它只查得出一部分，还是请您看一遍。</p>'}<div class="typed" lang="en">${out}${text.slice(at)}</div>`;
   }
   function threeView(p, pages, at) {
-    const kind = unitOf(p).kind, t = THREE[at], head = '<p class="ask">';
+    const kind = unitOf(p).kind, list = p.more?.move ? [oneOf(p)] : THREE, t = list[at], head = '<p class="ask">';
     let side;
     if (t) {
       const [what, good, bad, buttons] = t[kind] ?? t.both, name = Array.isArray(t.name) ? t.name[+(kind === 'story')] : t.name;
-      side = `${head}${at + 1} / 3　${name}</p><p class="how">${what}</p><p class="how eg-line">对：<q lang="en">${good}</q></p><p class="how eg-line bad">错：<q lang="en">${bad}</q></p>
-        <div class="levels">${buttons.map((b, i) => `<button data-do="three" data-n="${i}" aria-pressed="${p.more?.three?.[t.id] === i}"><b>${b}</b></button>`).join('')}</div>${at ? '<button class="plain-button" data-do="threeBack">上一处</button>' : ''}`;
+      side = `${head}${list.length > 1 ? `${at + 1} / 3　` : '这一篇练的是：'}${name}</p><p class="how">${what}</p><p class="how eg-line">对：<q lang="en">${good}</q></p><p class="how eg-line bad">错：<q lang="en">${bad}</q></p>
+        <div class="levels">${buttons.map((b, i) => `<button data-do="three" data-n="${i}" aria-pressed="${(p.more?.move ? p.more.move.seen : p.more?.three?.[t.id]) === i}"><b>${b}</b></button>`).join('')}</div>${at ? '<button class="plain-button" data-do="threeBack">上一处</button>' : ''}`;
     } else {
       const { praise, next, drill } = threeResult(p), lesson = typeof LESSONS === 'undefined' ? null : LESSONS.find(l => drill && l.drills?.includes(drill) && canHelp(l, state, today())), say = ([en, zh]) => `<q lang="en">${en}</q><span class="zh">${zh}</span>`;
-      side = `${head}先夸一句</p><p class="how">${say(praise)}</p>${head}${next ? '再改一处，只改这一处' : '三处都好'}</p><p class="how">${next ? say(next) : '今天不用改了。'}</p>
-        ${next ? `<p class="how">下一篇开头的小练习，会练这一样。${lesson ? `首页 Lessons 里的小课「${lesson.zh}」正好教这个，约 ${lesson.minutes} 分钟。` : ''}</p>` : ''}<button class="go" data-do="closeDesk">好了</button><button class="plain-button" data-do="threeAgain">重新看一遍</button>`;
+      side = `${head}先夸一句</p><p class="how">${say(praise)}</p>${head}${next ? '再改一处，只改这一处' : list.length > 1 ? '三处都好' : '这一招用上了'}</p><p class="how">${next ? say(next) : '今天不用改了。'}</p>
+        ${next ? `<p class="how">${drill ? '下一篇开头的小练习，会练这一样。' : '下一篇换一招。'}${lesson ? `首页 Lessons 里的小课「${lesson.zh}」正好教这个，约 ${lesson.minutes} 分钟。` : ''}</p>` : ''}<button class="go" data-do="closeDesk">好了</button><button class="plain-button" data-do="threeAgain">重新看一遍</button>`;
     }
     return `<div class="marking three"><section class="sheet-text">${marksSay(p)}${sheetOf(p, pages)}</section><aside>${side}<button class="plain-button" data-do="table">想细看（7 个方面的对照表）</button></aside></div>`;
   }
   const deskMore = {
-    three({ n }) { const p = desk.texts[0]; ((p.more ??= {}).three ??= {})[THREE[desk.at].id] = Number(n); desk.at = threeDone(p) ? 3 : desk.at + 1; },
+    three({ n }) { const p = desk.texts[0]; if (p.more?.move) { p.more.move.seen = Number(n); if (p.more.move.id === 'why') (p.more.three ??= {}).parts = Number(n); desk.at = 3; return; } /* three.parts: the small lesson about reasons looks there */ ((p.more ??= {}).three ??= {})[THREE[desk.at].id] = Number(n); desk.at = threeDone(p) ? 3 : desk.at + 1; },
     threeBack() { desk.at--; },
     threeAgain() { desk.at = 0; },
     table() { openDesk('marks', desk.texts[0].id); },

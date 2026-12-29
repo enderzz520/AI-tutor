@@ -4,9 +4,9 @@
 // Language kinds whose whole sentence was checked and does not give the answer away.
 // A kind that is not in this list, including any kind added later, is read as the instruction only.
 const ALOUD = new Set(['verb', 'class', 'pron', 'prep', 'conj', 'art', 'comp', 'plural', 'same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc', 'both', 'exact']);
-const LEAVES = new Set(['next', 'right', 'wrong', 'marked', 'step', 'toOrder', 'choose', 'checked', 'redo', 'lesson',
+const LEAVES = new Set(['next', 'another', 'right', 'wrong', 'marked', 'step', 'toOrder', 'choose', 'checked', 'redo', 'lesson',
   'forward', 'mend', 'found', 'added', 'leaveOut', 'toOld', 'chosen', 'wroteBetter', 'swap', 'againDone', 'pause', 'swapped',
-  'copied', 'copyAgain', 'copyLeave', 'copyGreen', 'stopsDone', 'putStops', 'greenPen', 'burstDone']); // from the second line on: step 4 of a text (writing-better.js), and the end of ten minutes in one go (writing-burst.js)
+  'copied', 'copyAgain', 'copyLeave', 'copyGreen', 'stopsDone', 'putStops', 'greenPen', 'burstDone', 'what', 'goOn', 'burstWords']); // from the second line on: step 4 of a text (writing-better.js), and the end of ten minutes in one go (writing-burst.js)
 const SUM_SAY = {
   within10: 'add and take away small numbers',
   add20: 'add by making 10',
@@ -138,19 +138,14 @@ function gotRight(q) {
 }
 
 // One true thing from this practice. One right answer is not the same as knowing it. Examples and wrong answers do not count.
-// A sum comes before a story, a picture, or a word.
+// The hardest one: by the year of its point on the map, then by its own level. Challenges have no point: they are the hardest. A word comes before the sums of the first year.
+const hardness = q => q.kind === 'challenge' ? 5 : q.kind === 'word' ? 1.5 : (INDEX.byId[topicOf(q)]?.level ?? 2.5) + (q.level ?? 1) / 10;
 let wonFrom = []; // the questions of the practice that was just finished, for growth.js
 function wonLine(items) {
   wonFrom = items;
   const real = (Array.isArray(items) ? items : []).filter(q => q && !q.example && q.ok === true);
-  const last = kind => { for (let i = real.length - 1; i >= 0; i--) if (kind(real[i])) return real[i]; };
-  const math = last(q => q.kind === 'math' && q.text);
-  if (math) return 'Today you worked out ' + sumShown(math.text) + '.';
-  const story = last(q => q.kind === 'think' && gotRight(q)) ?? last(q => (q.kind === 'made' || q.kind === 'challenge') && gotRight(q));
-  if (story) return gotRight(story);
-  const word = last(q => q.kind === 'word' && q.id);
-  if (word) return 'Today you spelled ' + word.id + '.';
-  return '';
+  const line = q => q.kind === 'math' ? q.text && 'Today you worked out ' + sumShown(q.text) + '.' : q.kind === 'word' ? q.id && 'Today you spelled ' + q.id + '.' : ['think', 'made', 'challenge'].includes(q.kind) ? gotRight(q) : '';
+  return real.map(q => ({ n: hardness(q), says: line(q) })).filter(x => x.says).reduce((best, x) => x.n >= best.n ? x : best, { n: -1, says: '' }).says; // of two the later one
 }
 
 const CHILD = {

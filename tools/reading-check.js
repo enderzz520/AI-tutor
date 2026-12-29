@@ -67,7 +67,7 @@ function litInView() {
         // go: which wrong answer this is, or 0 for the right one
         const give = async go => {
           if (q.choices) await page.locator(`[data-pick="${(q.answer + go) % q.choices}"]`).tap();
-          else if (q.order) for (const i of go ? [...q.answer].reverse() : q.answer) await page.locator(`[data-turn="${i}"]`).tap();
+          else if (q.order) for (const i of go ? [...q.answer].reverse() : q.answer) { const b = page.locator(`[data-turn="${i}"]`); if (await b.isEnabled()) await b.tap(); }
           else {
             const s = page.locator(`[data-s="${q.answer > 2 ? q.answer - go : q.answer + go}"]`);
             await s.scrollIntoViewIfNeeded();

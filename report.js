@@ -13,7 +13,11 @@ const REPORT = (() => {
   const MOST = 3, PIC = 8000, TEXT = 700, ROOM = 300000; // questions for each point, characters for a picture, for a text, and for everything together
   const plain = html => String(html ?? '').replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const UNSURE = '说还不会';
-  const number = (q, x) => q.dial !== undefined ? PICTURES.TOOLS.digital(x) : q.unit === '$' ? `$${x}` : [x, q.unit].filter(p => p || p === 0).join(' ');
+  // Questions that belong to no knowledge point, by the name they are kept under. They are never the weakest, but a grown-up can still look at them
+  const OTHERS = { hear: '听故事', sounds: '看词读音、音的写法', word: '拼写', dict: '听写整句', think: '思考题', quick: '快算', lesson: '小课', write: '写作小练习' };
+  const otherOf = kind => ({ which: 'sounds', build: 'sounds', decode: 'sounds' })[kind] ?? (Object.hasOwn(OTHERS, kind) ? kind : null);
+  const isKept = topic => topic === 'challenge' || Object.hasOwn(OTHERS, topic) || Object.hasOwn(POINT_WORDS, topic);
+  const number = (q, x) => q.dial !== undefined ? PICTURES.TOOLS.digital(x) : q.unit === '$' ? `$${x}` : [x, q.unit && PICTURES.unitOf(q.unit, x)].filter(p => p || p === 0).join(' ');
   // The maths questions that are answered with cards or steps, see maths-forms.js. Their answer is a number that says nothing to a grown-up.
   function formMiss(q) {
     const { on, digits } = MATHS_FORMS, card = c => plain(q.cards[c - 1]?.t ?? '（空）'), step = ([l, w]) => `第 ${l} 步：${plain(q.whys[w - 1] ?? '')}`;
@@ -24,11 +28,13 @@ const REPORT = (() => {
   function miss(item, date) {
     const cut = o => Object.fromEntries(Object.entries({ date, ...o }).filter(([k, v]) => v !== undefined && (!/pic$/i.test(k) || v && v.length <= PIC)).map(([k, v]) => [k, /pic$/i.test(k) ? v : String(v).slice(0, TEXT)]));
     if (item.kind === 'word') return cut({ ask: `听写：${WORDS[item.id].replace(new RegExp(`\\b${item.id}\\b`, 'i'), '____')}`, said: item.tries?.[0] ?? (item.wrote ? '' : UNSURE), right: item.id });
-    if (item.kind === 'dict') return cut({ ask: '听写整句', said: item.tries?.[0] ?? '', right: SENTENCES.find(s => s.id === item.id).text });
+    if (item.kind === 'dict') return cut({ ask: '听写整句', said: `没写对：${[...new Set(item.slips ?? []), item.marks?.[0] === false && !item.slips && '单词', item.marks?.[1] === false && '大写', item.marks?.[2] === false && '标点'].filter(Boolean).join('、')}`, right: SENTENCES.find(s => s.id === item.id).text });
     if (item.kind === 'read' || item.kind === 'short') {
       const q = readQuestion(item), tell = x => x === undefined || x === null ? '' : q.choices ? q.choices[x].text : q.order ? x.map(i => q.order[i]).join(' → ') : READING.sentences(q.passage)[x];
-      return cut({ ask: `《${q.passage.title}》${plain(q.text)}`, said: plain(tell(item.missed)), right: plain(tell(q.answer)) });
+      return cut({ ask: `《${q.passage.title}》${plain(q.text)}`, said: plain(tell(item.missed ?? item.given)), right: plain(tell(q.answer)) });
     }
+    if (item.kind === 'which') { const { word, marked, wrong } = SOUNDS[item.id].asks[item.n], all = [word, ...wrong.map(w => marked.replace(/\[.*\]/, w))]; return cut({ ask: `Which spelling is right? (${word})`, among: item.order.map(i => all[i]).join(' / '), said: all[item.order[item.given]] ?? UNSURE, right: word }); }
+    if (item.kind === 'build') return cut({ ask: '听一个词，把字母放进格子，一格一个音', said: item.put.map(i => item.tiles[i] ?? '_').join('-'), right: SOUND_WORDS.find(w => w.word === item.id).parts.join('-') });
     if (item.fix) return cut({ ask: `${item.text} ${item.sentence}`, said: item.slips ? `点错了 ${item.slips} 次${item.wrongs ? `：${item.wrongs.join('，')}` : ''}` : UNSURE, right: item.fix.map(f => `${f.shown} → ${f.choices[f.answer].text}`).join('；') });
     if (item.form) return cut({ ...formMiss(item), pic: item.picture || undefined });
     const q = item, given = q.given ?? q.missed ?? null, toldAll = q.kind === 'challenge' && q.told > 2, chosen = x => typeof x === 'string' ? x : q.choices[x].pic ? `图 ${PICTURES.letter(x)}` : plain(q.choices[x].text);
@@ -37,8 +43,14 @@ const REPORT = (() => {
     const sentence = !q.sentence ? '' : q.inside?.mark ? q.inside.parts.map(([text, i]) => i === null ? text : ` [${q.choices[i].text}]`).join('') : q.write && !q.tap ? q.sentence.split(' ').map((w, i) => i === q.answer ? `[${w}]` : w).join(' ') : q.sentence.replace(/\*(\w+)/, '[$1]');
     const among = q.choices && !q.tap && !q.write && !q.choices[0].pic ? q.choices.map(c => plain(c.text)).join(' / ') : '';
     return cut({ ask: [plain(q.text), sentence].filter(Boolean).join(' '), among: among.length < 90 && among || undefined, pic: q.picture || undefined,
-      said: given === null || toldAll ? toldAll ? '看了完整讲解，没有自己答' : UNSURE : q.write && given === q.answer ? q.tap ? '找对了是哪个词，改的时候写错了' : '' : q.choices ? chosen(given) : number(q, given), right: q.write || (q.choices ? chosen(q.answer) + (q.inside?.right ? ` → ${q.inside.right}` : '') : number(q, q.answer)),
+      said: toldAll ? '看了完整讲解，没有自己答' : q.write && q.tries?.length ? `${q.tap ? '找对了是哪个词，写成了 ' : ''}${q.tries[0]}` : given === null ? UNSURE : q.choices ? chosen(given) : number(q, given), right: q.write || (q.choices ? chosen(q.answer) + (q.inside?.right ? ` → ${q.inside.right}` : '') : number(q, q.answer)),
       saidPic: given === null || toldAll ? undefined : q.choices?.[given]?.pic, rightPic: q.choices?.[q.answer]?.pic });
+  }
+  // One story or one round of words has many questions: each wrong one is kept by itself
+  function misses(item, date) {
+    if (item.kind === 'hear') { const t = LISTENING.find(t => t.id === item.id); return item.got.flatMap((ok, n) => { const [ask, right, wrong, , form] = t.ask[n], pick = item.picks?.[n]; return ok ? [] : [{ date, ask: `听《${t.title}》：${ask}`, said: String((form ? pick : [right, ...wrong][item.orders[n][pick]]) ?? ''), right: String(right) }]; }); }
+    if (item.kind === 'decode') return item.words.flatMap(([word, , again], n) => { const a = READ_OUT.askOf(word); return again || item.got[n] !== false ? [] : [{ date, ask: a ? `读这个没有意思的词：${word}。哪个词的${a.how === 'ends' ? '结尾' : '开头'}和它一样？` : `读这个词：${word}`, said: a ? item.chose?.[n] || UNSURE : '听了示范，说和自己念的不一样', right: a ? a.words[0] : word }]; });
+    return [miss(item, date)];
   }
   const size = store => JSON.stringify(store).length;
   function keep(store, topic, one) {
@@ -56,7 +68,7 @@ const REPORT = (() => {
     const out = {}, text = x => typeof x === 'string' && x.length <= TEXT;
     if (!store || typeof store !== 'object' || Array.isArray(store)) return out;
     for (const [t, list] of Object.entries(store)) {
-      if (t !== 'challenge' && !Object.hasOwn(POINT_WORDS, t) || !Array.isArray(list)) continue;
+      if (!isKept(t) || !Array.isArray(list)) continue;
       const good = list.filter(m => m && /^\d{4}-\d\d-\d\d$/.test(m.date) && text(m.ask) && text(m.said) && text(m.right)).slice(0, MOST).map(({ date, ask, among, said, right, drawn }) => ({ date, ask, ...(text(among) && { among }), said, right, ...(drawn === true && { drawn }) }));
       if (good.length) out[t] = good;
     }
@@ -73,7 +85,7 @@ const REPORT = (() => {
   function sample(state, topic, today) {
     const rng = repeatable([...topic + today].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 0x5bd1e995), 7)), level = state.topics[topic]?.level ?? 1, ids = table => Object.keys(table).filter(id => table[id] === topic);
     const wrong = SKILL_IDS.filter(id => SKILL_TOPIC[id] === topic).sort((a, b) => (state.math[a]?.stage ?? 9) - (state.math[b]?.stage ?? 9))[0], word = ids(WORD_TOPIC).find(w => state.words[w]?.stage === 0), think = ids(THINK_TOPIC)[0];
-    const item = wrong ? { kind: 'math', id: wrong, ...SKILLS.find(s => s.id === wrong).make(rng) } : word ? { kind: 'word', id: word } : makersOf(topic).length ? { kind: 'made', ...makeQuestion(topic, level, rng, false) }
+    const item = wrong ? { kind: 'math', id: wrong, ...SKILLS.find(s => s.id === wrong).make(rng) } : word ? { kind: 'word', id: word } : makersOf(topic).length ? { kind: 'made', ...makeQuestion(topic, level, rng) }
       : LANGUAGE_TOPICS.includes(topic) ? { kind: 'language', ...makeLanguage(topic, level, rng, new Set()) } : think ? { kind: 'think', id: think, ...THINK.find(t => t.id === think).make(rng) } : null;
     return item && { ...miss({ ...item, given: undefined }, today), sample: true };
   }
@@ -90,22 +102,45 @@ const REPORT = (() => {
     const log = state.log.filter(e => e.date > from && e.date <= to && (e.seconds || e.of)), sum = key => log.reduce((n, e) => n + (e[key] ?? 0), 0), done = log.filter(e => e.done);
     return { days: new Set(done.map(e => e.date)).size, times: done.length, half: log.length - done.length, seconds: sum('seconds'), of: sum('of'), right: sum('right'), wrong: new Set(log.flatMap(mistakes)) };
   }
+  // Listening and reading words are in no log and belong to no knowledge point. Here they get the same shape as the others, with an id of their own (EARS in parent.js).
+  // hear: the last three stories together, less than half right. sounds: groups that went wrong twice in a row (low, see read-aloud.js), or three groups that were mostly wrong at the last try, because older records did not count.
+  // The lane that owns listening may bring a function of its own: it only has to give this list.
+  function ears({ spell: { heard, decode } }, store = {}) {
+    const newest = table => Object.entries(table).sort((a, b) => a[1].date < b[1].date ? 1 : a[1].date > b[1].date ? -1 : 0), sum = (list, key) => list.reduce((n, [, r]) => n + r[key], 0), out = [];
+    const three = newest(heard).slice(0, 3), right = sum(three, 'right'), of = sum(three, 'of');
+    if (three.length === 3 && right * 2 < of) out.push({ id: 'hear', of, right, list: three.map(([id, r]) => ({ id, ...r })), stuck: right * 3 <= of });
+    const wrong = newest(decode).filter(([, r]) => r.right < r.of), most = wrong.filter(([, r]) => r.right * 2 < r.of), bad = wrong.filter(x => x[1].low >= TWICE || most.length >= STUCK && most.includes(x));
+    if (bad.length) out.push({ id: 'sounds', list: bad.map(([id, r]) => ({ id, ...r })), stuck: bad.length >= STUCK });
+    return out.map(e => ({ ...e, ear: true, days: e.stuck ? STUCK : TWICE, times: e.list.length, last: e.list[0].date, asked: store[e.id] ?? [], lesson: null }));
+  }
+  // The same number of mistakes: numbers, sums, times and reading carry the rest, so they come before a small point of grammar
+  const BASIC = ['Number Representation & Place Value', 'Addition & Subtraction', 'Multiplication & Division', 'Reading Comprehension'], OWN_BASIC = ['mt_19j_5AuuQI', 'mt_own_nearest', 'mt_w4wKFP3jud', 'mt_QB4qIGJIIj', 'mt_WZnwITSWr8']; // the last ones are not on the map
+  const isBasic = ({ id, ear }) => !!ear || BASIC.includes(INDEX.byId[id]?.domain) || OWN_BASIC.includes(id);
   // A lesson that is about this, unless it was done in the last week
   function lessonFor(state, topic, today, lessons) {
     const slipped = id => SKILL_TOPIC[id] === topic && state.math[id]?.stage === 0 || THINK_TOPIC[id] === topic && state.log.findLast(e => e.think?.id === id)?.think.ok === false;
     return lessons.find(l => (l.helps.includes(topic) || l.helps.some(slipped)) && !state.lessons.some(d => d.id === l.id && d.date > addDays(today, -WEEK))) ?? null;
   }
+  // A point that Today does not ask for two weeks (pausedPoints in core.js) needs a grown-up. back: the day it comes again.
+  // helped: its lesson was done after the last mistake. On the day of that mistake only a second one counts: Today gives the lesson itself, and the mistake comes after it.
+  // A point without a lesson leaves no trace when somebody helps, so it is on the first screen for one week. Helped ones go to the end, so that the first screen moves on
+  function pauseOf(state, { id, last }, back, today, lessons) {
+    const about = lessons.filter(l => l.helps.some(h => [h, SKILL_TOPIC[h], THINK_TOPIC[h]].includes(id))), done = state.lessons.filter(d => about.some(l => l.id === d.id));
+    return { back, stuck: true, lesson: about.find(l => !done.some(d => d.id === l.id && d.date > addDays(today, -WEEK))) ?? about[0] ?? null,
+      helped: about.length ? done.some(d => d.date > last) || done.filter(d => d.date === last).length > 1 : addDays(last, WEEK) <= today };
+  }
   function build(state, store, today, lessons = []) {
+    const paused = pausedPoints(state, today);
     const progress = progressOf(state), at = id => progress[id] ?? state.topics[id], sum = summary(state, today), last = addDays(today, -WEEK);
     const week = span(state, last, today), before = span(state, addDays(last, -WEEK), last), days = {}, now = {}; // now: mistakes this week
     for (const e of state.log) if (e.date > addDays(today, -2 * WEEK) && e.date <= today) for (const id of mistakes(e)) { (days[id] ??= new Set()).add(e.date); if (e.date > last) now[id] = (now[id] ?? 0) + 1; }
     const times = id => Math.max(now[id] ?? 0, (store[id] ?? []).filter(m => m.date > last && m.date <= today).length); // the log has a point once for each practice
     const weak = Object.entries(days).map(([id, set]) => ({ id, days: set.size, times: times(id), last: [...set].sort().at(-1), stuck: set.size >= STUCK || times(id) >= TWICE }))
-      .filter(({ id, stuck }) => { const r = at(id); return r && (stuck ? r.stage < MASTERED : !r.stage); })
-      .sort((a, b) => b.stuck - a.stuck || b.days - a.days || b.times - a.times || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0) || (INDEX.byId[a.id]?.level ?? 9) - (INDEX.byId[b.id]?.level ?? 9))
-      .map(x => ({ ...x, asked: originals(state, store, x.id), lesson: lessonFor(state, x.id, today, lessons) }));
+      .filter(({ id, stuck }) => { const r = at(id); return paused.has(id) || r && (stuck ? r.stage < MASTERED : !r.stage); })
+      .map(x => ({ ...x, asked: originals(state, store, x.id), lesson: lessonFor(state, x.id, today, lessons), ...(paused.has(x.id) && pauseOf(state, x, paused.get(x.id), today, lessons)) })).concat(ears(state, store))
+      .sort((a, b) => !!a.helped - !!b.helped || b.stuck - a.stuck || b.days - a.days || b.times - a.times || isBasic(b) - isBasic(a) || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0) || (INDEX.byId[a.id]?.level ?? 9) - (INDEX.byId[b.id]?.level ?? 9));
     const grown = sum.mastered;
-    return { count: state.log.filter(e => e.done).length, week, before, weak, grown, fixed: [...before.wrong].filter(id => !week.wrong.has(id) && at(id)?.stage >= 1 && !grown.includes(id)),
+    return { count: state.log.filter(e => e.done).length, week, before, weak, top: weak.find(w => !w.helped), grown, fixed: [...before.wrong].filter(id => !week.wrong.has(id) && at(id)?.stage >= 1 && !grown.includes(id)),
       looks: sum.maybe, progress };
   }
 
@@ -187,7 +222,7 @@ const REPORT = (() => {
       }
       const said = new Set(), kind = english ? 'language' : 'made', had = items.length;
       for (let i = 0; !make && other && items.length < SIZE && i < 30; i++) {
-        const q = english ? makeLanguage(topic, level(kind), rng, new Set([...said, ...(i < 15 ? state.said : [])])) : makeQuestion(topic, level(kind), rng, false);
+        const q = english ? makeLanguage(topic, level(kind), rng, new Set([...said, ...(i < 15 ? state.said : [])])) : makeQuestion(topic, level(kind), rng);
         if (!q || !english && i < 25 && items.some(x => x.text === q.text && x.picture === q.picture)) continue;
         for (const k of q.keys ?? []) said.add(k);
         items.push({ kind, id: topic, fill: items.length > had || early(state.topics[topic]), ...q });
@@ -205,7 +240,7 @@ const REPORT = (() => {
     return 'on';
   }
 
-  return { ENOUGH, MOST, ROOM, miss, keep, bare, clean, take, originals, sample, how, build, areas, pace, weeks, monthsLeft, practise, ahead };
+  return { ENOUGH, MOST, ROOM, OTHERS, otherOf, isKept, miss, misses, keep, bare, clean, take, originals, sample, how, ears, build, areas, pace, weeks, monthsLeft, practise, ahead };
 })();
 
 if (typeof module !== 'undefined') module.exports = REPORT;

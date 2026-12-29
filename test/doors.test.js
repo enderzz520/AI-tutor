@@ -61,17 +61,18 @@ test('what was left yesterday does not go on: a new practice, and the answers st
   while (s.session.items[s.session.pos].example || s.session.items[s.session.pos].kind === 'quick') step(s, true, rng);
   const { id } = s.session.items[s.session.pos];
   step(s, false, rng);
+  const { stage } = s.topics[id];
+  assert.ok(stage <= 1, 'wrong: back to the beginning, or asked again tomorrow when it was known');
   C.openDoor(s, START, 'today', rng);
   C.openDoor(s, C.addDays(START, 1), 'maths', rng);
-  assert.deepEqual([s.session.date, s.session.pos, s.topics[id].stage], [C.addDays(START, 1), 0, 0]);
+  assert.deepEqual([s.session.date, s.session.pos, s.topics[id].stage], [C.addDays(START, 1), 0, stage]);
 });
 
-test('today after the first half of the start is a mixed practice, and the second half waits for another day', () => {
+test('today goes on after the first half of the start with a mixed practice, and the second half waits for another day', () => {
   const s = C.newState(), rng = seeded(1);
-  assert.equal(live(s, START, () => true, rng).kind, 'check');
-  assert.ok(!s.log.at(-1).day, 'today is not done yet');
-  const { kind, day } = live(s, START, () => true, rng);
-  assert.deepEqual([kind, day], ['practice', 'language'], 'and a short one, without a text');
+  const { items } = live(s, START, () => true, rng); // a short first half goes straight on, so that the day is not too short
+  assert.deepEqual(s.log.map(e => [e.kind, e.day, e.done]), [['check', undefined, true], ['practice', 'language', true]], 'and a short one, without a text');
+  assert.ok(!items.some(i => i.kind === 'read' && !i.line));
   assert.equal(live(s, C.addDays(START, 1), () => true, rng).kind, 'check');
   assert.ok(s.placement.done);
 });

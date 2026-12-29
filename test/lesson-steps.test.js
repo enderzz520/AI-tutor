@@ -180,3 +180,16 @@ test('tools/tall-steps.js has the questions that need the most room', () => {
   }
   for (const at in most) assert.ok(listed[at] >= most[at], `${at}: ${most[at]}, listed ${listed[at]}`);
 });
+
+test('the first wrong try at a question done alone is told to the parent page, in every lesson made of steps', () => {
+  for (const f of ['lesson-maths', 'lesson-maths-2', 'lesson-english', 'lesson-reading', 'lesson-writing']) require(`../${f}.js`);
+  const all = require('../lessons.js').LESSONS.filter(l => l.alone), told = []; assert.ok(all.length > 25); globalThis.noteSlip = (ask, said, right, pic) => told.push({ ask, said: String(said), right: String(right), pic });
+  for (const lesson of all) for (const seed of [1, 2, 3]) {
+    const made = lesson.make(seeded(seed)); made.alone.forEach((p, index) => {
+      const l = { ...newSteps(lesson, seeded(seed)), ...made, part: 'alone', index, work: null }, { want, data } = stepOf(lesson, l), n = told.length, wrong = data ? want % data.choices.length + 1 : want + 1;
+      stepsCheck(lesson, l, wrong); stepsCheck(lesson, l, wrong); assert.equal(told.length, n + 1, 'once'); const m = told.at(-1);
+      assert.ok(m.ask.trim().length > 8 && m.said && m.right && m.said !== m.right, `${lesson.id}: ${JSON.stringify(m)}`); assert.doesNotMatch(m.ask + m.said + m.right, /undefined|null|NaN|\[object/, lesson.id);
+    });
+  }
+  delete globalThis.noteSlip;
+});

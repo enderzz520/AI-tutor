@@ -1,7 +1,7 @@
 /* The Writing door, and the handwriting on the parent page. The colours, buttons and the writing area come from style.css. */
 .writer { --line: #d8c7a6; --panel: #f8f0de; height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: #fffdf8; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .writer button { border-radius: 20px 15px 22px 14px / 15px 21px 14px 19px; }
-.bar { flex: none; display: flex; align-items: center; gap: 18px; min-height: 60px; padding: 5px 16px 5px 10px; border-bottom: 2px solid var(--line); background: var(--panel); }
+.bar { flex: none; display: flex; align-items: center; gap: 18px; min-height: 60px; padding: 8px 16px 5px 10px; border-bottom: 2px solid var(--line); background: var(--panel); }
 .bar button { min-height: 48px; padding: 4px 18px; font-size: 20px; }
 .bar .hear, .bar .go { margin-left: auto; }
 .bar .hear + .go, .bar .hear + button { margin-left: 0; }
@@ -209,3 +209,20 @@
 .writer .empty { box-shadow: 0 0 0 5px var(--again); border-radius: 8px; }
 .writer .empty.pad canvas { box-shadow: none; }
 @media (orientation: landscape) { .step-3 .small-plan .ink { width: 84%; } }
+/* The first screen of the door, when something new would begin */
+.writer.offers .middle button { width: min(100%, 560px); min-height: 96px; padding: 12px 24px; }
+.writer.offers .middle small { display: block; margin-top: 4px; font-size: 18px; font-weight: 400; }
+.writer .next-length { margin: 0; font-size: 20px; font-weight: 700; color: #2a5f86; }
+.writer .lengths { margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; list-style: none; font-size: 18px; }
+.writer .lengths li { padding: 6px 14px; border: 2px solid var(--line); border-radius: 12px; color: var(--soft); }
+.writer .lengths .past { background: #d9efd0; }
+.writer .lengths .now { background: #fdeeb5; color: inherit; font-weight: 700; }
+.writer .lengths li + li::before { content: '→'; margin: 0 8px 0 -4px; }
+/* Back after some days: the plan and the writing so far */
+.writer .recap-sides { flex: 1; min-height: 0; padding: 8px 32px; display: flex; justify-content: center; gap: 28px; }
+.writer .recap-sides section { flex: 1 1 0; min-width: 0; max-width: 620px; min-height: 0; overflow-y: auto; }
+.writer .recap-sides h2 { margin: 0 0 6px; font-size: 20px; }
+.writer .recap-sides ul { margin: 0 0 10px; padding-left: 22px; font-size: 19px; line-height: 1.35; }
+.writer .recap-sides .ink { width: 100%; }
+.writer .move { flex: none; margin: 0; padding: 8px 32px 0; text-align: center; font-size: 19px; color: #2a5f86; }
+.writer .recap-sides .small-plan { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }

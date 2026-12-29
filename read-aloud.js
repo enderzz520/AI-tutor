@@ -6,17 +6,25 @@
 //   → null: not yet (where to start is not finished), or one of the three was done today already. Otherwise
 //   → { part: 'hear' | 'aloud' | 'decode', minutes, seconds, item }
 //   Either put the item into the practice:   session.items.push(t.item)    It works there like every other question; its kind is t.part.
-//     Count t.seconds for it: estimate() of core.js does not know these kinds (or add READ_OUT.SECONDS to the table SECONDS there).
+//     Count t.seconds for it: estimate() of core.js does not know these kinds (or use READ_OUT.secondsOf(item)).
 //   Or show a button that goes straight to it:   <button data-do="readOut" data-part="${t.part}">
 //   Call it once a day. By the dates in the records it gives a child who is not sure of the sounds yet: each of the three in turn, so every one at least twice in 7 days.
 //   Everybody else: 3 stories, 3 times reading aloud, and once reading words. Days without practice do not break it.
 //   Today does this: quietPart() in core.js. In there the item also has calm: true.
 if (typeof module !== 'undefined') { Object.assign(globalThis, require('./words.js')); Object.assign(globalThis, require('./words-2.js'), require('./listening.js'), require('./read-aloud-data.js'), require('./read-aloud-ask.js')); }
 //
+// FOR THE PARENT PAGE: what is weak in listening and in reading words.
+//   const w = READ_OUT.weak(state);   → { listening, sounds, words }
+//   listening: null, or { right, of, stories: [{ id, title, date, right, of }, …] } when the newest three stories together have less than half right (first tries only). Null too when there were fewer than three.
+//   sounds: [{ group, times, slip }] the groups of sounds (names as in SOUNDS of words-2.js) that were not all right two times in a row or more, the most often first. times: how many in a row. slip: [silly word, the word that the child took for it ('' for "not sure")] or null.
+//   words: the words that were chosen wrong after reading a piece aloud, or that a grown-up crossed out in the weekly check, and that have not been right since, the oldest first.
+//
 // AFTER A SHORT TEXT (Today): three of its lines, read aloud, about a minute.
 //   const l = READ_OUT.linesAfter(textId, state);   → null: not yet, done before, or no three lines are worth it. Otherwise { part: 'lines', minutes, seconds, item }. Put l.item into the practice, as above.
 const READ_OUT = (() => {
-  const SECONDS = { hear: 110, aloud: 300, decode: 150, lines: 60 }; // decode: the child also listens to three words after each silly one, and builds one word sound by sound
+  const SECONDS = { hear: 110, aloud: 300, decode: 180, lines: 60 }; // decode: the child also listens to three words after each silly one, two times, and builds one word sound by sound
+  const LONGER = [0, 40, 80, 120]; // a longer story, by step: 23 seconds more for every 50 words, and 17 for every question more
+  const secondsOf = item => SECONDS[item.kind] + (item.kind === 'hear' ? LONGER[stepOf(LISTENING.find(t => t.id === item.id)) - 1] : 0);
   const days = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
   const shuffled = (rng, list) => list.map(x => [rng(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   const latest = records => Object.values(records).reduce((d, r) => r.date > d ? r.date : d, '');
@@ -35,7 +43,8 @@ const READ_OUT = (() => {
     if (last.hear && wrote > last.hear && !unsure(state) && days(last.hear, today) < 6) last.hear = wrote;
     const often = unsure(state) ? { decode: 1, hear: 1, aloud: 1 } : { hear: 3, aloud: 3, decode: 1 };
     const part = Object.keys(often).map(p => [last[p] ? Math.min(days(last[p], today), 30) * often[p] : 100, p]).reduce((a, b) => b[0] > a[0] ? b : a)[1];
-    return { part, minutes: Math.round(SECONDS[part] / 60), seconds: SECONDS[part], item: item(part, state, rng) };
+    const it = item(part, state, rng), seconds = secondsOf(it);
+    return { part, minutes: Math.round(seconds / 60), seconds, item: it };
   }
   // long: a story of two minutes may come. Only the Listen door has the time for it
   const item = (part, state, rng = Math.random, long = false) => ({ hear: hearItem, aloud: aloudItem, decode: decodeItem })[part](state, rng, long);
@@ -78,17 +87,23 @@ const READ_OUT = (() => {
   }
 
   // ---------- A story to listen to ----------
-  // The level goes up when the last three stories of a level went well, and down when they went badly
-  function hearLevel({ spell: { heard } }) {
-    const last = level => LISTENING.filter(t => t.level === level && heard[t.id]).map(t => heard[t.id]).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 3), share = list => list.reduce((n, r) => n + r.right, 0) / list.reduce((n, r) => n + r.of, 0);
-    let level = 1;
-    while (level < 3 && last(level).length === 3 && share(last(level)) >= .8) level++;
-    return level > 1 && last(level).length === 3 && share(last(level)) < .5 ? level - 1 : level;
+  // The pieces get longer in steps: 1 is about 50 words, then about 100, 150 and 200. One step up when the last three pieces of a step went well, one down when they went badly, until three of the step below went well again
+  const stepOf = t => t.step ?? 1, LAST_STEP = 4;
+  function hearStep({ spell: { heard } }) {
+    const newest = list => list.map(t => heard[t.id]).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 3), last = (step, after = '') => newest(LISTENING.filter(t => !t.long && stepOf(t) === step && heard[t.id]?.date > after));
+    const share = list => list.length < 3 ? null : list.reduce((n, r) => n + r.right, 0) / list.reduce((n, r) => n + r.of, 0), well = list => share(list) >= .8;
+    const top = Math.max(1, ...LISTENING.filter(t => !t.long && heard[t.id]).map(stepOf));
+    if (well(last(top))) return Math.min(top + 1, LAST_STEP);
+    let step = top; // a short piece in between does not count for a longer step
+    for (let here = last(step); step > 1 && here.length === 3 && share(here) < .5 && !well(last(step - 1, here.find(r => r.right * 2 < r.of).date)); here = last(step)) step--;
+    return step;
   }
   function hearItem(state, rng, long) {
-    const level = hearLevel(state), { heard } = state.spell, day = list => list.reduce((d, t) => heard[t.id]?.date > d ? heard[t.id].date : d, ''), of = yes => LISTENING.filter(t => !!t.long === yes);
-    const two = long && level === 3 && day(of(true)) <= day(of(false)); // turn by turn, a long one and a short one
-    const near = of(two).sort((a, b) => Math.abs(a.level - level) - Math.abs(b.level - level) || a.level - b.level);
+    const step = hearStep(state), { heard } = state.spell, day = list => list.reduce((d, t) => heard[t.id]?.date > d ? heard[t.id].date : d, ''), of = yes => LISTENING.filter(t => !!t.long === yes);
+    const two = long && step === LAST_STEP && day(of(true)) <= day(of(false)); // turn by turn, one of two minutes and a shorter one
+    // In Today a longer story and a short one take turns, so that listening does not take the time of something else. The short ones that are hardest come first
+    const last = LISTENING.filter(t => heard[t.id]).sort((a, b) => heard[a.id].date < heard[b.id].date ? 1 : -1)[0], brief = !long && step > 1 && stepOf(last) > 1;
+    const near = brief ? of(false).filter(t => stepOf(t) === 1).sort((a, b) => b.level - a.level) : of(two).sort((a, b) => Math.abs(stepOf(a) - step) - Math.abs(stepOf(b) - step) || stepOf(a) - stepOf(b));
     const id = oldest(near.map(t => t.id), heard), t = LISTENING.find(t => t.id === id);
     return { kind: 'hear', id, plays: 0, got: [], orders: t.ask.map(() => shuffled(rng, [0, 1, 2, 3])) };
   }
@@ -111,18 +126,27 @@ const READ_OUT = (() => {
   const lastCheck = ({ spell: { check } }) => Object.entries(check).sort((a, b) => a[0] < b[0] ? 1 : -1)[0]?.[1];
   const missedWords = state => { const c = lastCheck(state); return c && !c.done && c.wrong.length ? c : null; };
   // The parts of reading aloud, and in which one the child is. Without a recording there is nothing to listen to; one that only plays as a whole has no lines
-  const HARD_LINES = 3;
+  const HARD_LINES = 2, HARD_WORDS = 3; // so many are practised at most: the three words at the end need their time too
   function aloudPart({ step, round, live, whole, warm }) {
     const parts = [...(warm ? ['warm'] : []), 'read', ...(live ? [] : ['listen', ...(whole ? [] : ['lines'])]), 'words', 'again'];
-    const now = round ? 'again' : { warm: 'warm', whole: 'listen', hear: 'lines', tap: 'words', word: 'words' }[step] ?? 'read';
+    const now = round ? 'again' : { warm: 'warm', whole: 'listen', hear: 'lines', tap: 'words', word: 'words', quiz: 'words' }[step] ?? 'read';
     return [parts.indexOf(now) + 1, parts.length];
   }
+  // After the reading: three words of the piece that the page can check, and before them the one that has waited longest from another piece. PIECE_ASKS: read-aloud-ask.js
+  const quizAsk = word => ({ how: 'same', words: Object.values(PIECE_ASKS).flat().find(([w]) => w === word) });
+  function quizWords(id, { spell: { tricky } }) {
+    const own = PIECE_ASKS[id].map(([w]) => w), [old] = byDate(tricky).filter(w => !own.includes(w));
+    return [...(old ? [old] : []), ...own];
+  }
+  const byDate = table => Object.keys(table).sort((a, b) => table[a] < table[b] ? -1 : table[a] > table[b] ? 1 : 0);
+  const mostHard = (id, state) => HARD_WORDS - (quizWords(id, state).length - 3); // a word from another day takes the time of one of these
+
   // What stands at the top instead of "Last one", when one question has many parts. Null: the usual number
   function says({ items, pos, door }) {
     const q = items[pos];
     if (q.kind === 'pick') return 'Pick one';
     if (pos < items.length - 1 || !['aloud', 'hear', 'dict'].includes(q.kind)) return null;
-    const [n, of] = q.kind === 'aloud' ? aloudPart(q) : q.kind === 'dict' ? [q.wrote || q.shown ? 2 + (q.step ?? 0) : 1, 4 + (q.hard?.length ?? 2)] : [q.tell ? 3 : q.ready ? 2 : 1, 3];
+    const [n, of] = q.kind === 'aloud' ? aloudPart(q) : q.kind === 'dict' ? q.by === 'keys' ? [1 + (q.step ?? 0), 3 + q.hard.length] : [q.wrote || q.shown ? 2 + (q.step ?? 0) : 1, 4 + (q.by ? 0 : q.hard?.length ?? 2)] : [q.tell ? 3 : q.ready ? 2 : 1, 3];
     return `Part ${n} of ${of}`;
   }
   // How a word comes apart: { parts, how }. how: sounds, ed, beats, or odd (look at it as a whole). parts joined are the word again
@@ -200,9 +224,10 @@ const READ_OUT = (() => {
 
   // ---------- Reading words ----------
   const WORDS_EACH = 8, TEACH = 2; // so many words, and at most so many sounds taught again at the end
-  // Which of three words sounds like it: { how: 'ends' or 'starts', words }. The right one is the first
-  const askOf = word => { const a = SILLY_ASKS[word]; return a && (a.how === 'ends' ? { how: a.how, words: [rhymeOf(word), ...a.words] } : a); };
-  const isSilly = word => Object.values(SILLY).some(l => l.some(([w]) => w === word));
+  // Which of three words sounds like it: { how: 'ends', 'starts' or 'two', words }. The right one is the first. n: 0, and 1 for the second time, with other words
+  const askOf = (word, n = 0) => SILLY_ASKS[word]?.[n];
+  const slipAsk = ([word, chose]) => SILLY_ASKS[word]?.find(a => !chose || a.words.slice(1).includes(chose)); // the question in which a wrong word was chosen
+  const isSilly = word => !WORDS[word]; // also one that is no longer in SILLY: it can still be in a practice that was begun before
   const rhymeOf = word => Object.values(SILLY).flat().find(([w]) => w === word)?.[1];
   // Sounds that were taught or practised here. Too few: the easiest ones that come first
   function soundsFor({ spell: { taught, decode }, words, placement }) {
@@ -215,7 +240,8 @@ const READ_OUT = (() => {
   // Each of four sounds twice: a real word, then one that does not exist
   function decodeItem(state, rng) {
     const words = soundsFor(state).slice(0, WORDS_EACH / 2).flatMap(g => [[shuffled(rng, realWords(g))[0], g], [shuffled(rng, SILLY[g])[0][0], g]]);
-    return { kind: 'decode', words: [...words.filter(([w]) => !isSilly(w)), ...words.filter(([w]) => isSilly(w))], got: [], ladder: { group: words[0][1], step: 0 } };
+    const old = byDate(state.spell.tricky).slice(0, 2), real = words.filter(([w]) => !isSilly(w)); // words that were wrong in reading aloud come first, each in place of a real word
+    return { kind: 'decode', words: [...real.slice(0, real.length - old.length), ...words.filter(([w]) => isSilly(w))], got: [], ladder: { group: words[0][1], step: 0 }, ...(old.length && { step: 'quiz', quiz: { words: old, got: [] } }) };
   }
   // After the eight: every sound that was wrong is shown again, and then one more word with it
   function teachAgain(it, rng) {
@@ -227,31 +253,46 @@ const READ_OUT = (() => {
     for (const g of wrong) it.words.push([shuffled(rng, SILLY[g].map(x => x[0]).filter(w => !used.includes(w)))[0], g, 'teach']);
   }
 
+  const quizLeft = q => q.kind === 'decode' && q.step === 'quiz' ? q.quiz.words.length - q.quiz.got.length : 0;
   const onLadder = q => Number(!!q.ladder && !q.ladder.done); // before the words: one that is built from its sounds
   // The dots at the top belong to what is on the screen: the parts of a story or a piece, or the words of this part, not everything that was done behind the Listen door today. { done, left }, or null: as usual
   function along({ items, pos, door, from = 0 }) {
     const part = says({ items, pos, door })?.match(/^Part (\d+) of (\d+)$/);
-    const q = items[pos], read = door === 'listen' && q.kind === 'decode' ? q.got.length + Number(!!q.ladder?.done) : 0; // the words of Read words are one question
+    const q = items[pos], read = door === 'listen' && q.kind === 'decode' ? q.got.length + Number(!!q.ladder?.done) + (q.quiz?.got.length ?? 0) : 0; // the words of Read words are one question
     return part ? { done: part[1] - 1, left: part[2] - part[1] + 1 } : door === 'listen' && (from || read) && q.kind !== 'pick' ? { done: pos - from + read, left: items.length - pos + extra({ items, pos }) } : null;
   }
 
   // Reading words is one item with many words. So many more are to go than there are items: for the number at the top (roadView) and on the button of Today
-  const extra = ({ items, pos }) => items.slice(pos).reduce((n, q) => n + (q.kind === 'decode' && q.ok === undefined ? q.words.length - q.got.length - 1 + onLadder(q) : 0), 0);
+  const extra = ({ items, pos }) => items.slice(pos).reduce((n, q) => n + (q.kind === 'decode' && q.ok === undefined ? q.words.length - q.got.length - 1 + onLadder(q) + quizLeft(q) : 0), 0);
 
   // ---------- Records ----------
-  const fresh = () => ({ read: {}, decode: {}, check: {}, lines: {} }); // check: date: { id, wrong: words, marks: [exact, stops, voice], done: the words were practised }. read: piece: { date, times, stuck, words, seconds: first and last time }. redo: a recording was not right and was asked for again: [why, whether the second one was]. decode: sound: { date, right, of, seen, slip }. lines: text: { date, redo }
+  const fresh = () => ({ read: {}, decode: {}, check: {}, tricky: {}, lines: {} }); // check: date: { id, wrong: words, marks: [exact, stops, voice], done: the words were practised }. read: piece: { date, times, stuck, words, seconds: first and last time }. redo: a recording was not right and was asked for again: [why, whether the second one was]. decode: sound: { date, right, of, seen, slip }. lines: text: { date, redo }. read has ear: [right, of] of the words that the page checked. tricky: word: since when it is wrong. decode has low: how many times in a row it was not all right, from 2 on
   function record({ spell }, it, today) {
     if (it.kind === 'aloud') {
       if (it.warm) for (const c of Object.values(spell.check)) if (c.id === it.from) c.done = true;
       const old = spell.read[it.id], seconds = (it.took ?? []).filter(Boolean).map(s => Math.min(Math.max(Math.round(s), 1), 900));
-      spell.read[it.id] = { date: today, times: Math.min((old?.times ?? 0) + 1, 999), stuck: (it.hard ?? []).length, words: (it.hard ?? []).slice(0, 20), seconds: old?.seconds.length ? [old.seconds[0], ...seconds.slice(-1)] : seconds.slice(0, 2), ...redone((it.redo ?? []).filter(Boolean).at(-1)) };
+      spell.read[it.id] = { date: today, times: Math.min((old?.times ?? 0) + 1, 999), stuck: (it.hard ?? []).length, words: (it.hard ?? []).slice(0, 20), seconds: old?.seconds.length ? [old.seconds[0], ...seconds.slice(-1)] : seconds.slice(0, 2), ...redone((it.redo ?? []).filter(Boolean).at(-1)), ...(it.quiz?.got.length && { ear: [it.quiz.got.filter(Boolean).length, it.quiz.got.length] }) };
     }
+    it.quiz?.got.forEach((ok, i) => { const w = it.quiz.words[i]; if (ok) delete spell.tricky[w]; else spell.tricky[w] ??= today; }); // after a piece, or before reading words
     if (it.kind === 'decode') for (const g of new Set(it.words.map(w => w[1]))) {
       const own = it.words.flatMap(([, x, again], i) => x === g && !again && it.got[i] !== undefined ? [it.got[i]] : []);
       if (it.ladder?.group === g && it.ladder.right !== undefined) own.push(it.ladder.right);
-      if (own.length) spell.decode[g] = { date: today, right: own.filter(Boolean).length, of: own.length, ...slipOf(it, g) };
+      if (own.length) { const low = own.every(Boolean) ? 0 : lowOf(spell.decode[g]) + 1; spell.decode[g] = { date: today, right: own.filter(Boolean).length, of: own.length, ...(low > 1 && { low: Math.min(low, 99) }), ...slipOf(it, g) }; }
     }
     if (it.kind === 'lines') spell.lines[it.id] = { date: today, ...redone(it.redo?.[0]) };
+  }
+  // The weekly check of a grown-up (listen-check.js). A crossed-out word is practised at the start of the next reading aloud. After that it is asked like one that the page heard to be wrong: after a piece and in Read words, until it is right
+  function crossed({ spell }, day, id, wrong, marks) {
+    for (const w of spell.check[day]?.wrong ?? []) if (!wrong.includes(w) && spell.tricky[w] === day) delete spell.tricky[w]; // stored once more on the same day, without this cross
+    for (const w of wrong) spell.tricky[w] ??= day;
+    spell.check[day] = { id, wrong: [...wrong], marks: [...marks] };
+  }
+  const lowOf = r => !r || r.right === r.of ? 0 : r.low ?? 1;
+  // For the parent page: see the top of this file
+  function weak({ spell: { heard, decode, tricky } }) {
+    const stories = LISTENING.filter(t => heard[t.id]).map(({ id, title }) => ({ id, title, ...heard[id] })).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0).slice(0, 3), sum = k => stories.reduce((n, r) => n + r[k], 0);
+    return { listening: stories.length === 3 && sum('right') * 2 < sum('of') ? { right: sum('right'), of: sum('of'), stories } : null,
+      sounds: Object.entries(decode).map(([group, r]) => ({ group, times: lowOf(r), slip: r.slip ?? null })).filter(x => x.times > 1).sort((a, b) => b.times - a.times), words: byDate(tricky) };
   }
   // The silly word that was heard wrong, and the word that the child took for it: for the parent page. seen: how many were heard at all
   function slipOf(it, g) {
@@ -265,11 +306,11 @@ const READ_OUT = (() => {
     const good = (r, id) => day(r?.date) && whole(r.times, 1, 999) && Array.isArray(r.words) && r.words.length <= 20 && r.words.every(w => isIn(id, w)) && whole(r.stuck, r.words.length, 200)
       && Array.isArray(r.seconds) && r.seconds.length <= 2 && r.seconds.every(s => whole(s, 1, 900));
     const redo = x => Array.isArray(x?.redo) && x.redo.length === 2 && TAKE_WRONG.includes(x.redo[0]) && typeof x.redo[1] === 'boolean' ? { redo: [...x.redo] } : {};
-    const slip = x => ({ ...(whole(x.seen, 1, 9) && { seen: x.seen }), ...(Array.isArray(x.slip) && x.slip.length === 2 && isSilly(x.slip[0]) && (x.slip[1] === '' || askOf(x.slip[0])?.words.slice(1).includes(x.slip[1])) && { slip: [...x.slip] }) });
-    const read = Object.fromEntries(Object.entries(keep(r.read, k => Object.hasOwn(PIECES, k), () => true)).filter(([id, x]) => good(x, id)).map(([id, x]) => [id, { date: x.date, times: x.times, stuck: x.stuck, words: [...x.words], seconds: [...x.seconds], ...redo(x) }]));
+    const slip = x => ({ ...(whole(x.seen, 1, 9) && { seen: x.seen }), ...(Array.isArray(x.slip) && x.slip.length === 2 && isSilly(x.slip[0]) && (x.slip[1] === '' || slipAsk(x.slip)) && { slip: [...x.slip] }) });
+    const read = Object.fromEntries(Object.entries(keep(r.read, k => Object.hasOwn(PIECES, k), () => true)).filter(([id, x]) => good(x, id)).map(([id, x]) => [id, { date: x.date, times: x.times, stuck: x.stuck, words: [...x.words], seconds: [...x.seconds], ...redo(x), ...(Array.isArray(x.ear) && x.ear.length === 2 && whole(x.ear[1], 1, 4) && whole(x.ear[0], 0, x.ear[1]) && { ear: [...x.ear] }) }]));
     const check = keep(r.check, day, c => Object.hasOwn(PIECES, c?.id) && Array.isArray(c.wrong) && c.wrong.length <= 3 && c.wrong.every(w => isIn(c.id, w)) && Array.isArray(c.marks) && c.marks.length === 3 && c.marks.every(m => typeof m === 'boolean'), ({ id, wrong, marks, done }) => ({ id, wrong: [...wrong], marks: [...marks], ...(done === true && { done }) }));
-    return { read, decode: keep(r.decode, k => Object.hasOwn(SILLY, k), result, x => ({ ...copy(x), ...slip(x) })), check, lines: keep(r.lines, k => /^[a-z]\w{0,30}$/.test(k), x => day(x?.date), x => ({ date: x.date, ...redo(x) })) };
+    return { read, decode: keep(r.decode, k => Object.hasOwn(SILLY, k), result, x => ({ ...copy(x), ...(x.right < x.of && whole(x.low, 2, 99) && { low: x.low }), ...slip(x) })), check, tricky: keep(r.tricky, k => !!quizAsk(k).words, day), lines: keep(r.lines, k => /^[a-z]\w{0,30}$/.test(k), x => day(x?.date), x => ({ date: x.date, ...redo(x) })) };
   }
-  return { SECONDS, PIECES, HARD_LINES, forToday, linesAfter, textLines, item, place, leave, choose, waiting, another, says, aloudPart, unsure, hearLevel, aloudLevel, wordsIn, lower, countWords, apart, pace, takeWrong, voicedIn, wordTimes, along, onLadder, cut, isSilly, rhymeOf, askOf, soundsFor, realWords, teachAgain, extra, fresh, record, clean };
+  return { SECONDS, secondsOf, PIECES, HARD_LINES, quizAsk, quizWords, mostHard, weak, forToday, linesAfter, textLines, item, place, leave, choose, waiting, another, says, aloudPart, unsure, hearStep, aloudLevel, wordsIn, lower, countWords, apart, pace, takeWrong, voicedIn, wordTimes, along, onLadder, cut, isSilly, rhymeOf, askOf, slipAsk, crossed, soundsFor, realWords, teachAgain, extra, fresh, record, clean };
 })();
 if (typeof module !== 'undefined') module.exports = READ_OUT;

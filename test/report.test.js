@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const C = require('../core.js'), T = require('../topics.js'), R = require('../report.js'), { POINT_WORDS } = require('../points.js');
-const { pretendChild, seeded } = require('../tools/pretend-child.js');
+const { pretendChild, records, seeded } = require('../tools/pretend-child.js');
 const DAY = '2027-02-10', ORDER = 'mt_U0waNfD8PB', day = n => C.addDays(DAY, n);
 const done = (n, more = {}) => ({ date: day(n), seconds: 300, done: true, kind: 'practice', of: 10, right: 8, ...more });
 const ready = () => Object.assign(C.newState(), { placement: { ...C.newState().placement, done: true, date: day(-40) } });
@@ -90,6 +90,27 @@ test('weakest: most days first, two mistakes in a week are enough, and what is r
   r = R.build(s, { [ORDER]: [{ date: DAY, ask: 'q', said: 'a', right: 'b' }] }, DAY); assert.equal(r.weak[0].asked[0].ask, 'q');
 });
 
+test('weakest: with the same number of mistakes, the basics of maths and reading come before a small point of grammar, even when that one is newer', () => {
+  const s = ready(), AND = 'mt_YXVQaufkKO', EQUAL = 'mt_oIzycTBeE4', GAP = 'mt_3JgrHY221M', STEPS = 'mt_w4wKFP3jud', at = (n, ...ids) => done(n, { wrong: ids });
+  s.log = [at(-6, GAP, STEPS), at(-5, EQUAL), at(-4, GAP, STEPS, AND), at(-3, EQUAL), at(-1, AND)];
+  for (const id of [AND, EQUAL, GAP, STEPS]) s.topics[id] = { stage: 0, due: DAY, level: 1, run: -1 };
+  assert.deepEqual(R.build(s, {}, DAY).weak.map(w => w.id), [EQUAL, GAP, STEPS, AND]);
+  s.log.push(at(0, AND)); assert.equal(R.build(s, {}, DAY).weak[0].id, AND, 'more mistakes still come first');
+});
+
+test('listening and sounds: named when weak, the weakest when heavy, and quiet when fine', () => {
+  const s = ready(), ears = () => R.ears(s).map(e => [e.id, e.stuck, e.list.length]), hear = (...rights) => { s.spell.heard = Object.fromEntries(rights.map((right, i) => [['hat', 'pool', 'pancake', 'snails'][i], { date: day(i - 9), right, of: 3 }])); };
+  assert.deepEqual(ears(), []); hear(0, 0); assert.deepEqual(ears(), [], 'two stories say nothing yet');
+  hear(0, 2, 2, 1); assert.deepEqual(ears(), [], 'only the last three count: 5 of 9'); hear(3, 1, 2, 1); assert.deepEqual(ears(), [['hear', false, 3]]); hear(3, 0, 1, 1); assert.deepEqual(ears(), [['hear', true, 3]]);
+  const no = more => ({ date: DAY, right: 0, of: 2, ...more });
+  s.spell.heard = {}; s.spell.decode = { ee: no(), ou: { ...no(), right: 2 } }; assert.deepEqual(ears(), [], 'one group, once');
+  s.spell.decode.ee = no({ low: 2 }); assert.deepEqual(ears(), [['sounds', false, 1]]);
+  s.spell.decode = { ee: no(), ar: no(), igh: no() }; assert.deepEqual(ears(), [['sounds', true, 3]], 'older records have no count: three groups are enough');
+  // A small point with two mistakes comes after it, one that was wrong on four days before it
+  const AND = 'mt_YXVQaufkKO'; s.topics[AND] = { stage: 0, due: DAY, level: 1, run: -1 }; s.log = [-5, -2].map(n => done(n, { wrong: [AND] }));
+  assert.deepEqual(R.build(s, {}, DAY).weak.map(w => w.id), ['sounds', AND]); s.log = [-6, -5, -3, -2].map(n => done(n, { wrong: [AND] })); assert.equal(R.build(s, {}, DAY).weak[0].id, AND);
+});
+
 test('a practice that was not finished is not counted, its minutes are', () => {
   const s = ready(); s.log = [done(-1), { ...done(-2), done: false }, done(-8)];
   const { week, before, count } = R.build(s, {}, DAY);
@@ -113,7 +134,7 @@ test('NAPLAN: most to do first, and the speed is only told when there is enough 
   const few = { ...child, log: child.log.filter(e => e.date <= day(-28) || e.date > day(-9)) }; assert.equal(R.pace(few, DAY).why, 'few');
   assert.equal(R.pace(C.newState(), DAY).why, 'short');
   // By area: what is left over by the test is what the speed does not reach, no more and no less
-  const slow = structuredClone(child); let kept = 0; for (const e of slow.log) if (e.opened) e.opened = e.date > day(-28) ? e.opened.filter(() => kept++ < 2) : e.opened;
+  const slow = structuredClone(child); let kept = 0; for (const e of slow.log) if (e.opened) e.opened = e.date > day(-28) ? e.opened.filter(() => kept++ < 1) : e.opened; // one new point in four weeks. It was two: after twelve weeks this child has begun more now, and two are enough
   for (const q of [p, R.pace(slow, DAY)]) { const left = q.parts.reduce((n, a) => n + a.short, 0); assert.ok(Math.abs(left - Math.max(0, q.all - q.begun - q.fresh * q.months)) <= 5, `${left} left`); assert.ok(q.parts.every(a => a.short >= 0 && a.short <= a.none)); assert.ok(q.soon >= q.begun && q.soon <= q.all); }
   assert.ok(R.pace(slow, DAY).parts.some(a => a.short), 'a slow one does not get through');
   assert.equal(R.pace(child, '2028-03-01').then, R.pace(child, '2028-03-01').now ?? R.pace(child, '2028-03-01').then);
@@ -166,4 +187,52 @@ test('a point that was wrong goes up one step when it is right, not more', () =>
   const s = pretendChild(DAY); s.topics[ORDER] = { stage: 0, due: DAY, level: 1, run: -1 }; R.practise(s, ORDER, DAY, seeded(4));
   while (s.session) { C.record(s, true, DAY); C.next(s, DAY, seeded(1)); }
   assert.deepEqual([s.topics[ORDER].stage, s.topics[ORDER].due], [1, day(3)]);
+});
+
+test('what belongs to no knowledge point is kept too: a story, the sounds, later words, puzzles, lessons', () => {
+  const story = LISTENING.find(t => t.ask.length === 3 && !t.ask[0][4]), orders = [[0, 1, 2, 3], [0, 1, 2, 3], [3, 2, 1, 0]];
+  const heard = R.misses({ kind: 'hear', id: story.id, orders, picks: [0, 2, 0], got: [true, false, false] }, DAY);
+  assert.deepEqual(heard.map(m => [m.said, m.right]), [[story.ask[1][2][1], story.ask[1][1]], [story.ask[2][2][2], story.ask[2][1]]]); assert.ok(heard[0].ask.includes(story.ask[1][0]));
+  const { asks } = SOUNDS['sh, ch, th'], [m] = R.misses({ kind: 'which', id: 'sh, ch, th', n: 0, order: [1, 0, 2], given: 0 }, DAY); assert.equal(m.right, asks[0].word); assert.notEqual(m.said, m.right); assert.doesNotMatch(m.said + m.among, /[[\]]/);
+  assert.deepEqual(R.misses({ kind: 'build', id: 'ship', tiles: ['ch', 'i', 'p', 'sh', 'e'], put: [0, 1, 2] }, DAY).map(x => [x.said, x.right]), [['ch-i-p', 'sh-i-p']]);
+  const [silly, rhyme] = SILLY.igh[0], words = [['night', 'igh'], [silly, 'igh'], ['light', 'igh'], ['fight', 'igh', 'teach']];
+  assert.deepEqual(R.misses({ kind: 'decode', words, got: [false, false, true, false], chose: { 1: 'boat' } }, DAY).map(x => [x.said, x.right]), [['听了示范，说和自己念的不一样', 'night'], ['boat', rhyme]]);
+  assert.deepEqual(['hear', 'which', 'decode', 'word', 'think', 'dict', 'aloud'].map(R.otherOf), ['hear', 'sounds', 'sounds', 'word', 'think', 'dict', null]);
+  const store = { hear: heard, lesson: [{ date: DAY, ask: 'a', said: '', right: 'b' }], constructor: heard }; assert.deepEqual(Object.keys(R.clean(store)), ['hear', 'lesson'], 'and it comes back from a backup');
+});
+
+// The samples that people look at come from this child. Its wrong answers go through BACKUP.noteMiss as on the page, so what is missing here is missing for a real child, too
+test('the pretend child keeps what went wrong: maths, language, reading and spelling, each with the question, what it gave and one thing to ask', () => {
+  const Q = require('../parent-asks.js'), seen = new Set(), was = [globalThis.KEY, globalThis.today, globalThis.localStorage];
+  for (const seed of [4, 5, 6]) {
+    const child = pretendChild(DAY, { seed }), text = records(child), store = JSON.parse(text['ai-tutor-missed']); assert.equal(text['ai-tutor'], JSON.stringify(child));
+    assert.doesNotThrow(() => C.importBackup(text['ai-tutor']));
+    for (const [topic, list] of Object.entries(store)) for (const m of list) {
+      const says = JSON.stringify([topic, m.ask, m.said, m.right]); seen.add(/^《/.test(m.ask) ? 'reading' : topic === 'word' || /^听写/.test(m.ask) ? 'spelling' : C.INDEX.byId[topic]?.subject ?? topic);
+      assert.ok(m.ask && m.said && m.right && m.date < DAY, says); if (!m.saidPic) assert.notEqual(m.said, m.right, says); assert.doesNotMatch(m.ask + m.said + m.right, /undefined|null|NaN|<\w|说还不会/, says);
+      if (!Object.hasOwn(R.OTHERS, topic) && topic !== 'challenge') assert.ok(Q.of(topic, m.ask).known, says);
+    }
+    const kept = R.build(child, store, DAY).weak.filter(w => !w.ear); assert.ok(kept.length);
+    for (const w of kept) assert.ok(store[w.id]?.length, `${w.id} has its question`);
+  }
+  for (const part of ['reading', 'spelling']) assert.ok(seen.has(part), [...seen].join()); assert.ok(seen.size > 3, [...seen].join());
+  assert.deepEqual([globalThis.KEY, globalThis.today, globalThis.localStorage], was, 'nothing of the pretended page stays');
+});
+test('a word that was typed wrong is shown, and so is the whole word with a wrong sound in it', () => {
+  const q = { kind: 'language', text: 'Write the word.', sentence: 'My *favrite fruit.', write: 'favourite', choices: [{ text: 'My' }, { text: 'favrite' }], answer: 1 };
+  assert.equal(R.miss({ ...q, tries: ['favorit'] }, DAY).said, 'favorit'); assert.match(R.miss({ ...q, tap: true, given: 1, tries: ['favorit'] }, DAY).said, /写成了 favorit/); assert.equal(R.miss({ ...q, unsure: true }, DAY).said, '说还不会');
+  const id = Object.keys(SOUNDS).find(id => SOUNDS[id].asks?.length), a = SOUNDS[id].asks[0], w = R.miss({ kind: 'which', id, n: 0, order: [0, 1, 2], given: 1 }, DAY); assert.equal(w.right, a.word); assert.equal(w.said, a.marked.replace(/\[.*\]/, a.wrong[0]));
+  assert.equal(R.miss({ kind: 'dict', id: 'a1', marks: [false, true, false], slips: ['because'] }, DAY).said, '没写对：because、标点');
+});
+
+test('a point that rests for two weeks: named with its day and its lesson, and off the first screen once somebody helped', () => {
+  const REST = 'mt_VAWV_l7J0D', NEXT = 'mt_oL9s_bufDp', lesson = { id: 'one', helps: [REST], zh: '一' }, last = day(-3), s = C.newState();
+  s.placement.done = true; for (const id of [REST, NEXT]) s.topics[id] = { stage: 0, due: DAY, level: 1, run: 0 };
+  for (const [n, wrong] of [[-20, [REST]], [-9, [REST, NEXT]], [-3, [REST]]]) s.log.push({ date: day(n), seconds: 60, done: true, kind: 'practice', day: 'language', wrong });
+  const build = (lessons, now = DAY, own = [lesson]) => R.build({ ...s, lessons }, {}, now, own), done = date => ({ id: 'one', date, right: 1, of: 2 });
+  const r = build([]); assert.deepEqual([r.top.id, r.top.back, r.top.helped, r.top.lesson.id], [REST, day(11), false, 'one']);
+  assert.equal(build([done(last)]).top.id, REST, 'Today gave the lesson before the mistake: nobody has helped yet'); assert.equal(build([done(last)]).top.lesson.id, 'one', 'and its button stays, though it was done this week');
+  for (const lessons of [[done(day(-2))], [done(last), done(last)]]) { const x = build(lessons); assert.equal(x.top.id, NEXT); assert.deepEqual([x.weak.at(-1).id, x.weak.at(-1).helped], [REST, true], 'still on the list'); }
+  assert.deepEqual([0, 3, 4].map(n => build([], day(n), []).top.id), [REST, REST, NEXT], 'no lesson: one week after the last mistake');
+  delete s.topics[NEXT]; const alone = build([done(day(-2))]); assert.equal(alone.top, undefined); assert.equal(alone.weak.length, 1);
 });

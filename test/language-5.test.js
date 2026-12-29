@@ -65,7 +65,7 @@ test('a second try: not with two choices, not for the text with mistakes, not af
 test('a typed word: far away is about the meaning, one or two letters are about letters', () => {
   const q = { kind: 'language', name: 'opposite', type: true, text: 'Type the opposite of “left”.', sentence: 'Turn *left at the shop.', choices: [{ text: 'right' }, { text: 'up', slip: '“Up” is the opposite of “down”.' }], answer: 0 }, hint = missed => TRY.hint({ ...q, missed });
   for (const w of ['dog', 'straight', 'up']) assert.doesNotMatch(hint(w), /letter/, w);
-  for (const [w, says] of [['rigt', 'One letter is missing. The first 3 letters are right.'], ['righht', 'There is one letter too many.'], ['raght', 'The 2nd letter is not right.'], ['rihgt', 'Two letters have changed places: the 3rd and the 4th.']]) assert.ok(hint(w).startsWith(says), `${w}: ${hint(w)}`);
+  for (const [w, says] of [['rigt', 'One letter is missing here: “rig<b class="odd">_</b>t”.'], ['righht', 'There is one letter too many: “righ<b class="odd">h</b>t”.'], ['raght', 'This letter is not right: “r<b class="odd">a</b>ght”.'], ['rihgt', 'These two letters have changed places: “ri<b class="odd">hg</b>t”.']]) assert.ok(hint(w).startsWith(says), `${w}: ${hint(w)}`);
 });
 // The two functions of english.js without a page
 function page() {
@@ -106,10 +106,16 @@ test('every visit to the Language door has spelling, grammar or marks, and words
 });
 test('a text with mistakes comes every week, in Today or in the door, once what it needs is known', () => {
   for (const [p, door] of [[1, false], [.9, false], [1, true], [.8, true]]) for (const seed of [1, 2, 3]) {
-    const s = C.newState(), rng = seeded(seed), days = [];
-    for (let d = 1, day = '2027-02-01'; d <= 60; d++, day = C.addDays(day, 1)) for (const where of door ? ['today', 'language'] : ['today']) if (live(s, day, () => rng() < p, rng, Infinity, where, true).items.some(i => i.fix && !i.example)) days.push(d);
-    const gaps = days.slice(1).map((d, i) => d - days[i]);
-    assert.ok(days[0] <= 40 && 60 - days.at(-1) <= 7 && Math.max(...gaps) <= 7, `${p} ${door} seed ${seed}: ${days}`);
+    const s = C.newState(), rng = seeded(seed), days = [], rest = new Set(), waits = new Set();
+    for (let d = 1, day = '2027-02-01'; d <= 60; d++, day = C.addDays(day, 1)) for (const where of door ? ['today', 'language'] : ['today']) {
+      if (C.pausedPoints(s, day).has('mt_own_fixing')) rest.add(d);
+      if (!days.length && T.OFF_MAP.mt_own_fixing.some(id => C.pausedPoints(s, day).has(id))) waits.add(d);
+      if (live(s, day, () => rng() < p, rng, Infinity, where, true).items.some(i => i.fix && !i.example)) days.push(d);
+    }
+    // Wrong on a third day: it rests for two weeks, as every point (core.js). Those days do not count, and before the first text the same for what it needs
+    const awake = (a, b) => Array.from({ length: b - a }, (_, i) => a + i + 1).filter(d => !rest.has(d)).length, gaps = days.slice(1).map((d, i) => awake(days[i], d));
+    assert.ok(days[0] - waits.size <= 40 && awake(days.at(-1), 60) <= 7 && Math.max(...gaps) <= 7,
+      `${p} ${door} seed ${seed}: ${days}`);
   }
 });
 test('60 days of Today, all right: no English sentence comes twice', () => {

@@ -17,10 +17,11 @@ test('32 questions, half stories and half opinions: short, without a mistake, ea
     for (const w of b.say.match(/(?<!^|[.?] )\b[A-Z][a-z]+/g) ?? []) assert.ok(NAMES.includes(w), `${b.id}: ${w}`);
   }
 });
-test('its turn: not before the first text is finished, not between the plan and the writing, and about once a week', () => {
+test('its turn: not before the first text is finished, not while another text is open, and about once a week', () => {
   const due = (pieces, day = DAY) => R.due(pieces, day), one = done('snail', '2027-02-01');
-  assert.ok(!due([]) && !due([piece('snail', { step: 2 })])); assert.ok(due([one]) && due([one, piece('boot')]) && due([one, piece('boot', { step: 4 })])); assert.ok(!due([one, piece('boot', { step: 3 })]));
+  assert.ok(!due([]) && !due([piece('snail', { step: 2 })])); assert.ok(due([one])); for (const step of [1, 2, 3, 4]) assert.ok(!due([one, piece('boot', { step })]), 'a text that was begun is finished first. Before, the ten minutes came between its steps');
   assert.ok(!due([one, piece('film', { step: 4, more: { clock: { think: 0, write: 0, fix: 0 } } })]), 'not in the middle of a test');
+  assert.ok(!due([one, piece('film', { step: 4, more: { quick: true, spent: 900 } })]), 'the check of a whole text first'); assert.ok(!due([one, done('film', C.addDays(DAY, -3))]), 'a whole text is in one go, too'); assert.ok(!due([done('snail', '2027-02-01'), done('boot', '2027-02-02')]), 'then the whole text is next');
   const last = done('umbrella', DAY); assert.ok(!due([one, last], C.addDays(DAY, R.WEEK - 1))); assert.ok(due([one, last], C.addDays(DAY, R.WEEK)));
 });
 test('it lies before the open text, goes on where it was left, and changes nothing else', () => {
@@ -28,7 +29,7 @@ test('it lies before the open text, goes on where it was left, and changes nothi
   const p = R.begin(s.writing, 1.9e12, seeded(1)); assert.equal(p.unit, BURSTS[0].id); assert.equal(s.writing.at(-1), open); assert.equal(W.openPiece(s.writing), open); assert.equal(R.begin(s.writing, 2e12), p, 'the same one');
   p.step = 3; p.more = { spent: 200, mode: 'type', text: 'We ran.' }; const next = B.nextWriting(s, DAY); assert.deepEqual([next.id, next.minutes], ['burst', 9]);
   assert.deepEqual(C.importBackup(C.exportBackup(s)), s, 'backup');
-  R.finish(p, s, DAY); assert.equal(p.date, DAY); assert.equal(B.nextWriting(s, DAY).doneToday, true); assert.equal(B.nextWriting(s, C.addDays(DAY, 1)).id, 'plan'); assert.equal(W.nextUnit([done('snail'), done('umbrella')]), 'boot');
+  R.finish(p, s, DAY); assert.equal(p.date, DAY); assert.equal(B.nextWriting(s, DAY).doneToday, true); assert.equal(B.nextWriting(s, C.addDays(DAY, 1)).id, 'plan'); assert.equal(W.nextUnit([done('snail'), done('umbrella')], DAY), 'boot');
   assert.equal(R.nextAsk(s.writing), BURSTS[1].id); assert.equal(R.nextAsk(BURSTS.map(b => done(b.id))), BURSTS[0].id, 'after all: the oldest');
   assert.equal(R.begin([], 1).unit, BURSTS[0].id);
 });
@@ -40,13 +41,19 @@ test('the stops: a tap after a word without a mark puts one in, with a capital l
   assert.equal(R.putIn('he said “stop” we ran', new Set([2])), 'he said “stop.” We ran');
   assert.ok(R.missing('i went to the park with my dad we played on the slide it was fun we ate some lunch then we went home')); assert.equal(R.missing('We ran home. It was fun.'), '');
 });
-test('60 days, only Today: at least nine texts, eight on five days a week (before: four), and never two weeks without one in one go', () => {
+// Round five: before, a child who only does Today had one whole text in 60 days, and 4 sentences was still the length on day 32. The ten minutes are in Today only before the first whole text (before: 8 times in 60 days); after that the whole texts take their place, and behind the door the child can pick them on any day
+test('60 days, only Today: longer from text to text, and two whole texts or more, at most three weeks apart', () => {
   loadLessons();
-  for (const [week, seed] of [[7, 1], [7, 2], [5, 3]]) {
+  for (const [week, seed, most, second] of [[7, 1, 12, '3 paragraphs'], [7, 2, 5, '8 sentences'], [5, 3, 5, '8 sentences'], [7, 2, 2, '4 sentences']]) {
     const s = C.newState(), rng = seeded(seed), on = d => C.addDays('2027-01-04', d);
-    for (let d = 0; d < 60; d++) if (d % 7 < week) live(s, on(d), () => rng() < .8, rng);
-    const all = s.writing.filter(p => p.date), says = `${week} days a week, seed ${seed}: ${all.map(p => p.unit)}`;
-    assert.ok(all.length >= (week < 7 ? 8 : 9) && all.filter(p => !R.is(p)).length >= 3, says); assert.ok(all.find(p => p.more.spent !== undefined).date <= on(20), says);
-    for (const from of [16, 30, 44]) assert.ok(all.some(p => R.is(p) && p.date >= on(from) && p.date < on(from + 14)), `${says}, from day ${from}`);
+    for (let d = 0; d < 60; d++) if (d % 7 < week) { live(s, on(d), () => rng() < .8, rng); for (const p of s.writing) if (p.step === 4) p.more = { ...p.more, count: { stop: most } }; }
+    const all = s.writing.filter(p => p.date), says = `${week} days a week, seed ${seed}, ${most} sentences: ${all.map(p => p.unit + ' ' + p.date)}`, long = all.filter(p => W.unitOf(p)?.stage === 3), texts = all.filter(p => W.unitOf(p) && !long.includes(p));
+    assert.ok(texts.length >= 3 && long.length >= 2, says); assert.equal(W.LENGTHS[W.lengthOf(W.unitOf(texts[1]))], second, says); assert.ok(texts[0].date <= on(15), says);
+    long.slice(1).forEach((p, i) => assert.ok(p.date <= C.addDays(long[i].date, 21), says)); assert.ok(long[0].date <= on(33), says); // the child who writes 2 sentences does all the short texts first
   }
+});
+test('ten minutes, typed: capital letters, names and common spellings that are surely wrong, one at a time', () => {
+  const keys = (text, skip) => R.slips(text, skip).map(f => f.key.split(':')[0]);
+  assert.deepEqual(keys('I went to the zoo with Tom. We saw a lion.'), []); assert.deepEqual(new Set(keys('My freind is tom. we ran home.')), new Set(['typo', 'name', 'capital']));
+  assert.deepEqual(keys('My freind ran.', [R.slips('My freind ran.')[0].key]), [], 'said once');
 });

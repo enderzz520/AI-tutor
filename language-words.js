@@ -131,7 +131,7 @@ const LANGUAGE_WORDS = {
       Please put the muddy boots *here. :: there | near/s | now/t | again/t
       The *big truck took our old fridge. :: small | large/s | red/t | slow/t
       My brother is very *noisy in the morning. :: quiet | loud/s | hungry/t | slow/t
-      Emma came *home at noon. :: away | inside=“Inside” means not out in the open. The opposite of “home” is “away”. | early/t | again/t
+      Emma is *home today. :: away | inside=“Inside” means not out in the open. The opposite of “home” is “away”. | early/t | again/t
       We sat *near the stage. :: far from | close to/s | under/t | behind/t
       The soup is too *thick. :: thin | lumpy=“Lumpy” means with lumps in it. The opposite of “thick” is “thin”. | hot/t | salty/t
       Ben is the *tallest boy in the band. :: shortest | biggest/s | loudest/t | oldest/t
@@ -225,7 +225,7 @@ const LANGUAGE_WORDS = {
       The *front wheel came off the billycart. :: rear | first=“First” means before all the others. The opposite of “front” is “rear”, and that means at the back. | wooden/t | left/t
       The rope is *slack. :: tight | loose/s | long/t | thick/t
       The ship *departed at noon. :: arrived | set off/s | sank/t | turned/t
-      We had *plenty of water. :: too little | lots/s | clean/t | cold/t
+      There was *plenty to drink. :: too little | lots/s | clean/t | cold/t
       The old man was *wealthy. :: poor | rich/s | tall/t | friendly/t
       It was a *major storm. :: minor | big/s | sudden/t | noisy/t
       Emma *succeeded at the third try. :: failed | managed/s | laughed/t | stopped=“Stopped” means not trying any more. She did try a third time.
@@ -242,7 +242,7 @@ const LANGUAGE_WORDS = {
       Grandpa *tightened the lid. :: loosened | closed firmly/s | washed/t | lost/t
       This medicine tastes *bitter. :: sweet | sour=“Sour” is another taste, like lemon. The opposite of “bitter” is “sweet”. | strong=“Strong” means that there is a lot of taste. The opposite of “bitter” is “sweet”. | cold/t
       The twins are very *different. :: alike | not the same/s | tall/t | funny/t
-      Ruby *remained in her seat. :: left | stayed/s | slept/t | laughed/t
+      Only the cat *remained. :: left | stayed/s | slept/t | laughed/t
       The branch was *flexible. :: stiff | bendy/s | long/t | dead/t
       The *maximum number of riders is ten. :: minimum | largest/s | exact/t | usual/t
       Mum was *certain about the time. :: unsure | positive/s | cross/t | worried/t
@@ -713,7 +713,7 @@ const LANGUAGE_WORDS = {
       The box was *weighty. Two men had to carry it. :: heavy | light/o | square/t | open/t :: Two men had to carry it
       The *spectators clapped and cheered. They had watched the whole match. :: people who watch | people who play=The players are on the field. The clue is “watched the whole match”. | people who sell pies/t | people who drive/t :: watched the whole match
       The puppy *slumbered in the sun. It did not wake up until dinner. :: slept | stayed awake/o | played/t | barked/t :: did not wake up until dinner
-      This path is *hazy in the morning. The mist makes the trees hard to see. :: not clear to look at | bright and clear/o | full of ants/t | covered in shells/t :: hard to see
+      The hills are *hazy in the morning. The mist hides half of the trees. :: hard to see clearly | bright and clear/o | full of ants/t | covered in shells/t :: The mist hides half of the trees
       The *merry sailors sang, danced and joked all night. :: happy | miserable/o | lost/t | hungry/t :: sang, danced and joked
       Ruby *snipped the ribbon with her scissors. Now there are two bits. :: cut | joined/o | tied/t | painted/t :: with her scissors`), lines(`
       The two paths *intersect at the big rock. They make the shape of a cross. :: cross each other | stay far apart/o | go uphill/t | get muddy/t :: make the shape of a cross

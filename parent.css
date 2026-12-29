@@ -27,7 +27,9 @@
 .parent .missed .drawing svg { display: block; width: auto !important; max-width: 100% !important; height: auto; max-height: 150px; margin: 4px 0; }
 .parent .missed .drawing svg text { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; font-weight: 700; text-anchor: middle; }
 .parent .first .missed .drawing svg { max-height: 104px; }
-@media (max-height: 760px) { .parent .first .missed .drawing svg { max-height: 84px; } }
+@media (max-height: 760px) { .parent .first .missed .drawing svg { max-height: 84px; }
+  .parent .first { gap: 8px; } .parent .first > section { padding-block: 8px; } .parent .first .go { margin-top: 4px; }
+  .parent .first .missed { margin: 2px 0; padding-block: 4px 6px; } .parent .first .missed .q { font-size: 17px; } }
 .parent .missed .drawing.small { display: block; }
 .parent .missed .drawing.small svg { max-height: 84px; }
 .parent .topic-part { margin-top: 26px; }
@@ -81,9 +83,8 @@
 .parent .two-parts { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 #save-sign { position: fixed; z-index: 5; top: 8px; right: 12px; left: 270px; margin: 0; padding: 6px 14px; background: #fffdf8; border: 3px solid var(--again); border-radius: 14px; color: var(--again); font-size: 20px; font-weight: 700; line-height: 1.25; }
 @media (max-width: 700px) { #save-sign { left: 110px; font-size: 16px; } }
-/* On the home page: the dot when a backup is late, and the line after the first Today of a week */
+/* On the home page: the line after the first Today of a week */
 .for-adults { display: flex; align-items: center; gap: 10px; }
-.backup-dot { width: 14px; height: 14px; border-radius: 50%; background: #ffc83d; border: 2px solid #8a6410; }
 .show-line { min-height: 44px; margin-top: 4px; padding: 2px 18px; font-size: 20px; }
 .grownups.here { outline: 4px solid #d99a1a; outline-offset: 3px; }
 @media (max-width: 700px) { .parent .first { grid-template-columns: 1fr; } .parent .areas li { grid-template-columns: 1fr; gap: 2px; } }

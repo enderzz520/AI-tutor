@@ -12,25 +12,27 @@ const CHILD_HELP = (() => {
   const startLine = (q, text) => q.kind === 'math' ? saySum(q.text) : q.kind === 'read' ? tidy([text.text, ...(text.choices ?? text.order ?? []).map(c => c.text ?? c)].map(s => /[.?!]$/.test(s) ? s : s + '.').join(' ')) : '';
 
   // ---------- Two rests in "where to start" ----------
-  const PART = 6, PARTS = ['one', 'two'];
+  const PART = 6, PARTS = ['One part', 'Two parts'];
   // Which rest is due: 0 none, 1 or 2. seen: the last one that was taken
   const restDue = (done, seen, midText) => { const n = Math.min(Math.floor(done / PART), PARTS.length); return !midText && n > seen ? n : 0; };
 
   // ---------- Dots ----------
   const dots = (done, all) => `<span class="road-dots">${Array.from({ length: all }, (_, i) => `<i class="${i < done ? 'did' : i === done ? 'here' : ''}"></i>`).join('')}</span>`;
-  return { EAR, saySum, startLine, restDue, dots, PARTS };
+  return { EAR, saySum, startLine, restDue, dots, PART, PARTS };
 })();
 if (typeof module !== 'undefined') module.exports = { CHILD_HELP };
 
 const roadDots = (done, left) => CHILD_HELP.dots(done, done + Math.max(left, 0));
 
 const restNow = q => checking() && !q.teach && q.ok === undefined ? CHILD_HELP.restDue(state.session.pos, state.session.rested ?? 0, q.kind === 'read' && state.session.items[state.session.pos - 1]?.id === q.id) : 0;
-const restView = n => work(`<div class="rest">${art('hero-' + hero)}${art('buddy-pebble')}</div>`, `<h1>Part ${CHILD_HELP.PARTS[n - 1]} of three is done.</h1><p class="big">You have answered ${state.session.pos} questions. ${moreToGo()}</p>
-  <button class="go" data-do="restOver">Next part</button><button data-do="home">Have a rest</button><p class="tip">You can come back later today. We will keep your place.</p>`, 'resting');
-const moreToGo = () => { const n = checkPlan() - state.session.pos; return n > 2 ? `About ${n} more today.` : 'Nearly done for today.'; };
+const restView = n => work(`<div class="rest">${art('hero-' + hero)}${art('buddy-pebble')}</div>`, `<h1>${CHILD_HELP.PARTS[n - 1]} done!</h1>${didWell()}<p class="big">${moreToGo()}</p>
+  <button class="go" data-do="restOver">Next part</button><button data-do="home">Have a rest</button><p class="tip">We will keep your place today.</p>`, 'resting');
+// One thing from this part that was really right. Nothing when there was none
+const didWell = () => { const said = GROWTH.did(state.session.items.slice(0, state.session.pos).slice(-CHILD_HELP.PART))[0]; return said ? `<p class="well">${GROWTH.STAR(true)}${said}</p>` : ''; };
+const moreToGo = () => { const n = checkLeft(state); return n > 2 ? `About ${n} more today.` : 'Nearly done for today.'; };
 // Three times "I don't know yet" in a row: easier questions come now (recordPlacement in core.js), and the child hears that, once
 const easierNow = q => checking() && state.session.low && !state.session.lowSaid && q.ok === undefined;
-const easierView = () => work(`<div class="rest">${art('hero-' + hero)}${art('buddy-pebble')}</div>`, `<h1>Those were hard.</h1><p class="big">Thank you for telling us. Now some easier ones. ${moreToGo()}</p>
+const easierView = () => work(`<div class="rest">${art('hero-' + hero)}${art('buddy-pebble')}</div>`, `<h1>Those were hard.</h1><p class="big">Now some easier ones. ${moreToGo()}</p>
   <button class="go" data-do="restOver">Go on</button><button data-do="home">Have a rest</button>`, 'resting');
 const helpActions = {
   restOver() { state.session.lowSaid ||= state.session.low; state.session.rested = CHILD_HELP.restDue(state.session.pos, 0); },
@@ -38,7 +40,7 @@ const helpActions = {
 };
 const hearNow = q => hearLine(q) || (checking() ? CHILD_HELP.startLine(q, q.kind === 'read' && readQuestion(q)) : '');
 // What a page says, from what is on it
-const HEARD = '.home .card h1, .home .card p, .grown h2, .grown li, .weekly h1, .weekly .big, .lessons h1, .lessons header p, .lesson-cards b, .resting h1, .resting .big, .resting .tip';
+const HEARD = '.home .card h1, .home .card p, .grown h2, .grown li, .weekly h1, .weekly .big, .lessons h1, .lessons header p, .lesson-cards b, .resting h1, .resting .well, .resting .big, .resting .tip';
 const hearPage = () => [...app.querySelectorAll(HEARD)].map(e => tidy(e.textContent)).map(s => /[.?!]$/.test(s) ? s : s + '.').join(' ');
 
 // After every new screen

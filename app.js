@@ -258,8 +258,6 @@ const art = (name, more = '') => `<img src="art/${name}.webp" alt="" decoding="s
 const island = () => ISLANDS[state.log.filter(e => e.done).length % ISLANDS.length];
 const scene = () => `style="background-image:url(art/bg-${island()}.webp)"`;
 
-const CHECK_PLAN = 17; // questions in one sitting of "where to start", more or less
-const checkPlan = () => state.session.low || state.session.lowSaid ? 12 : CHECK_PLAN; // easier questions, and fewer. It only follows "I don't know yet", so it says nothing about right or wrong
 let stepShown = null; // where the hero stood on the last screen
 // The question that follows a mistake belongs to the one before it: the road gets no longer and the number of questions left stays the same
 const ownOnes = items => items.filter(q => !q.again), isSettled = q => isRead(q) ? readOver(q) : !q.example && MATHS_TRY.isDone(q);
@@ -272,8 +270,8 @@ function roadView() {
   const at = n => check ? 1 - 0.94 ** n : n / Math.max(ownOnes(items).length, 1);
   const hop = moved && !check && items[pos + settled - 1]?.ok;
   const monster = (name, n) => art(name, `class="monster ${step >= n ? 'aside' : ''} ${moved && step >= n && before < n ? 'moving' : ''}" style="--at:${at(n + .5)}"`);
-  // How many are left. For the check-up a plan that is the same for every child, for the same reason.
-  const left = check ? checkPlan() - step : leftIn(state.session), says = READ_OUT.says(state.session) ?? (left > (check ? 2 : 1) ? `${check ? 'About ' : ''}${left} to go` : left > 0 ? check ? 'Nearly done' : 'Last one' : check ? 'Nearly done' : settled ? 'Done' : 'Last one');
+  // How many are left. For the check-up a number that goes the same way for right and wrong, as well as it can be: checkLeft in core.js
+  const left = check ? checkLeft(state) : leftIn(state.session), says = READ_OUT.says(state.session) ?? (left > (check ? 2 : 1) ? `${check ? 'About ' : ''}${left} to go` : left > 0 ? check ? 'Nearly done' : 'Last one' : check ? 'Nearly done' : settled ? 'Done' : 'Last one');
   const own = READ_OUT.along(state.session);
   return `<div class="road" aria-hidden="true" ${scene()}><b class="left">${says}</b>${own ? roadDots(own.done, own.left) : roadDots(step, left)}${monster('monster-t1', 3)}${monster('monster-t3', 7)}${art('buddy-pebble', 'class="pebble"')}
     ${art('hero-' + hero, `class="hero ${moved ? 'walk' : ''} ${hop ? 'hop' : ''}" style="--at:${at(step)};--from:${at(before)}"`)}</div>`;
@@ -285,8 +283,9 @@ const current = () => state.session.items[state.session.pos];
 
 function render() {
   renderedAt = Date.now();
+  if (screen === 'start' && state && !state.session && ['today', 'door', 'written'].includes(cheer) && TRIP.go(state)) { screen = 'trip'; save(); } // trip.js
   const pane = app.querySelector('.pane'), before = pane && { text: pane.dataset.text, top: pane.scrollTop };
-  app.innerHTML = { start: startView, work: workView, parent: parentView, lesson: lessonView, lessons: lessonsView, writing: writingView, desk: deskView }[screen]();
+  app.innerHTML = { start: startView, work: workView, parent: parentView, lesson: lessonView, lessons: lessonsView, writing: writingView, desk: deskView, trip: () => TRIP.view(state, hero, HEROES[hero]) }[screen]();
   const note = screen === 'start' && won && (cheer === 'today' || cheer === 'door') ? app.querySelector('.home .card p') : null;
   if (!showGrowth() && note) note.before(Object.assign(document.createElement('p'), { textContent: won })); // above what to do next
   FEEDBACK.tidyUp(); // feedback.js
@@ -319,7 +318,9 @@ const dontKnow = () => checking() ? '<button data-do="unsure">I don’t know yet
 // The second time that the same kind is wrong, the small lesson about it is offered first. It comes back to this page.
 const nextOrRedo = q => {
   if (q.ok !== false || q.example || !MATHS_AGAIN.KINDS.has(q.kind)) return nextButton(q);
-  const lesson = howLesson(q), first = lesson ? `<button data-do="lesson" data-lesson="${lesson.id}">Show me how</button>` : `<button data-do="redo">${q.again ? 'Try one more' : 'Try it with new numbers'}</button>`;
+  const lesson = howLesson(q);
+  if (q.again && !lesson && enoughToday(state, q) && !state.lessons.some(l => l.date === today() && LESSONS.find(x => x.id === l.id)?.helps.includes(q.id))) return nextButton(q); // wrong twice today: enough of it, but for its small lesson and one more after that
+  const first = lesson ? `<button data-do="lesson" data-lesson="${lesson.id}">Show me how</button>` : `<button data-do="redo">${q.again ? 'Try one more' : 'Try it with new numbers'}</button>`;
   return `<div class="mf-onward">${first}${nextButton(q)}</div>`;
 };
 function howLesson(q) {
@@ -327,7 +328,7 @@ function howLesson(q) {
   const helps = id => LESSONS.find(l => l.helps.includes(id)), lesson = helps(q.id) ?? helps(topicOf(q)) ?? (q.kind === 'think' ? LESSONS.find(l => l.id === 'stories') : null);
   return lesson && !state.lessons.some(l => l.id === lesson.id && l.date === today()) ? lesson : null;
 }
-const tryLike = q => q.again && !q.trying ? `<p class="try">${q.other === 'way' ? 'This one asks in a different way' : 'Now try one like it'}.</p>` : '';
+const tryLike = q => q.again && !q.trying ? `<p class="try">${q.other === 'way' ? 'This one asks in a different way' : 'Now try one like it'}.</p>` : q.stretch ? '<p class="try">A challenge. You do not need to know this yet.</p>' : ''; // stretch: beyond Year 3, see maths-grades.js
 // After the first wrong answer
 const tryAgain = q => q.trying ? `<p class="slip again" role="status"><b>Not yet.</b> ${q.choices || q.form || q.dial !== undefined ? '' : `You wrote ${q.given}. `}${keepSums(MATHS_TRY.hint(q))}</p>` : '';
 
@@ -396,6 +397,7 @@ function enterQuestion() {
   if (!state.session) { screen = 'start'; return; }
   screen = 'work';
   const q = current();
+  chooseHand(q); // spelling-page.js
   if (q.wrote) strokes = inkOf.get(q) ?? [];
   if (isRead(q)) freshPick(q);
   playFirst(q);
@@ -422,6 +424,7 @@ function advance() {
   if (!state.session) {
     cheer = door ? 'door' : day ? 'today' : 'check';
     won = kind === 'practice' ? wonLine(items) : '';
+    if (kind === 'check') wonFrom = items; // growth.js
   }
   enterQuestion();
   fetchClips();
@@ -445,6 +448,7 @@ const actions = {
     navigator.storage?.persist?.().catch(() => {}); // asks Safari not to clear the records away
     won = '';
     openDoor(state, today(), door);
+    if (!state.session.pos && !state.session.more && (state.session.items[0].example || state.session.items[0].ok === undefined)) state.session.hand ??= SPELLING.hand(state, today()); // the words of today with the pen, or with the letters
     SPELLING.extend(state, today(), Math.random, estimate(state.session.items.filter(i => !i.calm)));
     enterQuestion();
     fetchClips();
@@ -476,6 +480,8 @@ const actions = {
   drawing() { current().hinted = true; },
   unsure() { current().unsure = true; finish(false); },
   next() { if (!tellFirst(current())) advance(); },
+  another() { if (!tellFirst(current())) { advance(); actions.start({ door: 'reading' }); } }, // the next text, straight after this one
+  tripOn() { screen = 'start'; },
   weekGo() { current().week.seen = true; },
   redo() {
     const { items, pos } = state.session, q = MATHS_AGAIN[items[pos].again && !items[pos].other ? 'other' : 'next'](items[pos], items);
@@ -576,7 +582,7 @@ app.addEventListener('pointerdown', e => {
   const b = e.target.closest('[data-hold]');
   if (!b) return;
   b.classList.add('holding');
-  hold = setTimeout(() => { hush(); if (b.dataset.hold === 'marks') openMarks(); else screen = 'parent'; if (b.dataset.hold === 'backup') openBlocks.add('backup'); render(); if (b.dataset.hold === 'backup') app.querySelector('.block.backup').scrollIntoView(); }, 3000);
+  hold = setTimeout(() => { hush(); if (b.dataset.hold === 'marks') openMarks(); else screen = 'parent'; render(); }, 3000);
 });
 for (const type of ['pointerup', 'pointercancel', 'pointerout']) app.addEventListener(type, release);
 app.addEventListener('contextmenu', e => { if (e.target.closest('[data-hold]')) e.preventDefault(); });

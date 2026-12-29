@@ -56,11 +56,18 @@ const MATHS_SITTING = (() => {
       const at = items.indexOf(x), before = items[at - 1];
       items[at] = { kind: 'made', id: x.id, ...(x.fill && { fill: true }), ...(x.confirm && { confirm: true }), ...q };
       // The example in front shows the new way too
-      for (let i = 0; i < 40 && before?.example && !q.check && !sameTemplate(before, q); i++) { const e = makeQuestion(x.id, x.level, rng, false); if (e?.level === x.level && e.text !== q.text && sameTemplate(e, q)) { items[at - 1] = { ...e, kind: 'made', id: x.id, example: true, ok: true, given: e.answer }; return; } }
+      for (let i = 0; i < 40 && before?.example && !q.check && !sameTemplate(before, q); i++) { const e = makeQuestion(x.id, x.level, rng); if (e?.level === x.level && e.text !== q.text && sameTemplate(e, q)) { items[at - 1] = { ...e, kind: 'made', id: x.id, example: true, ok: true, given: e.answer }; return; } }
     };
     for (let i = 0; i < 40; i++) {
-      const made = makeQuestion(x.id, x.level, rng, false), q = i < 20 ? made : i < 30 ? reword(made) : checkIt(made, rng);
+      const made = makeQuestion(x.id, x.level, rng), q = i < 20 ? made : i < 30 ? reword(made) : checkIt(made, rng);
       if (q?.level === x.level && !near(q) && !items.some(o => real(o) && o !== x && (q.check ? o.check : sameTemplate(o, q)))) return put(q);
+    }
+    // An extra one with no other way is about another point that was begun, not asked today and not in these words this week
+    if (!x.fill || items[items.indexOf(x) - 1]?.example) return;
+    const known = MADE.filter(id => state.topics[id]?.stage > 0 && !isHarder(id) && mathsLevel(state, id) && !items.some(o => o.id === id)), from = Math.floor(rng() * known.length);
+    for (const id of [...known.slice(from), ...known.slice(0, from)].slice(0, 5)) for (let i = 0; i < 10; i++) {
+      const q = makeQuestion(id, mathsLevel(state, id), rng);
+      if (q && ![...items.filter(o => real(o) && o !== x), ...lately(state, id, today)].some(o => sameTemplate(o, q))) { items[items.indexOf(x)] = { kind: 'made', id, fill: true, ...q }; return; }
     }
   }
   // From a backup: what is not right is left out
@@ -70,11 +77,11 @@ const MATHS_SITTING = (() => {
   // Another question instead of x that fits the others: about the same point, or for an extra one about another point that was begun
   function instead(state, x, others, rng, number) {
     const fits = q => q && !others.some(o => sameTemplate(o, q));
-    const find = (id, level) => { for (let i = 0; i < 15; i++) { const made = makeQuestion(id, level, rng, false), q = number && made ? asNumber(made) : made; level = made?.level ?? level; if (fits(q)) return { kind: 'made', id, ...(x.fill && { fill: true }), ...(x.confirm && { confirm: true }), ...q }; } };
+    const find = (id, level) => { for (let i = 0; i < 15; i++) { const made = makeQuestion(id, level, rng), q = number && made ? asNumber(made) : made; level = made?.level ?? level; if (fits(q)) return { kind: 'made', id, ...(x.fill && { fill: true }), ...(x.confirm && { confirm: true }), ...q }; } };
     const own = find(x.id, x.level);
     if (own || !maySwap(state, x)) return own;
-    const known = MADE.filter(id => id !== x.id && state.topics[id]?.stage > 0 && !others.some(o => o.id === id)), from = Math.floor(rng() * known.length);
-    for (const id of [...known.slice(from), ...known.slice(0, from)].slice(0, 5)) { const q = find(id, levelOf(state, { kind: 'made', id })); if (q) return { ...q, fill: true }; }
+    const known = MADE.filter(id => id !== x.id && state.topics[id]?.stage > 0 && mathsLevel(state, id) && !others.some(o => o.id === id)), from = Math.floor(rng() * known.length);
+    for (const id of [...known.slice(from), ...known.slice(0, from)].slice(0, 5)) { const q = find(id, mathsLevel(state, id)); if (q) return { ...q, fill: true }; }
   }
 
   // Behind the door Picture maths a question that is due may wait for another day: Today brings it. In Today it stays.
@@ -88,11 +95,11 @@ const MATHS_SITTING = (() => {
   // About a point that was begun (the lead), at its level. A point that is due and is in the set is asked by the set, so it counts as always.
   // The other questions of the set are extra ones. When their own point is not begun yet, they count as questions about the lead: a set begins nothing new.
   function addSet(state, items, rng) {
-    const door = state.session.door !== 'today', made = items.filter(i => i.kind === 'made' && i.fill || canWait(state, i)), order = MATHS_SETS.SETS.map(s => [rng(), s]).sort((a, b) => a[0] - b[0]);
+    const door = state.session.door !== 'today', made = items.filter(i => i.kind === 'made' && i.fill && state.topics[i.id] || canWait(state, i)), order = MATHS_SETS.SETS.map(s => [rng(), s]).sort((a, b) => a[0] - b[0]);
     for (const [, { make }] of order) {
       const about = level => { const { then, topic } = make(repeatable(1), level); return [topic, ...then.map(q => q.topic)]; };
       let lead = made.find(i => about(i.level).includes(i.id));
-      if (!lead && door) { const id = about(1).find(id => state.topics[id]?.stage > 0), level = id && levelOf(state, { kind: 'made', id }); if (id && about(level).includes(id)) lead = { id, level }; }
+      if (!lead && door) { const id = about(1).find(id => state.topics[id]?.stage > 0), level = id && (mathsLevel(state, id) ?? 1); if (id && about(level).includes(id)) lead = { id, level }; }
       if (!lead) continue;
       const { then, ...first } = make(rng, lead.level), set = [first, ...then], out = [];
       if (set.some((q, n) => set.slice(0, n).some(o => sameTemplate(q, o)))) continue; // two plants of the same diagram
@@ -114,7 +121,7 @@ const MATHS_SITTING = (() => {
 
   // Sums that the child can do, one by one, until half of the maths is typed, at most four in Today. They are practice only and change no record (extra, see record in core.js).
   // Behind the door Picture maths they also stand in when there is not enough to ask yet: it always has five or six questions.
-  const canDo = (state, items) => ['within10', 'within10', 'within10', 'within10', 'within10', ...SKILL_IDS.filter(id => id !== 'within10' && state.math[id]?.stage > 0 && !items.some(i => i.kind === 'math' && i.id === id)).slice(-4)]; // the first sums: anyone can do them
+  const canDo = (state, items) => [...(pastEasy(state) ? ['add20', 'sub20', 'add20', 'sub20', 'add20'] : Array(5).fill('within10')), ...SKILL_IDS.filter(id => id !== 'within10' && state.math[id]?.stage > 0 && !items.some(i => i.kind === 'math' && i.id === id)).slice(-4)]; // the first sums: anyone can do them. Not 10 − 3 for a child who is past that
   const extraSum = (id, rng) => ({ kind: 'math', id, extra: true, ...SKILLS.find(s => s.id === id).make(rng) });
   function addSums(state, items, rng) {
     const door = state.session.door === 'maths', maths = () => items.filter(i => real(i) || i.kind === 'math' && !i.example), made = () => items.filter(i => i.kind === 'made' && !i.example);
@@ -157,7 +164,7 @@ const MATHS_SITTING = (() => {
         items.splice(items.indexOf(x), 1);
         if (few) items.splice(items.findLastIndex(i => real(i) || i.kind === 'math') + 1, 0, extraSum(canDo(state, items).pop(), rng)); // in the first days there may be no other point: then a sum
       }
-      else if (state.session.door !== 'today' && !needed.has(x.id)) { const at = items.indexOf(x), n = Number(!!items[at - 1]?.example); items.splice(at - n, 1 + n); } // Today brings it
+      else if (state.session.door !== 'today' && !needed.has(x.id)) { const at = items.indexOf(x), n = Number(!!items[at - 1]?.example), more = !state.topics[x.id] && items.find(i => i !== x && i.kind === 'made' && i.id === x.id && !i.example); items.splice(at - n, 1 + n); if (more) items.splice(items.indexOf(more), 1); } // Today brings it. Something new goes with its second question: that one has no example of its own
     }
     for (const x of free()) {
       const maths = items.filter(i => real(i) || i.kind === 'math' && !i.example);
@@ -168,7 +175,7 @@ const MATHS_SITTING = (() => {
     }
     if (['today', 'maths'].includes(state.session.door)) addSums(state, items, rng);
   }
-  return { tidy, asked, clean, checkIt, reword, another, typed, asNumber, sameTemplate, real };
+  return { tidy, canWait, asked, clean, checkIt, reword, another, typed, asNumber, sameTemplate, real };
 })();
 
 if (typeof module !== 'undefined') module.exports = MATHS_SITTING;

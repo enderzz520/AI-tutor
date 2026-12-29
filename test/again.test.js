@@ -288,7 +288,7 @@ test('the child map hides topics with no questions, and the check-up says what i
   Object.assign(globalThis, {
     today: () => DAY, addDays: C.addDays, KNOWN: C.KNOWN, freshNote: C.freshNote, mathsYear: C.mathsYear, SKILL_IDS: C.SKILL_IDS, WORD_IDS: C.WORD_IDS, SENTENCE_IDS: C.SENTENCE_IDS,
     CHALLENGE_GAP: C.CHALLENGE_GAP, progressOf: C.progressOf, summary: C.summary, savedCopies: () => [], scene: () => '', art: () => '', hero: 'marble',
-    broken: false, saveFailed: false, inkFailed: false, lessonsParent: () => '', examParent: () => '', examNote: () => '', LESSONS: [{ id: 'one', zh: '小课甲', helps: [] }, { id: 'two', zh: '小课乙', helps: [], subject: 'english' }], subjectOfLesson: l => l.subject ?? 'maths', writingParent: () => '', WRITE_BETTER: require('../writing-better.js'), WRITING_UNITS: require('../writing-data.js').WRITING_UNITS, exportBackup: C.exportBackup, voiceNews: () => '', voiceParent: () => '', listenCheck: () => '',
+    broken: false, saveFailed: false, inkFailed: false, lessonsParent: () => '', examParent: () => '', examNote: () => '', LESSONS: [{ id: 'one', zh: '小课甲', helps: [] }, { id: 'two', zh: '小课乙', helps: [], subject: 'english' }], subjectOfLesson: l => l.subject ?? 'maths', writingParent: () => '', WRITE_BETTER: require('../writing-better.js'), WRITING_UNITS: require('../writing-data.js').WRITING_UNITS, exportBackup: C.exportBackup, voiceNews: () => '', voiceParent: () => '', listenCheck: () => '', nice: text => text,
     INDEX: C.INDEX, REPORT: require('../report.js'), QUESTION_WORDS: require('../parent-asks.js'), BACKUP: { questions: () => ({}), reminder: () => '', lostSays: () => '', lastSays: () => '', parent: () => '' }, TEXTS: T.TEXTS,
     MAKERS: T.MAKERS, LANGUAGE_KINDS: T.LANGUAGE_KINDS, CHALLENGES: T.CHALLENGES, ON_MAP: T.ON_MAP, makersOf: T.makersOf,
   });
@@ -324,13 +324,22 @@ test('the child map hides topics with no questions, and the check-up says what i
   assert.match(page, /data-do="marks" data-id="snail-a">有一篇作文等您看 2 分钟/); state.writing.at(-1).more = { three: { stops: 1, parts: 2, aloud: 1 } }; assert.ok(!parentView().includes('等您看 2 分钟')); delete state.writing.at(-1).more;
   assert.match(page, /现在没有要补的音/); const was = structuredClone(state.words); for (const w of ['ship', 'fish', 'cake', 'rain', 'boat', 'night']) if (WORDS[w]) state.words[w] = { stage: 0, due: DAY };
   assert.match(parentView(), /这周先补这 [23] 组/); state.words = was;
-  // Everything there is, done or not
-  for (const k of T.LANGUAGE_KINDS) assert.ok(page.includes(k.name), k.name);
-  for (const u of WRITING_UNITS) assert.ok(page.includes(u.title ?? u.prompt), u.id);
-  for (const t of LISTENING) assert.ok(page.includes(t.title), t.id);
-  for (const g of Object.values(SOUNDS)) assert.ok(page.includes(g.name), g.name);
-  const row = name => page.match(new RegExp(`<li class="([^"]*)"><span>(?:<span lang="en">)?${name.replace(/[?.()]/g, '.')}(?:</span>)?</span><span>([^<]*)</span>`)).slice(1);
-  assert.deepEqual([row('小课甲'), row('小课乙')], [['', '还没做'], ['done', `${dayOf(DAY)}，3 / 4 题`]]);
-  assert.equal(row('A Snail for Our Class')[0], 'done'); assert.equal(row('The Missing Boot')[0], ''); assert.equal(row(LISTENING[2].title)[1], `${dayOf(DAY)}，2 / 3 题`);
+  // Only what was done has a line of its own. The rest is one number (round 5: the list of everything was too long to read)
+  const row = name => page.match(new RegExp(`<li class="([^"]*)"><span>(?:<span lang="en">)?${name.replace(/[?.()]/g, '.')}(?:</span>)?</span><span>([^<]*)</span>`))?.slice(1);
+  assert.deepEqual([row('小课甲'), row('小课乙')], [undefined, ['done', `${dayOf(DAY)}，3 / 4 题`]]);
+  assert.equal(row('A Snail for Our Class')[0], 'done'); assert.equal(row('The Missing Boot'), undefined); assert.equal(row(LISTENING[2].title)[1], `${dayOf(DAY)}，2 / 3 题`);
+  assert.doesNotMatch(page, /还没做</); for (const n of [LISTENING.length - 1, WRITING_UNITS.filter(u => u.kind === 'story').length - 1]) assert.ok(page.includes(`还没做过的有 ${n} 样。`), n);
+  // Listening and sounds that are weak: on the first screen, with what to ask and how to help
+  Object.assign(state.spell.heard, Object.fromEntries(LISTENING.slice(4, 7).map(t => [t.id, { date: DAY, right: 0, of: 3 }])));
+  state.spell.heard[LISTENING[2].id].date = C.addDays(DAY, -9);
+  state.spell.decode = { 'sh, ch, th': { date: DAY, right: 0, of: 2, low: 2 } };
+  // A word on the screen and the letters next to it are of the same sound
+  for (const [group, list] of WORD_GROUPS) for (const [word] of list) if (T.GROUP_TOPIC[group]) {
+    const said = askLine({ id: T.GROUP_TOPIC[group] }, { ask: '听写：____', right: word }).match(/<b lang="en">(.*)<\/b>/)[1], letters = said.split(', ');
+    if (letters.every(x => /^([a-z]_e|[a-z]{1,4})$/.test(x))) assert.ok(letters.some(x => new RegExp(x.replace('_', '[a-z]')).test(word)), `${word}: ${said}`); else assert.match(group, /adding|tricky|letters|soft/);
+  }
+  const weak = parentView(), first = weak.slice(weak.indexOf('class="first"'), weak.indexOf('data-block="also"'));
+  assert.match(first, /听故事，听完答得出[^]*最近 3 篇一共 9 题，对了 0 题。[^]*0 \/ 3[^]*问孩子：「刚才讲的是谁[^]*data-do="readOut" data-part="hear"/);
+  assert.match(weak.slice(weak.indexOf('data-block="also"')), /看着字母读出音[^]*有 1 组音连着两次没念对[^]*sh, ch, th: ship[^]*问孩子：「这几个字母合起来[^]*data-part="decode"/);
   assert.match(page, /Year 1<\/b>：共 8 组，教过 1 组/); assert.match(page, /34 类/); assert.match(page, /最近 4 篇里有 3 篇读得好才会开/);
 });
