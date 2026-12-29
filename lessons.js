@@ -57,6 +57,8 @@ function lessonsView() {
 
 // ---------- What the lessons share ----------
 let taught = null; // the lesson on the screen
+// The first wrong try at a question done alone: the parent page shows it (backup.js)
+function noteSlip(ask, said, right, pic) { if (taught) BACKUP.noteOwn('lesson', { ask: `小课「${taught.zh}」：${ask}`.replace(/<br>/g, ' ').replace(/<[^>]*>/g, ''), said: String(said), right: String(right), ...(pic && { pic }) }); }
 const lessonView = () => taught.view();
 const lessonRoad = moves => `<div class="road" aria-hidden="true" ${scene()}>${art('buddy-pebble', 'class="pebble"')}${art('hero-' + hero, `class="hero" style="--at:${1 - .93 ** moves}"`)}</div>`;
 const lessonPage = (moves, show, act, kind = '') => `<div class="work lesson ${kind}">${lessonRoad(moves)}<section class="show">${show}</section><section class="do">${act}

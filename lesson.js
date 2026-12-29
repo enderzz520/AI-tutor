@@ -61,6 +61,7 @@ function lessonCheck(l, given) {
     const first = !l.misses; // only the first try goes into the result
     l.ok = given === l.sum.answer;
     if (first) { l.of++; if (l.ok) l.right++; else l.wrong++; }
+    if (first && !l.ok) globalThis.noteSlip?.(`${l.sum.a} − ${l.sum.b} = ?`, given, l.sum.answer);
     if (!l.ok) l.misses++;
     l.say = l.ok ? 'lesson-right' : first ? lessonMistake({ from: l.sum.a, to: l.sum.answer }, given) : 'lesson-alone-wrong';
     return;

@@ -284,6 +284,8 @@ function barCheck(l, value) {
       if (!l.misses) l.right++;
       Object.assign(l, { doneStep: true, told: false, moves: l.moves + 1, say: 'bar-right' });
     } else {
+      const p = l.prob;
+      if (!l.misses) globalThis.noteSlip?.(`${p.who1} has ${p.a} ${p.thing}. ${p.who2} has ${p.d} ${p.rel}. How many do they have altogether?`, n, p.total);
       l.misses++;
       if (l.misses === 1) l.say = barAloneMistake(l.prob, n);
       else if (l.misses === 2) l.say = 'bar-alone-bar';

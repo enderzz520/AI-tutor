@@ -277,6 +277,7 @@ function shareCheck(l, value) {
       if (!l.misses) l.right++;
       Object.assign(l, { doneStep: true, told: false, moves: l.moves + 1, say: 'share-right' });
     } else {
+      if (!l.misses) globalThis.noteSlip?.(sharePromptText(p), n, want);
       l.misses++;
       if (p.dir === 'forward') {
         if (l.misses === 1) l.say = shareCountMistake(p, n, true);
