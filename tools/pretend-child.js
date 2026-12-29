@@ -12,9 +12,9 @@ const spent = i => i.secs ? i.secs * .8 : SPENT[i.fix ? 'fix' : i.write ? 'write
 // Seconds the child sat in front of the iPad on a day. The clock of a practice stands still in a small lesson and in writing
 const sat = (state, day, items) => state.log.filter(e => e.date === day).reduce((n, e) => n + e.seconds, 0) + items.reduce((n, i) => n + (i.minutes ?? 0) * 60, 0);
 
-// The next step of a text, as the Writing door does it. Ten minutes in one go draws nothing from rng, so the answers of the child stay the same
+// The next step of a text, as the Writing door does it. Five minutes in one go draws nothing from rng, so the answers of the child stay the same
 function write(state, day, rng) {
-  if (WRITE_BURST.due(state.writing, day)) { const b = WRITE_BURST.begin(state.writing, Date.parse(day), () => 0); b.more = { spent: 600 }; WRITE_BURST.finish(b, state, day); return; }
+  if (B.nextWriting(state, day).id === 'burst') { const b = WRITE_BURST.begin(state.writing, Date.parse(day), () => 0); b.more = { quick: true, spent: WRITE_BURST.LIMIT }; WRITE_BURST.finish(b, state, day); return; }
   const old = B.dueAgain(state.writing, day);
   if (old) old.more = { ...old.more, again: { n: state.writing.filter(x => x.date).length, what: B.againWhat(old), date: day } };
   const p = W.beginPiece(state.writing, Date.parse(day), day, true, rng);
