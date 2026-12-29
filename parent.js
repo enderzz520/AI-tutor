@@ -120,7 +120,7 @@ function challengeText() {
 // ---------- Everything there is, and what was done of it ----------
 const doneList = rows => `<ul class="skills all">${rows.map(([name, done]) => `<li class="${done ? 'done' : ''}"><span>${name}</span><span>${done || '还没做'}</span></li>`).join('')}</ul>`;
 const score = r => `${dayOf(r.date)}，${r.right} / ${r.of} 题`;
-const lessonTable = () => Object.entries({ maths: '数学', english: '英文' }).map(([subject, name]) => {
+const lessonTable = () => Object.entries({ maths: '数学', english: '英文', reading: '阅读', writing: '写作' }).map(([subject, name]) => {
   const all = LESSONS.filter(l => subjectOfLesson(l) === subject), last = l => state.lessons.findLast(x => x.id === l.id);
   return `<h3>${name}小课：共 ${all.length} 节，上过 ${all.filter(last).length} 节</h3>${doneList(all.map(l => [l.zh, last(l) && score(last(l))]))}`;
 }).join('');

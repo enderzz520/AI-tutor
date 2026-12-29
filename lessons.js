@@ -4,10 +4,11 @@
 if (typeof module !== 'undefined') Object.assign(globalThis, { addDays: require('./core.js').addDays, canHelp: require('./core.js').canHelp }); // canHelp: when a card says that it can help
 
 // id        goes into the records, so it never changes
-// subject   'maths' (when left out) or 'english': which tab of the page it is on
+// subject   'maths' (when left out), 'english', 'reading' or 'writing': which tab of the page it is on
 // name, zh  for the child and for the parent page
 // picture   a drawing, viewBox 0 0 160 110
 // minutes   about how long
+// asks, once   instead of helps: on which days it was needed (canHelp in core.js)
 // helps     the questions it is for: the id of a sum or a thinking question (questions.js), or an mt_ id for picture and English questions
 // lines     everything the teacher says, by name of the recording
 // parent()  what to talk about afterwards, as list items
@@ -36,7 +37,7 @@ function keepLesson(id, at, today) {
 
 // ---------- The page of cards ----------
 // One tab for each subject that has lessons, and eight cards on a page. What was left half way and what can help now come first.
-const SUBJECTS = { maths: 'Maths', english: 'English' }, CARDS = 8;
+const SUBJECTS = { maths: 'Maths', english: 'English', reading: 'Reading', writing: 'Writing' }, CARDS = 8;
 const subjectOfLesson = l => l.subject ?? 'maths';
 let lessonTab = 'maths', lessonSheet = 0; // the tab and the page
 const helpful = () => LESSONS.filter(l => canHelp(l, state, today()));

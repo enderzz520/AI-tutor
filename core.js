@@ -512,9 +512,12 @@ const lessonList = () => typeof LESSONS === 'undefined' ? [] : LESSONS; // lesso
 const HELP_WITHIN = 14, HELP_FOR = 7; // days: two days with a slip this near to each other, and how long a lesson can help
 const slipsOf = ({ sums = [], wrong = [], think }) => [...sums, ...wrong, ...(think && !think.ok ? [think.id] : [])];
 // Works from the log alone. A practice of today counts when it is finished. After a lesson, or after the 7 days, it takes two new days.
-function canHelp({ helps, id }, { log, lessons }, today) {
+// A lesson about reading or writing says itself on which days something went wrong (asks): the log knows only the point, not the kind of question. once: one such day is enough.
+function canHelp({ helps, id, asks, once }, state, today) {
+  const { log, lessons, onlyBefore } = state;
   const last = lessons.findLast(l => l.id === id)?.date ?? '';
-  const days = [...new Set(log.filter(e => e.date > last && (e.done || e.date < today) && slipsOf(e).some(x => helps.includes(x))).map(e => e.date))].sort();
+  const found = asks ? asks(state).filter(day => day > last && !(day >= onlyBefore)) : log.filter(e => e.date > last && (e.done || e.date < today) && slipsOf(e).some(x => helps.includes(x))).map(e => e.date), days = [...new Set(found)].sort();
+  if (once) return days.some(day => today < addDays(day, HELP_WITHIN));
   let before = null, until = '';
   for (const day of days) {
     if (day < until) continue;
@@ -522,7 +525,7 @@ function canHelp({ helps, id }, { log, lessons }, today) {
   }
   return today < until;
 }
-const beforeToday = ({ log, lessons }, today) => ({ log: log.filter(e => e.date < today), lessons: lessons.filter(l => l.date < today) });
+const beforeToday = ({ log, lessons, reading, writing }, today) => ({ reading, writing, onlyBefore: today, log: log.filter(e => e.date < today), lessons: lessons.filter(l => l.date < today) });
 // The lesson that Today begins with, if there is one. A text needs most of the time, so on a reading day it waits for the next day.
 // Of the lessons that can help with what is still wrong: one that was not passed yet, then the one that helps with most of it.
 const LESSON_REST = 4, LESSON_AGAIN = 60; // days between two lessons in Today: every second language day at most. The same one twice in 60 days, then a grown-up has to help
