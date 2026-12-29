@@ -12,10 +12,12 @@ const CHILDREN = { 'right half of the time': share(.5), 'mostly wrong': share(.3
 
 for (const [name, right] of Object.entries(CHILDREN)) test(`${name}: a point is wrong twice a day at most, and not on a third day before something else was tried. Every day takes 15 to 20 minutes`, () => {
   for (const seed of [1, 2, 3]) {
-    const days = {};
+    const days = {}, begun = {}, tight = {};
     sixty(right, seed, ({ items, day, kind }, s, d) => {
       const minutes = C.estimate(items) / 60, says = `seed ${seed}, day ${d}, ${items.map(i => i.kind)}`;
       assert.ok(minutes <= 20.01 && minutes >= (d > 1 && name !== 'mostly wrong' ? 15 : 13), `${minutes}: ${says}`); // mostly wrong: most points rest, and about one day in 700 has 13.7 minutes
+      // In the first week all English that was begun may rest at once: then the one from longest ago is asked, no day is without English
+      begun[d + 1] = T.LANGUAGE_TOPICS.filter(id => s.topics[id]); tight[d + 1] = C.stuckPoints(s, on(d + 1));
       if (d < 2) return; // "where to start" asks a few things for its own reasons
       const own = items.filter(i => ONE.includes(i.kind) && !i.example && !i.extra);
       for (const topic of new Set(own.map(T.topicOf).filter(Boolean))) {
@@ -24,7 +26,8 @@ for (const [name, right] of Object.entries(CHILDREN)) test(`${name}: a point is 
         const before = (days[topic] ??= []).slice(-2), last = before.at(-1)?.d;
         if (before.length === 2 && before.every(x => x.wrong) && d - before[0].d < 7) assert.ok(
           s.lessons.some(l => l.date > on(last) && LESSONS.find(x => x.id === l.id).helps.some(h => [h, T.SKILL_TOPIC[h], T.THINK_TOPIC[h]].includes(topic))) || d - last >= 7
-          || C.easierPoints(topic).some(id => s.log.some(e => e.date > on(last) && e.good?.includes(id))), `${topic} on a third day: ${says}`);
+          || C.easierPoints(topic).some(id => s.log.some(e => e.date > on(last) && e.good?.includes(id)))
+          || T.LANGUAGE_TOPICS.includes(topic) && begun[d].length < 5 && begun[d].every(id => tight[d].has(id)), `${topic} on a third day: ${says}`);
         days[topic].push({ d, wrong: about.some(i => i.ok === false) });
       }
     });

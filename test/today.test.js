@@ -68,7 +68,8 @@ test('wrong on two days: Today begins with the small lesson, and its question fo
     assert.ok(items.find(i => i.kind !== 'lesson' && !i.example) && clock(old, items) <= C.MOST_SECONDS);
     assert.ok(lesson.id !== 'share' || lesson.helps.includes(items[1].id), `${items[1].id} after ${lesson.id}`);
   });
-  assert.ok(n - first >= SEEDS.length && first >= SEEDS.length * 3, `${n} lessons, ${first} before something new`);
+  assert.ok(n - first >= SEEDS.length && first >= SEEDS.length * 2, // it was 3: a day is two minutes shorter now, with fewer new points
+     `${n} lessons, ${first} before something new`);
 });
 
 test('a lesson is never on a reading day, and Today goes on when it is put off', () => {

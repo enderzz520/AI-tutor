@@ -26,7 +26,17 @@ test('the light list in topics.js is the same as the real questions and texts', 
 });
 
 // ---------- Where to start ----------
-const both = (isRight, seed = 1) => { const s = C.newState(), rng = seeded(seed); const one = live(s, START, isRight, rng), two = live(s, C.addDays(START, 1), isRight, rng); return { s, one, two }; };
+// Only "where to start" itself: a short one goes straight on with a few easy questions, and those are left out here
+const both = (isRight, seed = 1) => {
+  const s = C.newState(), rng = seeded(seed);
+  const [one, two] = [START, C.addDays(START, 1)].map(day => {
+    const items = [];
+    C.startSession(s, day, rng);
+    while (s.session?.kind === 'check') { const i = s.session.items[s.session.pos]; items.push(i); if (!i.teach) C.record(s, isRight(i), day); const lines = copy(s.placement.lines); C.next(s, day, rng); if (s.session?.kind === 'practice') { s.session = null; s.log.pop(); s.placement.lines = lines; } }
+    return { items };
+  });
+  return { s, one, two };
+};
 
 test('start text: about 100 words, every answer in it, all choices different, names from the list', () => {
   const lines = START_TEXT.body.flatMap(p => p.slice(1)), words = lines.join(' ').split(/\s+/).length;
@@ -41,17 +51,17 @@ test('start text: about 100 words, every answer in it, all choices different, na
 test('start: ten lines on two days, level 2 first, then 3 after right and 1 after wrong. On the second day one question where the line like it ended', () => {
   for (const right of [true, false]) {
     const { s, one, two } = both(() => right), lines = x => x.items.filter(i => i.line);
-    assert.deepEqual([lines(one).length, lines(two).length], [10, 5]); // before: 10 and 10
-    assert.deepEqual([...lines(one), ...lines(two)].map(i => [i.line, i.level]), START_ORDER.flatMap((id, n) => n < 5 ? [[id, 2], [id, right ? 3 : 1]] : [[id, right ? 3 : 1]]));
+    assert.deepEqual([lines(one).length, lines(two).length], [right ? 7 : 10, 5]); // before: 10 and 10. After two lines that were all right the next ones start at level 3
+    assert.deepEqual([...lines(one), ...lines(two)].map(i => [i.line, i.level]), START_ORDER.flatMap((id, n) => n < (right ? 2 : 5) ? [[id, 2], [id, right ? 3 : 1]] : [[id, right ? 3 : 1]]));
     assert.ok(s.placement.done && s.placement.tune === 5);
     // Four words at the end of each day, two for each group, each from the middle of what is still open. Only teaching comes after them.
     for (const { items } of [one, two]) assert.ok(items.slice(items.findIndex(i => i.kind === 'word')).every(i => i.kind === 'word' || i.teach));
     assert.deepEqual([one, two].map(x => x.items.filter(i => i.kind === 'word').map(i => i.group)), right ? [[10, 10, 15, 15], [18, 18, 19, 19]] : [[10, 5, 2, 1], [0]]);
     assert.equal(new Set([one, two].flatMap(x => x.items.filter(i => i.kind === 'word').map(i => i.id))).size, right ? 8 : 5);
     assert.equal(Object.keys(s.words).length, right ? 100 : 0);
-    // The first two of all are sums anyone can do
-    assert.deepEqual([one.items.slice(0, 3).map(i => !!i.warm), two.items.some(i => i.warm)], [[true, true, false], false]);
-    assert.ok(one.items.slice(0, 2).every(i => i.id === 'within10') && one.items[0].text !== one.items[1].text);
+    // The first of all is an easy sum of Year 1. Round five: it was two sums like 7 − 5, and a judge found that too easy and too long
+    assert.deepEqual([one.items.slice(0, 2).map(i => !!i.warm), two.items.some(i => i.warm)], [[true, false], false]);
+    assert.equal(one.items[0].id, 'add20');
     // Something was wrong: one question is shown with its answer, and then one like it
     const taught = x => x.items.filter(i => i.teach);
     for (const x of [one, two]) {
@@ -206,14 +216,15 @@ function checkDay(old, s, today) {
   // Year 4: one new point a day, a third of the questions at most, and only after everything before it was really done and right again later
   const opened = new Set([...topics, ...old.log.filter(e => e.date === today).flatMap(e => e.opened ?? [])].filter(id => harder(id) && !progress[id]));
   assert.ok(opened.size <= 1, `${opened.size} new Year 4 points`);
-  assert.ok(real.filter(i => !i.calm && harder(T.topicOf(i))).length <= Math.max(1, real.length / 3), 'too much Year 4');
+  assert.ok(real.filter(i => !i.calm && harder(T.topicOf(i))).length <= Math.max(1, real.length / 3), `too much Year 4: ${real.map(i => i.kind + (harder(T.topicOf(i)) ? '4' : ''))}`);
   for (const id of topics.filter(id => harder(id) && !progress[id])) for (const i of needed(id)) assert.ok(good(i) && !progress[i].guess || C.INDEX.byId[i].level < 2 && sure.has(i), `${id} came before ${i} was sure`);
   // Wrong last time: comes first, as many as there is room for. What was wrong on two days takes one place (two when there are many), so it does not hold up the rest.
+  const twiceToday = topic => old.log.filter(e => e.date === today).reduce((n, e) => n + (e.wrong ?? []).includes(topic) + (e.fresh ?? []).filter(f => !f.ok && T.topicOf(f) === topic).length, 0) > 1; // behind a door: enough for today
   const stuck = C.stuckPoints(old, today), held = new Set(real.filter(i => !i.calm && stuck.has(T.topicOf(i)) && old.topics[i.id]?.stage === 0 && ['made', 'language'].includes(i.kind)).map(i => i.id));
   const areas = C.metAreas(old), waits = new Set(Object.keys(T.AREAS).filter(a => !areas.has(a)).flatMap(a => T.AREAS[a]).flatMap(id => T.OFF_MAP[id] ?? [...needed(id)]));
   for (const list of [T.MADE, T.LANGUAGE_TOPICS]) assert.ok(list.filter(id => held.has(id)).length <= 2, 'too much that is stuck');
   for (const [k, records, list] of [['math', old.math, C.SKILL_IDS], ['word', old.words, C.WORD_IDS], ['made', old.topics, T.MADE], ['language', old.topics, T.LANGUAGE_TOPICS]]) {
-    const wrong = list.filter(id => records[id]?.stage === 0 && records[id].due <= today && !stuck.has(T.topicOf({ kind: k, id })) && !harder(T.topicOf({ kind: k, id })) && !C.backTo(old, T.topicOf({ kind: k, id }), records[id], today).length), // wrong twice: it waits for what it needs first
+    const wrong = list.filter(id => records[id]?.stage === 0 && records[id].due <= today && !stuck.has(T.topicOf({ kind: k, id })) && !twiceToday(T.topicOf({ kind: k, id })) && !harder(T.topicOf({ kind: k, id })) && !C.backTo(old, T.topicOf({ kind: k, id }), records[id], today).length), // wrong twice: it waits for what it needs first
       back = wrong.filter(id => ids(k).includes(id));
     // One place may go to a big part of Year 2 that is due, to what such a part waits for, or to something new in the subject that had nothing new for four practices, and one or two to what is stuck or waits
     const others = ids(k).filter(id => !wrong.includes(id) && (records[id]?.stage === 0 || waits.has(id) || (!progress[T.topicOf({ kind: k, id })] || records[id]?.guess) && ['made', 'math', 'language'].includes(k)));
@@ -399,10 +410,10 @@ test('reading: what was taught and how the last texts went are the same after a 
   assert.equal(Object.keys(again(many).reading.taught).length, 20); assert.ok(!('recent' in again(many).reading));
 });
 
-test('reading: at 15 minutes the text is finished, then it stops', () => {
+test('reading: when the time of the day is over the text is finished, then it stops', () => {
   const s = reader(1);
   C.startSession(s, START, seeded(3));
-  s.log.at(-1).seconds = C.LIMIT_SECONDS;
+  s.log.at(-1).seconds = C.MOST_SECONDS;
   let n = 0;
   while (s.session && !s.session.items[s.session.pos].calm) { assert.equal(s.session.items[s.session.pos].kind, 'read'); C.record(s, true, START); C.next(s, START); n++; }
   assert.deepEqual([n, s.log.at(-1).done, Object.keys(s.reading.texts).length], [5, true, 1]);

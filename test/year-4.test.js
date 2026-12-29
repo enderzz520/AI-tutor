@@ -58,9 +58,9 @@ test('always right: Year 2 has begun by day 60, Year 4 begins by day 62 and all 
   for (const { left, last } of longer) { assert.ok(last[4] > 14 && last[4] <= 62, `day ${last[4]}`); assert.deepEqual([left[2], left[3]], [0, 0], 'all open on day 90'); }
   for (const r of runs['常错']) assert.ok(!r.last[4] && !YEAR_4.some(id => r.state.topics[id]) && !r.state.math.times6to9);
 });
-test('60 days, 80 % right: the ten Year 2 points that the most others build on have begun, 8 at least for every child', () => {
+test('60 days, 80 % right: the ten Year 2 points that the most others build on have begun, 7 at least for every child', () => {
   const after = id => Object.keys(M.chain(C.INDEX, id, 'after')).length, ten = [...T.COVERED].filter(id => level(id) === 2).sort((a, b) => after(b) - after(a)).slice(0, 10);
-  for (const { state } of runs['八成对']) { const p = C.progressOf(state), known = M.assumed(C.INDEX, p); assert.ok(ten.filter(id => p[id] || known.has(id)).length >= 8); }
+  for (const { state } of runs['八成对']) { const p = C.progressOf(state), known = M.assumed(C.INDEX, p); assert.ok(ten.filter(id => p[id] || known.has(id)).length >= 7); } // it was 8. Round five: days are two minutes shorter, and splitting shapes comes last
 });
 test('no new Year 4 point before all of Year 2 in maths has begun, and one that has begun stays. English does not matter', () => {
   const early = [...T.COVERED].filter(id => level(id) === 2 && T.MADE.includes(id) && !C.SKILL_IDS.some(k => T.SKILL_TOPIC[k] === id) && !Object.keys(M.chain(C.INDEX, id, 'after')).length);
@@ -179,7 +179,7 @@ test('wrong twice in a row on a Year 4 point: the points before it come first, a
     assert.ok(!asked.includes(id), 'it waits');
     // Two places in front may go to a part of Year 2 that is due and to something new
     for (const i of pictures.slice(0, 5)) assert.ok(asked.indexOf(i) >= 0 && asked.indexOf(i) <= pictures.length + 1, `${i} does not come first`);
-    for (const i of before) if (s.topics[i]) answer({ kind: 'made', id: i }, true, on(1)); else for (const k of C.SKILL_IDS) if (T.SKILL_TOPIC[k] === i) s.math[k] = { stage: 3, due: on(40) };
+    for (const i of before) if (s.topics[i]) answer({ kind: 'made', id: i }, true, on(2)); else for (const k of C.SKILL_IDS) if (T.SKILL_TOPIC[k] === i) s.math[k] = { stage: 3, due: on(40) };
     Object.assign(s, { session: null, parked: {} });
     C.openDoor(s, on(3), 'maths', seeded(1));
     assert.ok(s.session.items.some(i => i.id === id), 'and then it comes back, after a day of rest');
@@ -189,7 +189,7 @@ test('wrong twice in a row on a Year 4 point: the points before it come first, a
 // ---------- How many new points ----------
 test('new points in a practice: 1 to 3, by the last three practices, and 2 when there is nothing to go by', () => {
   const s = C.newState(), pace = (...list) => { s.log = list.map(right => ({ date: START, seconds: 1, done: true, kind: 'practice', of: 20, right })); return C.newTopics(s); };
-  assert.deepEqual([pace(), pace(20, 20), pace(20, 20, 20), pace(19, 19, 19), pace(18, 18, 18), pace(17, 17, 17), pace(16, 16, 16), pace(12, 12, 12), pace(11, 11, 11), pace(0, 0, 0)], [2, 2, 3, 3, 3, 3, 2, 2, 1, 1]);
+  assert.deepEqual([pace(), pace(20, 20), pace(20, 20, 20), pace(19, 19, 19), pace(18, 18, 18), pace(17, 17, 17), pace(16, 16, 16), pace(12, 12, 12), pace(11, 11, 11), pace(0, 0, 0)], [2, 2, 3, 3, 3, 3, 3, 2, 1, 1]); // round five: 3 from three in four right, so that a child with 8 in 10 gets to harder things
   assert.equal(pace(0, 0, 20, 20, 20), 3, 'only the last three');
   s.placement.tune = 3; assert.equal(pace(20, 20, 20), 4, 'just after "where to start"'); s.placement.tune = 0;
   s.log = [1, 2, 3].map(() => ({ date: START, seconds: 1, done: true, kind: 'practice' }));

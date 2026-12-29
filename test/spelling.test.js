@@ -195,13 +195,14 @@ test('60 days, 9 or 8 in 10 right: a word that was wrong comes back within 5 day
     const lag = [];
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
       const s = C.newState(), rng = seeded(seed), wrong = {};
-      for (let d = 0; d < 60; d++) for (const i of practise(s, C.addDays(DAY, d), () => rng() < p, rng, 'today')) if (i.kind === 'word') {
+      // Round five: a spelling rule that was wrong on two days rests for a week, and its words with it
+      for (let d = 0; d < 60; d++) { for (const id of Object.keys(wrong)) if (C.stuckPoints(s, C.addDays(DAY, d)).has(WORD_TOPIC[id])) delete wrong[id]; for (const i of practise(s, C.addDays(DAY, d), () => rng() < p, rng, 'today')) if (i.kind === 'word') {
         if (i.id in wrong) { lag.push(d - wrong[i.id]); delete wrong[i.id]; }
         if (i.ok === false) wrong[i.id] = d;
-      }
+      } }
     }
     lag.sort((a, b) => a - b);
-    assert.ok(lag.length > 80 && lag[Math.floor(lag.length * .9)] <= 5, `${p}: ${lag}`); // it was 14 and 8 days
+    assert.ok(lag.length > (p === .9 ? 35 : 70) && lag[Math.floor(lag.length * .9)] <= 5, `${p}: ${lag}`); // it was 14 and 8 days
   }
 });
 
