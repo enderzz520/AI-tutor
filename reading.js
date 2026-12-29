@@ -119,8 +119,8 @@ const READING = (() => {
     return words && place.includes(words) ? `Go back to ${place} and read it slowly.` : words ? `Go back to ${place} and find “${words}”.` : `Look at ${place} again.`;
   }
   function nudge(q, missed, again) {
-    const off = q.order && `${places(q, again ?? missed).includes(null) && places(q, again ?? missed).some(x => x !== null) ? 'The orange ones are' : 'All of them are'} in the wrong place.`;
-    if (again !== undefined) return q.tap ? 'The answer is in the yellow part. Which sentence is it?' : q.order ? `${off} Read the yellow parts from the top. Which one comes first?` : `${told(q, again, true) || q.choices[again].why} Read the yellow part slowly. Then choose again.`;
+    const off = q.order && `${places(q, again ?? missed).includes(null) && places(q, again ?? missed).some(x => x !== null) ? 'The orange ones are' : 'They are all'} in the wrong place.`;
+    if (again !== undefined) return q.tap ? 'The answer is in the yellow part. Which sentence is it?' : q.order ? `${off} Which yellow part comes first?` : `${told(q, again, true) || q.choices[again].why} Read the yellow part and choose again.`;
     const own = q.choices?.[missed]?.why ?? '', n = source(q.passage.id).ask.findIndex(a => a.ask === q.text);
     const at = lookFor(q, n, missed);
     if (/[.?]$/.test(at)) return at;
@@ -151,6 +151,8 @@ const READING = (() => {
 
   // The text as a page. Each sentence is a <span class="s" data-s="number">.
   const LISTS = { li: 'ul', step: 'ol' }, TAGS = { title: 'h1', h: 'h2', board: 'h2', li: 'li', step: 'li' };
+  // A picture with something to read in it: a table, a map, labels. It stands under the title. Any other picture stands small beside the title, so the text begins at the top of the screen.
+  const WIDE = ['snailparts', 'threebins', 'sunflower', 'cafe', 'pool', 'wanderer', 'spider', 'parkmap', 'thermo', 'planets', 'uv', 'crocs', 'raincycle', 'label', 'fifthleg', 'windscale', 'whichlight', 'compost', 'stormcount', 'beedance', 'bus', 'dogday', 'hearts', 'lights', 'myroom', 'papertown', 'shadow', 'sleepy', 'swap', 'turtles', 'waterclock', 'wonder'];
   // words: true makes the hard words of reading-words.js something to tap, each one the first time it comes. The texts for the monthly check have none.
   // At levels 3 and 4 the words that a question asks about are there, too, in the sentence that the question is about, but not the ones in held: their question is not answered yet.
   const asked = ({ id, level, short }) => level < 3 || short ? [] : source(id).ask.filter(q => q.word);
@@ -165,8 +167,8 @@ const READING = (() => {
       if (list !== open) { html += (open ? `</${open}>` : '') + (list ? `<${list}>` : ''); open = list; }
       if (as === 'board') html += `${boards++ ? '</section>' : ''}<section>`;
       const tag = TAGS[as] ?? 'p', words = s.map(t => `<span class="s" data-s="${n++}">${as === 'when' || as === 'timed' ? t.replace(/^(\w+:\d*)/, '<b>$1</b>') : TAGS[as] === 'h1' || TAGS[as] === 'h2' ? t : mark(t)}</span>`).join(' ');
-      html += `<${tag}${TAGS[as] || as === 'p' ? '' : ` class="${as}"`}>${words}</${tag}>`;
-      if (as === 'title' && passage.picture) html += `<div class="art">${passage.picture}</div>`;
+      const own = `<${tag}${TAGS[as] || as === 'p' ? '' : ` class="${as}"`}>${words}</${tag}>`, art = as === 'title' && passage.picture ? `<div class="art">${passage.picture}</div>` : '';
+      html += art && !WIDE.includes(passage.id) ? `<div class="top">${own}${art}</div>` : own + art;
     }
     return `<article class="text ${passage.type} t-${passage.id}" lang="en-AU">${html}${open ? `</${open}>` : ''}${boards ? '</section>' : ''}</article>`;
   }

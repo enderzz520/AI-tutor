@@ -26,11 +26,11 @@ const READING_TEXTS_2 = [
 
   { id: 'backwards', level: 1, type: 'program', body: [
     ['title', 'Backwards Day'],
-    ['p', 'This Friday, our school will do everything back to front!'],
+    ['p', 'This Friday, our school will do everything back to front.'],
     ['h', 'What is on'],
     ['timed', '9:00 Home-time bell. Everybody cheers.'],
     ['timed', '9:15 Lunch. Eat your fruit last.'],
-    ['timed', '10:00 Running race. The last one home wins!'],
+    ['timed', '10:00 Running race. The last one home wins.'],
     ['timed', '11:00 Maths. Start at 100 and count down.'],
     ['timed', '12:00 Story time. We begin at “The End”.'],
     ['timed', '1:00 Song practice. Face the wall, please.'],
@@ -56,10 +56,10 @@ const READING_TEXTS_2 = [
 
   { id: 'toast', level: 1, type: 'facts', body: [
     ['title', 'No Toast in Space'],
-    ['p', 'Toast makes crumbs.', 'On Earth, crumbs fall on the floor.', 'In space, they float!', 'A crumb could float into your eye.', 'It could float into a machine, too.'],
+    ['p', 'Toast makes crumbs.', 'On Earth, crumbs fall on the floor.', 'In space, they float.', 'A crumb could float into your eye.', 'It could float into a machine, too.'],
     ['p', 'So astronauts eat tortillas.', 'A tortilla is flat, round and soft.', 'You can wrap it around your dinner, and it does not make crumbs.'],
-    ['p', 'Pepper is a problem, too.', 'One shake and … ACHOO!', 'So in space, pepper is a liquid.'],
-    ['p', 'And do not let go of your spoon.', 'It will drift away.', 'Dinner in space can be a game of catch!'],
+    ['p', 'Pepper is a problem, too.', 'The little bits float up and make people sneeze.', 'So in space, pepper is a liquid.'],
+    ['p', 'Do not let go of your spoon.', 'It will drift away.', 'Dinner in space can be a game of catch.'],
   ], ask: [
     { kind: 'find', ask: 'What does a tortilla look like? Tap the sentence that tells you.', tap: 'A tortilla is flat, round and soft',
       why: 'It is flat, round and soft, like a very thin pancake.' },
@@ -222,12 +222,12 @@ const READING_TEXTS_2 = [
     ['title', 'The King Who Could Not Sleep'],
     ['p', 'Once there was a king who could not sleep.', 'Every night, a dreadful noise woke him up.'],
     ['p', '“It is the frogs!” he roared.', 'So the royal ponds were emptied, and the frogs hopped away.', 'That night, the noise woke him again.'],
-    ['p', '“It is the bells!”', 'So the town bells were wrapped in blankets.', 'That night, the noise woke him again.'],
-    ['p', '“Then it is the baker’s cart!”', 'So the wheels were taken off the cart.', 'That night, the noise was worse than ever.'],
+    ['p', '“Then it is the bells.”', 'So the town bells were wrapped in blankets.', 'That night, the noise woke him again.'],
+    ['p', '“Then it must be the baker’s cart.”', 'So the wheels were taken off the cart.', 'That night, the noise was worse than ever.'],
     ['p', 'By now, nobody had any bread, and everybody was late for everything.', 'The kingdom was as quiet as a cupboard.'],
     ['p', 'Then a girl called Ruby came to the palace with a grey parrot.', '“My bird never forgets a sound,” she said.', '“Let him stay in your bedroom tonight.”'],
     ['p', 'In the morning, everybody came to listen.', 'The parrot shook his feathers and opened his beak.', '“HRRRNK-SHOOO!”'],
-    ['p', '“That is it!” cried the king.', '“That is the very noise!', 'Who made it?”'],
+    ['p', '“That is it!” cried the king.', '“That is the very noise.', 'Who made it?”'],
     ['p', 'Nobody spoke.', 'The cook looked hard at her shoes.'],
     ['p', '“Your Majesty,” said Ruby, “there was only one person in the room.”'],
     ['p', 'The king went pink.', 'Then he laughed until his crown fell off.'],

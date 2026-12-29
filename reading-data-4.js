@@ -46,7 +46,7 @@ const READING_TEXTS_4 = [
     ['h', 'Will it fit?'],
     ['p', 'An octopus has no bones at all.', 'Its only hard part is its beak, which looks like the beak of a parrot.', 'If the beak fits through a gap, all the rest can follow.'],
     ['h', 'What do its arms do?'],
-    ['p', 'Its arms are covered in suckers, and every sucker can taste what it touches.', 'Imagine tasting your socks each time you put them on!', 'The arms can also do some of the thinking.', 'One arm can open a shell while another looks for the next one.'],
+    ['p', 'Its arms are covered in suckers, and every sucker can taste what it touches.', 'Imagine tasting your socks each time you put them on.', 'The arms can also do some of the thinking.', 'One arm can open a shell while another looks for the next one.'],
     ['h', 'Out for a walk'],
     ['p', 'In 2016, somebody in New Zealand left a small gap at the top of a tank in an aquarium.', 'In the morning, an octopus was missing.', 'There were wet marks on the floor.', 'They led to a drain, and the drain led to the sea.'],
     ['p', 'Nobody saw him go, and nobody has seen him since.', 'The other octopus in the tank stayed at home.'],

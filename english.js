@@ -99,6 +99,8 @@ function readView(q) {
     <div class="paper"><div class="listen" role="group" aria-label="Reading aloud"></div><div class="pane" tabindex="0" role="region" aria-label="The text" data-text="${q.id}">${READING.page(readQuestion(q).passage, !checking(), held)}</div><div class="meaning" role="status" hidden></div><button class="more" data-more>More ↓</button></div>
     <div class="side">${askView(q)}</div></div>`;
 }
+// Behind the Reading door the next text can come at once, without a way over the home page.
+const readNext = item => `<button class="go" data-do="next">Next</button>${item.kind === 'read' && state.session.door === 'reading' && state.session.pos === state.session.items.length - 1 ? '<button data-do="another">Read another</button>' : ''}`;
 function askView(item) {
   const q = readQuestion(item), done = readDone(item), { missed, missedAgain } = item, given = done ? item.given : picked, again = item.ok === false && !done, crossed = i => i === missed || i === missedAgain, right = done && READING.right(q, given);
   const ready = q.order ? !picked?.includes(null) : picked !== null;
@@ -113,7 +115,7 @@ function askView(item) {
     : `<p class="verdict again">${q.tap ? 'The answer is the yellow sentence.' : 'Here is the right order.'}</p>`;
   return `${checking() ? '' : `<div class="head"><p class="part">Question ${(item.at ?? item.n) + 1} of ${item.of ?? textSize(item.id)}</p>${done ? '' : '<button data-back hidden>Look back</button>'}</div>`}<section class="ask"><p class="question">${q.text}</p>
     ${again ? `<div role="status" class="note">${says}</div>` : ''}${give}
-    ${done ? `<div role="status" class="note">${says}<p>${q.steps.join(' ')}</p></div>` : ''}</section><button class="more" data-more="ask" hidden></button><div class="foot">${done ? '<button class="go" data-do="next">Next</button>' : checkButton(ready) + dontKnow()}</div>`;
+    ${done ? `<div role="status" class="note">${says}<p>${q.steps.join(' ')}</p></div>` : ''}</section><button class="more" data-more="ask" hidden></button><div class="foot">${done ? readNext(item) : checkButton(ready) + dontKnow()}</div>`;
 }
 // Lights up sentences, and lets them be tapped when that is the question. scroll: bring the lit ones into view.
 function markText(item, scroll) {
