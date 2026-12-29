@@ -81,7 +81,7 @@
 .work.work:has(.slip.again) .show .pad.pad { min-height: 72px; }
 .work.work:has(.slip.again) .show .picture { min-height: 96px; }
 .work.work:has(.slip.again) .tools:has(+ .pad) { margin-bottom: 14px; } /* 24 px between the writing area and any button */
-.work.work:has(.slip.again) .pad + [data-do=check] { margin-top: 14px; }
+.work.work:has(.slip.again) .pad + :is([data-do=check], .both) { margin-top: 15px; }
 .work.work:has(.slip.again) .do { padding-top: 14px; padding-bottom: 14px; gap: 10px; }
 .work.work:has(.slip.again) .options { gap: 8px; }
 .work.work:has(.slip.again) .options button { min-height: 58px; padding: 4px 8px; font-size: 22px; line-height: 1.2; }

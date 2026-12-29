@@ -454,12 +454,13 @@ const actions = {
     if (!typed || q.form && !MATHS_FORMS.ready(q, typed) || checkSpelling(q)) return;
     if (q.kind === 'language') { checkLanguage(q); return; }
     q.given = Number(typed);
-    if (q.trying) { delete q.trying; return; } // the second try does not go into the records
     const right = q.given === q.answer;
+    if (q.kind === 'challenge' && !right && !q.trying && MATHS_TRY.canTry(q)) { q.trying = true; q.told ||= 1; typed = ''; return; } // the first hint opens. Nothing is kept yet: right now means right with help
+    if (q.trying) { delete q.trying; if (q.kind !== 'challenge') return; } // for the others the second try does not go into the records
     if (!right && !checking() && MATHS_TRY.canTry(q)) { q.trying = true; typed = ''; }
     finish(right);
   },
-  hint() { const q = current(); q.told = (q.told ?? 0) + 1; if (q.told > 2) answer(false); },
+  hint() { const q = current(); q.told = (q.told ?? 0) + 1; if (q.told > 2) { delete q.trying; answer(false); } },
   hear() { const line = hearNow(current()); if (line) say([line], 0.8); },
   drawing() { current().hinted = true; },
   unsure() { finish(false); },
