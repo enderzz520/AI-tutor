@@ -249,27 +249,31 @@ const isHero = id => Object.keys(HEROES).includes(id);
 function firstHero() {
   try { const own = localStorage.getItem(HERO_KEY); if (isHero(own)) return own; } catch {}
   try { const { heroId } = JSON.parse(localStorage.getItem(SMARTHOG_KEY)); if (isHero(heroId)) return heroId; } catch {}
-  return Object.keys(HEROES)[0];
+  return null;
 }
-let hero = firstHero();
+let hero = firstHero(), needHero = !hero; // nobody has picked one yet: the home page asks (home.js)
+hero ??= Object.keys(HEROES)[0];
 const art = (name, more = '') => `<img src="art/${name}.webp" alt="" decoding="sync" draggable="false" ${more}>`;
 // A new island after every finished practice
 const island = () => ISLANDS[state.log.filter(e => e.done).length % ISLANDS.length];
 const scene = () => `style="background-image:url(art/bg-${island()}.webp)"`;
 
 const CHECK_PLAN = 17; // questions in one sitting of "where to start", more or less
+const checkPlan = () => state.session.low || state.session.lowSaid ? 12 : CHECK_PLAN; // easier questions, and fewer. It only follows "I don't know yet", so it says nothing about right or wrong
 let stepShown = null; // where the hero stood on the last screen
+// The question that follows a mistake belongs to the one before it: the road gets no longer and the number of questions left stays the same
+const ownOnes = items => items.filter(q => !q.again), isSettled = q => q.kind === 'read' ? readDone(q) : !q.example && MATHS_TRY.isDone(q);
+const leftIn = s => ownOnes(s.items.slice(s.pos + isSettled(s.items[s.pos]))).length + READ_OUT.extra(s);
 function roadView() {
   const { items, pos, kind } = state.session, check = kind === 'check';
-  const q = items[pos], settled = q.kind === 'read' ? readDone(q) : !q.example && MATHS_TRY.isDone(q);
-  const step = pos + settled, before = stepShown ?? step, moved = step !== before;
+  const q = items[pos], settled = isSettled(q), step = ownOnes(items.slice(0, pos + settled)).length, before = stepShown ?? step, moved = step !== before;
   stepShown = step;
   // The check-up has no fixed length. Its road only counts questions, so it cannot give away right or wrong.
-  const at = n => check ? 1 - 0.94 ** n : n / items.length;
-  const hop = moved && !check && items[step - 1]?.ok;
+  const at = n => check ? 1 - 0.94 ** n : n / Math.max(ownOnes(items).length, 1);
+  const hop = moved && !check && items[pos + settled - 1]?.ok;
   const monster = (name, n) => art(name, `class="monster ${step >= n ? 'aside' : ''} ${moved && step >= n && before < n ? 'moving' : ''}" style="--at:${at(n + .5)}"`);
   // How many are left. For the check-up a plan that is the same for every child, for the same reason.
-  const left = (check ? CHECK_PLAN : items.length + READ_OUT.extra(state.session)) - step, says = READ_OUT.says(state.session) ?? (left > (check ? 2 : 1) ? `${check ? 'About ' : ''}${left} to go` : left > 0 ? check ? 'Nearly done' : 'Last one' : check ? 'Nearly done' : 'Done');
+  const left = check ? checkPlan() - step : leftIn(state.session), says = READ_OUT.says(state.session) ?? (left > (check ? 2 : 1) ? `${check ? 'About ' : ''}${left} to go` : left > 0 ? check ? 'Nearly done' : 'Last one' : check ? 'Nearly done' : settled ? 'Done' : 'Last one');
   return `<div class="road" aria-hidden="true" ${scene()}><b class="left">${says}</b>${roadDots(step, left)}${monster('monster-t1', 3)}${monster('monster-t3', 7)}${art('buddy-pebble', 'class="pebble"')}
     ${art('hero-' + hero, `class="hero ${moved ? 'walk' : ''} ${hop ? 'hop' : ''}" style="--at:${at(step)};--from:${at(before)}"`)}</div>`;
 }
@@ -285,6 +289,7 @@ function render() {
   const note = screen === 'start' && won && (cheer === 'today' || cheer === 'door') ? app.querySelector('.home .card p') : null;
   if (!showGrowth() && note) note.before(Object.assign(document.createElement('p'), { textContent: won })); // above what to do next
   FEEDBACK.tidyUp(); // feedback.js
+  SHORT.tidyUp(); // short.js
   helpOnPage(); // child-help.js
   setUpPad();
   setUpText(before);
@@ -293,6 +298,8 @@ function render() {
 }
 function workView() {
   const q = current(), rest = restNow(q);
+  if (easierNow(q)) return easierView();
+  if (q.week && !q.week.seen) return WEEK.view(q); // week.js
   if (rest) return restView(rest);
   let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, ...spellViews, language: languageView, read: readView, lesson: lessonFirst, writing: writingFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button>' + pickButton() + '<div class="road"');
   if (checking() && state.session.pos === 0) html = html.replace(/<section class="(?:show|ask)">/, '$&<p class="start-note">We are finding your starting place. We do not say right or wrong yet.</p>');
@@ -395,7 +402,7 @@ function enterQuestion() {
 function answer(ok) {
   const q = current(), first = !state.words[q.id];
   if (q.again && (q.kind === 'challenge' || (entryOf(state).fresh ?? []).length >= 3)) { q.ok ??= ok; return; }
-  if (!ok) BACKUP.noteMiss(q);
+  if (ok) WEEK.noteRight(q); else BACKUP.noteMiss(q);
   if (SPELLING.KINDS.includes(q.kind)) { SPELLING.record(state, q, ok, today()); return; }
   record(state, ok, today());
   if (q.kind === 'word' && !checking()) SPELLING.note(state, q, first, today());
@@ -405,8 +412,9 @@ function advance() {
   const items = state.session?.items, kind = state.session?.kind;
   hush();
   if (READ_OUT.another(state.session)) entryOf(state).done = true; // behind the Listen door: this part is done, another one waits
-  const before = current(), wrong = before.ok === false && !before.again && MATHS_AGAIN.KINDS.has(before.kind);
+  const session = state.session, before = current(), wrong = before.ok === false && !before.again && MATHS_AGAIN.KINDS.has(before.kind);
   next(state, today());
+  if (!state.session && WEEK.bring(session)) state.session = session;
   // core.js puts in a question of the same kind. The closest one is better: the same words with new numbers
   if (wrong && state.session && current()?.again) { const { items, pos } = state.session; items[pos] = MATHS_AGAIN.next(before, items) ?? items[pos]; }
   if (!state.session) {
@@ -461,8 +469,9 @@ const actions = {
   hint() { const q = current(); q.told = (q.told ?? 0) + 1; if (q.told > 2) answer(false); },
   hear() { const line = hearNow(current()); if (line) say([line], 0.8); },
   drawing() { current().hinted = true; },
-  unsure() { finish(false); },
+  unsure() { current().unsure = true; finish(false); },
   next: advance,
+  weekGo() { current().week.seen = true; },
   redo() {
     const { items, pos } = state.session, q = MATHS_AGAIN[items[pos].again && !items[pos].other ? 'other' : 'next'](items[pos], items);
     if (!q) return advance();
@@ -512,7 +521,8 @@ app.addEventListener('click', e => {
   } else if (id) {
     hero = id;
     try { localStorage.setItem(HERO_KEY, id); } catch {}
-    for (const x of app.querySelectorAll('[data-hero]')) x.setAttribute('aria-pressed', x === b);
+    if (needHero) { needHero = false; render(); }
+    for (const x of app.querySelectorAll('[data-hero]')) x.setAttribute('aria-pressed', x.dataset.hero === id);
   } else if (key) {
     typed = key === 'clear' ? '' : key === 'back' ? typed.slice(0, -1) : (typed + key).slice(0, 5);
     app.querySelector('.now .slot, .sum .slot').textContent = typed; // in the lesson, the row being worked on
@@ -561,7 +571,7 @@ app.addEventListener('pointerdown', e => {
   const b = e.target.closest('[data-hold]');
   if (!b) return;
   b.classList.add('holding');
-  hold = setTimeout(() => { hush(); if (b.dataset.hold === 'marks') openMarks(); else screen = 'parent'; render(); }, 3000);
+  hold = setTimeout(() => { hush(); if (b.dataset.hold === 'marks') openMarks(); else screen = 'parent'; if (b.dataset.hold === 'backup') openBlocks.add('backup'); render(); if (b.dataset.hold === 'backup') app.querySelector('.block.backup').scrollIntoView(); }, 3000);
 });
 for (const type of ['pointerup', 'pointercancel', 'pointerout']) app.addEventListener(type, release);
 app.addEventListener('contextmenu', e => { if (e.target.closest('[data-hold]')) e.preventDefault(); });
