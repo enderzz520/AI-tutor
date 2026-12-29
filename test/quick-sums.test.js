@@ -34,6 +34,6 @@ test('first behind the door Picture maths, once a day. No other record moves, an
   assert.equal(s.quick.date, DAY); assert.equal(s.log.at(-1).of, items.filter(i => !i.example && !i.extra && !i.again).length); assert.deepEqual(Object.keys(math).filter(id => s.math[id].stage < math[id].stage), []);
   assert.ok(live(s, DAY, () => true, seeded(6), Infinity, 'maths').items.every(i => i.kind !== 'quick'));
   assert.deepEqual(C.importBackup(C.exportBackup(s)).quick, s.quick); assert.equal('quick' in C.importBackup(C.exportBackup(child({}))), false);
-  for (const bad of [5, { date: 'x', knew: 3 }, { date: DAY, knew: 99 }]) assert.equal(C.importBackup(JSON.stringify({ ...s, quick: bad })).quick, undefined);
-  assert.deepEqual(C.importBackup(JSON.stringify({ ...s, quick: { date: DAY, knew: 3, hard: [['twos', '<b>'], ['twos', '2 × 4 = ?'], 7] } })).quick.hard, [['twos', '2 × 4 = ?']]);
+  for (const bad of [5, { date: 'x', knew: 3 }, { date: DAY, knew: 99 }]) assert.equal(C.importBackup(JSON.stringify({ ...s, quick: bad }), []).quick, undefined);
+  assert.deepEqual(C.importBackup(JSON.stringify({ ...s, quick: { date: DAY, knew: 3, hard: [['twos', '<b>'], ['twos', '2 × 4 = ?'], 7] } }), []).quick.hard, [['twos', '2 × 4 = ?']]);
 });

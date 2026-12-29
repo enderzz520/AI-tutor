@@ -15,6 +15,7 @@ const PAGES = ['first', 'first after a mistake', 'second try', 'second try after
 function measure([n, PAGES]) {
   const rng = repeatable(2027), items = [];
   for (const k of MAKERS) for (const level of [1, 2, 3]) for (let i = 0; i < n; i++) items.push({ kind: 'made', id: k.topics[0], name: k.id, level, ...k.make(rng, level) });
+  for (const { ...x } of items.filter((_, i) => i % 4 === 0)) { const q = MATHS_SITTING.checkIt(x, rng); if (q) items.push({ ...q, name: `is that right, ${x.name}` }); }
   for (const s of MATHS_SETS.SETS) for (const level of [1, 2, 3]) { const { then, ...first } = s.make(rng, level); for (const q of [first, ...then]) items.push({ kind: 'made', id: q.topic, name: `set ${s.id}`, level, ...q }); }
   for (const k of CHALLENGE.KINDS) for (let i = 0; i < n; i++) items.push({ kind: 'challenge', id: k.id, name: `challenge ${k.id}`, ...k.make(rng) });
   const out = [];

@@ -214,6 +214,10 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       const tap = sel => page.locator(sel).first().tap();
       if (await page.locator('.resting').count()) return tap('[data-do=restOver]');
       if (q.has.includes('next')) return tap('[data-do=next]');
+      if (q.kind === 'quick') { // the ten quick sums
+        if (await page.locator('[data-do=quickGo]').count()) return tap('[data-do=quickGo]');
+        await t.type(await page.evaluate(ok => QUICK_SUMS.answer(QUICK_SUMS.now(current())) + (ok ? 0 : 1), right)); return tap('[data-do=check]');
+      }
       const how = page.locator('[data-method]'); // after some mistakes: how to answer this kind of question, before the text
       if (await how.count()) { if (await how.getAttribute('data-method') === 'check') { await tap('[data-try="0"]'); await page.evaluate(() => { renderedAt = 0; }); } return tap('[data-method]'); }
       // The quiet part at the end of Today. The writing itself is walked in writingDoor, reading aloud and reading words in read-aloud-check.js
@@ -973,6 +977,25 @@ async function challenges(browser, engine, size, base) {
   await t.close();
 }
 
+// The ten quick sums at the front of Picture maths: one wrong, one slow, closed in the middle. The two come again, no word about being slower, once a day.
+async function quickSums(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, press, saved } = t, words = () => page.innerText('.do .big');
+  await t.edit("s.placement.done = true; for (const id of ['add20', 'sub20', 'twos']) s.math[id] = { stage: 3, due: '2099-01-01' }; s.quick = { date: '2026-01-01', knew: 6, hard: [] };");
+  await press('[data-door=maths]'); assert.match(await words(), /Take the time you need/); await t.layout('quick sums, start'); await press('[data-do=quickGo]');
+  for (let n = 0; n < 10; n++) {
+    assert.equal(await page.innerText('.part'), `${n + 1} of 10`); if (n === 1) await t.layout('a quick sum');
+    if (n === 5) { await page.reload(); await press('[data-door=maths]'); assert.equal(await page.innerText('.part'), '6 of 10', 'goes on where it was'); }
+    await t.step(n !== 2);
+    if (n === 2) { assert.equal(await words(), 'This is how it goes.'); assert.match(await page.innerText('.sum'), /= \d+$/); await t.layout('a quick sum, wrong'); await t.step(true); }
+    if (n === 7) await page.evaluate(() => { current().got[7][1] = 30000; });
+  }
+  assert.equal(await words(), 'Do these two once more.'); await t.layout('the two sums'); assert.deepEqual(await page.evaluate(() => current().twice), [2, 7]);
+  for (let n = 0; n < 3; n++) await t.step(true);
+  const { quick, math, log } = await saved(); assert.match(await words(), /^You knew [78] of the 10 straight away\. Last time it was 6\.$/); assert.equal(quick.hard.length, 2); assert.deepEqual([math.add20.stage, log.at(-1).of], [3, undefined]); await t.layout('quick sums, end');
+  await t.step(true); assert.notEqual(await page.evaluate(() => current().kind), 'quick');
+  await t.close();
+}
+
 // The Challenge door: hints one at a time, what is kept, three kinds each time, always open, and what the parent page says.
 async function challengeDoor(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press, saved, shot } = t, ids = [], hint = '[data-do=hint]';
@@ -1196,7 +1219,7 @@ async function writing(browser, engine, size, base) {
 
 // Today five times (finding the start on two days, the short first one, a day with writing, a reading day) or every door twice, all right or all wrong, never loading the page again.
 // Wherever there is a writing area, a finger writes, then the pen, then a finger again.
-const TODAY = ['check 1', 'language', 'check 2', 'language 2', 'reading'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made math', challenge: 'challenge', reading: 'read', language: 'language', listen: 'pick word dict sound which build hear' };
+const TODAY = ['check 1', 'language', 'check 2', 'language 2', 'reading'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made math quick', challenge: 'challenge', reading: 'read', language: 'language', listen: 'pick word dict sound which build hear' };
 async function everyDay(browser, engine, size, base, right, door) {
   const t = await open(browser, engine, size, base), { page, draw } = t, bad = [], kinds = {};
   for (const part of door ? [...DOORS, ...DOORS.map(d => d + ' again')] : TODAY) {
@@ -2422,7 +2445,7 @@ async function againNow(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // some parts: node tools/browser-check.js webkit portrait smallLesson,writingOld
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, readingHelp, languageDay, progress, fits, english, drawings, movingHands, secondTry, mistakes, moreGaps, challenges, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, tallSteps, silent, writingDoor, writingUnits, writingAlone, writingQuick, writingOld, writingTrouble, writingFull].filter(f => !onlyPart || onlyPart.split(',').includes(f.name)).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, readingHelp, languageDay, progress, fits, english, drawings, movingHands, secondTry, mistakes, moreGaps, challenges, quickSums, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, tallSteps, silent, writingDoor, writingUnits, writingAlone, writingQuick, writingOld, writingTrouble, writingFull].filter(f => !onlyPart || onlyPart.split(',').includes(f.name)).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

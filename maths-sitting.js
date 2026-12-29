@@ -26,6 +26,41 @@ const MATHS_SITTING = (() => {
     return 2 * same / all > SAME;
   }
 
+  // ---------- The same point again within a week: in other words ----------
+  // state.ways: { point: [{ date, text, check }] }, the templates of the last 7 days. Newer than the other records, so it may be missing
+  const WEEK = 7, MOST = 6, template = q => words(q).join(' ').slice(0, 300), daysTo = (from, to) => (Date.parse(to) - Date.parse(from)) / 864e5;
+  const lately = (state, id, today) => (state.ways?.[id] ?? []).filter(w => daysTo(w.date, today) < WEEK);
+  function asked(state, { id, text, check }, today) { (state.ways ??= {})[id] = [...lately(state, id, today), { date: today, text: template({ text }), ...(check && { check }) }].slice(-MOST); }
+  // Another child has an answer: is it right, or is it more or less? It works for every question with one number as its answer
+  function checkIt(made, rng) {
+    const q = made && asNumber(made), { int, oneOf, NAMES } = PICTURES.TOOLS;
+    if (!q || q.form || q.dial !== undefined || !Number.isInteger(q.answer) || !/\?$/.test(q.text)) return null;
+    const { traps = [], unit, answer, explain, steps, ...rest } = q, side = int(rng, -1, 1), near = traps.map(t => t[0]).filter(n => Math.sign(n - answer) === side), off = answer < 20 ? int(rng, 1, 2) : oneOf(rng, [1, 2, 10]);
+    const said = side ? near.length ? oneOf(rng, near) : answer + side * off : answer, name = oneOf(rng, NAMES.filter(n => !q.text.includes(n))), amount = n => unit === '$' ? `$${n}` : unit === 'c' ? `${n}c` : unit ? `${n} ${PICTURES.unitOf(unit, n)}` : `${n}`;
+    if (said < 0) return null;
+    const compare = `Work it out yourself first. Then compare your number with ${said}.`, texts = ['Yes, that is right.', 'No, it is more.', 'No, it is less.'], at = side === 0 ? 0 : side < 0 ? 1 : 2;
+    return { ...rest, check: true, text: `${q.text} ${name} says ${amount(said)}. Is that right?`, choices: texts.map((text, i) => i === at ? { text } : { text, why: compare }), answer: at, explain,
+      steps: [...steps, side ? `${name} says ${amount(said)}. The right answer is ${side < 0 ? 'more' : 'less'}: ${amount(answer)}.` : `${name} is right: it is ${amount(answer)}.`] };
+  }
+  // The same point and level, asked in a way that did not come this week. When there is no other way at this level the question stays
+  function otherWay(state, items, x, rng, today) {
+    const old = lately(state, x.id, today), near = q => old.some(o => !o.check === !q.check && sameTemplate(o, q));
+    if (!near(x) || x.set) return;
+    const put = q => {
+      const at = items.indexOf(x), before = items[at - 1];
+      items[at] = { kind: 'made', id: x.id, ...(x.fill && { fill: true }), ...(x.confirm && { confirm: true }), ...q };
+      // The example in front shows the new way too
+      for (let i = 0; i < 40 && before?.example && !q.check && !sameTemplate(before, q); i++) { const e = makeQuestion(x.id, x.level, rng, false); if (e?.level === x.level && e.text !== q.text && sameTemplate(e, q)) { items[at - 1] = { ...e, kind: 'made', id: x.id, example: true, ok: true, given: e.answer }; return; } }
+    };
+    for (let i = 0; i < 40; i++) {
+      const made = makeQuestion(x.id, x.level, rng, false), q = i < 30 ? made : checkIt(made, rng);
+      if (q?.level === x.level && !near(q) && !items.some(o => real(o) && o !== x && (q.check ? o.check : sameTemplate(o, q)))) return put(q);
+    }
+  }
+  // From a backup: what is not right is left out
+  const clean = raw => { const good = w => w && /^\d{4}-\d\d-\d\d$/.test(w.date) && !Number.isNaN(Date.parse(w.date)) && typeof w.text === 'string' && w.text.length <= 300 && /^[a-z?+−×÷ ]*$/.test(w.text);
+    const kept = Object.entries(raw && typeof raw === 'object' ? raw : {}).filter(([id, l]) => MADE.includes(id) && Array.isArray(l)).map(([id, l]) => [id, l.filter(good).slice(-MOST).map(({ date, text, check }) => ({ date, text, ...(check === true && { check }) }))]).filter(([, l]) => l.length); return kept.length ? { ways: Object.fromEntries(kept) } : {}; };
+
   // Another question instead of x that fits the others: about the same point, or for an extra one about another point that was begun
   function instead(state, x, others, rng, number) {
     const fits = q => q && !others.some(o => sameTemplate(o, q));
@@ -99,6 +134,7 @@ const MATHS_SITTING = (() => {
     const rng = repeatable(seed);
     needed = new Set(MADE.flatMap(id => backTo(state, id, state.topics[id], state.session.date)));
     if (items.some(i => i.kind === 'made' && !i.example) && rng() < SETS_SHARE) addSet(state, items, rng);
+    for (const x of items.filter(i => i.kind === 'made' && !i.example)) otherWay(state, items, x, rng, state.session.date);
     // The extra ones give way first
     const change = (x, number) => {
       const q = instead(state, x, items.filter(i => real(i) && i !== x), rng, number);
@@ -116,7 +152,7 @@ const MATHS_SITTING = (() => {
     }
     if (['today', 'maths'].includes(state.session.door)) addSums(state, items, rng);
   }
-  return { tidy, another, typed, asNumber, sameTemplate, real };
+  return { tidy, asked, clean, checkIt, another, typed, asNumber, sameTemplate, real };
 })();
 
 if (typeof module !== 'undefined') module.exports = MATHS_SITTING;

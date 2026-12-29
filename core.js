@@ -303,20 +303,20 @@ function pickSentence(state, fresh, today) {
 // ---------- Challenge questions ----------
 // Which kinds to ask. In Today only kinds that have waited long enough, and not one that waits behind the door: not right yet, right with help, new, then known.
 // The door is always open: new ones first, then the ones that have waited long enough, and when there are too few, the ones from longest ago with other numbers.
-// Kinds like the last ones of a test take turns with the others, so they are half of what is asked. The side that was asked longest ago begins.
+// Kinds like the last ones of a test take turns with the others, so they are half of what is asked; one that was wrong and has waited goes before all. The side that was asked longest ago begins.
 function pickChallenges(state, today, size, door, rng) {
   const { level, kinds } = state.challenge, waiting = Object.values(state.parked).filter(s => s.date === today).flatMap(s => s.items.slice(s.pos)).map(i => i.id);
   const rank = (id, r = kinds[id]) => waiting.includes(id) ? 6 : !r ? door ? 0 : 3 : addDays(r.date, CHALLENGE_GAP[r.how]) > today ? 5 : { not: 1, help: 2, alone: 4 }[r.how];
   const list = CHALLENGES.filter(k => k.hard <= level).map(({ id, test = false }) => ({ id, test, rank: rank(id), date: kinds[id]?.date ?? '', by: rng() })).filter(x => door || x.rank < 5)
     .sort((a, b) => a.rank - b.rank || (a.date < b.date ? -1 : a.date > b.date ? 1 : a.by - b.by));
-  const side = test => list.filter(x => x.test === test && x.rank < 5), last = test => CHALLENGES.reduce((d, k) => !!k.test === test && kinds[k.id]?.date > d ? kinds[k.id].date : d, ''), first = last(true) <= last(false);
+  const side = test => list.filter(x => x.test === test && x.rank !== 1 && x.rank < 5), last = test => CHALLENGES.reduce((d, k) => !!k.test === test && kinds[k.id]?.date > d ? kinds[k.id].date : d, ''), first = last(true) <= last(false);
   const turns = [first, !first].flatMap((test, n) => side(test).map((x, i) => ({ x, at: 2 * i + n }))).sort((a, b) => a.at - b.at).map(t => t.x);
-  return [...turns, ...list.filter(x => x.rank >= 5)].slice(0, size).map(x => x.id);
+  return [...list.filter(x => x.rank === 1), ...turns, ...list.filter(x => x.rank >= 5)].slice(0, size).map(x => x.id);
 }
-// How many in Today: 2 for a child who is mostly right, 1 for the others. While catching up only one every few days.
+// How many in Today: 2 for a child who is mostly right, 1 for the others and at the easiest level: in the first days the sums need the time. While catching up only one every few days.
 function puzzlesToday(state, today) {
   const last = state.log.filter(e => e.done && e.of).slice(-6), sum = k => last.reduce((n, e) => n + e[k], 0), stuck = [...stuckPoints(state, today)].filter(id => subjectOf(id) === 'maths').length;
-  if (stuck < MATHS_STUCK && !(sum('right') < sum('of') * PACE.steps[2][0])) return newTopics(state) > 2 ? 2 : 1;
+  if (stuck < MATHS_STUCK && !(sum('right') < sum('of') * PACE.steps[2][0])) return newTopics(state) > 2 && state.challenge.level > 1 ? 2 : 1;
   return Object.values(state.challenge.kinds).some(r => r.date > addDays(today, -CHALLENGE_REST)) ? 0 : 1;
 }
 // told: how many hints were opened. The third one is the whole explanation, and that is not right. 3 different kinds of a level right in a row open the next level.
@@ -813,7 +813,7 @@ function record(state, ok, today) {
   else if (item.kind === 'think') { entry.think = { id: item.id, ok }; recordThink(state, item.id, ok); }
   else if (item.kind === 'challenge') recordChallenge(state, item, today);
   else if (item.kind === 'dict') { recordSentence(state.dict, item.id, ok, today); entry.dict = { id: item.id, marks: item.marks }; }
-  else if (item.kind === 'made' || item.kind === 'language') recordMade(state, item, today);
+  else if (item.kind === 'made' || item.kind === 'language') { recordMade(state, item, today); if (item.kind === 'made' && item.text) MATHS_SITTING.asked(state, item, today); }
   else if (item.kind === 'read') recordRead(state, item, today);
   else {
     const before = items.slice(0, pos).findLast(x => !x.again); // the question after a mistake sits between the two sums
@@ -1009,7 +1009,7 @@ function mathsYear(state, today) {
 }
 
 // Look for the start again. Practice history, sentences, pictures, challenge questions, English questions and the texts stay.
-const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, challenge: state.challenge, reading: state.reading, said: state.said, echo: state.echo, lessons: state.lessons, writing: state.writing, spell: state.spell, exam: state.exam, log: state.log, ...(state.quick && { quick: state.quick }) });
+const restartPlacement = state => ({ ...newState(), dict: state.dict, topics: state.topics, challenge: state.challenge, reading: state.reading, said: state.said, echo: state.echo, lessons: state.lessons, writing: state.writing, spell: state.spell, exam: state.exam, log: state.log, ...(state.quick && { quick: state.quick }), ...(state.ways && { ways: state.ways }) });
 
 // ---------- Backup ----------
 const exportBackup = ({ session, parked, ...rest }) => JSON.stringify(rest);
@@ -1088,6 +1088,8 @@ function importBackup(text, lost = null) {
   need(raw.v === 2);
   const p = part('placement'), t = part('think'), d = part('dict'), place0 = (make, empty) => field('placement', make, empty), think = make => field('think', make, 0);
   const examTools = { need, obj, int, bool, date, list }, exam = x => EXAM.clean(x, examTools), oneTest = t => exam({ tests: [t], open: false, later: null }).tests[0];
+  // Newer, and only helps: what is right in it is kept, and it is told when something was left out
+  const helper = (name, clean) => { const some = clean(raw[name])[name]; return raw[name] === undefined ? {} : { [name]: field(name, () => { need(JSON.stringify(some) === JSON.stringify(raw[name])); return some; }, some) }; };
   const state = {
     v: 2,
     placement: {
@@ -1110,7 +1112,7 @@ function importBackup(text, lost = null) {
     echo: rows('echo', raw.echo ?? [], x => { need(typeof x === 'string' && x.length < 200 && !/[<>&]/.test(x)); return x; }), // newer: sentences of the question after a mistake
     lessons: rows('lessons', raw.lessons ?? [], l => ({ id: match(obj(l).id, /^[a-z0-9-]{1,20}$/), date: date(l.date), right: place(l.right), of: place(l.of), ...(l.passed === true && { passed: true }) })), // newer. passed: the last two alone were right at once
     writing: rows('writing', raw.writing ?? [], piece), // newer
-    ...QUICK_SUMS.clean(raw.quick), // newer
+    ...helper('quick', QUICK_SUMS.clean), ...helper('ways', MATHS_SITTING.clean), // newer
     spell: SPELLING.clean(raw.spell), // newer. What it does not know is left out, the rest still comes back
     exam: raw.exam === undefined ? newState().exam : !lost ? exam(raw.exam) : (x => ({ tests: rows('exam', x.tests, oneTest), open: field('exam', () => bool(x.open), false), later: field('exam', () => x.later === null ? null : date(x.later), null) }))(part('exam')), // newer
     log: rows('log', raw.log, e => {

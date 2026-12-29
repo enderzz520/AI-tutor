@@ -11,7 +11,7 @@ const BACKUP = (() => {
   // ---------- Records that could not be read ----------
   // lost: from importBackup, or nothing when not one record could be read. The text is set aside with its date, next to the ones before it.
   // Only when there is no room does the oldest one go, and never one of the last two.
-  const NAMES = { placement: '找起点', math: '算术', words: '拼写', think: '思考题', dict: '听写整句', topics: '知识点', challenge: '挑战题', reading: '阅读', said: '最近出过的题', echo: '最近出过的题', lessons: '小课', writing: '写作', spell: '教音和听力', exam: '小考', log: '练习日期' };
+  const NAMES = { placement: '找起点', math: '算术', words: '拼写', think: '思考题', dict: '听写整句', topics: '知识点', challenge: '挑战题', reading: '阅读', said: '最近出过的题', echo: '最近出过的题', lessons: '小课', writing: '写作', spell: '教音和听力', exam: '小考', quick: '快算', ways: '问过的说法', log: '练习日期' };
   const brokenCopies = () => { try { return Object.keys(localStorage).filter(k => k.startsWith(KEY + '-broken')).sort().reverse(); } catch { return []; } };
   function setBroken(raw, lost) {
     const note = () => write('-lost', JSON.stringify({ date: today(), ...(lost && { count: lost.length, names: [...new Set(lost.map(n => NAMES[n]))] }) })), old = brokenCopies();
