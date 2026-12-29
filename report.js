@@ -13,7 +13,7 @@ const REPORT = (() => {
   const MOST = 3, PIC = 8000, TEXT = 700, ROOM = 300000; // questions for each point, characters for a picture, for a text, and for everything together
   const plain = html => String(html ?? '').replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const UNSURE = '说还不会';
-  const number = (q, x) => q.dial !== undefined ? PICTURES.TOOLS.digital(x) : q.unit === '$' ? `$${x}` : [x, q.unit].filter(p => p || p === 0).join(' ');
+  const number = (q, x) => q.dial !== undefined ? PICTURES.TOOLS.digital(x) : q.unit === '$' ? `$${x}` : [x, q.unit && PICTURES.unitOf(q.unit, x)].filter(p => p || p === 0).join(' ');
   // The maths questions that are answered with cards or steps, see maths-forms.js. Their answer is a number that says nothing to a grown-up.
   function formMiss(q) {
     const { on, digits } = MATHS_FORMS, card = c => plain(q.cards[c - 1]?.t ?? '（空）'), step = ([l, w]) => `第 ${l} 步：${plain(q.whys[w - 1] ?? '')}`;
