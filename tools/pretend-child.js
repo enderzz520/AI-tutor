@@ -9,10 +9,11 @@ const SPENT = { math: 24, language: 30, made: 55, think: 80, word: 45, dict: 110
 // The next step of a text, as the Writing door does it. Ten minutes in one go draws nothing from rng, so the answers of the child stay the same
 function write(state, day, rng) {
   if (WRITE_BURST.due(state.writing, day)) { const b = WRITE_BURST.begin(state.writing, Date.parse(day), () => 0); b.more = { spent: 600 }; WRITE_BURST.finish(b, state, day); return; }
-  const old = B.dueAgain(state.writing);
+  const old = B.dueAgain(state.writing, day);
   if (old) old.more = { ...old.more, again: { n: state.writing.filter(x => x.date).length, what: B.againWhat(old), date: day } };
-  const p = W.beginPiece(state.writing, Date.parse(day), true, rng);
-  if (p.more?.spent === 0 && p.step === 1) { p.step = 3; p.more.spent = 900; } // like in a test, but short
+  const p = W.beginPiece(state.writing, Date.parse(day), day, true, rng);
+  if (p.more?.spent === 0 && p.step === 1) { p.step = 3; p.more.spent = 900; }
+  else if (p.step === 1) W.finishStep(p, state, day); // to look and to plan is one sitting // like in a test, but short
   W.finishStep(p, state, day);
 }
 // One session from beginning to end. isRight(item) answers. stopAfter: the time runs out during that question. door: 'today' or one of DOORS.
