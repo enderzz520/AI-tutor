@@ -75,7 +75,7 @@ const WRITE_BURST = (() => {
   const marksIn = () => Object.keys(kept.pages).filter(n => n.startsWith('stop-')).reduce((n, name) => n + WRITE_BETTER.countMarks(kept.pages[name]), 0), tally = () => `You found ${marksIn()}.`;
   function view(p) {
     const b = askOf(p);
-    if (p.step < 3) { writerHeard = tidy(`${b.say} ${what(b)}`); return writer('prompt burst', `<div class="middle">${scene(b)}<p class="big"><b>${b.say}</b><br>${what(b)}</p><p class="tip">You have 10 minutes. There is no plan. Just start, and keep going.</p>${go('burstStart', 'Start the clock')}</div>`); }
+    if (p.step < 3) { writerHeard = tidy(`${b.say} ${what(b)}`); return writer('prompt burst', `<div class="middle">${scene(b)}<p class="big"><b>${b.say}</b><br>${what(b)}</p><p class="tip">You have 10 minutes. Just start, and keep going.</p>${go('burstStart', 'Start the clock')}</div>`); }
     if (p.step === 4) return backView(p);
     return !p.more?.mode && !pageNames().some(hasInk) ? modeView() : typing(p) ? typeView(p, writeSide(p, b)) : paperView(p, writeSide(p, b));
   }
