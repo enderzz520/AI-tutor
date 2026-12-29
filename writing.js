@@ -334,7 +334,7 @@ const pictureOfUnit = u => u.picture ? `<div class="scene">${WRITING_PICTURES[u.
 const JOB_CARDS = { idea: 'The idea', reason: 'A reason', end: 'The ending', start: 'Who and where', trouble: 'The problem', try: 'What they try' };
 function promptView(p, u) {
   writerHeard = tidy(u.stage === 3 ? u.prompt + ' ' + u.ask : u.prompt);
-  if (p.more?.quick) return writer('prompt', `<div class="middle">${pictureOfUnit(u)}<p class="big"><b>${u.prompt}</b><br>${u.ask}</p><p class="tip">Write it all today. There is no plan page.<br>Think first: ${u.kind === 'story' ? 'who, where, the problem, how it ends' : 'your idea, your reasons, the ending'}.</p>
+  if (p.more?.quick) return writer('prompt', `<div class="middle">${pictureOfUnit(u)}<p class="big"><b>${u.prompt}</b><br>${u.ask}</p><p class="tip">Write it all today. Think first: ${u.kind === 'story' ? 'who, where, the problem, how it ends' : 'your idea, your reasons, the ending'}.</p>
     <p class="tip">You have 20 minutes to write and 5 minutes to check.</p><button class="go" data-do="quick">Start the clock</button></div>`);
   // Today asked for it: the four steps, on four days, without the clock
   if (isQuick(state.writing, p.unit)) return writer('prompt', `<div class="middle">${pictureOfUnit(u)}<p class="big"><b>${u.prompt}</b><br>${u.ask}</p><p class="tip">Think about: ${u.kind === 'story' ? 'who, where, the problem, how it ends' : 'your idea, your reasons, your examples, the ending'}.</p><button class="go" data-do="toPlan">Go on</button></div>`);

@@ -59,7 +59,8 @@ const LANGUAGE_TYPE = (() => {
   function written(x) {
     const texts = x.choices.map(c => c.text), marks = texts.every(t => NAMES[t] && t !== '’');
     if (x.type || x.write || x.fix || x.tap || !/___|\*/.test(x.sentence) || !(marks || texts.every(t => SPELL.test(t) && t.length <= 20))) return null;
-    return TYPED[x.name]?.(Math.random, () => x) ?? typed(x, `${x.text.replace(/^Which (word|mark|one) (fits|goes)[^?]*\?$/, '')} Type the one that fits: ${names(texts.map(t => marks ? NAMES[t] : q(t)))}.`.trim());
+    const asks = { 'Which is the opposite of the word with a line under it?': 'Type the opposite of', 'Which means nearly the same as the word with a line under it?': 'Type the word that means the same as' }[x.text], under = x.sentence.match(/\*([\w’-]+)/)?.[1];
+    return TYPED[x.name]?.(Math.random, () => x) ?? typed(x, `${asks ? `${asks} ${q(under)}` : `${x.text.replace(/^Which (word|mark|one) (fits|goes)[^?]*\?$/, '')} Type the one that fits`}: ${names(texts.map(t => marks ? NAMES[t] : q(t)))}.`.trim());
   }
   function writeSome(items) {
     const mine = items.filter(i => i.kind === 'language' && !i.example);
