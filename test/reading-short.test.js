@@ -5,7 +5,7 @@ const C = require('../core.js');
 const READING = require('../reading.js');
 const { NAMES } = require('../pictures.js').TOOLS;
 const { seeded } = require('../tools/pretend-child.js');
-const SHORT = require('../reading-short.js'), EXAM = require('../reading-data-exam.js'), MORE = require('../reading-more.js');
+const SHORT = require('../reading-short.js'), EXAM = require('../reading-data-exam.js'), MORE = require('../reading-more.js'), AGAIN = require('../reading-again.js'); // AGAIN: one more question for after two wrong answers
 const LONG = ['', '-2', '-3', '-4', '-5', '-6', '-7', '-8'].flatMap(n => require(`../reading-data${n}.js`)).map(t => ({ ...t, ask: [...t.ask, ...(MORE[t.id] ?? [])] }));
 const START = '2027-02-01', plain = s => s.replace(/<[^>]+>/g, '');
 const child = level => { const s = C.newState(); s.placement.done = true; s.reading.level = level; return s; };
@@ -105,12 +105,12 @@ const choose = [...LONG, ...EXAM, ...SHORT].flatMap(t => t.ask.filter(q => q.rig
 test('the right choice is at each of the four places equally often, in every question and in all of them together', () => {
   const all = [0, 0, 0, 0], times = 80;
   for (const [at, t] of [...READING.TEXTS, ...READING.EXAM, ...READING.SHORT].entries()) {
-    const n = [t.id].flatMap(id => [...LONG, ...EXAM, ...SHORT].find(x => x.id === id).ask).length, own = Array.from({ length: n }, () => [0, 0, 0, 0]);
+    const n = 1 + READING.ask(t, seeded(1)).then.length, own = Array.from({ length: n }, () => [0, 0, 0, 0]);
     for (let i = 0; i < times; i++) { const first = READING.ask(t, seeded(at * 1000 + i)); [first, ...first.then].forEach((q, k) => { if (q.choices) { own[k][q.answer]++; all[q.answer]++; } }); }
     for (const places of own) if (places.some(Boolean)) assert.ok(Math.min(...places) >= times * .08 && Math.max(...places) <= times * .5, `${t.id}: ${places}`);
   }
   const sum = all.reduce((a, b) => a + b);
-  assert.equal(sum, choose.length * times);
+  assert.equal(sum, (choose.length + Object.values(AGAIN).flat().filter(q => q.right).length) * times);
   for (const n of all) assert.ok(Math.abs(n / sum - .25) < .01, String(all));
   const tries = [0, 0, 0]; // the page shows these in the order of the alphabet
   for (const list of Object.values(READING.METHODS)) for (const { try: { right, wrong } } of list) tries[[right, ...wrong.map(w => w[0])].sort((a, b) => a < b ? -1 : 1).indexOf(right)]++;

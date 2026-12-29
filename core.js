@@ -225,10 +225,10 @@ function setLine(state, id, today) {
     if (sure(id)) for (const sum of ['times3and4', 'divide']) raise(state.math, sum, MASTERED, today);
     state.think.start = state.think.at = THINK_FROM[line.level - 1];
   }
-  // Where reading begins: at level 3 when all was right but for one slip at most, at level 1 only when both lines are weak. Two texts that are too hard bring it down again
+  // Where reading begins: at level 3 when working things out went well and there was one slip at most in finding, at level 1 only when both lines are weak. Two texts that are too hard bring it down again
   if (id !== 'find' && id !== 'infer') return;
   const { find, infer = find } = lines, both = find.level + infer.level;
-  Object.assign(state.reading, { level: lines.infer && both > 4 ? 3 : both > 3 ? 2 : 1, good: 0, recent: [] });
+  Object.assign(state.reading, { level: lines.infer?.level === 3 && both > 4 ? 3 : both > 3 ? 2 : 1, good: 0, recent: [] });
 }
 // The sums below the level are known. The ones of the level itself are looked at again when it came down.
 function setSums(state, today) {
