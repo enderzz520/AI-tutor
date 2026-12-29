@@ -213,7 +213,7 @@ function parentView() {
       <h3>带图题</h3>${kinds(MAKERS, 'made')}`)}
     ${block('language', '语言', `找错词、动词、标点、连词、引号等 ${LANGUAGE_KINDS.length} 类`, kinds(LANGUAGE_KINDS, 'language'))}
     ${block('reading', '阅读', texts.length ? `读过 ${texts.length} 篇，共 ${Object.keys(TEXTS).length} 篇${reading.short ? `；短读 ${Object.keys(reading.short).length} 段` : ''}` : '还没有读过', `
-      <p>现在读第 ${reading.level} 档，共 4 档。第 4 档大约是 Year 4 的程度：第 3 档最近 4 篇里有 3 篇读得好才会开；连着两篇很难，或一篇只对四分之一以下，才退回第 3 档。第 4 档最近 4 篇里有 3 篇读得好时，每隔一篇出一篇更难的（像 Year 3 到 Year 5 的考卷），做不好不会降档。只数第一次就答对的。</p>
+      <p>现在读第 ${reading.level} 档，共 4 档。第 4 档大约是 Year 4 的程度：第 3 档最近 4 篇里有 3 篇读得好，而且最近 6 篇长的（230 词以上）里有 5 篇读得好，才会开；连着两篇很难，或一篇只对四分之一以下，才退回第 3 档。第 4 档最近 4 篇里有 3 篇读得好时，每隔一篇出一篇更难的（像 Year 3 到 Year 5 的考卷），做不好不会降档。只数第一次就答对的。</p>
       ${reading.now ? `<p>还没读完：<b lang="en">${TEXTS[reading.now.id][2]}</b>，下次接着做第 ${reading.now.got.length + (reading.now.missed === undefined ? 1 : 0)} 题。</p>` : ''}
       ${texts.length ? table(['日期', '短文', '第一次就对', '答错的问题'], texts.map(([id, t]) => [t.date, `<span lang="en">${TEXTS[id][2]}</span>`, `${t.right} / ${t.of} 题`, t.missed.map(k => ASKS[k] ?? '其他').join('、') || '没有'])) : ''}`)}
     ${block('spelling', '拼写和听写', !placement.done ? '还在找起点' : words(r => r && how(r) !== 'looks') ? wordsNow : words(Boolean) ? '刚找完起点，还没有逐个问过' : '还没有练过', `

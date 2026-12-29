@@ -350,11 +350,13 @@ test('reading levels: a quarter or less right is a level down at once', () => {
   assert.deepEqual(levels(2, [1, 0]), [2, 1]);
   assert.deepEqual(levels(1, [0, 0]), [1, 1]);
 });
-test('reading level 4: 3 good ones of the last 4 texts of level 3 open it, and no text of it comes before', () => {
-  assert.deepEqual(levels(3, [1, 1, .6, 1]), [3, 3, 3, 4]);
+test('reading level 4: first 3 good ones of the last 4 texts of level 3, then 5 good ones of the last 6 long texts, and no text of level 4 comes before', () => {
+  // It was 3 of the last 4 of any length: a child who is right 88 % of the time was there after 5 weeks. Now the texts of 230 words and more have to be steady, too
+  assert.deepEqual(levels(3, [1, 1, .6, 1, 1, 1, 1, 1, 1]), [3, 3, 3, 3, 3, 3, 3, 3, 4]);
   assert.deepEqual(levels(3, [1, .6, .6, 1, 1, .6]), [3, 3, 3, 3, 3, 3]);
   const s = reader(3);
-  assert.deepEqual([1, 1, 1, .6, .4, .6, .4, .4].map(x => readOne(s, x)), [[3, 3], [3, 3], [3, 4], [4, 4], [4, 4], [4, 4], [4, 4], [4, 3]]);
+  assert.deepEqual([1, 1, 1, 1, 1, .6, 1, 1, 1].map(x => readOne(s, x)[1]), [3, 3, 3, 3, 3, 3, 3, 3, 4], 'one slip in a long text is allowed');
+  assert.deepEqual([.6, .4, .6, .4, .4].map(x => readOne(s, x)), [[4, 4], [4, 4], [4, 4], [4, 4], [4, 3]]);
   for (const id in T.TEXTS) if (T.TEXTS[id][0] < 4) s.reading.texts[id] = { date: START, right: 4, of: 7, missed: [] };
   assert.ok(readOne(s, .6)[0] < 4, 'all read, but still not a text of level 4');
 });
