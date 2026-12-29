@@ -138,14 +138,15 @@ test('dictation: a child who knows the easy sentences gets the next level, and a
 // Goes through one practice the way the page does. right(item) answers.
 function practise(s, day, right, rng, door = 'today') {
   C.openDoor(s, day, door, rng);
+  s.session.hand = S.hand(s, day); // the pen one day, the letters the next, as app.js does it
   S.extend(s, day, rng, C.estimate(s.session.items.filter(i => !i.calm)));
-  const { items, kind } = s.session;
+  const { items, kind, hand } = s.session;
   while (s.session) {
     const i = s.session.items[s.session.pos];
     if (i.kind === 'writing') { C.writingEntry(s, day).done = true; C.wroteForToday(s, day); continue; }
     const first = !s.words[i.id];
     if (i.ok === undefined) {
-      const ok = right(i);
+      const ok = right(i); if (i.kind === 'word' && hand === 'pen') i.self = true;
       if (S.KINDS.includes(i.kind)) { if (i.kind === 'hear') i.got = i.orders.map(() => ok); if (i.kind === 'decode') i.got = i.words.map(() => ok); S.record(s, i, ok, day); }
       else { if (i.kind === 'dict') i.marks = [ok, true, true]; if (i.kind === 'read' && !ok) i.missed = 0; C.record(s, ok, day); if (i.kind === 'word' && kind === 'practice') S.note(s, i, first, day); }
     }
@@ -229,6 +230,17 @@ test('wrong twice: back on another day, look first. Right the first time: one st
   C.openDoor(s, '2027-02-02', 'listen', seeded(2)); S.extend(s, '2027-02-02', seeded(2), 300); assert.equal(s.session.items.find(i => i.id === 'zoo').look, true);
   S.note(s, { id: 'zoo', ok: true }, false, DAY); assert.equal(s.spell.missed.zoo, undefined);
   S.note(s, { id: 'sky', ok: true }, true, DAY); assert.deepEqual(s.words.sky, { stage: 2, due: '2027-02-08' });
+});
+
+test('one hand a day: the pen and the letters take turns, and the pen alone proves nothing', () => {
+  const s = C.newState(); s.placement.done = true; const hands = [];
+  for (let d = 0; d < 4; d++) { const day = C.addDays(DAY, d); for (const door of ['today', 'listen']) { C.openDoor(s, day, door, seeded(d)); hands.push(S.hand(s, day)); s.session = null; s.parked = {}; } }
+  assert.deepEqual(hands, ['pen', 'pen', 'keys', 'keys', 'pen', 'pen', 'keys', 'keys'], 'the same all day');
+  assert.equal(S.hand({ log: [], session: { kind: 'check' } }, DAY), 'keys', 'where to start: the letters');
+  const look = (before, ok) => { const s = C.newState(); s.placement.done = true; if (before) s.words.zoo = { ...before }; C.openDoor(s, DAY, 'listen', seeded(1)); s.session.items = [{ kind: 'word', id: 'zoo', last: true, self: true }]; C.record(s, ok, DAY); S.note(s, s.session.items[0], !before, DAY); return s.words.zoo; };
+  assert.deepEqual([look(null, true), look({ stage: 0, due: DAY }, true), look({ stage: 1, due: DAY }, true)], Array(3).fill({ stage: 1, due: C.addDays(DAY, 1) }), 'the letters come the next day');
+  assert.deepEqual([look({ stage: 2, due: DAY }, true), look({ stage: 2, due: DAY }, false).stage], [{ stage: 2, due: C.addDays(DAY, 6) }, 0]);
+  for (const { id } of SENTENCES) { const words = S.typedWords(id, seeded(4)), at = words.map(w => S.wordsOf(id).findIndex(x => S.same(x, w))); assert.ok(words.length >= 2 && at.every((n, i) => n >= 0 && (!i || n > at[i - 1])) && S.hardWords(id).every(h => words.includes(h)), id); }
 });
 
 test('the Listen door has new words even when core.js gives none', () => {

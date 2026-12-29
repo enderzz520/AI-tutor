@@ -43,11 +43,12 @@ const BACKUP = (() => {
   function questions() { try { return Object.fromEntries(Object.entries(JSON.parse(read('-missed')) ?? {}).filter(([, list]) => Array.isArray(list) && list.length && list.every(m => typeof m?.ask === 'string' && typeof m.date === 'string'))); } catch { return {}; } }
   function noteMiss(item) {
     try {
-      const topic = item.kind === 'challenge' ? 'challenge' : topicOf(item);
-      if (state.session.kind !== 'practice' || !topic || topic !== 'challenge' && !Object.hasOwn(POINT_WORDS, topic)) return;
-      write('-missed', JSON.stringify(REPORT.keep(questions(), topic, REPORT.miss(item, today()))));
+      const point = item.kind === 'challenge' ? 'challenge' : topicOf(item), topic = REPORT.isKept(point) ? point : REPORT.otherOf(item.kind);
+      if (topic) for (const m of REPORT.misses(item, today()).reverse()) noteOwn(topic, m);
     } catch {}
   }
+  // For the doors with questions of their own (lessons, writing, quick sums): { ask, said, right }
+  function noteOwn(topic, m) { try { write('-missed', JSON.stringify(REPORT.keep(questions(), topic, { date: today(), ...m }))); } catch {} }
 
   // ---------- The handwriting as text ----------
   // Whole tenths of a point on the paper, two bytes each
@@ -95,7 +96,7 @@ const BACKUP = (() => {
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     done('备份文件已下载，在「文件」App 的「下载」里。', lost);
   }
-  function done(line, lost) { mark(); saying = line + lost; if (screen === 'parent') render(); }
+  function done(line, lost) { mark(); say(line + lost); if (screen === 'parent') render(); }
 
   // ---------- In ----------
   async function restore(raw) {
@@ -137,15 +138,15 @@ const BACKUP = (() => {
   const lastDay = () => { const d = read('-backup'); return /^\d{4}-\d\d-\d\d$/.test(d ?? '') ? d : null; };
   const lastSays = () => lastDay() ? `上次备份 ${lastDay()}` : isLate() ? '' : '还没有备份过'; // late: the first screen says it, once
   // More than 7 days since the last one, or since the first practice
-  function isLate(days = EVERY) { const from = lastDay() ?? state.log[0]?.date; return !!from && daysSince(from) > days; }
+  function isLate() { const from = lastDay() ?? state.log[0]?.date; return !!from && daysSince(from) > EVERY; }
   // Over the road at the top of a question: what the child answers now is not being kept. app.js calls it after every save and every new screen
   function saveSign() {
     const on = saveFailed && ['work', 'lesson'].includes(screen), sign = document.getElementById('save-sign');
     if (on && !sign) document.body.append(Object.assign(document.createElement('p'), { id: 'save-sign', textContent: 'Please get a grown-up. This iPad cannot save your answers.' })); else if (!on) sign?.remove();
     document.getElementById('save-sign')?.setAttribute('role', 'alert');
   }
-  // On the home page, next to the button for grown-ups: a small dot after two weeks. Nothing is said to the child
-  const dot = () => isLate(2 * EVERY) ? '<i class="backup-dot" aria-hidden="true"></i>' : '';
+  // At the foot of the home page, so also after Today: one line for the parent, in Chinese, and one tap makes the file. All doors stay open
+  const homeLine = () => isLate() ? `<p class="save-work" lang="zh-CN"><span class="backup-says" role="status">给家长：${lastDay() ? `${daysSince(lastDay())} 天没备份了` : '还没有备份过'}</span><button data-backup="save">备份</button></p>` : '';
   const onHome = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   function reminder() {
     if (onHome() && !state.log.length) return '<p class="remind">这个图标里还没有记录。以前在 Safari 里练过的话，先到下面「备份、恢复、换 iPad」里选备份文件恢复，再让孩子练。</p>';
@@ -170,7 +171,7 @@ const BACKUP = (() => {
         <li>新 iPad：用 Safari 打开同一个网址，按住 Grown-ups 3 秒进家长页，到这里点「选备份文件」。</li>
         <li>看一眼第一屏的日子和次数对不对。对了，旧的那台就不要再练了，两台的记录不会合在一起。</li></ol>
       <h3>放到主屏幕，像 App 一样打开</h3>
-      <p>没有网也能练：先在有网时打开一次，等一分钟。听过的录音没有网也能放；没听过的，用 iPad 自带的声音读。想全部先存好，到下面「更多」里点「把声音都存到这台 iPad」。</p>
+      <p>没有网也能练：先在有网时打开一次，等一分钟。录音会在后台慢慢自动存好；还没存到的，没有网时用 iPad 自带的声音读。想马上全部存好，到下面「更多」里点「把声音都存到这台 iPad」。</p>
       <p><b>主屏幕图标的记录和 Safari 是分开的。</b>已经在 Safari 里练过的，先备份；再点 Safari 的分享按钮、「添加到主屏幕」；从新图标打开，到这里选备份文件恢复。以后只从图标进。</p>
       <details><summary>老办法：复制一段文字（不带手写的字）</summary><div>
       <p>这份文字里没有手写的作文。要连手写一起搬，请用上面的「备份（存成文件）」。</p>
@@ -192,7 +193,7 @@ const BACKUP = (() => {
       restore(raw);
     });
   }
-  return { saveSign, setBroken, brokenCopies, moved, lostSays, dot, questions, noteMiss, packInk, unpackInk, text, mark, restore, isLate, lastSays, reminder, parent };
+  return { saveSign, setBroken, brokenCopies, moved, lostSays, homeLine, questions, noteMiss, noteOwn, packInk, unpackInk, text, mark, restore, isLate, lastSays, reminder, parent };
 })();
 
 if (typeof module !== 'undefined') module.exports = BACKUP;

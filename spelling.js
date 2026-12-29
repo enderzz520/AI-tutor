@@ -42,6 +42,8 @@ const SPELLING = (() => {
     item.id = SENTENCES.find(s => s.level === want && !records[s.id] && !(want === 2 && s.text.includes(', ')) && !items.some(i => i.keys?.includes(s.text)))?.id ?? item.id;
   }
 
+  // A word that is only typed, or only written, takes less time. That time goes to more words: in Today as many are typed as when every word was written and typed. Behind the Listen door one more.
+  const ONE_HAND = { keys: [25, 4], pen: [40, 1] }; // seconds for a word, and how many more
   // seconds: what core.js thinks the practice takes, without the quiet part at the end of Today, which has its own time
   function extend(state, today, rng, seconds) {
     const { session: s } = state;
@@ -50,6 +52,8 @@ const SPELLING = (() => {
     const { items } = s, words = items.filter(i => i.kind === 'word');
     const sentence = items.findIndex(i => i.calm && i.kind === 'dict'); // a sentence at the end of a reading day: one word goes with it, and its sound when that is new
     let left = (s.space ?? s.room ?? LIMIT) - seconds + (sentence < 0 ? 0 : SECONDS.word + SECONDS.sound + 2 * SECONDS.which);
+    const [one, more] = ONE_HAND[s.hand] ?? [SECONDS.word, 0], most = WORDS_A_DAY[s.door] + (s.door === 'today' ? more : Math.sign(more));
+    left += words.length * (SECONDS.word - one);
     for (const i of items) if (i.kind === 'dict') harder(state, i, items);
     const pay = n => left >= n && (left -= n, true);
     if (words.length || s.door === 'listen' || sentence >= 0) { // core.js gives none when enough new things have begun today, but this door is about words
@@ -58,9 +62,9 @@ const SPELLING = (() => {
       for (const i of words) if (!OLD.has(i.id) && !state.words[i.id] || i.fill && wrong < 2) { if (next.length) { i.id = next.shift(); delete i.fill; } }
       const has = () => new Set(items.map(i => i.id)), due = Object.keys(state.words).filter(w => WORDS[w] && state.words[w].stage < 3 && state.words[w].due <= today && !rests(w) && !has().has(w));
       const teach = SECONDS.sound + 2 * SECONDS.which, owed = words.some(i => state.words[i.id]?.stage === 0 && needsTeaching(state, i.id)) ? teach : 0; // a word that was wrong needs the time for its sound before another word comes
-      while (items.filter(i => i.kind === 'word').length < WORDS_A_DAY[s.door]) {
+      while (items.filter(i => i.kind === 'word').length < most) {
         const begun = items.filter(i => i.kind === 'word' && !state.words[i.id]).length, id = sure && begun < PROBE && !wrong ? next.shift() ?? due.shift() : due.shift() ?? (wrong < 2 ? next.shift() : null);
-        if (!id || left < SECONDS.word + owed || !pay(SECONDS.word)) break;
+        if (!id || left < one + owed || !pay(one)) break;
         items.splice(items.findLastIndex(i => i.kind === 'word') + 1 || Math.max(sentence, 0), 0, { kind: 'word', id, last: true });
       }
       for (const i of items.filter(i => i.kind === 'word')) {
@@ -69,7 +73,7 @@ const SPELLING = (() => {
         if (sure && !state.words[i.id] && canProbe(state, g) && hardest(g).includes(i.id)) { i.probe = g; continue; }
         if (!needsTeaching(state, i.id) || items.some(x => x.kind === 'sound' && x.id === g)) continue;
         // a sound is always taught before it is asked
-        if (left < teach) { items.splice(items.indexOf(i), 1); left += SECONDS.word; continue; } // no time for it: the word comes on another day
+        if (left < teach) { items.splice(items.indexOf(i), 1); left += one; continue; } // no time for it: the word comes on another day
         left -= teach;
         items.splice(items.indexOf(i), 0, { kind: 'sound', id: g }, ...SOUNDS[g].asks.map((a, n) => { const order = shuffled(rng, [0, 1, 2]); return { kind: 'which', id: g, n, order, answer: order.indexOf(0) }; }));
       }
@@ -92,8 +96,9 @@ const SPELLING = (() => {
     if (item.kind === 'hear') spell.heard[item.id] = { date: today, right: item.got.filter(Boolean).length, of: item.got.length };
   }
   // After core.js has written down a word. first: there was no record of it before.
-  function note(state, { id, ok, probe }, first, today) {
+  function note(state, { id, ok, probe, self }, first, today) {
     const { spell: { missed }, words } = state;
+    if (ok && self) return; // the child's own look at the pen writing proves nothing yet
     if (ok) {
       delete missed[id];
       if (first && !OLD.has(id)) words[id] = { stage: 2, due: plusDays(today, 7) }; // right the very first time: one step is enough
@@ -161,6 +166,10 @@ const SPELLING = (() => {
     const two = shuffled(rng, [w => w.length > 3 || isHard(w), w => w.length > 2, () => true].map(f => others.filter(f)).find(list => list.length))[0]; // short ones only when there is nothing longer
     return words.filter(w => same(w, one) || same(w, two)).map(w => hard.find(h => same(h, w)) ?? plain(w));
   }
+  // On a day with the letters only: those two and every other hard word, since the sentence is not written out
+  const typedWords = (id, rng) => { const two = twoWords(id, rng), all = [...hardWords(id), ...two]; return [...new Set(wordsOf(id).map(w => all.find(x => same(x, w))).filter(Boolean))]; };
+  // The hand of a day: pen or letters, turn by turn, by the number of days with a practice before it. In "where to start" always the letters
+  const hand = ({ log, session }, today) => session.kind === 'check' || new Set(log.filter(e => e.date < today && e.kind === 'practice').map(e => e.date)).size % 2 ? 'keys' : 'pen';
   const textOf = id => SENTENCES.find(s => s.id === id).text;
   const wordsOf = id => textOf(id).replace(/[“”.,?!]/g, '').split(' '); // as they are written, with their capital letters
   const capitals = id => wordsOf(id).flatMap((w, i) => /^[A-Z]/.test(w) ? [i] : []);
@@ -179,6 +188,6 @@ const SPELLING = (() => {
   // ---------- The words without a recording: the voice of the iPad reads them ----------
   const recorded = id => WORDS[id] ? OLD.has(id) : !MORE_HARD[id];
   const spoken = text => (text.replace(/[“”]/g, '').replaceAll('’', "'").match(/[^.?!]+[.?!]*/g) ?? []).map(s => s.trim());
-  return { KINDS, LIMIT, SECONDS, OLD, fresh, clean, extend, record, note, newWords, same, compare, tipFor, advice, noteTicks, hardWords, twoWords, textOf, wordsOf, capitals, markings, markWhy, recorded, spoken };
+  return { KINDS, LIMIT, SECONDS, OLD, fresh, clean, extend, record, note, newWords, same, compare, tipFor, advice, noteTicks, hardWords, twoWords, typedWords, hand, textOf, wordsOf, capitals, markings, markWhy, recorded, spoken };
 })();
 if (typeof module !== 'undefined') module.exports = SPELLING;

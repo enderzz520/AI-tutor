@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spoken, hearHtml, hearRow, clickCounts, wonLine, childName, ALOUD, tidy, SUM_SAY } = require('../use.js');
+Object.assign(globalThis, require('../core.js'), require('../topics.js')); // use.js finds them on the page
 const { SKILLS, THINK } = require('../questions.js');
 const { MAKERS } = require('../topics.js');
 const { KINDS: LANG } = require('../language.js');
@@ -129,7 +130,7 @@ test('a second Next inside 350ms does not skip a question, and a tap on the same
   for (const action of ['step', 'toOrder', 'choose', 'checked', 'right', 'wrong', 'marked', 'redo', 'lesson', 'forward', 'mend', 'found', 'added', 'leaveOut', 'toOld', 'chosen', 'wroteBetter', 'swap', 'againDone', 'pause', 'swapped', 'copied', 'copyAgain', 'copyLeave', 'copyGreen', 'stopsDone', 'putStops', 'greenPen', 'burstDone']) assert.equal(clickCounts(action, 10, false), false, action);
 });
 
-test('the line after practice comes from a real right answer, and a sum is said before anything else', () => {
+test('the line after practice comes from a real right answer, and it is the hardest one', () => {
   assert.equal(wonLine([{ kind: 'math', id: 'sub2d2dBorrow', text: '63 − 28 = ?', answer: 35, ok: true }]), 'Today you worked out 63 − 28.');
   assert.equal(wonLine([{ kind: 'math', id: 'sub3', text: '704 − 286 = ?', answer: 418, ok: true }]), 'Today you worked out 704 − 286.');
   assert.equal(wonLine([{ kind: 'math', id: 'sub2d2dBorrow', text: '63 − 28 = ?', answer: 35, ok: true, example: true }]), '');
@@ -139,7 +140,10 @@ test('the line after practice comes from a real right answer, and a sum is said 
     { kind: 'math', id: 'within10', text: '7 + 2 = ?', answer: 9, ok: true },
     { kind: 'word', id: 'because', ok: true },
   ]);
-  assert.equal(later, 'Today you worked out 7 + 2.');
+  assert.equal(later, 'Today you spelled because.', 'the hardest one, not the first sum');
+  const sum = (id, text, ok = true) => ({ kind: 'math', id, text, ok });
+  assert.equal(wonLine([sum('sub2d2dBorrow', '63 − 28 = ?'), sum('within10', '4 − 3 = ?')]), 'Today you worked out 63 − 28.', 'not the easy one at the end');
+  assert.equal(wonLine([sum('sub2d2dBorrow', '63 − 28 = ?', false), sum('add20', '8 + 5 = ?'), sum('within10', '4 − 3 = ?')]), 'Today you worked out 8 + 5.', 'only what was right');
   assert.equal(wonLine([{ kind: 'word', id: 'because', ok: true }]), 'Today you spelled because.');
   assert.equal(wonLine([{ kind: 'language', name: 'verb', text: 'Which word is the doing word?', ok: true }]), '');
   assert.equal(wonLine([{ kind: 'read', ok: true }, { kind: 'dict', ok: true }]), '');

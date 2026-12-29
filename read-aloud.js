@@ -122,7 +122,7 @@ const READ_OUT = (() => {
     const q = items[pos];
     if (q.kind === 'pick') return 'Pick one';
     if (pos < items.length - 1 || !['aloud', 'hear', 'dict'].includes(q.kind)) return null;
-    const [n, of] = q.kind === 'aloud' ? aloudPart(q) : q.kind === 'dict' ? [q.wrote || q.shown ? 2 + (q.step ?? 0) : 1, 4 + (q.hard?.length ?? 2)] : [q.tell ? 3 : q.ready ? 2 : 1, 3];
+    const [n, of] = q.kind === 'aloud' ? aloudPart(q) : q.kind === 'dict' ? q.by === 'keys' ? [1 + (q.step ?? 0), 3 + q.hard.length] : [q.wrote || q.shown ? 2 + (q.step ?? 0) : 1, 4 + (q.by ? 0 : q.hard?.length ?? 2)] : [q.tell ? 3 : q.ready ? 2 : 1, 3];
     return `Part ${n} of ${of}`;
   }
   // How a word comes apart: { parts, how }. how: sounds, ed, beats, or odd (look at it as a whole). parts joined are the word again
@@ -239,7 +239,7 @@ const READ_OUT = (() => {
   const extra = ({ items, pos }) => items.slice(pos).reduce((n, q) => n + (q.kind === 'decode' && q.ok === undefined ? q.words.length - q.got.length - 1 + onLadder(q) : 0), 0);
 
   // ---------- Records ----------
-  const fresh = () => ({ read: {}, decode: {}, check: {}, lines: {} }); // check: date: { id, wrong: words, marks: [exact, stops, voice], done: the words were practised }. read: piece: { date, times, stuck, words, seconds: first and last time }. redo: a recording was not right and was asked for again: [why, whether the second one was]. decode: sound: { date, right, of, seen, slip }. lines: text: { date, redo }
+  const fresh = () => ({ read: {}, decode: {}, check: {}, lines: {} }); // check: date: { id, wrong: words, marks: [exact, stops, voice], done: the words were practised }. read: piece: { date, times, stuck, words, seconds: first and last time }. redo: a recording was not right and was asked for again: [why, whether the second one was]. decode: sound: { date, right, of, seen, slip, low: wrong so many times in a row, from 2 on }. lines: text: { date, redo }
   function record({ spell }, it, today) {
     if (it.kind === 'aloud') {
       if (it.warm) for (const c of Object.values(spell.check)) if (c.id === it.from) c.done = true;
@@ -249,7 +249,8 @@ const READ_OUT = (() => {
     if (it.kind === 'decode') for (const g of new Set(it.words.map(w => w[1]))) {
       const own = it.words.flatMap(([, x, again], i) => x === g && !again && it.got[i] !== undefined ? [it.got[i]] : []);
       if (it.ladder?.group === g && it.ladder.right !== undefined) own.push(it.ladder.right);
-      if (own.length) spell.decode[g] = { date: today, right: own.filter(Boolean).length, of: own.length, ...slipOf(it, g) };
+      const old = spell.decode[g], right = own.filter(Boolean).length, low = old?.right < old?.of ? Math.min((old.low ?? 1) + 1, 9) : 1;
+      if (own.length) spell.decode[g] = { date: today, right, of: own.length, ...slipOf(it, g), ...(right < own.length && low > 1 && { low }) };
     }
     if (it.kind === 'lines') spell.lines[it.id] = { date: today, ...redone(it.redo?.[0]) };
   }
@@ -265,7 +266,7 @@ const READ_OUT = (() => {
     const good = (r, id) => day(r?.date) && whole(r.times, 1, 999) && Array.isArray(r.words) && r.words.length <= 20 && r.words.every(w => isIn(id, w)) && whole(r.stuck, r.words.length, 200)
       && Array.isArray(r.seconds) && r.seconds.length <= 2 && r.seconds.every(s => whole(s, 1, 900));
     const redo = x => Array.isArray(x?.redo) && x.redo.length === 2 && TAKE_WRONG.includes(x.redo[0]) && typeof x.redo[1] === 'boolean' ? { redo: [...x.redo] } : {};
-    const slip = x => ({ ...(whole(x.seen, 1, 9) && { seen: x.seen }), ...(Array.isArray(x.slip) && x.slip.length === 2 && isSilly(x.slip[0]) && (x.slip[1] === '' || askOf(x.slip[0])?.words.slice(1).includes(x.slip[1])) && { slip: [...x.slip] }) });
+    const slip = x => ({ ...(whole(x.low, 2, 9) && x.right < x.of && { low: x.low }), ...(whole(x.seen, 1, 9) && { seen: x.seen }), ...(Array.isArray(x.slip) && x.slip.length === 2 && isSilly(x.slip[0]) && (x.slip[1] === '' || askOf(x.slip[0])?.words.slice(1).includes(x.slip[1])) && { slip: [...x.slip] }) });
     const read = Object.fromEntries(Object.entries(keep(r.read, k => Object.hasOwn(PIECES, k), () => true)).filter(([id, x]) => good(x, id)).map(([id, x]) => [id, { date: x.date, times: x.times, stuck: x.stuck, words: [...x.words], seconds: [...x.seconds], ...redo(x) }]));
     const check = keep(r.check, day, c => Object.hasOwn(PIECES, c?.id) && Array.isArray(c.wrong) && c.wrong.length <= 3 && c.wrong.every(w => isIn(c.id, w)) && Array.isArray(c.marks) && c.marks.length === 3 && c.marks.every(m => typeof m === 'boolean'), ({ id, wrong, marks, done }) => ({ id, wrong: [...wrong], marks: [...marks], ...(done === true && { done }) }));
     return { read, decode: keep(r.decode, k => Object.hasOwn(SILLY, k), result, x => ({ ...copy(x), ...slip(x) })), check, lines: keep(r.lines, k => /^[a-z]\w{0,30}$/.test(k), x => day(x?.date), x => ({ date: x.date, ...redo(x) })) };

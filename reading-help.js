@@ -111,7 +111,7 @@ const TELL = { story: ['who is in it', 'what goes wrong, or what happens', 'how 
 const tellKind = type => ['story', 'tale', 'diary', 'poem', 'postcard', 'letter', 'news'].includes(type) ? 'story' : type === 'opinion' ? 'view' : ['two', 'signs'].includes(type) ? 'two' : 'facts';
 // Next after the last question. true: this page comes first. When every text has been read, the number of texts stands still: then the seed says when
 function tellFirst(item) {
-  const { texts, level } = state.reading, was = telling, left = Object.keys(TEXTS).some(id => (TEXTS[id][0] < 4 || level === 4) && !texts[id]);
+  const { texts } = state.reading, was = telling, left = openTexts(state.reading).some(id => !texts[id]);
   telling = !was && item.kind === 'read' && !checking() && item.at === item.of - 1 && (left ? Object.keys(texts).length : item.seed) % 4 === 0;
   return telling;
 }
@@ -121,7 +121,7 @@ function retellView(item) {
     <div class="paper"><div class="pane" tabindex="0" role="region" aria-label="The text" data-text="${item.id}">${READING.page(passage)}</div><button class="more" data-more>More ↓</button></div>
     <div class="side"><section class="ask"><p class="question">Tell a grown-up about this text. Use your own words.</p><p class="how">Tap what you have told.</p>
       <div class="options">${TELL[tellKind(passage.type)].map((t, i) => `<button data-told="${i}" aria-pressed="false"><span class="turn"></span>${cap(t)}</button>`).join('')}</div></section><button class="more" data-more="ask" hidden></button>
-      <div class="foot"><button class="go" data-do="next">Next</button></div></div></div>`;
+      <div class="foot">${readNext(item)}</div></div></div>`;
 }
 
 document.addEventListener('click', e => {

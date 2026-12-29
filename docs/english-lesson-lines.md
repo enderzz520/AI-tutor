@@ -1,6 +1,6 @@
 # 英文小课要录的句子
 
-一共 632 句，还没有录音，现在用 iPad 自带的声音读。家长同意后，用 tools/make-audio.py 录，再把这 17 节加进 test/audio.test.js 的 LINES。
+一共 742 句，还没有录音，现在用 iPad 自带的声音读。家长同意后，用 tools/make-audio.py 录，再把这 20 节加进 test/audio.test.js 的 LINES。
 
 ## 一句话到哪里结束（Where a sentence ends）
 
@@ -435,6 +435,131 @@
 | en-bigger-right | Yes, that is right. |
 | en-bigger-end | All done for today. Tell a grown-up who is taller, and who is the tallest at home. |
 | en-bigger-end-soon | Good try today. Find two spoons, and tell a grown-up which one is bigger. |
+
+## 词头和词尾：un-、re-、-ful、-less（Beginnings and endings）
+
+| 名字 | 句子 |
+|---|---|
+| en-parts-watch-0 | Here is a long word. Do not read it all at once. Look for a small word in it. |
+| en-parts-watch-1 | The small word is happy. Something was added at the beginning. |
+| en-parts-watch-2 | This beginning often means not. So this cat is not happy. |
+| en-parts-watch-3 | Another beginning means again. When you redo a drawing, you do it again. |
+| en-parts-watch-4 | Endings can change a word too. One of these means full of, and one means without. |
+| en-parts-watch-5 | So cover the part that was added, read the small word, and put both together. Next, we will do some together. |
+| en-parts-step-cut | Here is a long word in its parts. Tap the part that was added. |
+| en-parts-help-cut | Which word did we start with? The other part was added. |
+| en-parts-told-cut | This part was added. |
+| en-parts-err-word | That is the word we started with. Tap the other part. |
+| en-parts-step-part | What does this part mean? |
+| en-parts-help-part | Think of other words with this part. What do they have in common? |
+| en-parts-told-part | This is what the part means. |
+| en-parts-err-again | Another part means again, like in the word redo. |
+| en-parts-err-not | Another part means not, like in the word unkind. |
+| en-parts-err-full | Another part means full of, like in the word joyful. |
+| en-parts-err-without | Another part means without, like in the word endless. |
+| en-parts-step-mean | Now put both parts together. What does the whole word mean? |
+| en-parts-help-mean | Say the small word first. Then add what the other part means. |
+| en-parts-told-mean | Both parts together mean this. |
+| en-parts-err-lost | You left out the part that was added. It changes the word. |
+| en-parts-err-other | The part that was added does not mean that. What did we say it means? |
+| en-parts-step-alone | Now try one by yourself. Find the part that was added. |
+| en-parts-help-alone | Cover the first letters. Which word is left? Then put the beginning back. |
+| en-parts-told-alone | Here is what the word means. |
+| en-parts-step-next | Here is another one. Look at the ends of the words. |
+| en-parts-help-next | Is there a lot of it, or is there none of it? |
+| en-parts-told-next | This ending fits here. |
+| en-parts-err-plain | That word needs an ending to fit here. Read the whole sentence with it. |
+| en-parts-err-opposite | That says just the opposite. Read the whole sentence again. |
+| en-parts-step-last | Here is the last one. Is it a person, or does it tell how? |
+| en-parts-help-last | Ask, who is it? Or ask, how is it done? One of them fits. |
+| en-parts-told-last | This is the word that fits. |
+| en-parts-err-base | That word has no ending yet. Read the sentence with it. Something is missing. |
+| en-parts-err-ending | That ending does not fit here. Read the whole sentence with it. |
+| en-parts-right | Yes, that is right. |
+| en-parts-end | All done for today. Tell a grown-up how a long word can come from a short one. |
+| en-parts-end-soon | Good try today. Tell a grown-up what unhappy means. |
+
+## 列举的逗号（Commas in a list）
+
+| 名字 | 句子 |
+|---|---|
+| en-list-watch-0 | Read this. It is hard, because all the things run into each other. |
+| en-list-watch-1 | Let us count what Max has. A hat, a cup, and a kite. Three things. |
+| en-list-watch-2 | We put a comma between the things. It is a little rest. Now we see where one thing ends. |
+| en-list-watch-3 | Before the last thing, we say and. Here and does the job, so we do not need a comma. |
+| en-list-watch-4 | And there is no comma before the list starts. |
+| en-list-watch-5 | With just two things, we only need and. There is no comma at all. Now we will do some together. |
+| en-list-step-count | Here is a list without a comma. How many are in it? |
+| en-list-help-count | Say the list slowly. Put up one finger for each one. |
+| en-list-told-count | There are three of them. |
+| en-list-err-few | You missed one. Look at the front of the list, too. |
+| en-list-err-many | That is too many. Only count what is in the list. |
+| en-list-step-where | Which word does the comma come after? Tap it. |
+| en-list-help-where | Read it aloud. Stop when the first one in the list is finished. |
+| en-list-told-where | The first one ends here. So here comes the comma. |
+| en-list-err-before | The list has not started there. What is the first one in the list? |
+| en-list-err-early | That one is not finished yet. Read on a little more. |
+| en-list-err-and | There is the word and. It does the job, so no comma is needed. |
+| en-list-err-late | You have gone too far. Look at the first one in the list. |
+| en-list-step-write | So how do we write it? Choose the right one. |
+| en-list-help-write | There is one comma, after the first one in the list. There is no comma next to and. |
+| en-list-told-write | Here is the list with its comma. |
+| en-list-err-none | They run into each other. Where does the first one end? |
+| en-list-err-after-and | We do not stop after and. Read it aloud, and you can hear it. |
+| en-list-err-start | The list has just begun. We do not stop before the first one. |
+| en-list-step-alone | Now try one by yourself. Where does the first thing end? |
+| en-list-help-alone | Look at each comma. Is it between two things in the list? |
+| en-list-told-alone | The comma stands between the first two things. |
+| en-list-step-next | Here is another one. This list tells us what somebody or something is like. |
+| en-list-help-next | Each of the words in the list tells us one thing. Where do we need a rest? |
+| en-list-told-next | The comma stands between the first two words of the list. |
+| en-list-step-last | Here is the last one. Count the things first. Which one is right? |
+| en-list-help-last | There are only two things here. Which word goes between them? |
+| en-list-told-last | With two things, the word and is enough. |
+| en-list-err-two | There are only two things. The word and is enough. |
+| en-list-err-no-and | The word and is missing. A comma cannot do its job here. |
+| en-list-right | Yes, that is right. |
+| en-list-end | All done for today. Tell a grown-up where the commas go in a list. |
+| en-list-end-soon | Good try today. Tell a grown-up three things that you like. |
+
+## 主语和动词要配：is 还是 are（One or more?）
+
+| 名字 | 句子 |
+|---|---|
+| en-agree-watch-0 | Every sentence is about somebody or something. This one is about a frog. There is only one, so we say is. |
+| en-agree-watch-1 | Now there are more frogs. So we say are. |
+| en-agree-watch-2 | Other doing words change as well. One frog jumps. The doing word has an s. |
+| en-agree-watch-3 | Many frogs jump. Now the frogs have the s, and the doing word has none. |
+| en-agree-watch-4 | Take care with this one. It is about the box. There is only one box, so we say is. |
+| en-agree-watch-5 | So first ask, who or what is it about? Then ask, is it one, or more? Now we will do some together. |
+| en-agree-step-who | A word is missing here. Who or what is the sentence about? Tap it. |
+| en-agree-help-who | Look before the gap. Who does it, or what are we talking about? |
+| en-agree-told-who | The sentence is about this. |
+| en-agree-err-gap | A word is missing there. Who or what comes before it? |
+| en-agree-err-else | Not that word. Look for the person, animal or thing that the sentence is about. |
+| en-agree-err-near | That word is close to the gap, but it only tells us more. What is it all about? |
+| en-agree-step-number | Now think about that word. Is it one, or more than one? |
+| en-agree-help-number | Make a picture in your head. How many do you see? |
+| en-agree-told-number | This is how many there are. |
+| en-agree-err-some | Look at the end of the word, or think of a picture. There is more than one. |
+| en-agree-err-single | Think only of the word you tapped. How many of those are there? |
+| en-agree-step-verb | So which word fits in the gap? |
+| en-agree-help-verb | For one, we say is, was, has or jumps. For more than one, we say are, were, have or jump. |
+| en-agree-told-verb | These two belong together. |
+| en-agree-err-for-one | That goes with only one. Here there is more than one. |
+| en-agree-err-for-many | That goes with more than one. Here there is only one. |
+| en-agree-step-alone | Now try one by yourself. Is it about one, or about more? |
+| en-agree-help-alone | Find who or what it is about. Say it aloud with both words. |
+| en-agree-told-alone | This one fits. |
+| en-agree-step-next | Here is another one. Look at the ends of the words. |
+| en-agree-help-next | When there is only one, the doing word ends in s. |
+| en-agree-told-next | Now the two words fit together. |
+| en-agree-step-last | Here is the last one. Be careful, there is a trick. |
+| en-agree-help-last | Do not look only at the word next to the gap. What is the sentence really about? |
+| en-agree-told-last | This is right. The first part of the sentence decides. |
+| en-agree-right | Yes, that is right. |
+| en-agree-end | All done for today. Tell a grown-up when we say is, and when we say are. |
+| en-agree-end-soon | Good try today. Tell a grown-up something about one dog, and about two dogs. |
 
 ## 在文中找到证据（Find the proof）
 

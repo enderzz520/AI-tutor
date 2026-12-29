@@ -23,7 +23,7 @@ const GROWTH = (() => {
   const MISSING = 'Get it right once more on another day. Then it lights up.';
   const hadHelp = (state, today, id) => state.log.some(e => e.date < today && (e.wrong?.includes(id) || e.think && !e.think.ok && THINK_TOPIC[e.think.id] === id));
   // What was done today, in one sentence: the sum, the word or the question itself, else how many
-  function did(own) {
+  function didToday(own) {
     const q = own.at(-1), said = q.kind === 'math' ? `Today you worked out ${sumShown(q.text)}.` : q.kind === 'word' ? `Today you spelled ${q.id}.` : ['think', 'made'].includes(q.kind) ? gotRight(q) : '';
     return said || (own.length > 1 ? `Today you got ${own.length} of these right.` : 'Today you got one of these right.');
   }
@@ -33,7 +33,7 @@ const GROWTH = (() => {
     const then = before(state, day), now = progressOf(state), own = {}, wrong = new Set();
     for (const q of items ?? []) if (q && !q.example && KNOWN.has(q.kind) && topicOf(q)) { if (q.ok) (own[topicOf(q)] ??= []).push(q); else wrong.add(topicOf(q)); }
     return Object.keys(own).filter(id => ON_MAP.has(id) && !wrong.has(id) && now[id] && (lit(now, id) ? !lit(then, id) : now[id].stage > (then[id]?.stage ?? 0))).map(id => {
-      const helped = hadHelp(state, day, id), said = did(own[id]);
+      const helped = hadHelp(state, day, id), said = didToday(own[id]);
       return { id, lit: lit(now, id), helped, how: helped ? `You needed help before. ${said.replace('Today you', 'Today, on your own, you')}` : said, more: !lit(now, id) && almost(state, now, id) ? MISSING : '' };
     }).sort((a, b) => b.lit - a.lit || b.helped - a.helped || !!b.more - !!a.more).slice(0, 2);
   }
@@ -44,25 +44,37 @@ const GROWTH = (() => {
     const [open] = suggest(INDEX, progress, 1);
     return open ? { id: open.id, almost: false, how: 'You can start this one now.' } : null;
   }
+  // "Where to start" says nothing about right or wrong while it goes on. In a rest and at the end it tells what was right, by line (start.js). The hardest ones first, the warm-up sums last
+  const LINE = { place: 'You got a question about tens and ones right.', ends: 'You got a question about sentences right.', find: 'You found an answer in the story.', choose: 'You picked the right sum.', verb: 'You found the right word for a sentence.',
+    graph: 'You got a question about a graph right.', spell: 'You found a word with a spelling mistake.', infer: 'You worked out something the story does not say.', steps: 'You worked out a number story.' };
+  const hard = q => q.easy ? 0 : q.level ?? 1;
+  const lineSays = q => q.kind === 'math' ? `You worked out ${sumShown(q.text)}.` : q.kind === 'word' ? `You spelled ${q.id}.` : LINE[q.line];
+  const did = items => [...new Set(items.filter(q => q.ok && !q.example && !q.teach).sort((a, b) => hard(b) - hard(a)).map(lineSays).filter(Boolean))];
+  // Its good news: a star that is on the map from today, and that the child got right today. Then what was right
+  function started(state, items, day) {
+    const now = progressOf(state), wrong = new Set(items.filter(q => q.ok === false).map(topicOf)), own = items.find(q => q.line && q.ok && !q.example && !wrong.has(topicOf(q)) && ON_MAP.has(topicOf(q)) && lit(now, topicOf(q)));
+    return [...(own ? [`<b>${NAME(topicOf(own))}.</b> This star is on your map!`] : []), ...did(items.filter(q => !own || q.line !== own.line))].slice(0, 2);
+  }
   const NAME = id => childName(INDEX.byId[id]);
   const STAR = (full, cls = '') => `<svg class="star ${full ? 'lit' : ''} ${cls}" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 7Q54 8 62 35Q65 37 92 38Q95 42 72 59Q71 63 80 89Q78 93 52 76Q48 76 23 92Q19 90 29 61Q28 57 6 41Q7 37 36 36Q39 34 47 8Z"/></svg>`;
   // Two or three true things from this Today, the newest star first, and how much was done. Never how many were wrong
   function news(state, items, day) {
     const all = (items ?? []).filter(q => q && !q.example && typeof q.ok === 'boolean'), right = all.filter(q => q.ok).length, own = today(state, items, day), first = wonLine(items);
     const says = own.map(s => `<b>${NAME(s.id)}.</b> ${s.lit ? 'You lit this star!' : s.helped ? 'It was hard before!' : 'This star grew.'}`);
-    const count = all.length > 1 ? `${all.length} questions done.${right / all.length >= .8 ? ` ${right === all.length ? 'All' : right} right the first time.` : ''}` : '';
+    if (items?.some(q => q.line)) { const good = started(state, items, day); return { lit: false, star: good[0]?.startsWith('<b>'), says: [...good, ...(all.length > 1 ? [`${all.length} questions done.`] : [])] }; }
+    const count = all.length > 1 ? `${all.length} questions done.${right === all.length ? ' All of them right!' : ''}` : '';
     return { lit: own[0]?.lit, star: !!own.length, says: [...says, ...(own.length < 2 && first ? [first] : []), ...(count ? [count] : [])] };
   }
   function html(state, items, day) {
     const { lit, star, says } = news(state, items, day);
-    return says.length ? `<section class="grown" aria-label="Good news from today">${star ? STAR(lit) : art('buddy-pebble', 'class="pal"')}<div><h2>${lit ? 'A new star!' : 'Good news from today'}</h2><ul>${says.map(s => `<li>${s.replace(/ (?=[+−×÷=] )|(?<=[+−×÷=]) /g, '\u00a0')}</li>`).join('')}</ul></div></section>` : '';
+    return says.length ? `<section class="grown" aria-label="Good news from today">${star ? STAR(lit || items.some(q => q.line)) : art('buddy-pebble', 'class="pal"')}<div><h2>${lit ? 'A new star!' : 'Good news from today'}</h2><ul>${says.map(s => `<li>${s.replace(/ (?=[+−×÷=] )|(?<=[+−×÷=]) /g, '\u00a0')}</li>`).join('')}</ul></div></section>` : '';
   }
-  return { today, next, almost, news, html, NAME, STAR };
+  return { today, next, almost, did, news, html, NAME, STAR };
 })();
 
 // On the home page, right after Today: beside the Today button, which then needs less room. True when there was something to show
 function showGrowth() {
-  const button = app.querySelector('.home .today'), card = cheer === 'today' && button ? GROWTH.html(state, wonFrom, today()) : '';
+  const button = app.querySelector('.home .today'), card = ['today', 'check'].includes(cheer) && button ? GROWTH.html(state, wonFrom, today()) : '';
   if (!card) return false;
   const row = Object.assign(document.createElement('div'), { className: 'after-today', innerHTML: card });
   button.replaceWith(row);

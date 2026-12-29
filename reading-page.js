@@ -1,13 +1,13 @@
 // The sample page for reading.js. Nothing is saved, and no other page links here.
 // reading.html?exam shows the texts for the monthly check in place of the others.
 const app = document.getElementById('app');
-const LEVELS = ['60–100 词', '100–180 词', '180–280 词', '280–380 词'];
-const KIND = { story: '故事', facts: '小知识', recipe: '做法', notice: '告示', postcard: '明信片', poster: '海报', letter: '信', diary: '日记', news: '新闻', poem: '诗', program: '节目单', signs: '告示牌', opinion: '劝人的短文', cycle: '过程说明', two: '两篇对照', tale: '老故事', interview: '访谈' };
+const LEVELS = ['60–100 词', '100–180 词', '180–280 词', '280–380 词', '280–350 词，更难想；只给第 4 档读得很稳的孩子'];
+const KIND = { story: '故事', facts: '小知识', recipe: '做法', notice: '告示', postcard: '明信片', poster: '海报', letter: '信', diary: '日记', news: '新闻', poem: '诗', program: '节目单', signs: '告示牌', opinion: '劝人的短文', cycle: '过程说明', two: '两篇对照', tale: '老故事', interview: '访谈', message: '短信', label: '标签' };
 const EXAM = new URLSearchParams(location.search).has('exam'), TEXTS = EXAM ? READING.EXAM : READING.TEXTS;
 const GROUPS = EXAM ? [1, 2, 3, 4, 5, 6].map(n => [`第 ${n} 套`, '第 1、2、3 档各一篇', t => t.exam === n]) : LEVELS.map((words, i) => [`第 ${i + 1} 档`, words, t => t.level === i + 1]);
 let queue = [], q = null, picked = null, tries = 0, done = false; // picked: a choice, a sentence, or the list of places tapped so far
 
-const ready = () => q.order ? picked.length === q.order.length : picked !== null;
+const ready = () => q.order ? !picked.includes(null) : picked !== null;
 const right = () => READING.right(q, picked);
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const stop = s => /[.!?]$/.test(s) ? s : s + '.';
@@ -37,22 +37,23 @@ function more() {
   bar.hidden = pane.scrollHeight <= pane.clientHeight + bar.offsetHeight;
   bar.textContent = READING.pages(pane).says;
 }
-function ask(next) { q = next; picked = q.order ? [] : null; q.missed = []; tries = 0; done = false; draw(); }
+const fresh = () => q.order ? READING.places(q, q.missed.at(-1)) : null;
+function ask(next) { q = next; q.missed = []; picked = fresh(); tries = 0; done = false; draw(); }
 
 const quote = s => /[“”]/.test(s) ? s : `“${s}”`;
 function verdict() {
   if (right()) return `<p class="verdict">Yes, that is right.</p>`;
-  if (!done) return `<p class="verdict again">Not yet.</p><p class="look">${READING.nudge(q, q.missed[0], tries === 2)}</p>`;
+  if (!done) return `<p class="verdict again">Not yet.</p><p class="look">${READING.nudge(q, q.missed[0], q.missed[1])}</p>`;
   if (q.choices) return `<p class="verdict again">The answer is: ${stop(cap(q.choices[q.answer].text))}</p><p><span class="yours">You chose “${stop(cap(q.choices[picked].text))}”</span> ${READING.told(q, picked)}</p>`;
   return `<p class="verdict again">${q.tap ? 'The answer is the yellow sentence.' : 'Here is the right order.'}</p>`;
 }
 function draw() {
-  const again = tries && !done && !picked?.length && (q.order || picked === null), box = app.querySelector('.side');
+  const again = tries && !done && (q.order ? String(picked) === String(fresh()) : picked === null), box = app.querySelector('.side');
   const show = done || again;
   let give = '';
   if (q.choices) give = `<div class="options">${q.choices.map((c, i) => done && ![q.answer, picked, q.missed[0]].includes(i) ? '' : `<button data-pick="${i}" aria-pressed="${picked === i}" ${done || q.missed.includes(i) ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : (done && i === picked) || q.missed.includes(i) ? 'wrong' : ''}">${cap(c.text)}</button>`).join('')}</div>`;
   else if (q.order) give = done ? `<ol class="options told">${q.answer.map(i => `<li>${q.order[i]}</li>`).join('')}</ol>`
-    : `<div class="options turns">${q.order.map((s, i) => `<button data-turn="${i}" aria-pressed="${picked.includes(i)}"><span class="turn">${picked.includes(i) ? picked.indexOf(i) + 1 : ''}</span>${s}</button>`).join('')}</div>`;
+    : READING.turns(q, picked, q.missed.at(-1));
   else if (!done) give = `<p class="tapped ${picked === null ? 'empty' : ''}">${picked === null ? 'Tap a sentence in the text.' : quote(READING.sentences(q.passage)[picked])}</p>`;
   const last = queue.indexOf(q) + 1 === queue.length;
   box.innerHTML = `<section class="ask"><p class="question">${q.text}</p>${q.order && !done ? '<p class="how">Tap them in order. Tap again to undo.</p>' : ''}
@@ -84,7 +85,7 @@ function reveal(lit) {
 function check() {
   tries++;
   if (right() || tries === 3) done = true;
-  else { q.missed.push(picked); picked = q.order ? [] : null; }
+  else { q.missed.push(picked); picked = fresh(); }
   draw();
 }
 
@@ -95,7 +96,7 @@ app.addEventListener('click', e => {
   if (text) return open(text);
   if (pick) picked = Number(pick);
   else if (s) picked = Number(s);
-  else if (turn) { const n = Number(turn); picked = picked.includes(n) ? picked.slice(0, picked.indexOf(n)) : [...picked, n]; }
+  else if (turn) picked = READING.turn(picked, Number(turn), READING.places(q, q.missed.at(-1)));
   else if (action === 'menu') return menu();
   else if (action === 'moreAsk') return READING.turnPage(app.querySelector('.ask'));
   else if (action === 'more') { const pane = app.querySelector('.pane'); return atEnd(pane) ? pane.scrollTo({ top: 0, behavior: 'smooth' }) : pane.scrollBy({ top: pane.clientHeight * .8, behavior: 'smooth' }); }

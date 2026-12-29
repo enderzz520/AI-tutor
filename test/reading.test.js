@@ -7,19 +7,21 @@ const { TEXTS } = require('../topics.js');
 const FIRST = require('../reading-data.js');
 const EXAM = require('../reading-data-exam.js');
 const MORE = require('../reading-more.js');
-const DATA = [...FIRST, ...require('../reading-data-2.js'), ...require('../reading-data-3.js'), ...require('../reading-data-4.js'), ...require('../reading-data-5.js'), ...require('../reading-data-6.js'), ...require('../reading-data-7.js'), ...EXAM].map(t => ({ ...t, old: t.ask.filter(q => !q.late), ask: [...t.ask, ...(MORE[t.id] ?? [])] })), ALL = [...READING.TEXTS, ...READING.EXAM];
+const DATA = [...FIRST, ...require('../reading-data-2.js'), ...require('../reading-data-3.js'), ...require('../reading-data-4.js'), ...require('../reading-data-5.js'), ...require('../reading-data-6.js'), ...require('../reading-data-7.js'), ...require('../reading-data-8.js'), ...EXAM].map(t => ({ ...t, old: t.ask.filter(q => !q.late), ask: [...t.ask, ...(MORE[t.id] ?? [])] })), ALL = [...READING.TEXTS, ...READING.EXAM];
 
 function seeded(a) {
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 const words = passage => READING.sentences(passage).join(' ').split(/\s+/).filter(w => /\w/.test(w)).length;
 const each = f => ALL.forEach((t, i) => { const first = READING.ask(t, seeded(i + 1)); [first, ...first.then].forEach((q, n) => f(q, t, DATA[i].ask[n])); });
+const QUIET = new Set(require('../reading-data-8.js').filter(t => t.level === 1).map(t => t.id)); // five questions only, and two of them or more ask why or what it shows: so there is one to find
 const NEW = new Set(require('../reading-data-6.js').map(t => t.id));
 const KINDS = ['find', 'infer', 'order', 'feel', 'word', 'main', 'struct', 'craft', 'compare'];
 
-test('a hundred and thirty-nine texts: 27, 30, 35 and 47 for the levels, with the right number of words', () => {
-  assert.deepEqual([1, 2, 3, 4].map(l => READING.TEXTS.filter(t => t.level === l).length), [27, 30, 35, 47]);
-  const LIMITS = { 1: [60, 100], 2: [100, 180], 3: [180, 280], 4: [280, 380] };
+// Twelve more than the 139 before (reading-data-8.js): six short ones of level 1, and level 5 with six
+test('a hundred and fifty-one texts: 33, 30, 35, 47 and 6 for the levels, with the right number of words', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map(l => READING.TEXTS.filter(t => t.level === l).length), [33, 30, 35, 47, 6]);
+  const LIMITS = { 1: [60, 100], 2: [100, 180], 3: [180, 280], 4: [280, 380], 5: [280, 350] };
   for (const t of ALL) { const n = words(t), [lo, hi] = LIMITS[t.level]; assert.ok(n >= lo && n <= hi, `${t.id}: ${n} words`); }
   for (const type of ['story', 'facts', 'recipe', 'poster', 'letter', 'diary', 'notice', 'news', 'poem', 'program', 'signs', 'opinion', 'cycle', 'two', 'tale', 'interview']) assert.ok(READING.TEXTS.some(t => t.type === type), type);
 });
@@ -30,6 +32,7 @@ test('five to seven questions, in the mix for the level', () => {
     assert.ok(ask.length === Math.min(level + 4, 7) || NEW.has(id) && ask.length > Math.min(level + 4, 7), id);
     assert.ok(ask.every(q => KINDS.includes(q.kind)), id);
     if (FIRST.some(t => t.id === id)) assert.ok(n('find') >= 2 && n('infer') >= 1 && n('find', 'infer') >= 3 && n('main') === (level === 1 ? 0 : 1) && (level === 1 || n('word') === 1), id);
+    else if (level === 5) assert.ok(!n('find') && n('infer') >= 1 && n('struct', 'craft') >= 1 && n('main', 'compare') >= 1 && n('word') === 1, id); // nothing that only has to be found
     else if (level === 4) assert.ok(n('find') <= 2 && n('infer', 'feel') >= 1 && n('struct', 'craft') >= 1 && n('main', 'compare') >= 1, id); // hard to think about, not hard to find
     else assert.ok(n('find') >= 1 && n('infer', 'feel') >= 1 && n('struct', 'craft') >= 1 && n('main', 'compare') >= 1, id);
   }
@@ -73,13 +76,13 @@ test('the right choice does not stand out by being the longest', () => {
 
 test('make() gives a text of the level, its questions together, and the right choice in every place', () => {
   const places = [0, 0, 0, 0], seen = new Set();
-  for (let i = 0; i < 1000; i++) {
-    const level = i % 4 + 1, q = READING.KINDS[0].make(seeded(i), level);
+  for (let i = 0; i < 1500; i++) {
+    const level = i % 5 + 1, q = READING.KINDS[0].make(seeded(i), level);
     assert.equal(q.passage.level, level);
     seen.add(q.passage.id);
     for (const x of [q, ...q.then]) { assert.equal(x.passage, q.passage); assert.ok(READING.KINDS[0].topics.includes(x.topic)); if (x.choices) places[x.answer]++; }
   }
-  assert.equal(seen.size, 139);
+  assert.equal(seen.size, 151);
   assert.ok(READING.EXAM.every(t => !seen.has(t.id)), 'the texts for the monthly check stay out');
   for (const n of places) assert.ok(n / places.reduce((a, b) => a + b) > .2);
   assert.deepEqual(READING.make(seeded(5), 2), READING.make(seeded(5), 2));
@@ -96,7 +99,7 @@ test('the page shows every sentence once, in order', () => {
 // The six sets for the monthly check are equally hard: at each level the same type of text, the same questions in the same order, and nearly the same number of words.
 test('monthly check: six sets that match, one text for each level, and none of them in the practice', () => {
   assert.deepEqual(EXAM.map(t => [t.exam, t.level]), [1, 2, 3, 4, 5, 6].flatMap(set => [1, 2, 3].map(level => [set, level])));
-  assert.equal(new Set([...DATA].map(t => t.id)).size, 157);
+  assert.equal(new Set([...DATA].map(t => t.id)).size, 169);
   assert.ok(EXAM.every(t => !(t.id in TEXTS)));
   for (const level of [1, 2, 3]) {
     const six = EXAM.filter(t => t.level === level), plan = t => [t.type, t.ask.map(q => [q.kind, q.topic, q.tap ? 'tap' : q.order ? 'order' : 'choose'])];
@@ -109,7 +112,7 @@ test('monthly check: six sets that match, one text for each level, and none of t
 
 test('the drawings that are files: each one is there, says what it shows, and waits until it is needed', () => {
   const root = path.join(__dirname, '..'), files = ALL.filter(t => t.picture.startsWith('<img'));
-  assert.equal(files.length, 133);
+  assert.equal(files.length, 145);
   for (const { id, picture, alt } of files) {
     assert.ok(alt.length > 20 && picture.includes(`src="art/read-${id}.svg" alt="${alt}"`) && picture.includes('loading="lazy"'), id);
     assert.ok(fs.readFileSync(path.join(root, `art/read-${id}.svg`), 'utf8').startsWith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300"'), id);
@@ -147,7 +150,7 @@ test('every text asks what a word means, 40 questions or more are to put in orde
   for (const { id, ask } of DATA) assert.ok(ask.some(q => q.kind === 'word'), id);
   const order = DATA.filter(t => !t.exam).flatMap(t => t.ask.filter(q => q.order).map(() => t.level));
   assert.ok(order.length >= 40 && order.filter(l => l < 3).length >= 30, String(order.length));
-  for (const { id, level, exam, ask } of DATA) if (level === 1 && !exam) assert.ok(ask.filter(q => q.kind === 'find').length >= 2, id);
+  for (const { id, level, exam, ask } of DATA) if (level === 1 && !exam) assert.ok(QUIET.has(id) ? ask.length === 5 && ask.filter(q => ['infer', 'craft'].includes(q.kind)).length >= 2 : ask.filter(q => q.kind === 'find').length >= 2, id);
   for (const { id, ask } of DATA) for (const q of ask) if (q.word && q.right) for (const [text, why] of q.wrong) assert.match(why, /\?(?!”)/, `${id}: ${text}`);
 });
 
@@ -195,7 +198,7 @@ test('after a first wrong answer there is always one question to think about, an
       const says = READING.nudge(q, i);
       assert.match(says, /\?/, `${t.id}: ${q.text}`);
       assert.ok(!/yellow (part|sentence)/.test(says), `${t.id}: nothing is yellow yet: ${says}`);
-      assert.match(READING.nudge(q, i, true), /yellow part/);
+      assert.match(READING.nudge(q, i, i), /yellow part/);
       if (q.choices) { const right = q.choices[q.answer].text.toLowerCase().replace(/\.$/, ''); assert.ok(!new RegExp(`(?<![\\w’])${right.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w’])`).test(says.toLowerCase()) || t.exam, `${t.id}: ${says} = ${right}`); }
     }
   });
@@ -238,4 +241,54 @@ test('which kind is taught: wrong in 2 of the last 5 texts, not again before new
 
 test('no other page links to the sample page', () => {
   for (const f of ['index.html', 'app.js']) assert.ok(!fs.readFileSync(path.join(__dirname, '..', f), 'utf8').includes('reading.html'), f);
+});
+
+test('an order that was wrong: what stands in its right place stays, the others are marked and put again', () => {
+  const q = READING.one('king', 1, seeded(5)), [a, b, ...rest] = q.answer, last = [b, a, ...rest], kept = READING.places(q, last), none = q.answer.map(() => null);
+  assert.deepEqual(READING.places(q), none);
+  assert.deepEqual(kept, [null, null, ...rest]);
+  const html = READING.turns(q, kept, last);
+  assert.deepEqual(['moved', 'right', 'disabled'].map(x => html.split(x).length - 1), [2, 3, 3]);
+  assert.match(READING.nudge(q, last), /^The orange ones are in the wrong place\. Start at /);
+  assert.match(READING.nudge(q, last, last), /^The orange ones are in the wrong place\. Which yellow part comes first\?$/);
+  assert.match(READING.nudge(q, [...q.answer.slice(1), a]), /^They are all in the wrong place\./);
+  let list = READING.turn(kept, a, kept);
+  assert.deepEqual(list, [a, null, ...rest]);
+  list = READING.turn(list, b, kept);
+  assert.ok(READING.right(q, list));
+  assert.deepEqual(READING.turn(list, a, kept), kept, 'tapped again: it and the one after it are out, the fixed ones are not');
+  assert.deepEqual(READING.turn(READING.turn(none, b, none), b, none), none);
+});
+
+test('after a second wrong choice: what is wrong with that one, not with the first', () => {
+  each(q => q.choices?.forEach((c, i) => {
+    if (i === q.answer) return;
+    const says = READING.nudge(q, (q.answer + 1) % 4, i), about = READING.told(q, i, true) || c.why;
+    assert.ok(about.length > 5 && says.startsWith(about), says);
+  }));
+});
+
+test('a sentence to tap: from level 3 on, too, the first hint names the part and the words to look for', () => {
+  for (const t of [...READING.TEXTS, ...READING.SHORT]) {
+    const first = READING.ask(t, seeded(3));
+    for (const q of [first, ...first.then]) if (q.tap) assert.match(READING.nudge(q, 0), /Go back to|Look at|Read the steps/, `${t.id}: ${q.text}`);
+  }
+});
+
+test('the right choice is not the one that stands out by its length: in no text more than half of the time', () => {
+  for (const t of ALL) {
+    const own = READING.ask(t, seeded(3)), some = [own, ...own.then].filter(q => q.choices), off = longest => some.filter(q => {
+      const right = q.choices[q.answer].text.length, others = q.choices.filter((_, i) => i !== q.answer).map(c => c.text.length);
+      return longest ? right > Math.max(...others) + 3 : right < Math.min(...others) - 3;
+    }).length;
+    if (some.length > 3) assert.ok(Math.max(off(true), off(false)) <= some.length / 2, t.id);
+  }
+});
+
+test('a small picture stands beside the title, a picture to read under it, and no text shouts', () => {
+  for (const t of ALL) {
+    const html = READING.page(t), about = READING.ask(t, seeded(3)), asked = [about, ...about.then].some(q => /\b(Look at|Use) the (picture|map|table)\b/.test(q.text));
+    if (asked) assert.ok(!html.includes('class="top"'), `${t.id}: its picture has to be read`);
+  }
+  for (const t of READING.TEXTS) assert.ok(READING.sentences(t).join(' ').split('!').length - 1 <= 4, t.id);
 });

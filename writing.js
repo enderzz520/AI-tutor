@@ -473,7 +473,10 @@ const writingActions = {
   clock() { piece.more = { ...piece.more, clock: { think: 0, write: 0, fix: 0 } }; writingActions.toPlan(); },
   quick() { if (piece.more.spent !== undefined) { piece.step = 3; loadInk(); return; } piece.more.clock = { think: 0, write: 0, fix: 0 }; finishStep(piece, state, today()); finishStep(piece, state, today()); loadInk(); },
   begin() { begun = true; },
-  try({ n }) { const how = drillTap(piece, Number(n), tried.placed); Object.assign(tried, { how: how === 'part' ? '' : how, placed: tried.placed + (how === 'part') }); },
+  try({ n }) {
+    const { q, bits, placed } = tried, first = !piece.more.drill.slips, text = i => bits.find(b => b.n === i)?.text ?? '', how = drillTap(piece, Number(n), tried.placed); Object.assign(tried, { how: how === 'part' ? '' : how, placed: tried.placed + (how === 'part') });
+    if (first && how === 'again') BACKUP.noteOwn('write', { ask: q.q, said: text(Number(n)), right: q.order ? q.order.join(' → ') : text(0), ...(typeof q.tap === 'string' && { among: q.tap.replaceAll('*', '') }) });
+  },
   nextAsk() { tried = null; if (ownOpen(piece)) loadInk(); },
   wrote() { nudge = noSentence(strokes); if (!nudge) piece.more.drill.own = true; },
   warm() { piece.more.drill.done = true; strokes = []; },
@@ -490,11 +493,15 @@ const writingActions = {
   closeSample() { sampleOpen = false; },
   marks: openMarks, grow: openGrow,
   pause() { nudge = tooLittle(piece); if (nudge) return; writingEntry(state, today()).done = true; cheer = 'door'; screen = 'start'; writingDone(); }, // one part of the text is enough for one day
-  card({ n }) { placeCard(piece, Number(n), state, today()); },
+  card({ n }) {
+    const { missed: was, placed } = piece, say = i => unitOf(piece).model[i].lines.map(l => l[0]).join(' ');
+    placeCard(piece, Number(n), state, today());
+    if (!was && piece.missed) BACKUP.noteOwn(PLANNING, { ask: `Put the text in order: “${unitOf(piece).title}”. Part ${placed + 1}`, said: say(Number(n)), right: say(placed) });
+  },
   choose({ n }) { piece[asksOf(piece)[piece.at].key] = Number(n); Object.assign(piece, { at: piece.at + 1, picks: [], crossed: [] }); if (piece.at === 2 && unitOf(piece).own === 2) { piece.at = 3; loadInk(); } },
   back() { piece.at--; },
   pick({ n }) { togglePick(piece, Number(n)); },
-  checkPicks() { checkPicks(piece, state, today()); if (needsInk(piece)) loadInk(); },
+  checkPicks() { const was = piece.missed, all = choicesOf(piece), off = piece.picks.filter(i => all[i].why); checkPicks(piece, state, today()); if (!was && piece.missed) BACKUP.noteOwn(PLANNING, { ask: unitOf(piece).kind === 'story' ? 'Pick the problem for the story' : 'Pick the reasons that help your side', said: off.map(i => all[i].text).join(' / '), right: all.filter(x => !x.why).map(x => x.text).join(' / ') }); if (needsInk(piece)) loadInk(); },
   page({ n }) { nudge = false; showPage(`${pageAt.split('-')[0]}-${n}`); },
   addPage() { nudge = false; showPage(`page-${piece.pages++}`); },
   step() {
@@ -509,7 +516,7 @@ const writingActions = {
   },
 };
 // The Writing door on the home page
-const writingDoor = () => { const p = openPiece(state.writing), burst = WRITE_BURST.due(state.writing, today()); return !p && doneToday('write') ? '<i role="img" aria-label="done today">✓</i>' : burst ? '<small>10 minutes</small>' : testNext(state.writing) ? '<small>About 25 minutes</small>' : `<small>Step ${p?.step ?? 1} of 4</small>`; };
+const writingDoor = () => { const p = openPiece(state.writing), burst = WRITE_BURST.due(state.writing, today()); return !p && doneToday('write') ? '<i role="img" aria-label="done today">✓</i>' : burst ? '<small>10 minutes</small>' : testNext(state.writing) ? '<small>About 25 minutes</small>' : p ? `<small>Step ${p.step} of 4</small>` : ''; }; // nothing begun: no step
 
 // ---------- The desk: the table for grown-ups, and the first text next to the newest ----------
 // Its own screen, so a grown-up who reads here adds no practice time. id: the text. at: which of its aspects. from: the screen before

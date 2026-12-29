@@ -565,7 +565,7 @@ function start(saved) {
     if (child) {
       const stars = count('mastered'), left = learning.length;
       const growing = left === 0 ? '' : left === 1 ? ' 1 more thing is still growing.' : ` ${left} more things are still growing.`;
-      $('now').textContent = tested ? `You have got ${stars} ${stars === 1 ? 'star' : 'stars'}.${growing}` : 'Every star is something to learn. Do some questions and they light up.';
+      $('now').textContent = tested ? `You have ${stars ? 'got ' + stars : 'no'} ${stars === 1 ? 'star' : 'stars'}${stars ? '' : ' yet'}.${growing}` : 'Every star is something to learn. Do some questions and they light up.';
     }
     else if (!tested) $('now').textContent = '还没有记录。先让孩子做几题，这里才有进度。';
     else $('now').replaceChildren(`已掌握 ${count('mastered')} 个，`, ...(learning.length ? ['正在学 ', ...some.flatMap((t, n) => [n ? '、' : '', english('span', t.name)]), some.length === learning.length ? '。' : `${some.length ? ' 等 ' : ''}${learning.length} 个。`] : ['现在没有正在学的。']));
@@ -578,7 +578,7 @@ function start(saved) {
       return card;
     }));
     if (!list.length) $('cards').append(el('p', { className: 'none', textContent: tested ? say('现在没有新的可以开。先把正在学的学会。', 'Nothing new right now. Keep going with the ones you are learning.') : say('回到孩子的首页，点 Today 或任何一个门。做过题再打开星图，就能看到会了什么、下一步学什么。', 'Go back and tap Today, or a picture like Picture maths.') }));
-    $('legend').replaceChildren(...legendStates(child, Object.keys(STATES)).map(s => el('li', {}, icon(s, subject ? SUBJECTS[subject].colour : [225, 232, 245]), `${STATES[s][0]} ${count(s)}`)));
+    $('legend').replaceChildren(...legendStates(child, Object.keys(STATES)).map(s => el('li', {}, icon(s, subject ? SUBJECTS[subject].colour : [225, 232, 245]), child && s === 'next' ? STATES[s][0] : `${STATES[s][0]} ${count(s)}`)));
     document.querySelectorAll('.filter button').forEach(b => b.ariaPressed = b.dataset.subject === subject);
   }
 
@@ -595,7 +595,7 @@ function start(saved) {
   showHome(); measure(); cam = home();
   document.fonts?.ready.then(setArea);
   requestAnimationFrame(frame);
-  if (child && tested) showMine(saved, state, index); // map-mine.js
+  if (child) showMine(saved, state, index); // map-mine.js
 }
 
 // The words that are in map.html
