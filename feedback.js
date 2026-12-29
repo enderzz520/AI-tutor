@@ -17,7 +17,7 @@ const FEEDBACK = (() => {
   const inColour = html => html.replace(/“[^”<]{1,40}”/g, '<b class="eg">$&</b>');
   function fold(box) {
     const lines = box.matches('.hint') ? [box] : [...box.querySelectorAll(LINES)].filter(e => !e.querySelector('svg, img, button')), lesson = screen === 'lesson';
-    const good = !!box.querySelector('.verdict.yes'), parts = lines.map(e => sentences(e.innerHTML)), counts = parts.map(p => p.length), most = good && !box.querySelector('.hint') ? 1 : 2;
+    const good = !!box.querySelector('.verdict.yes'), parts = lines.map(e => sentences(e.innerHTML)), counts = parts.map(p => p.length), most = good && !box.querySelector('.hint') || lesson && box.matches('.hint:not(.again)') && app.querySelector('.do-note') ? 1 : 2; // a lesson that also says how to move the pieces: one sentence next to it
     const room = box.closest('.do, .ask') ?? app, size = () => [room.offsetHeight, room.scrollHeight, document.scrollingElement.scrollHeight], high = size(), fits = () => size().every((n, i) => n <= high[i]), old = lines.map(e => e.innerHTML), stay = keep(counts, most, lesson); // in a lesson the last sentence says what to do
     lines.forEach((e, i) => { e.innerHTML = inColour(e.innerHTML); });
     if (!fits()) lines.forEach((e, i) => { e.innerHTML = old[i]; }); // bold words are wider

@@ -25,15 +25,20 @@ if (typeof module !== 'undefined') module.exports = { CHILD_HELP };
 const roadDots = (done, left) => CHILD_HELP.dots(done, done + Math.max(left, 0));
 
 const restNow = q => checking() && !q.teach && q.ok === undefined ? CHILD_HELP.restDue(state.session.pos, state.session.rested ?? 0, q.kind === 'read' && state.session.items[state.session.pos - 1]?.id === q.id) : 0;
-const restView = n => work(`<div class="rest">${art('hero-' + hero)}${art('buddy-pebble')}</div>`, `<h1>Part ${CHILD_HELP.PARTS[n - 1]} of three is done.</h1><p class="big">You have answered ${state.session.pos} questions. That helps us find where to start.</p>
+const restView = n => work(`<div class="rest">${art('hero-' + hero)}${art('buddy-pebble')}</div>`, `<h1>Part ${CHILD_HELP.PARTS[n - 1]} of three is done.</h1><p class="big">You have answered ${state.session.pos} questions. ${moreToGo()}</p>
   <button class="go" data-do="restOver">Next part</button><button data-do="home">Have a rest</button><p class="tip">You can come back later today. We will keep your place.</p>`, 'resting');
+const moreToGo = () => { const n = checkPlan() - state.session.pos; return n > 2 ? `About ${n} more today.` : 'Nearly done for today.'; };
+// Three times "I don't know yet" in a row: easier questions come now (recordPlacement in core.js), and the child hears that, once
+const easierNow = q => checking() && state.session.low && !state.session.lowSaid && q.ok === undefined;
+const easierView = () => work(`<div class="rest">${art('hero-' + hero)}${art('buddy-pebble')}</div>`, `<h1>Those were hard.</h1><p class="big">Thank you for telling us. Now some easier ones. ${moreToGo()}</p>
+  <button class="go" data-do="restOver">Go on</button><button data-do="home">Have a rest</button>`, 'resting');
 const helpActions = {
-  restOver() { state.session.rested = CHILD_HELP.restDue(state.session.pos, 0); },
+  restOver() { state.session.lowSaid ||= state.session.low; state.session.rested = CHILD_HELP.restDue(state.session.pos, 0); },
   hearPage() { say([hearPage()], 0.85); },
 };
 const hearNow = q => hearLine(q) || (checking() ? CHILD_HELP.startLine(q, q.kind === 'read' && readQuestion(q)) : '');
 // What a page says, from what is on it
-const HEARD = '.home .card h1, .home .card p, .grown h2, .grown .can, .grown p:not(.can), .lessons h1, .lessons header p, .lesson-cards b, .resting h1, .resting .big, .resting .tip';
+const HEARD = '.home .card h1, .home .card p, .grown h2, .grown li, .weekly h1, .weekly .big, .lessons h1, .lessons header p, .lesson-cards b, .resting h1, .resting .big, .resting .tip';
 const hearPage = () => [...app.querySelectorAll(HEARD)].map(e => tidy(e.textContent)).map(s => /[.?!]$/.test(s) ? s : s + '.').join(' ');
 
 // After every new screen
@@ -41,7 +46,7 @@ function helpOnPage() {
   const ear = cls => `<button type="button" class="hear ${cls}" data-do="hearPage" aria-label="Hear it">${CHILD_HELP.EAR}</button>`;
   if (voice()) {
     app.querySelector('.home header.card, .lessons header.card')?.insertAdjacentHTML('afterbegin', ear('page-ear'));
-    app.querySelector('.resting .do')?.insertAdjacentHTML('afterbegin', ear('page-ear'));
+    app.querySelector(':is(.resting, .weekly) .do')?.insertAdjacentHTML('afterbegin', ear('page-ear'));
     if (checking() && current().kind === 'read') app.querySelector('.ask .question')?.insertAdjacentHTML('beforebegin', '<button type="button" class="hear ask-ear" data-do="hear" aria-label="Hear it">Hear the question</button>');
   }
 }

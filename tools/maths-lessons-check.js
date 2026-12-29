@@ -25,6 +25,7 @@ const LOOK = () => {
   for (const size of Object.keys(SIZES).filter(s => !only || s === only)) {
     const p = await browser.newPage({ viewport: SIZES[size], hasTouch: true });
     p.on('pageerror', e => bad.push(`${size} error ${e.message}`));
+    await p.addInitScript(() => { try { localStorage.getItem('ai-tutor-hero') ?? localStorage.setItem('ai-tutor-hero', 'smarthog'); } catch {} }); // a friend was picked long ago
     await p.goto(base); await ready(p);
     const tap = async sel => { await p.evaluate(() => { renderedAt = 0; }); await p.locator(sel).first().tap({ timeout: 5000 }); }, count = sel => p.locator(sel).count();
     const look = async where => { for (const x of await p.evaluate(LOOK)) bad.push(`${size} ${where}: ${x}`); };

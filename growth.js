@@ -1,5 +1,5 @@
-// What grew today: one or two stars, large, after Today is done, and the next star for the child's own map.
-// Everything is read from the records. When nothing new was learnt it says so little as which star is almost lit and what is missing.
+// What grew today: two or three pieces of good news after Today is done, and the next star for the child's own map.
+// Everything is read from the records and from the questions of today.
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'), require('./map-rules.js'), require('./topics.js'), require('./use.js'));
 
 const GROWTH = (() => {
@@ -46,14 +46,18 @@ const GROWTH = (() => {
   }
   const NAME = id => childName(INDEX.byId[id]);
   const STAR = (full, cls = '') => `<svg class="star ${full ? 'lit' : ''} ${cls}" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 7Q54 8 62 35Q65 37 92 38Q95 42 72 59Q71 63 80 89Q78 93 52 76Q48 76 23 92Q19 90 29 61Q28 57 6 41Q7 37 36 36Q39 34 47 8Z"/></svg>`;
-  function html(state, items, day) {
-    const [first, second] = today(state, items, day), near = first ? null : next(state);
-    if (!first && !near?.almost) return '';
-    const one = first ?? near, title = !first ? 'This star is almost lit' : first.lit ? 'New star!' : 'This star grew today';
-    return `<section class="grown" aria-label="What grew today">${STAR(first?.lit)}<div><h2>${title}</h2><p class="can">${NAME(one.id)}.</p><p>${one.how.replace(/ (?=[+−×÷=] )|(?<=[+−×÷=]) /g, '\u00a0')}</p>${first?.more && !second ? `<p class="more">${first.more}</p>` : ''}
-      ${second ? `<p class="also">${STAR(second.lit, 'small')}<span>${second.lit ? 'Another new star' : 'This one grew too'}: ${NAME(second.id)}.</span></p>` : ''}</div></section>`;
+  // Two or three true things from this Today, the newest star first, and how much was done. Never how many were wrong
+  function news(state, items, day) {
+    const all = (items ?? []).filter(q => q && !q.example && typeof q.ok === 'boolean'), right = all.filter(q => q.ok).length, own = today(state, items, day), first = wonLine(items);
+    const says = own.map(s => `<b>${NAME(s.id)}.</b> ${s.lit ? 'You lit this star!' : s.helped ? 'It was hard before!' : 'This star grew.'}`);
+    const count = all.length > 1 ? `${all.length} questions done.${right / all.length >= .8 ? ` ${right === all.length ? 'All' : right} right the first time.` : ''}` : '';
+    return { lit: own[0]?.lit, star: !!own.length, says: [...says, ...(own.length < 2 && first ? [first] : []), ...(count ? [count] : [])] };
   }
-  return { today, next, almost, html, NAME, STAR };
+  function html(state, items, day) {
+    const { lit, star, says } = news(state, items, day);
+    return says.length ? `<section class="grown" aria-label="Good news from today">${star ? STAR(lit) : art('buddy-pebble', 'class="pal"')}<div><h2>${lit ? 'A new star!' : 'Good news from today'}</h2><ul>${says.map(s => `<li>${s.replace(/ (?=[+−×÷=] )|(?<=[+−×÷=]) /g, '\u00a0')}</li>`).join('')}</ul></div></section>` : '';
+  }
+  return { today, next, almost, news, html, NAME, STAR };
 })();
 
 // On the home page, right after Today: beside the Today button, which then needs less room. True when there was something to show
@@ -63,9 +67,9 @@ function showGrowth() {
   const row = Object.assign(document.createElement('div'), { className: 'after-today', innerHTML: card });
   button.replaceWith(row);
   row.append(button);
-  // Too full: the second star goes first, then the last sentence
-  const text = row.querySelector('.grown > div');
-  for (const extra of [...text.querySelectorAll('.also, .more')]) if (text.offsetHeight > row.offsetHeight - 14) extra.remove();
+  // Too full: the line in the middle goes
+  const text = row.querySelector('.grown > div'), lines = [...text.querySelectorAll('li')];
+  if (lines.length > 2 && text.offsetHeight > row.offsetHeight - 14) lines[1].remove();
   return true;
 }
 

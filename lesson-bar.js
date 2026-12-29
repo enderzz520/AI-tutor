@@ -492,7 +492,7 @@ if (typeof module !== 'undefined') {
       });
       const ready = Boolean(l.slots.top && l.slots.gap && l.slots.bottom);
       const show = `${progress}${barStoryHtml(p)}${diag}${l.doneStep ? '' : `<div class="bar-chips" role="group" aria-label="Numbers to place">${chips}</div>`}${hint}${warn}`;
-      const act = l.doneStep ? lessonGo : `<p class="do-note">Drag a tile or tap a tile, then tap a box.</p><button class="go" data-do="check" ${ready ? '' : 'disabled'}>Check</button>`;
+      const act = l.doneStep ? lessonGo : `<p class="do-note">Tap a tile, then tap a box.</p><button class="go" data-do="check" ${ready ? '' : 'disabled'}>Check</button>`;
       return lessonPage(l.moves, show, act, 'lesson-bar phase-together step-label');
     }
 

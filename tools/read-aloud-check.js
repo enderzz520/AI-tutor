@@ -19,6 +19,7 @@ async function walk(engine, base) {
   const open = async (how = {}, before) => {
     const context = await browser.newContext({ viewport, hasTouch: true }), page = await context.newPage(), problems = [];
     page.setDefaultTimeout(30000); // many pages open at once, and the computer can be busy
+    await context.addInitScript(() => { try { localStorage.getItem('ai-tutor-hero') ?? localStorage.setItem('ai-tutor-hero', 'smarthog'); } catch {} }); // a friend was picked long ago
     await context.addInitScript(pretend, how); if (before) await context.addInitScript(before);
     page.on('pageerror', e => problems.push(e.message)); page.on('dialog', d => d.accept());
     page.on('request', r => { if (!r.url().replace('blob:', '').startsWith(base)) problems.push('outside request ' + r.url()); });
