@@ -179,7 +179,7 @@ const READING_TOPICS = ['mt_E5KC4AnRLW', 'mt_ukLvUD8DFA', 'mt_WZnwITSWr8', 'mt_z
 const OFF_MAP = {
   mt_19j_5AuuQI: ['mt_M5PPDJStGm'], // where a number up to 120 sits on a line
   mt_IL86kadLSS: ['mt_4emC463IyW'], // what time will it be
-  mt_UooUHC_V7U: ['mt_zuOGOGFAKb'], mt_Xt1cRqaBOW: ['mt_Mnodea7mG_'], // which shape, which object am I
+  mt_UooUHC_V7U: ['mt_Mnodea7mG_'], mt_Xt1cRqaBOW: ['mt_zuOGOGFAKb'], // which object, which shape am I
   mt_61Pa4Eksva: [], mt_w4cUnN_SsQ: ['mt_61Pa4Eksva'], mt_HX8VtJRt0Y: ['mt_61Pa4Eksva'], // squares with letters and numbers: name them, paths, compass and scale
   mt_hR2Y7NhMSY: ['mt_sBcRdUfAzV'], mt_hRZyKvz1KN: ['mt_hR2Y7NhMSY'], // the other half, fold lines
   [SPEECH]: ['mt_QEr24lqzvH', 'mt_uM6q_KBWKy'], // speech marks: full stops and capitals first
