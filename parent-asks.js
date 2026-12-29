@@ -54,6 +54,7 @@ Write the underlined word the right way|画线的词拼错了，写出对的|「
 One word is the wrong word|句子里有一个词用错了，读音一样，写法和意思不同：找出来改对|「这个词读音一样的还有哪个？这里说的是哪个意思？」
 There (is|are) # mistakes?|这一小段里有 {2} 处错：一处一处点出来改对|「读一句停一下，哪里看着或听着不对？」
 Which sentence is written correctly|哪一句写得完全对？看大写和标点|「每一句从头看到尾：开头、名字、句末，哪里不一样？」
+Some words or marks are wrong. Nobody has counted|一段话里有几处写错了，没有说几处：全部找出来改对|「每一句慢慢读两遍：一遍看词，一遍看标点。还有没有？」
 Three parts are marked. Which one is wrong|句子里标出了三处，哪一处写错了|「三处一处一处读出声：哪一处看着或听着不对？该怎么写？」
 One comma is missing|句子里少了一个逗号，该放在哪里|「读出声，在哪里会停一下？一共说了几样东西？」
 One full stop is missing|这里少了一个句号，该放在哪里|「读出声，第一句话到哪里说完？后面又是谁做了什么？」
@@ -77,7 +78,8 @@ Look at the pattern: #, … It keeps|数列照样子接下去，第几个数是�
 # children want to cross the lake. Each boat holds #|{1} 个孩子过湖，每条船坐 {2} 个，要几条船才都有座位|「坐满几条？剩下的人怎么办？」
 I think of a number|想一个数，先乘再加，得到结果。原来的数是多少|「从最后的结果往回走，先去掉加上的，再怎么办？」
 * has # times as many|一个人的是另一个人的 {2} 倍，知道总数，求一个人有几个|「把少的那个人当作一份，两个人一共是几份？」
-* and * have # * altogether. * has # more|两人一共 {3} 个，其中一人多 {6} 个，各有几个|「先把多出来的拿走，剩下的两人一样多，一人几个？」`,
+* and * have # * altogether. * has # more|两人一共 {3} 个，其中一人多 {6} 个，各有几个|「先把多出来的拿走，剩下的两人一样多，一人几个？」
+Type the one that fits|从题目里写的几个中，选对的打出来|「把每一个放进去读一遍，哪个说得通？」`,
 
     mt_e8CZ7E5qW7: `
 # + # = ?|算出 {1} 加 {2}|「从大的数接着往上数，是几？想不起来，就用手指或积木摆一摆。」
@@ -663,15 +665,17 @@ Which mark goes|句末该放哪个标点|「这句是在问人、在说一件事
 Tap the word that needs|哪个词要大写？点出来|「哪个是人名、地名、星期几，或者 I？」
 Which sentence|哪一句写得完全对？看名字的大写|「哪个是人名、地名、星期几？都大写了吗？不是名字的有没有多写？」`,
     mt_yBJyCfhtem: `
-Tap the action|点出表示动作的词（动词）|「这句里谁在做什么？做的那个词是哪个？」
-Tap the naming|点出人或东西的名字（名词）|「哪个词是看得到、摸得到的人或东西？」`,
+**Tap the action|点出表示动作的词（动词）|「这句里谁在做什么？做的那个词是哪个？」
+**Tap the naming|点出人或东西的名字（名词）|「哪个词是看得到、摸得到的人或东西？」`,
     mt_qzwQAOfurw: `
-Tap the describing|点出说“什么样子”的词（形容词）|「哪个词在说它是什么样子的？」
+**Tap the describing|点出说“什么样子”的词（形容词）|「哪个词在说它是什么样子的？」
 Which word tells how|哪个词在说怎样做的|「他是怎样做的？句子里哪个词告诉你？」
 Which word tells when|哪个词在说什么时候|「是什么时候的事？句子里哪个词告诉你？」
-Which word describes|哪个词在说它是什么样子的|「题目问的是哪样东西？紧挨着它前面的是哪个词？」
-Tap the action|点出表示动作的词（动词）|「这句里谁在做什么？」
-Tap the naming|点出人或东西的名字（名词）|「哪个词是人或东西？」`,
+What (is|are) * like|哪个词在说它是什么样子的（形容词）|「题目问的是哪样东西？紧挨着它前面的是哪个词？」
+**Tap the action|点出表示动作的词（动词）|「这句里谁在做什么？」
+**Tap the naming|点出人或东西的名字（名词）|「哪个词是人或东西？」`,
+    mt_37QCuGOxFe: `
+The missing word sounds just like|空着的词和引号中的词读音一样，写出对的那个|「两个词读音一样，意思各是什么？这一句说的是哪个？」`,
     mt_sZXPK1FnRB: `
 Which word fits|空着的地方，用哪个词代替这个人或东西|「说的是一个人还是好几个？是在做事的，还是被怎样的？」`,
     mt_9yFAtUkoYr: `
@@ -689,12 +693,16 @@ Which (word|one)|空着的地方，动词该用哪一种|「是以前、现在�
     mt_B8JOz79O6t: `
 Which word fits|空着的地方，填哪个词对？（在哪里、什么时候，或把话连起来）|「把每个词放进去，画出来是什么样子？哪个说得通？」`,
     mt_IntmJBg4VQ: `
+The missing word is short for “*”|写出“{1}”缩短以后的写法|「哪几个字母不见了？撇号就放在那里。」
 Which word fits|空着的地方，填哪个词对？看撇号的位置|「不缩短，原来是哪两个词？撇号代替了哪几个字母？」`,
     mt_mKAZTqItRG: `
-**Type the missing word|空着的地方，写出对的词。看撇号|「后面的东西是谁的？主人是一个还是好几个？撇号放哪里？」
+The missing word is short for “*”|写出“{1}”缩短以后的写法|「哪几个字母不见了？撇号就放在那里。」
+**Type “*” so that it shows the owner|把题目里引号中的词变一变，说明东西是它的。看撇号|「主人是一个还是好几个？撇号放哪里？」
 Which sentence|哪一句的撇号用对了|「每个撇号：是省了字母，还是说东西是谁的？只是“好几个”的，要不要撇号？」
 **fits in the gap|空着的地方填哪个？看撇号|「后面的东西是他的吗？主人是一个还是好几个？还是只在说“好几个”？」`,
     mt_HdI1y5KsBl: `
+The missing word is short for “*”|写出“{1}”缩短以后的写法|「哪几个字母不见了？撇号就放在那里。」
+**Type “*” so that it shows the owner|把题目里引号中的词变一变，说明东西是它的。看撇号|「主人是一个还是好几个？撇号放哪里？」
 Which sentence|哪一句的撇号用对了|「主人是一个还是好几个？撇号在 s 前面还是后面？」
 |东西是好几个主人的，撇号放在哪里|「主人是一个还是好几个？哪个词告诉你？那撇号放 s 前面还是后面？」`,
     mt_wtbCz5hBdw: `
@@ -711,6 +719,7 @@ Which word|用哪个词把两样连起来|「这两样是都要，是选一个�
 Which one has its comma|哪一句的逗号放对了|「先说的那半句到哪里停？主要的话从哪里开始？」
 Which word|用哪个词把两半句连起来|「后半句是原因、转折，还是时间？」`,
     mt_RioBUxHz1X: `
+Type “a” or “an”|空着的地方写 a 还是 an|「后面那个词开口是什么音？」
 Which word|空着的地方，填哪个词对|「后面说的是一个还是好几个？它开口是什么音？」`,
     mt_own_comparing: `
 Type “*” so|把“{1}”变一变，放进空格|「是两个比，还是三个以上比？后面有没有 than？」
@@ -719,13 +728,18 @@ What fits|空着的地方，用比较的哪一种写法|「是两个比，还是
 Which word|空着的地方，填哪个词对？看一个还是好几个|「这里说的是一个还是好几个？好几个的时候，这个词怎么变？」
 Type the word for more than one “*”|写出“{1}”好几个时的写法|「一个是“{1}”，好几个怎么说？念给我听。」`,
     mt_own_same: `
+Type (a|the) word that means the same as “*”|写一个和“{2}”意思差不多的词，说得通就算对|「换一个词说同一件事，你会怎么说？」
 Which means nearly|哪个词和画线的词意思差不多|「换成这个词再读一遍，意思变了吗？」`,
     mt_oL9s_bufDp: `
+Type a word that means the opposite of “*”|写一个和“{1}”意思相反的词，说得通就算对|「不是这样，那是怎样？」
+Type the opposite of “*”|写出和“{1}”意思相反的词|「不是这样，那是怎样？」
 Which is the opposite|哪个词和画线的词意思相反|「不是这样，那是怎样？」`,
     mt_aw0PldeT_L: `
+Type one word that means “*”. It (ends|begins) with “*”|用词头或词尾造一个词，意思是“{1}”|「先找中间那个小词，再加上 {3}。」
 What does the word|画线的词是什么意思？看词头和词尾|「把头尾盖住，中间是哪个你认识的词？加上头尾，意思怎么变？」
 Which word|空着的地方，用这个词的哪一种样子|「这里说的是人、动作，还是样子？」`,
     mt_HrgDjxcWvf: `
+Type one word that means “*”. It (ends|begins) with “*”|用词头或词尾造一个词，意思是“{1}”|「先找中间那个小词，再加上 {3}。」
 What does the word|画线的词是什么意思？看词头和词尾|「把头尾盖住，中间剩下哪个你认识的词？加上头尾，意思怎么变？」
 Which word|空着的地方，用这个词的哪一种样子|「这里说的是样子，还是怎样做的？」`,
     mt_70Ys4i1AB1: `
@@ -736,6 +750,7 @@ Which word|句子说的是哪个合成的词|「两个小词各是什么意思�
 Which word fits in both|哪个词放进两句都对？它有两个意思|「把每个词两句都放一放，哪个两句都说得通？在两句里各是什么意思？」
 What does “*” mean|“{1}”有好几个意思，在这句里是哪一个|「把每个意思放回句子里，哪个说得通？哪个词告诉你？」`,
     'mt_6-MYToNZ39': `
+You have met this word before. What does “*” mean|前几天学过的“{1}”，换了一句话，是什么意思|「上次在哪句话里见过？这一句里哪几个字帮你想起来？」
 Look for clues. What does “*” mean|从前后的话猜“{1}”是什么意思|「盖住这个词，你会填什么？前后哪句话告诉你的？」`,
     mt_VLu59hpQ4T: `
 These go from|这些词从弱到强排好了，中间缺哪个|「两头的词哪个更厉害？中间的要比第一个强、比最后一个弱。」

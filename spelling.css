@@ -23,7 +23,7 @@
 .spell.typing .show:has([data-do=unsure]) { gap: 8px; }
 /* The corrected word is typed under the sentence. A short screen cannot hold the writing box and the keys as well. */
 @media (max-height: 720px) {
-  .spell.typing .show:has(.paper):has([data-do=unsure]) .pad { min-height: 70px; }
+  .spell.typing .show:has(.paper) .pad { min-height: 64px; }
   .spell.typing .show:has(.paper) [data-do=unsure] { min-height: 48px; padding: 4px 20px; }
 }
 .spell.typing .tools { margin: 0; }

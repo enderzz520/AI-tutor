@@ -1,7 +1,8 @@
 // Nine more kinds of English questions: apostrophes, whole sentences, commas in a list, speech marks, joining words, a/an and each/some,
 // words that sound the same, words that compare, and odd plurals. For the daily practice (see topics.js) and language.html.
 // The sentences are in language-data-2.js. A question looks the same as in language.js.
-// levels: the levels a kind has, when they are not 1, 2 and 3. Asked for level 1, a kind without it gives level 2. The sentences of level 4 are in language-more-2.js.
+// levels: the levels a kind has, when they are not 1, 2 and 3. The sentences of level 4 are in language-more-2.js, and those of level 1 of apos and speech (D.first) in language-more-4.js.
+// Without that file (exam.html) level 1 of these two gives level 2.
 if (typeof module !== 'undefined') Object.assign(globalThis, { LANGUAGE: require('./language.js'), LANGUAGE_DATA_2: require('./language-data-2.js') });
 const LANGUAGE_2 = (() => {
   const { oneOf, shuffle, choose, gap, finish, cap, low } = LANGUAGE.tools, D = LANGUAGE_DATA_2;
@@ -35,13 +36,14 @@ const LANGUAGE_2 = (() => {
   }
   function apostrophe(rng, level) {
     if (level === 4) return threeWords(rng);
+    const easy = level === 1 && D.first || D;
     if (level < 3 && rng() < .6) {
-      const line = oneOf(rng, D.short), [none, ...moved] = misplaced(line.match(/\[(.+)\]/)[1]);
+      const line = oneOf(rng, easy.short), [none, ...moved] = misplaced(line.match(/\[(.+)\]/)[1]);
       const q = gap(rng, line.replace(']', `|${[none, ...shuffle(rng, moved.slice(-3)).slice(0, 2)].join('|')}]`)), [long, left] = q.note.split(' | ');
       return finish(q, 'mt_IntmJBg4VQ', `“${cap(q.right)}” is short for “${long}”. The apostrophe is where ${left.length > 1 ? `“${left}” is` : `the ${left} is`} left out.`);
     }
     if (level < 3 || rng() < .5) {
-      const line = oneOf(rng, level < 3 ? D.owner : D.owners), right = line.match(/\[(.+)\]/)[1], one = right.replace(/’s$|s’$/, '');
+      const line = oneOf(rng, level < 3 ? easy.owner : D.owners), right = line.match(/\[(.+)\]/)[1], one = right.replace(/’s$|s’$/, '');
       const q = gap(rng, line.replace(/\[.+\]/, `[${[right, ...[`${one}s`, `${one}’s`, `${one}s’`, `${one}s’s`].filter(w => w !== right)].join('|')}]`)), [who, what] = q.note.split(', ');
       q.text = `The ${what} belong${what.endsWith('s') ? '' : 's'} to ${who}. Which word fits in the gap?`;
       return level < 3 ? finish(q, 'mt_mKAZTqItRG', `There is just one owner: ${one}. We write the owner and then ’s.`)
@@ -103,7 +105,7 @@ const LANGUAGE_2 = (() => {
         ...shuffle(rng, [{ text: `“${a} ${b} ${c}”`, slip: AROUND }, { text: `“${a}” ${b} “${c}`, slip: 'The speech marks after the last word are missing.' }, { text: `${a} “${b}” ${c}`, slip: AROUND }])],
         ['Two parts are said, so there are two pairs of marks.', `The ${name} goes inside. The words “${b.slice(0, -1)}” stay outside.`]);
     }
-    const line = oneOf(rng, level < 3 ? D.speech : [...D.speechFirst, ...D.speechTwo, ...D.told]), [a, b, c] = line.split(' | '), topic = null, all = line.replaceAll(' | ', ' ');
+    const line = oneOf(rng, level < 3 ? (level === 1 && D.first || D).speech : [...D.speechFirst, ...D.speechTwo, ...D.told]), [a, b, c] = line.split(' | '), topic = null, all = line.replaceAll(' | ', ' ');
     if (D.told.includes(line)) {
       const slip = 'It only tells us about what was said, so it needs no speech marks.', start = a.replace(/ that$/, '');
       return sentences(rng, topic, all, [{ text: `${a} “${b}”`, slip }, { text: `“${a}” ${b}`, slip }, { text: `${start} “that ${b}”`, slip }], ['“That” shows that we are told about the words. They are not the very words that were said, so there are no speech marks.']);
@@ -140,10 +142,10 @@ const LANGUAGE_2 = (() => {
 
   // codes, topics: see language.js. A topic of null is a point that is not on the map. missing says what it is.
   const KINDS = [
-    { id: 'apos', name: '撇号', levels: [2, 3, 4], codes: ['AC9E3LA11'], topics: ['mt_IntmJBg4VQ', 'mt_mKAZTqItRG', 'mt_HdI1y5KsBl'], make: apostrophe },
+    { id: 'apos', name: '撇号', levels: [1, 2, 3, 4], codes: ['AC9E3LA11'], topics: ['mt_IntmJBg4VQ', 'mt_mKAZTqItRG', 'mt_HdI1y5KsBl'], make: apostrophe },
     { id: 'sent', name: '完整句子和断句', levels: [1, 2, 3, 4], codes: ['AC9E1LA06', 'AC9E1LA10', 'AC9E2LA06'], topics: ['mt_wtbCz5hBdw', 'mt_QEr24lqzvH'], make: whole },
     { id: 'list', name: '列举的逗号', codes: ['AC9E2LA10'], topics: ['mt_ntqNLHsj5n'], make: commas },
-    { id: 'speech', name: '引号', levels: [2, 3, 4], codes: ['AC9E4LA07', 'AC9E4LA12'], topics: [null], missing: '星图上没有“引号（直接引语）”', make: speech },
+    { id: 'speech', name: '引号', levels: [1, 2, 3, 4], codes: ['AC9E4LA07', 'AC9E4LA12'], topics: [null], missing: '星图上没有“引号（直接引语）”', make: speech },
     { id: 'conj', name: '连词', levels: [1, 2, 3, 4], codes: ['AC9E2LA06', 'AC9E4LA06'], topics: ['mt_YXVQaufkKO', 'mt_wq-1OJ_8s5', 'mt_B8JOz79O6t'], make: joining },
     { id: 'art', name: '名词前的小词（a、this、each、many）', codes: ['AC9E2LA07'], topics: ['mt_RioBUxHz1X'], make: articles },
     { id: 'homo', name: '读音相同的词', levels: [1, 2, 3, 4], codes: ['AC9E3LA11', 'AC9E3LY12'], topics: ['mt_37QCuGOxFe'], make: sameSound },

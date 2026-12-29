@@ -15,9 +15,9 @@ function textFixView(q) {
 // The answer is typed with the letters on the screen (language-type.js).
 function typedView(q) {
   const done = languageStage(q) === 'done', answer = q.choices[q.answer].text;
-  const act = !done ? LANGUAGE_TRY.say(q) + checkButton(typed.trim()) + dontKnow() : `<div role="status">${q.example ? exampleSays : LANGUAGE_TYPE.good(q, q.given) ? '<p class="verdict">Yes, that is right.</p>' : LANGUAGE_TYPE.result(q)}<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul></div>${nextButton(q)}`;
+  const act = !done ? LANGUAGE_TYPE.note(q) + LANGUAGE_TRY.say(q) + checkButton(typed.trim()) + dontKnow() : `<div role="status">${q.example ? exampleSays : LANGUAGE_TYPE.good(q, q.given) ? '<p class="verdict">Yes, that is right.</p>' : LANGUAGE_TYPE.result(q)}<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul></div>${nextButton(q)}`;
   return `<div class="work lang kind-${q.name} typing ${done ? 'done' : 'ask'}">${roadView()}
-    <section class="show">${tryLike(q)}<p class="ask">${q.text}</p>${LANGUAGE_TYPE.sentence(q, done ? `<b>${answer}</b>` : typed)}${done ? '' : LANGUAGE_TYPE.keys()}</section>
+    <section class="show">${tryLike(q)}<p class="ask">${q.text}</p>${LANGUAGE_TYPE.sentence(q, done ? `<b>${q.example ? answer : LANGUAGE_TYPE.shown(q)}</b>` : typed)}${done ? '' : LANGUAGE_TYPE.keys()}</section>
     <section class="do">${act}</section></div>`;
 }
 function languageView(q) {
@@ -64,6 +64,7 @@ function languageSentence(q, stage, given, pick) {
 }
 function checkLanguage(q) {
   if (!typed.trim()) return;
+  if (q.type && LANGUAGE_TYPE.unsure(q, typed.trim())) { typed = ''; return; } // a word that we do not know: no mistake, the question shows its choices now
   const given = q.type ? typed.trim() : Number(typed), right = q.type ? LANGUAGE_TYPE.good(q, given) : given === q.answer, finding = Boolean(q.write);
   if (!right && !q.trying && !checking() && LANGUAGE_TRY.canTry(q)) { // a hint, and one more try. Only the first one goes into the records
     Object.assign(q, { trying: true, missed: given });
