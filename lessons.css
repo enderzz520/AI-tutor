@@ -345,6 +345,7 @@
 .lesson-tabs button { min-height: 60px; padding: 6px 22px; font-size: 24px; }
 .lesson-tabs [aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .lesson-tabs small { margin-left: 6px; padding: 2px 10px; border-radius: 12px; background: #b34d14; color: #fff; font-size: 16px; }
+@media (orientation: landscape) { .lessons header:has(.lesson-tabs > :nth-child(3)) p { display: none; } } /* four tabs need the room */
 .lesson-cards .open { background: var(--go); }
 .lesson-cards:has(> :nth-child(7)) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .lesson-cards:has(> :nth-child(7)) button { max-width: none; padding: 10px 8px; }

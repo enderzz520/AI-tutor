@@ -101,6 +101,7 @@ Listen and write 里先选一样：写词、听故事、Read aloud、Read words�
 - `lesson.js`、`lesson-bar.js`、`lesson-share.js`：三节小课「两位数减法（退位）」「两步应用题画图」「一堆东西的几分之一」，各自包括老师说的每一句话、规则和界面。`lesson-common.js` 是编故事用的名字，`lessons.css` 是除第一节外的样式
 - `lesson-steps.js`、`lesson-place.js`、`lesson-times.js`、`lesson-pay.js`：后加的三节小课「位值：百、十、一」「乘法是什么」「付钱和找零」。怎么一步一步走、错了怎么办、怎么拖和点都在 `lesson-steps.js`，后三个文件只写自己的话、步骤和图。大纲见 [docs/lessons.md](docs/lessons.md)
 - `lesson-english.js`、`lesson-english.css`：英文小课 10 节：一句话到哪里结束、撇号两种用法、过去式、引号、同音词、名词动词形容词、连词、代词、复数、比较。用 iPad 自带的声音，等录音的句子列在 [docs/english-lesson-lines.md](docs/english-lesson-lines.md)
+- `lesson-reading.js`、`lesson-writing.js`：阅读小课 4 节（找证据、合线索、猜词义、主要讲什么）和写作小课 3 节（理由和例子、停还是接、开头和结尾）。阅读的按题的种类推荐：同一种题两天里都错；写作的由小练习错两题、或家长「只看 3 处」点了没做到来推荐。大纲在 [docs/lessons.md](docs/lessons.md)，检查用 `node tools/english-lessons-check.js <放图的文件夹>`
 - `app.js`、`style.css`、`index.html`：界面
 - `reading-data.js`、`reading-data-2.js`、`reading-data-3.js`、`reading-data-4.js`、`reading-data-5.js`：阅读短文的前 97 篇和 607 道题（五个文件各 12 篇 70 题、12 篇 73 题、9 篇 56 题、28 篇 196 题、36 篇 212 题），分 4 档，每题写着正确答案、证据句和每个错项错在哪。它们都在每天的练习里，`topics.js` 的 `TEXTS` 列着每篇的档、题数和标题
 - `reading-data-6.js`：第六批 18 篇说明文、告示和图表文，多半要看图或看表才能答；事实的出处在 [docs/reading-sources.md](docs/reading-sources.md)

@@ -23,25 +23,29 @@ const enShuffled = (step, rng) => {
 
 let enOpen = null; // the step on the screen, for the buttons and the gap
 const enWords = (words, at, pick) => `<p class="en-words">${words.map((w, i) => pick ? `<button data-cell="${i}" class="${at === i ? 'on' : ''}">${w}</button>` : `<span class="${at === i ? 'on' : ''}">${w}</span>`).join(' ')}</p>`;
+// A short text, a sentence or a question that stands over it, and the sentences that are marked. enTapLines: every sentence is a button (lesson-reading.js, lesson-writing.js)
+const enPassage = (list, lit = [], ask = '') => `<div class="en-card en-read">${ask && `<p class="en-ask">${ask}</p>`}<p>${list.map((s, i) => `<span class="${lit.includes(i) ? 'lit' : ''}">${s}</span>`).join(' ')}</p></div>`;
+const enTapLines = ({ words, ask, lit }, at, pick) => `<p class="en-ask">${ask}</p><div class="en-lines">${words.map((s, i) => { const look = `class="${at === i ? 'on' : lit.includes(i) ? 'lit' : ''}"`; return pick ? `<button data-cell="${i}" ${look}>${s}</button>` : `<span ${look}>${s}</span>`; }).join('')}</div>`;
 const enCard = html => `<p class="en-card">${html}</p>`;
 
 // together, alone: lists of questions to draw from, one list for each place. watch: the pictures
 function englishLesson({ id, together, alone, watch, lines, ...rest }) {
   const line = name => `${id}-${name}`;
   const make = rng => { const draw = list => ({ steps: list[Math.floor(rng() * list.length)].map(s => enShuffled(s, rng)) }); return { together: together.map(draw), alone: alone.map(draw) }; };
+  const shown = (s, l) => s.seen || l.misses > 1 || l.done ? s.proof : []; // the marked sentences
   const stepFrom = s => {
     const base = { say: line(`step-${s.say}`), help: line(`help-${s.say}`), told: line(`told-${s.say}`), data: s }, other = s.errs.find(Boolean);
     if (s.hand) return { ...base, hand: true, ok: work => work.at === s.want, solve: work => { work.at = s.want; }, empty: work => work.at === null, after: work => { work.at = null; }, wrong: work => line(`err-${s.errs[work.at] ?? other}`),
       cell: (work, name) => { work.at = Number(name); }, isOn: (work, name) => work.at === Number(name), note: () => 'Tap one. Then tap Check.' };
     const [before, after] = s.text.split('___');
-    return { ...base, want: s.want, sum: before, unit: after, noPad: true, wrong: n => line(`err-${s.errs[n - 1] ?? other}`), text: s.above || 'What goes in the gap?', explain: [s.why, `${before}<b>${s.choices[s.want - 1]}</b>${after}`],
-      picture: () => { enOpen = s; return ''; } };
+    return { ...base, want: s.want, sum: before, unit: after, noPad: true, wrong: n => line(`err-${s.errs[n - 1] ?? other}`), text: s.above || (s.passage ? 'Read this first.' : 'What goes in the gap?'), explain: [s.why, `${before}<b>${s.choices[s.want - 1]}</b>${after}`],
+      picture: l => { enOpen = s; return s.passage ? enPassage(s.passage, shown(s, l)) : ''; } };
   };
   return registerSteps({
     subject: 'english', id, key: id, frames: 6, lines: Object.fromEntries(Object.entries(lines).map(([k, v]) => [line(k), v])), ...rest,
     make, steps: p => p.steps.map(stepFrom), alone: p => stepFrom(p.steps[0]), begin: () => ({ at: null }),
-    captions: watch.map(w => w[1]), watch: frame => enCard(watch[frame][0]),
-    stage(l, step) { enOpen = step.data; return step.hand ? enWords(step.data.words, l.work.at, !l.done) : step.data.above ? enCard(step.data.above) : ''; },
+    captions: watch.map(w => w[1]), watch: frame => watch[frame][0].startsWith('<div') ? watch[frame][0] : enCard(watch[frame][0]),
+    stage(l, step) { enOpen = step.data; return step.data.ask ? enTapLines(step.data, l.work.at, !l.done) : step.data.passage ? enPassage(step.data.passage, shown(step.data, l)) : step.hand ? enWords(step.data.words, l.work.at, !l.done) : step.data.above ? enCard(step.data.above) : ''; },
     wrote: n => `You chose <b>${enOpen.choices[n - 1]}</b><br>`, // on its own line: many choices end with a mark
     write: n => n === '' || n === null ? '' : enOpen.choices[n - 1] ?? '',
     press: (_, digit) => digit,
@@ -429,4 +433,4 @@ const EN_BIGGER = englishLesson({
 });
 
 const ENGLISH_LESSONS = [EN_STOP, EN_APOS, EN_PAST, EN_SPEECH, EN_SOUND, EN_WORDS, EN_JOIN, EN_THEY, EN_MANY, EN_BIGGER];
-if (typeof module !== 'undefined') module.exports = { ENGLISH_LESSONS };
+if (typeof module !== 'undefined') module.exports = { ENGLISH_LESSONS, englishLesson, enPick, enTap, enPassage, enPicture, enText, enParent };
