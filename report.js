@@ -175,7 +175,7 @@ const REPORT = (() => {
       const ids = INDEX.topics.filter(t => domains.includes(t.domain) && t.level <= 3 && COVERED.has(t.id)).map(t => t.id), n = { sure: 0, looks: 0, learning: 0 };
       for (const id of ids) if (progress[id]) n[progress[id].stage < MASTERED ? 'learning' : proven(progress[id]) ? 'sure' : 'looks']++;
       const begun = n.sure + n.looks + n.learning, share = n.sure / ids.length, near = (n.sure + n.looks / 2 + n.learning / 4) / ids.length; // near: a guess counts half, one that is being learnt a quarter. Only for the order
-      return { paper, name, all: ids.length, ...n, none: ids.length - n.sure - n.looks - n.learning, left: ids.length * (1 - near), fresh: ids.filter(id => lately.has(id) && progress[id]).length, share, near,
+      return { paper, name, domains, all: ids.length, ...n, none: ids.length - n.sure - n.looks - n.learning, left: ids.length * (1 - near), fresh: ids.filter(id => lately.has(id) && progress[id]).length, share, near,
         say: !begun ? '还没开始学' : `学过 ${begun} 个，${n.sure === begun ? '都会了' : n.sure ? `会了 ${n.sure} 个` : n.looks > n.learning ? '应该会，还要再问' : '都还在练'}` };
     }).sort((a, b) => b.left - a.left);
   }
