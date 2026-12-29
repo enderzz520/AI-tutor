@@ -59,8 +59,8 @@ test('sounds in boxes: the parts make the word, and nothing else fits', () => {
   for (const { word, parts, more } of SOUND_WORDS) { assert.ok(WORDS[word], word); assert.ok(parts.length >= 2 && parts.length <= 6); assert.equal(more.length, 2); assert.ok(!more.some(m => parts.includes(m)), word); }
 });
 
-test('listening: 60 pieces of 30 to 60 words, 20 of each level, three questions with four answers; five long ones, with answers to write; three cues for each', () => {
-  const short = LISTENING.filter(t => !t.long), long = LISTENING.filter(t => t.long);
+test('listening: 60 pieces of 30 to 60 words, 20 of each level, three questions with four answers; 18 longer ones in three steps; five long ones, with answers to write; three cues for each', () => {
+  const short = LISTENING.filter(t => !t.long && !t.step), steps = LISTENING.filter(t => t.step), long = LISTENING.filter(t => t.long);
   assert.deepEqual([1, 2, 3].map(l => short.filter(t => t.level === l).length), [20, 20, 20]);
   assert.ok(long.length === 5 && long.filter(t => ['news', 'tell'].includes(t.sort)).length === 2);
   for (const { id, level, text, ask } of long) {
@@ -68,14 +68,20 @@ test('listening: 60 pieces of 30 to 60 words, 20 of each level, three questions 
     assert.ok(level === 3 && n >= 240 && n <= 330, `${id}: ${n}`); assert.ok(ask.length === 5 && wrote.length >= 1 && wrote.length <= 2, id);
     for (const [q, right, wrong, , form] of wrote) { assert.deepEqual(wrong, [], q); assert.match(right, form === 'number' ? /^\d{1,3}$/ : /^[a-z]{3,8}$/); assert.ok(['number', 'word'].includes(form)); }
   }
+  // About 100, 150 and 200 words, with 4, 5 and 6 questions
+  for (const step of [2, 3, 4]) {
+    const list = steps.filter(t => t.step === step); assert.equal(list.length, 6); assert.equal(new Set(list.map(t => t.sort)).size, 5, 'five sorts in every step');
+    for (const { id, text, ask } of list) { const n = text.split(/\s+/).length, [from, to] = { 2: [95, 130], 3: [145, 175], 4: [195, 230] }[step]; assert.ok(n >= from && n <= to, `${id}: ${n}`); assert.equal(ask.length, step + 2, id); }
+  }
+  assert.equal(new Set(LISTENING.map(t => t.title)).size, LISTENING.length);
   assert.deepEqual(Object.keys(LISTEN_CUES).sort(), LISTENING.map(t => t.id).sort());
   for (const [id, cues] of Object.entries(LISTEN_CUES)) { assert.equal(new Set(cues).size, 3, id); for (const c of cues) assert.ok(c.length <= 20, c); }
   for (const l of [1, 2, 3]) assert.equal(new Set(MORE_LISTENING.filter(t => t.level === l).map(t => t.sort)).size, 5, 'five sorts in every level');
   assert.equal(new Set(LISTENING.map(t => t.id)).size, LISTENING.length);
   for (const { id, text, ask } of LISTENING) {
     const n = text.split(/\s+/).length;
-    assert.ok(n >= 30 && n <= 60 || long.some(t => t.id === id), `${id}: ${n}`);
-    assert.ok(ask.length === 3 || long.some(t => t.id === id), id);
+    assert.ok(n >= 30 && n <= 60 || !short.some(t => t.id === id), `${id}: ${n}`);
+    assert.ok(ask.length === 3 || !short.some(t => t.id === id), id);
     for (const [q, right, wrong, why, form] of ask) { assert.match(q, /\?$/); if (!form) assert.equal(new Set([right, ...wrong]).size, 4, q); assert.match(why, /[.”]$/); }
     assert.equal(S.spoken(text).join(' '), text.replace(/[“”]/g, '').replaceAll('’', "'"), 'every word is read out');
   }

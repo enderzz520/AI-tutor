@@ -1,4 +1,4 @@
-// The lessons about reading and writing on the screen: once all right and once all wrong, from the home page, then every step in every state for the room it needs.
+// The lessons about English, reading and writing on the screen: once all right and once all wrong, from the home page, then every step in every state for the room it needs.
 // Usage: node tools/english-lessons-check.js <folder for pictures> [chromium|webkit] [landscape|portrait] [lesson id…]. Needs Playwright.
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const root = path.join(__dirname, '..'), [out, engine = 'chromium', only, ...ids] = process.argv.slice(2), browserType = require('./quiet.js')[engine];
@@ -26,7 +26,7 @@ const LOOK = () => { // what does not fit on the page
     await p.goto(`http://localhost:${server.address().port}/index.html`); await ready(p);
     const tap = async sel => { await p.evaluate(() => { renderedAt = 0; }); await p.locator(sel).first().tap({ timeout: 5000 }); }, count = sel => p.locator(sel).count();
     const look = async where => { for (const x of await p.evaluate(LOOK)) bad.push(`${size} ${where}: ${x}`); };
-    const open = async id => { await tap('[data-door=lessons]'); await tap(`[data-tab=${ofSubject}]`); await look(`the tab ${ofSubject}`); await tap(`[data-lesson=${id}]`); }; // the tab, and there it is
+    const open = async id => { await tap('[data-door=lessons]'); await tap(`[data-tab=${ofSubject}]`); await look(`the tab ${ofSubject}`); while (!await count(`[data-lesson=${id}]`)) await tap('[data-do=lessonMore]'); await tap(`[data-lesson=${id}]`); }; // the tab, and there it is
     const at = () => p.evaluate(() => { const l = taught.now(), s = stepOf(taught, l); return { part: l.part, say: l.say, done: l.done, hand: s?.hand, want: s?.hand ? s.data.want : s?.want, of: s?.data.words?.length ?? s?.data.choices.length, misses: l.misses, n: `${l.index}-${l.step}-${l.frame}` }; });
     for (const id of (await p.evaluate(s => LESSONS.filter(l => l.subject === s).map(l => l.id), ofSubject)).filter(id => !ids.length || ids.includes(id))) {
       for (const right of [true, false]) {
@@ -72,7 +72,7 @@ const LOOK = () => { // what does not fit on the page
     }
     await p.close();
   };
-  await Promise.all(Object.keys(SIZES).filter(s => !only || s === only).flatMap(size => ['reading', 'writing'].map(s => run(size, s))));
+  await Promise.all(Object.keys(SIZES).filter(s => !only || s === only).flatMap(size => ['english', 'reading', 'writing'].map(s => run(size, s))));
   await browser.close(); server.close();
   console.log(bad.slice(0, 60).join('\n')); console.log(`${bad.length} things to look at`); process.exitCode = bad.length ? 1 : 0;
 })().catch(e => { console.error(e); process.exit(1); });

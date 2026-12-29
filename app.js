@@ -326,7 +326,7 @@ function howLesson(q) {
   const helps = id => LESSONS.find(l => l.helps.includes(id)), lesson = helps(q.id) ?? helps(topicOf(q)) ?? (q.kind === 'think' ? LESSONS.find(l => l.id === 'stories') : null);
   return lesson && !state.lessons.some(l => l.id === lesson.id && l.date === today()) ? lesson : null;
 }
-const tryLike = q => q.again && !q.trying ? `<p class="try">${q.other === 'way' ? 'This one asks in a different way' : 'Now try one like it'}.</p>` : '';
+const tryLike = q => q.again && !q.trying ? `<p class="try">${q.other === 'way' ? 'This one asks in a different way' : 'Now try one like it'}.</p>` : q.stretch ? '<p class="try">A challenge. You do not need to know this yet.</p>' : ''; // stretch: beyond Year 3, see maths-grades.js
 // After the first wrong answer
 const tryAgain = q => q.trying ? `<p class="slip again" role="status"><b>Not yet.</b> ${q.choices || q.form || q.dial !== undefined ? '' : `You wrote ${q.given}. `}${keepSums(MATHS_TRY.hint(q))}</p>` : '';
 
@@ -478,6 +478,7 @@ const actions = {
   drawing() { current().hinted = true; },
   unsure() { current().unsure = true; finish(false); },
   next() { if (!tellFirst(current())) advance(); },
+  another() { if (!tellFirst(current())) { advance(); actions.start({ door: 'reading' }); } }, // the next text, straight after this one
   tripOn() { screen = 'start'; },
   weekGo() { current().week.seen = true; },
   redo() {
@@ -579,7 +580,7 @@ app.addEventListener('pointerdown', e => {
   const b = e.target.closest('[data-hold]');
   if (!b) return;
   b.classList.add('holding');
-  hold = setTimeout(() => { hush(); if (b.dataset.hold === 'marks') openMarks(); else screen = 'parent'; if (b.dataset.hold === 'backup') openBlocks.add('backup'); render(); if (b.dataset.hold === 'backup') app.querySelector('.block.backup').scrollIntoView(); }, 3000);
+  hold = setTimeout(() => { hush(); if (b.dataset.hold === 'marks') openMarks(); else screen = 'parent'; render(); }, 3000);
 });
 for (const type of ['pointerup', 'pointercancel', 'pointerout']) app.addEventListener(type, release);
 app.addEventListener('contextmenu', e => { if (e.target.closest('[data-hold]')) e.preventDefault(); });

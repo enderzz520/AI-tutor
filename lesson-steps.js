@@ -42,6 +42,11 @@ function stepsCheck(lesson, l, value) {
     else goOn(lesson, l, true);
     return;
   }
+  if (l.part === 'alone' && !l.misses) {
+    const d = step.data, tell = n => d ? d.choices[n - 1] : lesson.write?.(n) ?? n, pic = d ? '' : String(step.picture?.(l) ?? '');
+    const ask = d ? [d.above, d.passage?.join(' '), d.text === '___' ? `Which one is written correctly? ${d.choices.join(' / ')}` : d.text].filter(Boolean).join(' ') : [/^\S+ [+−×÷] \S+ =/.test(step.sum) ? '' : step.text, step.sum && `${step.sum}? ${step.unit ?? ''}`, [...pic.matchAll(/<span[^>]*>([^<]+)<\/span>/g)].map(m => m[1]).filter(() => pic.includes('kit-boxes')).join(', ')].filter(Boolean).join(' ');
+    globalThis.noteSlip?.(ask, tell(value), tell(step.want), pic.split('<svg').length === 2 ? pic.match(/<svg[^]*<\/svg>/)[0] : null); // many small pictures only make sense in the lesson
+  }
   l.misses++; l.run = 0;
   if (l.misses === 1) l.say = step.hand ? step.wrong(l.work) : step.wrong(value, l.work);
   else if (l.misses === 2) l.say = typeof step.help === 'function' ? step.help(l.work) : step.help;

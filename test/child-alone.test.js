@@ -66,7 +66,7 @@ test('what Today was: at most three lines, nothing about mistakes, and nothing m
 // home.js as it is, with stand-ins for the rest of the page
 function home(more = {}) {
   const box = vm.createContext({ today: () => DAY, addDays: C.addDays, EXAM: { PARTS: [], open: () => null }, EXAM_BOOK: { isOn: () => true }, WRITE_BETTER: { nextWriting: () => ({ minutes: 9 }) }, nextDoor: () => 'reading', toCheck: () => false, TRIP: { spot: () => '', at: () => 0 }, HEROES: { a: 'A', b: 'B' }, hero: 'a', needHero: false, starting: null, broken: false, saveFailed: false, inkFailed: false,
-    scene: () => '', art: () => '', grownups: '<button data-hold>', showLine: () => '', leftIn: () => 9, writingDoor: () => '<small>Step 3 of 4</small>', BACKUP: { dot: () => '', isLate: () => false }, examCard: () => '',
+    scene: () => '', art: () => '', grownups: '<button data-hold>', showLine: () => '', leftIn: () => 9, writingDoor: () => '<small>Step 3 of 4</small>', BACKUP: { homeLine: () => '' }, examCard: () => '',
     state: { log: [], lessons: [], session: null, parked: {}, exam: { tests: [] } }, ...more });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'home.js'), 'utf8'), box);
   return { view: () => vm.runInContext('startView()', box), set: line => vm.runInContext(line, box) };
@@ -92,10 +92,10 @@ test('the Writing door says no step before a text is begun', () => {
   const h = home({ writingDoor: () => '', EXAM_BOOK: { isOn: () => false }, nextDoor: () => 'write' }); h.set("cheer = 'today'; state.log = [{ date: today(), day: 'reading', kind: 'practice', done: true }]");
   assert.doesNotMatch(h.view(), /Step \d of 4/); assert.match(h.view(), /data-door="write">[\s\S]*?Try this\?/);
 });
-test('the first time a friend is picked, and a late backup is asked for only after Today', () => {
+test('the first time a friend is picked, and a late backup is one line at the foot, before and after Today, with all eight doors open', () => {
   assert.match(home({ needHero: true }).view(), /Pick a friend[\s\S]*data-hero="a"[\s\S]*data-hero="b"/);
-  const h = home({ BACKUP: { dot: () => '', isLate: () => true } });
-  assert.doesNotMatch(h.view(), /save your work/); h.set("cheer = 'today'"); assert.match(h.view(), /data-hold="backup">Please ask a grown-up to save your work/);
+  const h = home({ BACKUP: { homeLine: () => '<p>LATE</p>' } });
+  for (const now of ['null', "'today'"]) { h.set(`cheer = ${now}`); assert.match(h.view(), /class="foot">.*<p>LATE<\/p>/); assert.equal(h.view().match(/class="door /g).length, 8); }
 });
 test('a question after a mistake does not make the road longer', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'), box = vm.createContext({ isRead: () => false, readOver: () => true, MATHS_TRY: { isDone: q => q.ok !== undefined }, READ_OUT: { extra: () => 0 } });

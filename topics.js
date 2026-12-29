@@ -1,14 +1,14 @@
 // Which knowledge point (mt_…, see data/map.js) every kind of question belongs to. This is the only place that says so.
 // One main knowledge point each. null: nothing on the map fits, so it is practised in list order and does not show on the map.
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), LANGUAGE_4: require('./language-4.js'), LANGUAGE_5: require('./language-5.js'), ESTIMATE: require('./estimate.js'), MATHS_2: require('./maths-2.js'), MATHS_3: require('./maths-3.js'), MATHS_4: require('./maths-4.js'), MATHS_MORE: require('./maths-more.js'), MATHS_WAYS: require('./maths-ways.js'), MATHS_FORMS: require('./maths-forms.js') });
-if (typeof module !== 'undefined') for (const n of ['', '-2', '-3']) require(`./language-more${n}.js`); // they add to the lists of language.js, language-2.js and language-3.js
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), LANGUAGE_4: require('./language-4.js'), LANGUAGE_5: require('./language-5.js'), ESTIMATE: require('./estimate.js'), MATHS_2: require('./maths-2.js'), MATHS_3: require('./maths-3.js'), MATHS_4: require('./maths-4.js'), MATHS_MORE: require('./maths-more.js'), MATHS_BRIDGE: require('./maths-bridge.js'), MATHS_GRADES: require('./maths-grades.js'), MATHS_TYPED: require('./maths-typed.js'), MATHS_WAYS: require('./maths-ways.js'), MATHS_FORMS: require('./maths-forms.js') });
+if (typeof module !== 'undefined') for (const n of ['', '-2', '-3', '-4']) require(`./language-more${n}.js`); // they add to the lists of language.js, language-2.js and language-3.js
 if (typeof module !== 'undefined') { for (const n of ['words', 'texts', 'why']) require(`./language-${n}.js`); Object.assign(globalThis, { LANGUAGE_TYPE: require('./language-type.js'), LANGUAGE_MIX: require('./language-mix.js') }); } // more words and texts, what to say about each wrong choice, and typed answers (core.js uses these)
 
 // ---------- Question makers that carry their own knowledge points ----------
 // Each entry is { id, name, topics, make(rng, level) } and each question says its own topic, as in pictures.js.
 // To add more: load the file in index.html and map.html, require it above, and add its KINDS here.
-// MATHS_WAYS.wrap: more directions to ask (maths-ways.js). MATHS_FORMS.wrap: some kinds can also be answered in another way (maths-forms.js).
-const MAKERS = MATHS_FORMS.wrap(MATHS_WAYS.wrap([...PICTURES.KINDS, ...ESTIMATE.KINDS, ...MATHS_3.KINDS, ...MATHS_2.KINDS, ...MATHS_4.KINDS, ...MATHS_MORE.KINDS]));
+// MATHS_WAYS.wrap: more directions to ask (maths-ways.js). MATHS_FORMS.wrap: some kinds can also be answered in another way (maths-forms.js). MATHS_TYPED.wrap: times, place value and graphs without choices (maths-typed.js).
+const MAKERS = MATHS_TYPED.wrap(MATHS_FORMS.wrap(MATHS_WAYS.wrap([...PICTURES.KINDS, ...ESTIMATE.KINDS, ...MATHS_3.KINDS, ...MATHS_2.KINDS, ...MATHS_4.KINDS, ...MATHS_MORE.KINDS, ...MATHS_BRIDGE.KINDS])));
 // The English questions of language.js and language-2.js to language-5.js, the challenge questions and the short texts of reading.js load after the start page, so what the rules need to know about them
 // is written here too (test/practice.test.js compares the two).
 const [SPEECH, COMPARING, SAME, ABC, NEAREST, FIXING] = ['mt_own_speech', 'mt_own_comparing', 'mt_own_same', 'mt_own_abc', 'mt_own_nearest', 'mt_own_fixing']; // not on the map, so they have an id of our own. In language-2.js, language-3.js and language-4.js their topic is null
@@ -50,7 +50,7 @@ const LANGUAGE_KINDS = [
 ].map(([id, name, topics]) => ({ id, name, topics, make: (rng, level, topic) => { const q = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS, ...LANGUAGE_4.KINDS, ...LANGUAGE_5.KINDS].find(k => k.id === id).make(rng, level, topic); return { ...q, topic: q.topic ?? topics[0] }; } }));
 // The kinds that have a level 4, harder than Year 3, and the points it asks about. All other questions stop at level 3.
 const LEVEL_4 = { spfind: ['mt_p_jxNLdus4', 'mt_FYK8m6eHQm', 'mt_Jq0MjURrRC'], verb: ['mt_u7Jxjjatkh', 'mt_Of-WsrRQ8B'], end: ['mt_u1-UfD0rTH'], cap: ['mt_uM6q_KBWKy'], apos: ['mt_mKAZTqItRG', 'mt_HdI1y5KsBl'],
-  sent: ['mt_wtbCz5hBdw'], speech: [SPEECH], conj: ['mt_wq-1OJ_8s5', 'mt_B8JOz79O6t'], homo: ['mt_37QCuGOxFe'], context: ['mt_6-MYToNZ39'] };
+  sent: ['mt_wtbCz5hBdw'], speech: [SPEECH], conj: ['mt_wq-1OJ_8s5', 'mt_B8JOz79O6t'], homo: ['mt_37QCuGOxFe'], context: ['mt_6-MYToNZ39'], fix: [FIXING] };
 const topLevel = topic => Object.values(LEVEL_4).some(list => list.includes(topic)) ? 4 : 3;
 const LANGUAGE_TOPICS = [...new Set(LANGUAGE_KINDS.flatMap(k => k.topics))];
 // The challenge questions of challenge.js and challenge-2.js (test: like the last ones of a test): how hard, then the kinds. Their record goes by kind, not by knowledge point: each kind needs an idea of its own.
@@ -67,16 +67,16 @@ const CHALLENGES = [...kindsBy({
 }, { test: true })];
 const TEXTS = { // id: [level, questions, title]
   snail: [1, 6, 'Zoom’s Big Race'],
-  wombat: [1, 6, 'Who Did That Square Poo?'],
+  wombat: [1, 6, 'Why Is Wombat Poo Square?'],
   cup: [1, 6, 'Beach in a Cup'],
   gus: [1, 6, 'Please Do Not Feed Gus!'],
-  camp: [1, 6, 'A Monster at Camp!'],
+  camp: [1, 6, 'A Monster at Camp'],
   boats: [2, 7, 'The Dry Creek Boat Race'],
   dragon: [2, 7, 'Is It Seaweed?'],
   chook: [2, 7, 'A Letter to Number 9'],
   branch: [2, 7, 'Hold My Hat'],
   emu: [3, 7, 'Emu Gatecrashes Fun Run'],
-  crabs: [3, 7, 'Mind the Crabs!'],
+  crabs: [3, 7, 'The Red Crabs of Christmas Island'],
   thief: [3, 7, 'The Strawberry Thief'],
   wind: [1, 7, 'Windy Washing Day'],
   backwards: [1, 7, 'Backwards Day'],
@@ -140,7 +140,7 @@ const TEXTS = { // id: [level, questions, title]
   tadpole: [1, 8, 'From Jelly to Frog'],
   dogcat: [1, 8, 'Monday at Our House'],
   snowdad: [1, 8, 'Hello from the Snow!'],
-  crossing: [1, 7, 'Stop! Ducks!'],
+  crossing: [1, 7, 'The Lady at the Crossing'],
   wrongdog: [2, 8, 'The Wrong Dog'],
   platypus: [2, 7, 'The Animal That Looked Like a Trick'],
   bus: [2, 7, 'The Beach Bus'],
@@ -205,6 +205,18 @@ const TEXTS = { // id: [level, questions, title]
   rip: [4, 7, 'The Quiet Water'],
   airschool: [4, 7, 'Two Letters from Far Away'],
   dropbear: [4, 7, 'Look Out Above!'],
+  wetmonday: [1, 5, 'Monday'],
+  fridgenote: [1, 5, 'A Note on the Fridge'],
+  newcarpet: [1, 5, 'No Library on Friday'],
+  shedkey: [1, 5, 'The Shed Key'],
+  plumjam: [1, 5, 'Plum Jam'],
+  booknote: [1, 5, 'A Note in a Book'],
+  lastclock: [5, 7, 'The Last Day of the Clock Shop'],
+  seedroom: [5, 7, 'The Cold Room in the Mountain'],
+  voiceoff: [5, 7, 'Turn the Voice Off'],
+  bestline: [5, 7, 'The Best Line'],
+  lasttram: [5, 7, 'The Last Tram'],
+  mothlamp: [5, 7, 'The Moth and the Lamp'],
 };
 const READING_TOPICS = ['mt_E5KC4AnRLW', 'mt_ukLvUD8DFA', 'mt_WZnwITSWr8', 'mt_zlSoIKPyId', 'mt_w4wKFP3jud', 'mt_ZhUuT__i2H', 'mt_QB4qIGJIIj', 'mt_JcLwbDGGvJ', 'mt_aFvsj35QzC', 'mt_OltpfaX7l6', 'mt_sMAcZW6vWM'];
 // Points of the picture and English questions that are not on the map (test/daily.test.js finds any that are missing here). They are practised, but the map
@@ -318,7 +330,7 @@ function makeQuestion(topic, level, rng, noteMiss = true) {
   for (const l of [level, level - 1, level + 1, level - 2, level + 2].filter(l => l >= 1 && l <= 3 && !noSuch.has(topic + l))) {
     for (let i = 0; i < 100 * makers.length; i++) {
       const { then, ...q } = makers[i % makers.length].make(rng, l, topic);
-      if (q.topic === topic) return { ...q, level: l };
+      if (q.topic === topic) return { ...q, level: l, ...(MATHS_GRADES.isStretch(topic, l) && { stretch: true }) };
     }
     if (noteMiss) noSuch.add(topic + l); // a search for one more question must not hide a level from later days
   }

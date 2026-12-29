@@ -1,10 +1,10 @@
 // Once a week a grown-up listens to one piece: the part of the parent page. The page itself never says whether a child reads well, so somebody has to.
-// The grown-up plays the recording, or the child reads it there and then. Three words that are easily misread, three ticks. What was crossed out comes first the next time the child reads aloud (aloudItem in read-aloud.js).
+// The grown-up plays the recording, or the child reads it there and then. Three words that are easily misread, three ticks. What was crossed out comes first the next time the child reads aloud, and is asked again until it is right (crossed in read-aloud.js).
 // The records are in state.spell.check: date: { id, wrong, marks, done }. In Chinese, like the rest of the page.
 // Three words of each piece of read-aloud-data.js
 const HARD_THREE = Object.fromEntries(`frog: this frog said|wetdog: scrub splash clean|whohat: what that lunch|bigred: hill bus stop|moonnight: there teeth waves|stuckjar: pulled stuck lolly|raindrop: shed roof wet|shopegg: shop crack eggs|bugrug: rug where packed
 babysleep: asleep tiptoe past|fishwish: wish legs trip|snailmail: snail late very|pirate: aboard anchor island|dragoncold: tissue burnt quickly|trainbeat: track river asleep|homework: believe clever wonderful|kookaburra: laughs insects breakfast|shoelace: lace through first
-lostsock: brother pyjamas beach|tenmore: minutes would watched|bouncy: creek thud backwards|newkid: stood lost scary|cloudshapes: cloud sheep crocodile|robotcook: breakfast socks mixed|stormnight: thunder lightning closer|fussyking: hated roared golden|echidna: echidna spikes tongue
+lostsock: brother pyjamas beach|tenmore: minutes would watched|bouncy: creek thud backwards|newkid: stood lost scary|cloudshapes: cloud sheep crocodile|robotcook: breakfast socks mixed|stormnight: thunder lightning blanket|fussyking: hated roared golden|echidna: echidna spikes tongue
 lasttwo: politely watched toothpaste|seachant: sailors whale shadow|timecapsule: years future argue|umpire: crowd breath towels|invisible: invisible cage licked|volcanocake: science mountain dripped|lighthouse: climbed hundred chest|argue: foot slow above|snorkel: mask breathing wings`
   .split(/[|\n]/).map(x => x.split(': ')).map(([id, words]) => [id, words.split(' ')]));
 // What a child who also speaks Chinese often says instead, and what the mouth does
@@ -81,7 +81,7 @@ socks: 结尾 ks 两个音都要有。容易念成 sock。
 mixed: 只有一拍，结尾是 kst。不要念成 mix-ed。
 thunder: 开头容易念成 sunder。舌尖放在牙中间吹气。
 lightning: 只有两拍 light-ning，不要念成 light-en-ing。
-closer: 这里 s 念 s，不念 z：clo-ser。l 不要念成 r。
+blanket: b 和 l 连着念，不加「呃」。l 不要念成 r。结尾 t 要收住。
 hated: 这里 ed 要念出来，两拍 hay-ted。
 roared: 只有一拍，结尾轻轻一个 d。r 舌尖不碰上面。
 golden: l 容易漏掉，念成 go-den。舌尖顶一下上牙后面。
@@ -130,8 +130,8 @@ if (typeof module === 'undefined') Object.assign(spellActions, {
   checkSave() {
     stayHere();
     const { id, wrong, marks } = checkNow();
-    state.spell.check[today()] = { id, wrong: [...wrong], marks: [...marks] };
-    checkDraft.told = `记下了。${wrong.length ? `下次朗读先练：${wrong.join('、')}。` : ''}`;
+    READ_OUT.crossed(state, today(), id, wrong, marks);
+    checkDraft.told = `记下了。${wrong.length ? `下次朗读先练：${wrong.join('、')}。以后朗读和读单词时还会再问，直到孩子选对。` : ''}`;
   },
   async takePlay({ take, told }) {
     stayHere();
@@ -159,7 +159,7 @@ function listenCheck() {
     <h3>听完打勾</h3>
     <ul class="check-words">${CHECK_MARKS.map((m, i) => `<li><button data-do="checkMark" data-n="${i}" aria-pressed="${marks[i]}"><b>${m}</b><i aria-hidden="true">${marks[i] ? '✓' : ''}</i></button><span>${CHECK_ASKS[i]}</span></li>`).join('')}</ul>
     <button data-do="checkSave">记下来</button><p role="status" id="check-told">${told}</p>
-    ${dates.length ? `<table><thead><tr><th>日期</th><th>短文</th>${CHECK_MARKS.map(m => `<th>${m}</th>`).join('')}<th>打叉的词</th></tr></thead><tbody>${dates.slice(0, 8).map(d => { const c = check[d]; return `<tr><td>${d}</td><td lang="en">${READ_OUT.PIECES[c.id].title}</td>${c.marks.map(m => `<td>${m ? '✓' : '还没有'}</td>`).join('')}<td>${c.wrong.length ? `<span lang="en">${c.wrong.join(', ')}</span>${c.done ? '（练过了）' : '（下次朗读先练）'}` : '没有'}</td></tr>`; }).join('')}</tbody></table>` : ''}`);
+    ${dates.length ? `<table><thead><tr><th>日期</th><th>短文</th>${CHECK_MARKS.map(m => `<th>${m}</th>`).join('')}<th>打叉的词</th></tr></thead><tbody>${dates.slice(0, 8).map(d => { const c = check[d]; return `<tr><td>${d}</td><td lang="en">${READ_OUT.PIECES[c.id].title}</td>${c.marks.map(m => `<td>${m ? '✓' : '还没有'}</td>`).join('')}<td>${c.wrong.length ? `<span lang="en">${c.wrong.join(', ')}</span>${!c.done ? '（下次朗读先练）' : c.wrong.some(w => state.spell.tricky[w]) ? `（练过了，还会再问：<span lang="en">${c.wrong.filter(w => state.spell.tricky[w]).join(', ')}</span>）` : '（练过了，也选对了）'}` : '没有'}</td></tr>`; }).join('')}</tbody></table>` : ''}`);
 }
 
 if (typeof module !== 'undefined') module.exports = { HARD_THREE, HARD_HINTS, checkPiece };

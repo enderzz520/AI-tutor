@@ -9,7 +9,7 @@ const LANGUAGE_MIX = (() => {
   const FIX_EVERY = 5; // days between two texts with mistakes, so that a day without room for one still makes it one a week
 
   // chosen: what plan() in core.js gives. Its list is [{ id, fill }] in order. Gives the same list with one of each group in it (only the door), and with a text when its week is over
-  function mix(state, chosen, size, today, door, addDays) {
+  function mix(state, chosen, size, today, door, addDays, every = FIX_EVERY) {
     const list = [...chosen.language], { topics } = state, groups = door === 'language' ? Object.keys(FIRST) : [], isNew = x => !topics[x.id], isWrong = x => topics[x.id]?.stage === 0;
     // What makes room: the last extra one, or else the last one that was right. Never one that was wrong or is new, and not the last one of its group
     const spare = () => { const may = list.filter(x => x.id !== FIXING && topics[x.id]?.stage && (!groups.length || list.filter(y => groupOf(y.id) === groupOf(x.id)).length > 1)); return may.findLast(x => x.fill) ?? may.findLast(x => topics[x.id].stage > 1) ?? may.at(-1); };
@@ -23,7 +23,7 @@ const LANGUAGE_MIX = (() => {
     const other = list.findIndex(isNew), calm = other < 0 && !chosen.made.some(isNew) && chosen.math.every(x => state.math[x.id]);
     if (list.some(x => x.id === FIXING)) ; // it is due by itself
     else if (!last) { if (ready() && other >= 0 && chosen.isNew(list[other].id) && !groups.length && state.log.length > 21) list[other] = { id: FIXING }; else if (ready() && calm) list.push({ id: FIXING }); }
-    else if (last <= addDays(today, -FIX_EVERY) && list.filter(isWrong).length < 2) list.push({ id: FIXING }); // two or more that were wrong come back first
+    else if (last <= addDays(today, -every) && list.filter(isWrong).length < 2) list.push({ id: FIXING }); // two or more that were wrong come back first
     const at = list.findIndex(x => x.id === FIXING);
     if (at < 0) return list;
     // A text takes long, and core.js lets the ones behind the first go when there is no time: so what was wrong stands first, then what is new, then what was right only once

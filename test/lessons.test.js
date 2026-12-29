@@ -23,7 +23,7 @@ test('every lesson says all that the pages need, and is for questions that exist
     assert.match(l.id, /^[a-z0-9-]{1,20}$/);
     assert.ok(l.name && l.zh && l.minutes > 0 && l.picture.startsWith('<svg viewBox="0 0 160 110"') && !/[一-鿿]/.test(l.name), l.id);
     for (const f of ['start', 'view', 'sayId', 'check', 'next', 'result', 'parent']) assert.equal(typeof l[f], 'function', `${l.id} ${f}`);
-    assert.ok((l.helps.length || l.asks && l.once) && l.helps.every(x => T.READING_TOPICS.includes(x) || C.SKILL_IDS.includes(x) || C.THINK_IDS.includes(x) || T.MADE.includes(x) || T.LANGUAGE_TOPICS.includes(x)), l.id);
+    assert.ok((l.helps.length || l.asks && l.once) && l.helps.every(x => T.READING_TOPICS.includes(x) || C.SKILL_IDS.includes(x) || C.THINK_IDS.includes(x) || T.MADE.includes(x) || T.LANGUAGE_TOPICS.includes(x) || Object.values(T.SKILL_ALSO).flat().includes(x)), l.id);
     assert.match(l.parent(), /问孩子/);
   }
 });
@@ -94,4 +94,39 @@ test('backup: the lessons are in it, older ones work, bad ones are refused, and 
   assert.deepEqual(C.restartPlacement(s).lessons, s.lessons);
   const { lessons, ...old } = s; assert.deepEqual(C.importBackup(JSON.stringify(old)), { ...s, lessons: [] });
   for (const bad of [{ lessons: {} }, { lessons: [{ ...lessons[0], date: 'x' }] }, { lessons: [{ ...lessons[0], id: '<b>' }] }, { lessons: [{ ...lessons[0], right: -1 }] }, { log: [slip(0, { sums: ['nope'] })] }]) assert.throws(() => C.importBackup(JSON.stringify({ ...s, ...bad })), JSON.stringify(bad));
+});
+
+test('a hint that is shown in part says itself which sentence tells the child what to do, and that one is on the page', () => {
+  const { FEEDBACK } = require('../feedback.js'), { SAYS_TO_DO } = require('../lessons.js'), { seeded } = require('../tools/pretend-child.js');
+  for (const lesson of LESSONS) {
+    const task = new Set(); // what to do now, before any mistake: only one sentence is shown
+    if (lesson.steps) for (let seed = 0; seed < 60; seed++) for (const p of lesson.make(seeded(seed)).together) for (const step of lesson.steps(p)) task.add(step.say).add(step.right ?? step.say);
+    for (const [id, line] of Object.entries(lesson.lines)) {
+      assert.doesNotMatch(line, /\*/, id);
+      const parts = FEEDBACK.sentences(line), toDo = SAYS_TO_DO[id];
+      if (toDo) { assert.equal(parts.length, line.split(/(?<=[.?!]) /).length, id); assert.ok(toDo.every(n => n >= 1 && n <= parts.length), id); }
+      if (!/-(watch-\d+|end|end-soon)$/.test(id) && parts.length > (task.has(id) ? 1 : 2)) assert.ok(toDo, `${id}: put a star before the sentence that says what to do`);
+      for (const [before, most] of [[0, 1], [0, 2], [1, 2]]) { // before: “You wrote 7.”
+        const stay = FEEDBACK.keepToDo(parts.length + before, most, toDo);
+        for (const n of toDo ?? [1]) assert.ok(stay.includes(parts.length + before - n), id);
+      }
+    }
+  }
+  const shown = (id, most = 2) => { const line = LESSONS.find(l => l.lines[id]).lines[id], parts = FEEDBACK.sentences(line); return FEEDBACK.keepToDo(parts.length, most, SAYS_TO_DO[id]).map(i => parts[i]).join(' '); };
+  assert.equal(shown('en-stop-help-where'), 'Read it aloud. Where does your voice stop?');
+  assert.equal(shown('place-err-squares'), 'Look only at the big blue squares. Count in hundreds.');
+  assert.equal(shown('en-main-step-odd', 1), 'One sentence does not belong here.');
+});
+
+test('the ten newest lessons: a card for the point, “For you” on their tab, and Today begins with one on the day after the second mistake', () => {
+  const NEW = { needed: 'mt_AR-K72OIIO', divide: 'mt_iNdrM2-oJf', undo: 'sub20', weigh: 'mt_zd0YkB3xNj', jugs: 'mt_4lp_b5Pzik', about: 'mt_QaYfeVL-0C', dates: 'mt_tVvZVWO5d6', 'en-parts': 'mt_HrgDjxcWvf', 'en-list': 'mt_ntqNLHsj5n', 'en-agree': 'mt_u7Jxjjatkh' };
+  for (const [id, point] of Object.entries(NEW)) {
+    const lesson = LESSONS.find(l => l.id === id), s = C.newState(), record = { stage: 0, due: on(3), level: 1, run: -1 };
+    assert.equal(lesson.subject ?? 'maths', id.startsWith('en-') ? 'english' : 'maths');
+    s.placement.done = true; if (id === 'undo') s.math[point] = record; else s.topics[point] = record;
+    s.log = [0, 2].map(n => ({ date: on(n), seconds: 300, done: true, kind: 'practice', day: 'reading', ...(id === 'undo' ? { sums: [point] } : { wrong: [point] }) }));
+    assert.ok(canHelp(lesson, s, on(3)), id); assert.ok(!canHelp(lesson, { ...s, log: s.log.slice(1) }, on(3)), `${id}: once is not enough`);
+    assert.equal(C.lessonToday(s, on(3), 'language')?.id, id); assert.equal(C.lessonToday(s, on(3), 'reading'), null);
+    C.startSession(s, on(3), seeded(1)); assert.deepEqual([s.session.items[0].kind, s.session.items[0].id], ['lesson', id]);
+  }
 });

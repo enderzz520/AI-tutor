@@ -46,6 +46,8 @@
 .read .ask .options .wrong { background: #fbeadb; border-color: var(--again); color: var(--again); text-decoration: line-through; }
 .read .ask .turns button, .read.tell .options button { display: flex; align-items: center; gap: 12px; }
 .read .turn { flex: none; width: 36px; height: 36px; border: 2px dashed #b39f78; border-radius: 50%; line-height: 32px; text-align: center; }
+.read .ask .turns .moved { background: #fbeadb; border-color: var(--again); }
+.read .moved .turn { border: 2px solid var(--again); color: var(--again); }
 .read [aria-pressed=true] > .turn { border: 2px solid var(--go); background: var(--go); color: #fff; }
 .read .told { padding-left: 1.4em; font-size: 22px; line-height: 1.3; font-weight: 600; }
 .read .tapped { padding: 12px 16px; border: 2px solid var(--go); border-radius: 14px; background: #fdeeb5; font-size: 22px; line-height: 1.35; }
@@ -53,6 +55,8 @@
 /* The buttons stay below, so they never cover a choice or an explanation. */
 .read .foot { flex: none; display: grid; gap: 8px; padding: 10px 22px 14px; }
 .read .foot .go { min-height: 60px; font-size: 26px; }
+.read .foot:has([data-do=another]) { grid-template-columns: 1fr 1fr; }
+.read .foot [data-do=another] { padding: 4px 8px; font-size: 21px; }
 .read .tight .ask { padding: 8px 18px; gap: 7px; }
 .read .tight .question { font-size: 22px; line-height: 1.25; }
 .read .tight .options { gap: 6px; }
@@ -64,6 +68,9 @@
 .read .tight .head { padding: 6px 18px 0; }
 .read .tight .part { padding: 1px 12px; font-size: 18px; }
 .read .tight .yours, .read .tight .note ~ .how { display: none; } /* the button of the choice is still there, in red */
+.read .tight .again:has(+ .look), .read .tight .look { display: inline; }
+.read .tight .again:has(+ .look) { margin-right: .35em; }
+.read .tight .note ~ .options .wrong:not([aria-pressed=true]) { min-height: 40px; padding: 2px 14px; font-size: 17px; } /* crossed out: nothing to tap */
 .read .tight .foot { padding-top: 6px; padding-bottom: 8px; }
 .read .note { padding: 12px 16px; border-radius: 14px; background: #fffdf8; font-size: 21px; line-height: 1.4; }
 .read .note p + p { margin-top: 6px; }
@@ -99,7 +106,15 @@
 .text h2 { margin: 20px 0 4px; font: 700 27px/1.3 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
 .text p { margin: 0 0 14px; }
 .text ul, .text ol { margin: 6px 0 14px; padding-left: 1.4em; }
-.text .art { margin: 0 0 16px; }
+.text .art { max-width: 500px; margin: 0 auto 16px; }
+/* A small picture beside the title. The coloured titles go on behind it. */
+.text .top { display: flex; align-items: center; gap: 18px; margin: 0 0 14px; }
+.text .top h1 { flex: 1; min-width: 0; margin: 0; }
+.text .top .art { flex: 0 0 38%; margin: 0; }
+.text:is(.recipe, .poster, .program, .postcard) .top { gap: 0; margin-bottom: 18px; }
+.recipe .top, .poster .top { background: #c8452f; }
+.program .top { background: #3b5f9f; }
+.postcard .top { background: #ff9f4f; }
 .art svg, .art img { border-radius: 10px; }
 .s { border-radius: 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .read .tapping .s { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: #fdeeb5; }
@@ -136,14 +151,11 @@
 .notice h1 { margin: 0 -8px 16px; padding: 12px; background: #c23a2a; color: #fff; font-size: 38px; border-radius: 8px; }
 .notice .sign { margin: 18px 0 0; padding-top: 12px; border-top: 3px solid #1f4f80; color: #1f4f80; }
 
-/* A postcard: the picture side on top, the writing side below */
+/* A postcard: the title on a coloured strip, the writing below */
 .postcard, .letter { font: 500 27px/1.6 "Edu SA Beginner", system-ui, sans-serif; }
 .postcard { padding: 0 0 22px; border: 10px solid #fff; }
-.postcard { display: flow-root; }
 .postcard h1 { margin: 0; padding: 14px 24px; background: #ff9f4f; color: #1d2f3f; text-align: center; }
-.postcard .art { margin-bottom: 18px; }
 .postcard .art svg, .postcard .art img { border-radius: 0; }
-.postcard .art::after { content: ""; float: right; width: 92px; height: 104px; margin: 18px 22px 8px 16px; border: 5px dotted #fff; outline: 2px solid #d8c7a6; background: #9bd3ee url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 92 104'%3E%3Ccircle cx='66' cy='26' r='11' fill='%23ffd65c'/%3E%3Cpath d='M0 74Q24 58 48 72T92 68V104H0Z' fill='%23f3dca6'/%3E%3Cpath d='M30 74V40M30 40Q14 34 10 46M30 40Q18 24 28 24M30 40Q46 28 50 42M30 40Q38 24 46 28' fill='none' stroke='%234a8229' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center / cover; }
 .postcard > p { padding: 0 24px; margin-bottom: 10px; }
 .sign { text-align: right; }
 .notice .sign { text-align: center; }
@@ -152,7 +164,7 @@
 .letter { padding: 24px 30px 30px 62px; line-height: 44px; background: linear-gradient(90deg, transparent 46px, #ef9a9a 46px 48px, transparent 48px), repeating-linear-gradient(#fffdf8 0 42px, #c5dbe8 42px 44px); }
 .letter h1 { line-height: 44px; margin-bottom: 0; }
 .letter p { margin: 0 0 44px; }
-.letter .art { margin: 12px 0 32px; }
+.letter .top { min-height: 132px; margin: 0; } /* three lines of the paper */
 .letter .art svg, .letter .art img { border: 6px solid #fff; box-shadow: 0 2px 8px #1d2f3f40; transform: rotate(-1deg); }
 
 /* A diary: the day, then what happened */
@@ -162,7 +174,6 @@
 /* A poster */
 .poster { padding: 0 0 24px; border: 8px solid #c8452f; background: #fff2c9; }
 .poster h1 { margin: 0; padding: 18px 20px 14px; background: #c8452f; color: #fff; font-size: 44px; font-weight: 800; text-align: center; }
-.poster .art { margin: 0; }
 .poster .art svg, .poster .art img { border-radius: 0; }
 .poster .tag { margin: 0 0 16px; padding: 10px; background: #1d5f73; color: #fff; font: 800 32px/1.3 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; text-align: center; }
 .poster .when { margin: 0 26px 4px; font-weight: 600; font-size: 26px; }
@@ -207,6 +218,7 @@
 .two section h2 { margin: 0 0 8px; }
 .two section p { margin: 0; }
 .two section p + p { margin-top: 14px; }
+.two .verse .s { display: block; }
 
 /* A text that wants to change your mind */
 .opinion { border-left: 14px solid #e0a91b; }
@@ -234,6 +246,7 @@
   .read .ask { padding: 14px 32px; }
   .read .foot { padding-left: 32px; padding-right: 32px; }
   .read .options:not(.turns, .told) { grid-template-columns: 1fr 1fr; }
+  .text .art { max-width: 460px; }
 }
 @media (max-width: 600px) {
   .menu { padding: 12px 14px 28px; }
@@ -267,9 +280,9 @@
   .cycle ol li::before { left: 10px; top: 6px; }
   .postcard, .letter, .diary { font-size: 22px; }
   .postcard > p { padding: 0 14px; }
-  .postcard .art::after { width: 66px; height: 76px; margin: 14px 14px 6px 10px; }
   .letter { padding: 14px 14px 20px 40px; line-height: 36px; background: linear-gradient(90deg, transparent 28px, #ef9a9a 28px 30px, transparent 30px), repeating-linear-gradient(#fffdf8 0 34px, #c5dbe8 34px 36px); }
   .letter h1 { line-height: 36px; }
+  .letter .top { min-height: 108px; }
   .letter p { margin-bottom: 36px; }
   .read .side { max-height: 54dvh; }
   .read .ask { padding: 10px 14px; gap: 8px; }

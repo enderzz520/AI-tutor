@@ -15,9 +15,9 @@ function textFixView(q) {
 // The answer is typed with the letters on the screen (language-type.js).
 function typedView(q) {
   const done = languageStage(q) === 'done', answer = q.choices[q.answer].text;
-  const act = !done ? LANGUAGE_TRY.say(q) + checkButton(typed.trim()) + dontKnow() : `<div role="status">${q.example ? exampleSays : LANGUAGE_TYPE.good(q, q.given) ? '<p class="verdict">Yes, that is right.</p>' : LANGUAGE_TYPE.result(q)}<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul></div>${nextButton(q)}`;
+  const act = !done ? LANGUAGE_TYPE.note(q) + LANGUAGE_TRY.say(q) + checkButton(typed.trim()) + dontKnow() : `<div role="status">${q.example ? exampleSays : LANGUAGE_TYPE.good(q, q.given) ? '<p class="verdict">Yes, that is right.</p>' : LANGUAGE_TYPE.result(q)}<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul></div>${nextButton(q)}`;
   return `<div class="work lang kind-${q.name} typing ${done ? 'done' : 'ask'}">${roadView()}
-    <section class="show">${tryLike(q)}<p class="ask">${q.text}</p>${LANGUAGE_TYPE.sentence(q, done ? `<b>${answer}</b>` : typed)}${done ? '' : LANGUAGE_TYPE.keys()}</section>
+    <section class="show">${tryLike(q)}<p class="ask">${q.text}</p>${LANGUAGE_TYPE.sentence(q, done ? `<b>${q.example ? answer : LANGUAGE_TYPE.shown(q)}</b>` : typed)}${done ? '' : LANGUAGE_TYPE.keys()}</section>
     <section class="do">${act}</section></div>`;
 }
 function languageView(q) {
@@ -64,6 +64,7 @@ function languageSentence(q, stage, given, pick) {
 }
 function checkLanguage(q) {
   if (!typed.trim()) return;
+  if (q.type && LANGUAGE_TYPE.unsure(q, typed.trim())) { typed = ''; return; } // a word that we do not know: no mistake, the question shows its choices now
   const given = q.type ? typed.trim() : Number(typed), right = q.type ? LANGUAGE_TYPE.good(q, given) : given === q.answer, finding = Boolean(q.write);
   if (!right && !q.trying && !checking() && LANGUAGE_TRY.canTry(q)) { // a hint, and one more try. Only the first one goes into the records
     Object.assign(q, { trying: true, missed: given });
@@ -88,7 +89,7 @@ function tryWord(q, right) {
 let picked = null;
 const readDone = q => q.ok === true || !!q.done;
 const isRead = q => q.kind === 'read' || q.kind === 'short', readOver = q => readDone(q) && (q.kind === 'read' || q.got.length === q.of); // a short read has two questions in one item
-const freshPick = q => { picked = readQuestion(q).order ? [] : null; };
+const freshPick = q => { const r = readQuestion(q); picked = r.order ? READING.places(r, q.missedAgain ?? q.missed) : null; };
 const cap = s => s[0].toUpperCase() + s.slice(1), stop = s => /[.!?]$/.test(s) ? s : s + '.';
 
 function readView(q) {
@@ -100,21 +101,23 @@ function readView(q) {
     <div class="paper"><div class="listen" role="group" aria-label="Reading aloud"></div><div class="pane" tabindex="0" role="region" aria-label="The text" data-text="${q.id}">${READING.page(readQuestion(q).passage, !checking(), held)}</div><div class="meaning" role="status" hidden></div><button class="more" data-more>More ↓</button></div>
     <div class="side">${askView(q)}</div></div>`;
 }
+// Behind the Reading door the next text can come at once, without a way over the home page.
+const readNext = item => `<button class="go" data-do="next">Next</button>${item.kind === 'read' && state.session.door === 'reading' && state.session.pos === state.session.items.length - 1 ? '<button data-do="another">Read another</button>' : ''}`;
 function askView(item) {
   const q = readQuestion(item), done = readDone(item), { missed, missedAgain } = item, given = done ? item.given : picked, again = item.ok === false && !done, crossed = i => i === missed || i === missedAgain, right = done && READING.right(q, given);
-  const ready = q.order ? picked?.length === q.order.length : picked !== null;
+  const ready = q.order ? !picked?.includes(null) : picked !== null;
   let give = '';
   if (q.choices) give = `<div class="options">${q.choices.map((c, i) => done && ![q.answer, given, missed].includes(i) ? '' : `<button data-choice="${i}" aria-pressed="${given === i}" ${done || crossed(i) ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === given || crossed(i) ? 'wrong' : ''}">${cap(c.text)}</button>`).join('')}</div>`;
   else if (q.order) give = done ? `<ol class="options told">${q.answer.map(i => `<li>${q.order[i]}</li>`).join('')}</ol>`
-    : `<p class="how">Tap them in order. Tap again to undo.</p><div class="options turns">${q.order.map((s, i) => `<button data-turn="${i}" aria-pressed="${picked.includes(i)}"><span class="turn">${picked.includes(i) ? picked.indexOf(i) + 1 : ''}</span>${s}</button>`).join('')}</div>`;
+    : `<p class="how">Tap them in order. Tap again to undo.</p>${READING.turns(q, picked, missedAgain ?? missed)}`;
   else if (!done) { const s = picked === null ? '' : READING.sentences(q.passage)[picked]; give = `<p class="tapped ${s ? '' : 'empty'}">${!s ? 'Tap a sentence in the text.' : /[“”]/.test(s) ? s : `“${s}”`}</p>`; }
   const says = right ? '<p class="verdict">Yes, that is right.</p>'
-    : again ? `<p class="verdict again">Not yet.</p><p class="look">${READING.nudge(q, missed, missedAgain !== undefined)}</p>`
+    : again ? `<p class="verdict again">Not yet.</p><p class="look">${READING.nudge(q, missed, missedAgain)}</p>`
     : !done ? '' : q.choices ? `<p class="verdict again">The answer is: ${stop(cap(q.choices[q.answer].text))}</p><p><span class="yours">You chose “${stop(cap(q.choices[given].text))}”</span> ${READING.told(q, given)}</p>`
     : `<p class="verdict again">${q.tap ? 'The answer is the yellow sentence.' : 'Here is the right order.'}</p>`;
   return `${checking() ? '' : `<div class="head"><p class="part">Question ${(item.at ?? item.n) + 1} of ${item.of ?? textSize(item.id)}</p>${done ? '' : '<button data-back hidden>Look back</button>'}</div>`}<section class="ask"><p class="question">${q.text}</p>
     ${again ? `<div role="status" class="note">${says}</div>` : ''}${give}
-    ${done ? `<div role="status" class="note">${says}<p>${q.steps.join(' ')}</p></div>` : ''}</section><button class="more" data-more="ask" hidden></button><div class="foot">${done ? '<button class="go" data-do="next">Next</button>' : checkButton(ready) + dontKnow()}</div>`;
+    ${done ? `<div role="status" class="note">${says}<p>${q.steps.join(' ')}</p></div>` : ''}</section><button class="more" data-more="ask" hidden></button><div class="foot">${done ? readNext(item) : checkButton(ready) + dontKnow()}</div>`;
 }
 // Lights up sentences, and lets them be tapped when that is the question. scroll: bring the lit ones into view.
 function markText(item, scroll) {
@@ -165,7 +168,7 @@ function setUpText(before) {
 // The first wrong answer gets a question to think about, the second one lights up where to look, and only the third one gets the answer. The first try is the one that counts.
 function checkRead(item) {
   const q = readQuestion(item), right = READING.right(q, picked);
-  if (checking()) { finish(right); return; }
+  if (checking()) { item.given = picked; finish(right); return; } // given: the parent page shows it
   if (item.ok === undefined) { item[right ? 'given' : 'missed'] = picked; answer(right); if (!right) freshPick(item); }
   else if (!right && item.missedAgain === undefined) { item.missedAgain = picked; freshPick(item); }
   else { item.given = picked; readAgain(state, item); }
@@ -189,7 +192,7 @@ document.addEventListener('click', e => {
   }
   if (choice) picked = Number(choice);
   else if (s) picked = Number(s);
-  else { const n = Number(turn); picked = picked.includes(n) ? picked.slice(0, picked.indexOf(n)) : [...picked, n]; }
+  else { const item = current(); picked = READING.turn(picked, Number(turn), READING.places(readQuestion(item), item.missedAgain ?? item.missed)); }
   const box = app.querySelector('.side'), top = box.querySelector('.ask').scrollTop;
   box.innerHTML = askView(current());
   box.querySelector('.ask').scrollTop = top;

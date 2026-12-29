@@ -159,7 +159,7 @@ function checkDay(old, s, today) {
   assert.ok(of('think').length <= 1 && (of('think').length || first || got || packed), 'no thinking question');
   // A picture, a text or English first. Sums are few, words and the sentence come at the end.
   assert.ok(['made', 'read', 'short', 'language'].includes(items[0].kind) && ['made', 'read', 'short', 'language'].includes(real[0].kind), items[0].kind);
-  assert.ok(items.filter(i => i.extra).every(i => ['math', 'quick'].includes(i.kind)) && items.filter(i => i.extra && i.kind === 'math').length < 5 + more); // extra sums make half of the maths typed (maths-sitting.js), so more picture questions bring more of them. They change no record
+  assert.ok(items.filter(i => i.extra).every(i => i.reason || ['math', 'quick'].includes(i.kind)) && items.filter(i => i.extra && i.kind === 'math').length < 5 + more); // extra sums make half of the maths typed (maths-sitting.js), so more picture questions bring more of them. They change no record
   assert.ok(of('math').length <= (weak ? 4 : 2) && of('word').length <= 3 && of('dict').length <= 1);
   const listen = items.findIndex(i => ['word', 'dict'].includes(i.kind));
   assert.ok(listen < 0 || items.slice(listen).every(i => i.calm || ['word', 'dict'].includes(i.kind)));
@@ -167,7 +167,7 @@ function checkDay(old, s, today) {
   for (const i of real) if (['made', 'language'].includes(i.kind) && !old.topics[i.id]) { const first = items.find(x => x.id === i.id); assert.ok(first.example && items[items.indexOf(first) + 1].id === i.id, `${i.id} was not shown first`); }
   if (day === 'reading') {
     assert.deepEqual([of('math').length, of('dict').filter(i => !i.calm).length, ids('read').length], [0, 0, 1]); assert.ok(of('language').length >= 1 && of('language').length <= 5, `${of('language').length} English questions`); // a sentence to write only at the very end, in the place of a story
-    const [id] = ids('read'), long = T.TEXTS[id][0] === 4;
+    const [id] = ids('read'), long = T.TEXTS[id][0] >= 4;
     const maths = of('made').length + items.filter(i => i.extra).length; // a sum stands in for a question that would look the same (maths-sitting.js)
     assert.ok(maths >= 1 && of('made').length <= 3 + more, `${of('made').length} pictures`);
     assert.ok(end?.kind !== 'writing', 'a text to read and one to write on the same day');
@@ -177,7 +177,7 @@ function checkDay(old, s, today) {
     else assert.ok(Object.entries(old.reading.texts).every(([x, t]) => T.TEXTS[x][0] === 4 && old.reading.level < 4 || t.date >= old.reading.texts[id].date), 'the one from longest ago');
   } else {
     // More pictures only when more points may begin. Less of the rest when something long comes at the end: no words and no dictation next to writing
-    const pictures = of('made').length, english = of('language').length, full = spent > space - 65 - 160;
+    const pictures = of('made').length + items.filter(i => i.reason).length, english = of('language').length, full = spent > space - 65 - 160;
     assert.ok(english <= 5 && english >= (full ? 1 : 2) && pictures <= 3 + more && pictures >= (full ? 1 : 2), `${pictures} ${english}`);
     if (end?.kind === 'writing') assert.ok(!of('dict').length); else assert.ok(first || full || of('dict').length, 'no dictation');
     // No sentence twice in a day, not in the dictation either
@@ -286,7 +286,7 @@ test('when all texts are read, the one from longest ago comes again', () => {
 
 // ---------- Reading ----------
 test('a child who has read the 61 texts from before gets the new ones of the level first, and never one of the monthly check', () => {
-  const all = [...require('../reading-data-5.js'), ...require('../reading-data-6.js'), ...require('../reading-data-7.js')], exam = READING.EXAM.map(t => t.id);
+  const all = [...require('../reading-data-5.js'), ...require('../reading-data-6.js'), ...require('../reading-data-7.js'), ...require('../reading-data-8.js')], exam = READING.EXAM.map(t => t.id);
   assert.ok(!fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').includes('reading-data-exam'), 'the page does not even load them');
   for (const level of [1, 2, 3]) for (let seed = 1; seed <= 5; seed++) {
     const s = C.newState(), rng = seeded(seed), read = [];
@@ -299,6 +299,20 @@ test('a child who has read the 61 texts from before gets the new ones of the lev
     assert.ok(read.every(id => fresh.includes(id)) && new Set(read).size === 6, `${level}: ${read}`);
     assert.ok(!read.some(id => exam.includes(id)));
   }
+});
+
+test('the hard texts of level 5: only for a child who reads level 4 well, every second new text, and never a step down', () => {
+  const hard = Object.keys(T.TEXTS).filter(id => T.TEXTS[id][0] === 5), other = Object.keys(T.TEXTS).filter(id => T.TEXTS[id][0] < 5);
+  const next = (level, recent, read) => { const s = C.newState(); Object.assign(s.reading, { level, recent }); for (const id of read) s.reading.texts[id] = { date: '2027-01-01', right: 7, of: 7, missed: [] }; C.startSession(s, START, seeded(read.length), 'reading'); return s; };
+  assert.equal(hard.length, 6);
+  for (const [level, recent] of [[1, [2, 2]], [3, [2, 2, 1]], [4, []], [4, [2, 2]], [4, [2, 2, 1, 1]], [4, [2, 1, 0, 2]]]) for (const n of [40, 41, other.length]) assert.ok(!hard.includes(next(level, recent, other.slice(0, n)).reading.now.id), `${level} ${recent} ${n}`);
+  for (const recent of [[2, 2, 2], [2, 1, 2, 2], [2, 2, 2, 0]]) for (const n of [40, 41, 42, 43]) assert.equal(hard.includes(next(4, recent, other.slice(0, n)).reading.now.id), n % 2 === 1, `${recent} ${n}`);
+  for (const n of [0, 1, 5]) assert.equal(next(4, [2, 2, 2], [...other, ...hard.filter((_, i) => i !== n)]).reading.now.id, hard[n], 'the last one that is left');
+  // All wrong: the level stays 4, and a backup with such a text in the middle and at the end can be read again
+  const s = next(4, [2, 2, 2], other.slice(0, 41)), { id } = s.reading.now;
+  while (s.reading.now) { C.record(s, false, START); C.next(s, START); if (s.reading.now) assert.equal(C.importBackup(C.exportBackup(s)).reading.now.id, id); }
+  assert.deepEqual([s.reading.level, s.reading.recent, s.reading.texts[id].right], [4, [2, 2, 2, 1], 0]);
+  assert.deepEqual(C.importBackup(C.exportBackup(s)).reading, s.reading);
 });
 
 const DONE = { date: C.addDays(START, -1), seconds: 1, done: true, kind: 'practice' }; // yesterday: a language day and a step of a text, so today has a text to read

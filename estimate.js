@@ -11,11 +11,11 @@ const ESTIMATE = (() => {
   const THINGS = [['shells', 'has'], ['stickers', 'has'], ['marbles', 'has'], ['steps', 'takes'], ['beads', 'has'], ['footy cards', 'has'], ['points', 'gets'], ['pages', 'reads']];
   // One number between two tens (or two hundreds)
   function between(rng, to, n, marks) {
-    const lo = Math.floor(n / to) * to, hi = lo + to, x = near(n, to), far = x === lo ? hi : lo, [thing, does] = oneOf(rng, THINGS), who = oneOf(rng, NAMES), other = to === 100 ? near(n, 10) : near(n, 100);
+    const lo = Math.floor(n / to) * to, hi = lo + to, x = near(n, to), far = x === lo ? hi : lo, [thing, does] = oneOf(rng, THINGS), who = oneOf(rng, NAMES);
     const ends = [`From ${n} back to ${lo} is ${n - lo}.`, `From ${n} up to ${hi} is ${hi - n}.`, `${Math.min(n - lo, hi - n)} is less than ${Math.max(n - lo, hi - n)}, so ${n} is closest to ${x}.`];
-    // the other end, the middle, the wrong place (tens for hundreds), one too far
+    // the other end, then one too far on each side. All of them are tens (or hundreds): 715 is no answer to “which ten”
     return { topic: NEAREST, text: `${who} ${does} ${n} ${thing}. Which ${WORD[to]} is ${n} closest to?`, picture: svg(numberLine(lo, hi, marks ? 10 : 1, [lo, hi], { arrow: n }), LINE),
-      ...all(rng, x, [far, ...(other % to && other !== n ? [other] : []), lo + to / 2, x === lo ? lo - to : hi + to]), steps: ends,
+      ...all(rng, x, [far, ...shuffle(rng, [lo - to, hi + to, x === lo ? hi + 2 * to : lo - 2 * to])]), steps: ends,
       explain: svg(numberLine(lo, hi, marks ? 10 : 2, [lo, hi], { hops: [[lo, n, n - lo], [n, hi, hi - n]], extra: [n] }), LINE) };
   }
   // Four numbers, one of them close to the ten or hundred

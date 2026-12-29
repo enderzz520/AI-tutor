@@ -46,6 +46,16 @@
 | airschool | 1951 年在 Alice Springs 开始的无线电学校；课本靠邮车；现在用屏幕上课，一年聚几次。两封信是编的，文里写明了 | schooloftheair.net.au；naa.gov.au |
 | dropbear | 考拉不是熊、有育儿袋；桉树叶难消化、有毒；一天睡或歇到 20 小时；会从树上掉下来。drop bear 是澳洲人逗游客的老笑话 | savethekoala.com；wwf.org.au |
 
+## 第八批（`reading-data-8.js`，第 1 档 6 篇，第 5 档 6 篇）
+
+只列写事实的几篇。日记、便条、告示、短信、标签、故事、诗，和 `lasttram` 里的小镇、报纸、司机，都是编的。
+
+| 短文 | 事实 | 出处 |
+|---|---|---|
+| seedroom | 斯瓦尔巴种子库：隧道一百多米，零下 18 度，超过一百万份种子，2008 年开；2015 年叙利亚的种子库因战争不能用，第一次取回，在两个国家种出新的再送回；2016 年 10 月水流进隧道口，没到种子那里，后来做了防水 | seedvault.no；croptrust.org；pmc.ncbi.nlm.nih.gov/articles/PMC6204558；theguardian.com（2017-05-19） |
+| voiceoff | 一项研究测了 50 位司机，用导航越多的人，自己找路越差。叔叔、池塘和造船的人是编的 | nature.com/articles/s41598-020-62877-0 |
+| mothlamp | 高速摄像：昆虫不是直飞向灯，而是把背转向亮处，所以绕圈出不去；少开灯、灯光不要朝天 | nature.com/articles/s41467-024-44785-3；bbc.com（2024-02-15）；imperial.ac.uk |
+
 ## 短读（`reading-short.js`）
 
 | 编号 | 说的是什么 | 出处 |

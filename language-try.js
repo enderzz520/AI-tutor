@@ -41,12 +41,14 @@ const LANGUAGE_TRY = (() => {
     return left[0] || !/^(It does|Here nothing|That is)/.test(left.find(Boolean)) ? left.filter(Boolean).join(' ') : ''; // without its first sentence such a one means nothing
   }
 
+  // “We do not say “mans”.” is too little by itself
+  const clear = (text, x) => !text ? CLUE[x.name] : text.split(' ').length < 9 && /^We do not say|says it twice\.$|too many\.$|nearly right\.$|look at the letters\.$/.test(text) ? `${text} ${CLUE[x.name]}` : text;
   function hint(x) {
     if (x.write) return x.given === undefined && x.missed !== undefined ? found(x) : LANGUAGE_TYPE.letterHint(x.tries.at(-1), x.write) ?? CLUE.spfix;
-    if (!x.type) { const { text, slip } = x.choices[x.missed]; return slip && safe(slip, x, text) || CLUE[x.name]; }
-    const right = x.choices[x.answer].text, known = x.choices.find((c, i) => i !== x.answer && LANGUAGE_TYPE.same(c.text, x.missed));
+    if (!x.type) { const { text, slip } = x.choices[x.missed]; return clear(slip && safe(slip, x, text), x); }
+    const right = LANGUAGE_TYPE.nearest(x, x.missed), known = x.choices.find((c, i) => i !== x.answer && LANGUAGE_TYPE.same(c.text, x.missed));
     // A word that means something else gets words about the meaning. Only one or two wrong letters are about letters
-    return known?.slip && safe(known.slip, x, known.text) || LANGUAGE_TYPE.otherKind(x.missed, right) || !known && LANGUAGE_TYPE.letterHint(x.missed, right)
+    return known?.slip && clear(safe(known.slip, x, known.text), x) || LANGUAGE_TYPE.otherKind(x.missed, right) || !known && LANGUAGE_TYPE.letterHint(x.missed, right)
       || (!known && /Type the one that fits: /.test(x.text) ? `${q(cap(x.missed))} is not one of the words to choose from. ` : '') + CLUE[x.name === 'spot' ? 'typed' : x.name];
   }
   // The word that was tapped is spelled right

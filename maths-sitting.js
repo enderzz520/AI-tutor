@@ -73,8 +73,8 @@ const MATHS_SITTING = (() => {
     const find = (id, level) => { for (let i = 0; i < 15; i++) { const made = makeQuestion(id, level, rng, false), q = number && made ? asNumber(made) : made; level = made?.level ?? level; if (fits(q)) return { kind: 'made', id, ...(x.fill && { fill: true }), ...(x.confirm && { confirm: true }), ...q }; } };
     const own = find(x.id, x.level);
     if (own || !maySwap(state, x)) return own;
-    const known = MADE.filter(id => id !== x.id && state.topics[id]?.stage > 0 && !others.some(o => o.id === id)), from = Math.floor(rng() * known.length);
-    for (const id of [...known.slice(from), ...known.slice(0, from)].slice(0, 5)) { const q = find(id, levelOf(state, { kind: 'made', id })); if (q) return { ...q, fill: true }; }
+    const known = MADE.filter(id => id !== x.id && state.topics[id]?.stage > 0 && mathsLevel(state, id) && !others.some(o => o.id === id)), from = Math.floor(rng() * known.length);
+    for (const id of [...known.slice(from), ...known.slice(0, from)].slice(0, 5)) { const q = find(id, mathsLevel(state, id)); if (q) return { ...q, fill: true }; }
   }
 
   // Behind the door Picture maths a question that is due may wait for another day: Today brings it. In Today it stays.
@@ -92,7 +92,7 @@ const MATHS_SITTING = (() => {
     for (const [, { make }] of order) {
       const about = level => { const { then, topic } = make(repeatable(1), level); return [topic, ...then.map(q => q.topic)]; };
       let lead = made.find(i => about(i.level).includes(i.id));
-      if (!lead && door) { const id = about(1).find(id => state.topics[id]?.stage > 0), level = id && levelOf(state, { kind: 'made', id }); if (id && about(level).includes(id)) lead = { id, level }; }
+      if (!lead && door) { const id = about(1).find(id => state.topics[id]?.stage > 0), level = id && (mathsLevel(state, id) ?? 1); if (id && about(level).includes(id)) lead = { id, level }; }
       if (!lead) continue;
       const { then, ...first } = make(rng, lead.level), set = [first, ...then], out = [];
       if (set.some((q, n) => set.slice(0, n).some(o => sameTemplate(q, o)))) continue; // two plants of the same diagram
@@ -114,7 +114,7 @@ const MATHS_SITTING = (() => {
 
   // Sums that the child can do, one by one, until half of the maths is typed, at most four in Today. They are practice only and change no record (extra, see record in core.js).
   // Behind the door Picture maths they also stand in when there is not enough to ask yet: it always has five or six questions.
-  const canDo = (state, items) => ['within10', 'within10', 'within10', 'within10', 'within10', ...SKILL_IDS.filter(id => id !== 'within10' && state.math[id]?.stage > 0 && !items.some(i => i.kind === 'math' && i.id === id)).slice(-4)]; // the first sums: anyone can do them
+  const canDo = (state, items) => [...(pastEasy(state) ? ['add20', 'sub20', 'add20', 'sub20', 'add20'] : Array(5).fill('within10')), ...SKILL_IDS.filter(id => id !== 'within10' && state.math[id]?.stage > 0 && !items.some(i => i.kind === 'math' && i.id === id)).slice(-4)]; // the first sums: anyone can do them. Not 10 − 3 for a child who is past that
   const extraSum = (id, rng) => ({ kind: 'math', id, extra: true, ...SKILLS.find(s => s.id === id).make(rng) });
   function addSums(state, items, rng) {
     const door = state.session.door === 'maths', maths = () => items.filter(i => real(i) || i.kind === 'math' && !i.example), made = () => items.filter(i => i.kind === 'made' && !i.example);
@@ -168,7 +168,7 @@ const MATHS_SITTING = (() => {
     }
     if (['today', 'maths'].includes(state.session.door)) addSums(state, items, rng);
   }
-  return { tidy, asked, clean, checkIt, reword, another, typed, asNumber, sameTemplate, real };
+  return { tidy, canWait, asked, clean, checkIt, reword, another, typed, asNumber, sameTemplate, real };
 })();
 
 if (typeof module !== 'undefined') module.exports = MATHS_SITTING;
