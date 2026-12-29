@@ -32,7 +32,7 @@ const MATHS_WIDE = (() => {
   const wholesFrom = by => rng => { // so many halves: how many whole ones
     const food = oneOf(rng, FOOD), n = by === 2 ? int(rng, 2, 9) : int(rng, 2, 5), [one, all] = PARTS[by], foods = food === 'loaf of bread' ? 'loaves of bread' : food === 'sandwich' ? 'sandwiches' : `${food}s`, k = n * by;
     return typed(`Some ${foods} are cut into ${all}. There are ${k} ${all} on the table. How many whole ${foods} do they make?`, '', n, foods, [[n + 1, 'That is one whole too many. Count the groups of ' + by + ' again.'], [k, `That is how many ${all} there are.`], [k - by, `You took away ${by}. Put the ${all} together in groups of ${by}.`]],
-      [`${by} ${all} make 1 whole.`, `Put the ${k} ${all} together in groups of ${by}: ${k} ÷ ${by} = ${n}.`], svg(hops(range(Math.min(n, 5) + 1, i => String(i * by)), range(Math.min(n, 5), i => `whole ${i + 1}`)), `Every ${by} ${all} make a whole`));
+      [`${by} ${all} make 1 whole.`, `Put the ${k} ${all} together in groups of ${by}: ${k} ÷ ${by} = ${n}.`], svg(hops(range(Math.min(n, 5) + 1, i => String(i * by)), range(Math.min(n, 5), () => '1 whole')), `Every ${by} ${all} make a whole`));
   };
   const moreThanHalf = rng => {
     const by = oneOf(rng, [4, 8]), colour = oneOf(rng, BRIGHT), more = rng() < .5, how = by === 8 ? 'pie' : oneOf(rng, ['pie', 'bar']), h = by / 2, one = k => cut(how, even(by), range(k), colour), right = more ? int(rng, h + 1, by - 1) : int(rng, 1, h - 1), low = k => k < h;
@@ -53,7 +53,7 @@ const MATHS_WIDE = (() => {
   };
   const quarterCount = rng => { // whole ones and a half: how many quarters
     const n = int(rng, 1, 5), food = oneOf(rng, ['pizza', 'pie', 'cake', 'pancake', 'melon']), k = 4 * n + 2;
-    return typed(`How many quarters are there in ${n} and a half ${food}s?`, svg(beside([...range(n, () => cut('pie', even(1), [0], SUN)), cut('pie', even(2), [0], SUN)], 6), `Some whole ${food}s and half a ${food}`), k, 'quarters', [[4 * n, 'Do not forget the half. It has quarters too.'], [4 * n + 1, 'One half is 2 quarters, not 1.'], [2 * n + 1, 'You counted halves. The question asks for quarters.']], [`Each whole has 4 quarters: ${n} × 4 = ${4 * n}.`, `The half has 2 quarters: ${4 * n} + 2 = ${k}.`]);
+    return typed(`How many quarters are there in ${n} and a half ${food}s?`, svg(beside([...range(n, () => cut('pie', even(1), [0], SUN)), cut('pie', even(2), [0], SUN)], 6), `Some whole ${food}s and half a ${food}`), k, 'quarters', [[4 * n, 'Do not forget the half. It has quarters too.'], [4 * n + 1, 'One half is 2 quarters, not 1.'], [2 * n + 1, 'You counted halves. The question asks for quarters.']], [`Each whole has 4 quarters: ${n} × 4 = ${4 * n}.`, `The half has 2 quarters: ${4 * n} + 2 = ${k}.`], svg(beside([...range(n, () => cut('pie', even(4), range(4), SUN)), cut('pie', even(4), [0, 1], SUN)], 6), 'Every whole in 4 quarters, and the half in 2'));
   };
   const quartersLeft = rng => {
     const n = int(rng, 1, 4), left = int(rng, 1, 3), k = 4 * n + left, say = (w, q) => `${w} whole and ${q} ${q === 1 ? 'quarter' : 'quarters'}`;
@@ -129,7 +129,7 @@ const MATHS_WIDE = (() => {
   };
   const twoSolids = rng => {
     const [a, b] = some(rng, FLAT, 2), what = oneOf(rng, Object.keys(PART)), [count, is] = PART[what], x = count(a), y = count(b), more = rng() < .5 && x !== y, n = more ? Math.abs(x - y) : x + y, [hi, lo] = x > y ? [a, b] : [b, a], col = some(rng, BRIGHT, 2);
-    return typed(more ? `How many more ${what} does the ${SOLIDS[hi].say} have than the ${SOLIDS[lo].say}?` : `How many ${what} do these two objects have altogether?`, svg(beside([titled(T.solid(a, col[0]), SOLIDS[a].say), titled(T.solid(b, col[1]), SOLIDS[b].say)], 26), 'Two solid objects'), n, what, [[more ? x + y : Math.abs(x - y), more ? 'You added. “How many more” asks for the difference.' : 'You took away. “Altogether” means you add.'], [x, `That is only the ${SOLIDS[a].say}.`], [y, `That is only the ${SOLIDS[b].say}.`]], [is, `The ${SOLIDS[a].say} has ${x}. The ${SOLIDS[b].say} has ${y}.`, more ? `${Math.max(x, y)} − ${Math.min(x, y)} = ${n}.` : `${x} + ${y} = ${n}.`]);
+    return typed(more ? `How many more ${what} does the ${SOLIDS[hi].say} have than the ${SOLIDS[lo].say}?` : `How many ${what} do these two objects have altogether?`, svg(beside([titled(T.solid(a, col[0]), SOLIDS[a].say), titled(T.solid(b, col[1]), SOLIDS[b].say)], 26), 'Two solid objects'), n, what, [[more ? x + y : Math.abs(x - y), more ? 'You added. “How many more” asks for the difference.' : 'You took away. “Altogether” means you add.'], [x, `That is only the ${SOLIDS[a].say}.`], [y, `That is only the ${SOLIDS[b].say}.`]], [is, `The ${SOLIDS[a].say} has ${x}. The ${SOLIDS[b].say} has ${y}.`, more ? `${Math.max(x, y)} − ${Math.min(x, y)} = ${n}.` : `${x} + ${y} = ${n}.`], svg(beside([titled(T.solid(a, col[0]), SOLIDS[a].say), titled(T.solid(b, col[1]), SOLIDS[b].say)], 26), 'The two objects'));
   };
   // What each object can say about itself: [level, the clue, what is true]. The wrong choices are the ones for which it is not true
   const CLUES = [
@@ -290,7 +290,11 @@ const MATHS_WIDE = (() => {
   const handOnly = rng => { // only the short hand is there
     const h = int(rng, 1, 12), half = rng() < .65, next = h % 12 + 1, right = half ? `half past ${h}` : `${h} o’clock`, spot = (x, r) => [r * Math.sin(x * Math.PI / 6), -r * Math.cos(x * Math.PI / 6)];
     const face = svg(pic(240, 240, at(120, 120, T.circle(0, 0, 112, [PAPER, SUN[1]], 'stroke-width="5"') + range(12, i => label(...spot(i + 1, 90), i + 1, 22)).join('') + line(0, 0, ...spot(h + (half ? .5 : 0), 46), CORAL[1], 9, 'stroke-linecap="round"') + T.circle(0, 0, 7, [INK, INK]))), 'A clock with only the short hand');
-    return choice(rng, 'The long hand of this clock has come off. The short hand still works. What time is it?', face, right, [[half ? `half past ${next}` : `half past ${h}`, half ? `The short hand is not past the ${next} yet.` : 'At half past, the short hand is half way to the next number.'], [half ? `${h} o’clock` : `half past ${(h + 10) % 12 + 1}`, half ? `At ${h} o’clock the short hand points straight at the ${h}.` : `Then the short hand would be before the ${h}.`], [`${next} o’clock`, `At ${next} o’clock the short hand points straight at the ${next}.`]], [half ? `The short hand is half way between ${h} and ${next}.` : `The short hand points straight at the ${h}.`, `So it is ${right}.`], svg(clock(h * 60 % 720 + (half ? 30 : 0)), 'A clock face'));
+    const words = half ? 'half past' : 'o’clock', extra = uniq([half ? 'o’clock' : 'half past', 'quarter past', 'quarter to', String(half ? next : h % 12 + 1)]).filter(t => t !== words && t !== String(h));
+    return MATHS_FORMS.put(rng, { form: 'table', topic: 'mt_0XxyaQLRhn', text: 'The long hand of this clock has come off. The short hand still works. What time is it? Put a card in each box.', picture: face,
+      head: ['in words', 'hour'], rows: [[0, 1]],
+      slots: [{ name: 'in words', right: words, why: half ? 'The short hand is half way between two numbers, so it is half past.' : 'The short hand points straight at a number, so it is o’clock.' }, { name: 'hour', right: h, why: half ? `The short hand has passed ${h} but not reached ${next}.` : `The short hand points straight at ${h}.` }], extra,
+      steps: [half ? `The short hand is half way between ${h} and ${next}.` : `The short hand points straight at the ${h}.`, `So it is ${right}.`], explain: svg(clock(h * 60 % 720 + (half ? 30 : 0)), 'A clock face') });
   };
   const LOAD = ['ball', 'book', 'hat', 'cup', 'shoe', 'brick', 'apple', 'phone', 'key', 'spoon'];
   const lightChain = rng => {
