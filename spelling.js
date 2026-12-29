@@ -20,7 +20,9 @@ const SPELLING = (() => {
   // One of the others is asked now and then. One of the two wrong: its page comes, and the group goes word by word.
   const PROBE = 2, SURE = .85, SURE_GROUPS = 8;
   const hardest = g => [...SOUNDS[g].words].filter(w => !OLD.has(w)).sort((a, b) => b.length - a.length).slice(0, PROBE);
-  function sureOfWords({ words, placement }) {
+  function sureOfWords(state) {
+    const { words, placement } = state;
+    if (struggles(state)) return false; // wrong words come back soon and are right then. That is not a child who knows them at once
     const own = Object.keys(words).filter(w => WORDS[w] && !words[w].guess);
     return own.length < 8 ? placement.group >= SURE_GROUPS : own.filter(w => words[w].stage).length >= own.length * SURE;
   }
@@ -42,8 +44,8 @@ const SPELLING = (() => {
     item.id = SENTENCES.find(s => s.level === want && !records[s.id] && !(want === 2 && s.text.includes(', ')) && !items.some(i => i.keys?.includes(s.text)))?.id ?? item.id;
   }
 
-  // A word that is only typed, or only written, takes less time. That time goes to more words: in Today as many are typed as when every word was written and typed. Behind the Listen door one more.
-  const ONE_HAND = { keys: [25, 4], pen: [40, 1] }; // seconds for a word, and how many more
+  // A word that is only typed, or only written, takes less time. That time goes to more words with the letters, and to more new ones: in Today up to 4 more, behind the Listen door one more.
+  const ONE_HAND = { keys: [30, 4], pen: [42, 0] }, PEN_DAY = 5; // seconds for a word, and how many more. On every 5th day the words are written with the pen
   // seconds: what core.js thinks the practice takes, without the quiet part at the end of Today, which has its own time
   function extend(state, today, rng, seconds) {
     const { session: s } = state;
@@ -63,7 +65,7 @@ const SPELLING = (() => {
       const has = () => new Set(items.map(i => i.id)), due = Object.keys(state.words).filter(w => WORDS[w] && state.words[w].stage < 3 && state.words[w].due <= today && !has().has(w));
       const teach = SECONDS.sound + 2 * SECONDS.which, owed = words.some(i => state.words[i.id]?.stage === 0 && needsTeaching(state, i.id)) ? teach : 0; // a word that was wrong needs the time for its sound before another word comes
       while (items.filter(i => i.kind === 'word').length < most) {
-        const begun = items.filter(i => i.kind === 'word' && !state.words[i.id]).length, id = sure && begun < PROBE && !wrong ? next.shift() ?? due.shift() : due.shift() ?? (wrong < 2 ? next.shift() : null);
+        const begun = items.filter(i => i.kind === 'word' && !state.words[i.id]).length, id = sure && begun < (s.hand === 'keys' ? 2 : 1) * PROBE && !wrong ? next.shift() ?? due.shift() : due.shift() ?? (wrong < 2 ? next.shift() : null);
         if (!id || left < one + owed || !pay(one)) break;
         items.splice(items.findLastIndex(i => i.kind === 'word') + 1 || Math.max(sentence, 0), 0, { kind: 'word', id, last: true });
       }
@@ -82,6 +84,7 @@ const SPELLING = (() => {
         items.splice(at, 0, { kind: 'build', id, tiles: shuffled(rng, [...w.parts, ...w.more]), put: [] });
       }
     }
+    if (s.hand) for (const i of items) if (i.kind === 'word') i.secs = one; // so that the child does not look quicker than it is
     if (s.door === 'listen') items.unshift({ kind: 'pick' }); // write words, listen, read aloud or read words
   }
 
@@ -166,10 +169,8 @@ const SPELLING = (() => {
     const two = shuffled(rng, [w => w.length > 3 || isHard(w), w => w.length > 2, () => true].map(f => others.filter(f)).find(list => list.length))[0]; // short ones only when there is nothing longer
     return words.filter(w => same(w, one) || same(w, two)).map(w => hard.find(h => same(h, w)) ?? plain(w));
   }
-  // On a day with the letters only: those two and every other hard word, since the sentence is not written out
-  const typedWords = (id, rng) => { const two = twoWords(id, rng), all = [...hardWords(id), ...two]; return [...new Set(wordsOf(id).map(w => all.find(x => same(x, w))).filter(Boolean))]; };
-  // The hand of a day: pen or letters, turn by turn, by the number of days with a practice before it. In "where to start" always the letters
-  const hand = ({ log, session }, today) => session.kind === 'check' || new Set(log.filter(e => e.date < today && e.kind === 'practice').map(e => e.date)).size % 2 ? 'keys' : 'pen';
+  // The hand for the words of a day: the letters, and on every 5th day with a practice the pen. In "where to start" always the letters. A whole sentence is always written with the pen (spelling-page.js)
+  const hand = ({ log, session }, today) => session.kind !== 'check' && new Set(log.filter(e => e.date < today && e.kind === 'practice').map(e => e.date)).size % PEN_DAY === PEN_DAY - 1 ? 'pen' : 'keys';
   const textOf = id => SENTENCES.find(s => s.id === id).text;
   const wordsOf = id => textOf(id).replace(/[“”.,?!]/g, '').split(' '); // as they are written, with their capital letters
   const capitals = id => wordsOf(id).flatMap((w, i) => /^[A-Z]/.test(w) ? [i] : []);
@@ -188,6 +189,6 @@ const SPELLING = (() => {
   // ---------- The words without a recording: the voice of the iPad reads them ----------
   const recorded = id => WORDS[id] ? OLD.has(id) : !MORE_HARD[id];
   const spoken = text => (text.replace(/[“”]/g, '').replaceAll('’', "'").match(/[^.?!]+[.?!]*/g) ?? []).map(s => s.trim());
-  return { KINDS, LIMIT, SECONDS, OLD, fresh, clean, extend, record, note, newWords, same, compare, tipFor, advice, noteTicks, hardWords, twoWords, typedWords, hand, textOf, wordsOf, capitals, markings, markWhy, recorded, spoken };
+  return { KINDS, LIMIT, SECONDS, OLD, fresh, clean, extend, record, note, newWords, same, compare, tipFor, advice, noteTicks, hardWords, twoWords, ONE_HAND, hand, textOf, wordsOf, capitals, markings, markWhy, recorded, spoken };
 })();
 if (typeof module !== 'undefined') module.exports = SPELLING;
