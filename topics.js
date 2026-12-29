@@ -1,7 +1,7 @@
 // Which knowledge point (mt_…, see data/map.js) every kind of question belongs to. This is the only place that says so.
 // One main knowledge point each. null: nothing on the map fits, so it is practised in list order and does not show on the map.
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), LANGUAGE_4: require('./language-4.js'), LANGUAGE_5: require('./language-5.js'), ESTIMATE: require('./estimate.js'), MATHS_2: require('./maths-2.js'), MATHS_3: require('./maths-3.js'), MATHS_4: require('./maths-4.js'), MATHS_MORE: require('./maths-more.js'), MATHS_WAYS: require('./maths-ways.js'), MATHS_FORMS: require('./maths-forms.js') });
-if (typeof module !== 'undefined') for (const n of ['', '-2', '-3']) require(`./language-more${n}.js`); // they add to the lists of language.js, language-2.js and language-3.js
+if (typeof module !== 'undefined') for (const n of ['', '-2', '-3', '-4']) require(`./language-more${n}.js`); // they add to the lists of language.js, language-2.js and language-3.js
 if (typeof module !== 'undefined') { for (const n of ['words', 'texts', 'why']) require(`./language-${n}.js`); Object.assign(globalThis, { LANGUAGE_TYPE: require('./language-type.js'), LANGUAGE_MIX: require('./language-mix.js') }); } // more words and texts, what to say about each wrong choice, and typed answers (core.js uses these)
 
 // ---------- Question makers that carry their own knowledge points ----------
@@ -50,7 +50,7 @@ const LANGUAGE_KINDS = [
 ].map(([id, name, topics]) => ({ id, name, topics, make: (rng, level, topic) => { const q = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS, ...LANGUAGE_4.KINDS, ...LANGUAGE_5.KINDS].find(k => k.id === id).make(rng, level, topic); return { ...q, topic: q.topic ?? topics[0] }; } }));
 // The kinds that have a level 4, harder than Year 3, and the points it asks about. All other questions stop at level 3.
 const LEVEL_4 = { spfind: ['mt_p_jxNLdus4', 'mt_FYK8m6eHQm', 'mt_Jq0MjURrRC'], verb: ['mt_u7Jxjjatkh', 'mt_Of-WsrRQ8B'], end: ['mt_u1-UfD0rTH'], cap: ['mt_uM6q_KBWKy'], apos: ['mt_mKAZTqItRG', 'mt_HdI1y5KsBl'],
-  sent: ['mt_wtbCz5hBdw'], speech: [SPEECH], conj: ['mt_wq-1OJ_8s5', 'mt_B8JOz79O6t'], homo: ['mt_37QCuGOxFe'], context: ['mt_6-MYToNZ39'] };
+  sent: ['mt_wtbCz5hBdw'], speech: [SPEECH], conj: ['mt_wq-1OJ_8s5', 'mt_B8JOz79O6t'], homo: ['mt_37QCuGOxFe'], context: ['mt_6-MYToNZ39'], fix: [FIXING] };
 const topLevel = topic => Object.values(LEVEL_4).some(list => list.includes(topic)) ? 4 : 3;
 const LANGUAGE_TOPICS = [...new Set(LANGUAGE_KINDS.flatMap(k => k.topics))];
 // The challenge questions of challenge.js and challenge-2.js (test: like the last ones of a test): how hard, then the kinds. Their record goes by kind, not by knowledge point: each kind needs an idea of its own.
