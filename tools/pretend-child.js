@@ -12,8 +12,7 @@ function write(state, day, rng) {
   const old = B.dueAgain(state.writing, day);
   if (old) old.more = { ...old.more, again: { n: state.writing.filter(x => x.date).length, what: B.againWhat(old), date: day } };
   const p = W.beginPiece(state.writing, Date.parse(day), day, true, rng);
-  if (p.more?.spent === 0 && p.step === 1) { p.step = 3; p.more.spent = 900; }
-  else if (p.step === 1) W.finishStep(p, state, day); // to look and to plan is one sitting // like in a test, but short
+  if (p.more?.spent === 0 && p.step === 1) { p.step = 3; p.more.spent = 900; } // like in a test, but short
   W.finishStep(p, state, day);
 }
 // One session from beginning to end. isRight(item) answers. stopAfter: the time runs out during that question. door: 'today' or one of DOORS.
