@@ -114,7 +114,7 @@ function startText() {
 function challengeText() {
   const { level, kinds } = state.challenge, done = Object.keys(kinds).length;
   const row = (title, how) => { const names = CHALLENGES.filter(k => kinds[k.id]?.how === how).map(k => k.name); return `<li><b>${title}</b>（${names.length} 种）${names.length ? `：${names.join('、')}` : ''}</li>`; };
-  return done ? `<p>一共 24 种，做过 ${done} 种。现在出到 ${'★'.repeat(level)}，最难是 ★★★。</p><ul>${row('自己会', 'alone')}${row('有帮助才会', 'help')}${row('还不会', 'not')}</ul>` : '<p>还没有做过。</p>';
+  return done ? `<p>一共 ${CHALLENGES.length} 种，做过 ${done} 种。现在出到 ${'★'.repeat(level)}，最难是 ★★★。</p><ul>${row('自己会', 'alone')}${row('有帮助才会', 'help')}${row('还不会', 'not')}</ul>` : '<p>还没有做过。</p>';
 }
 
 // ---------- Everything there is, and what was done of it ----------

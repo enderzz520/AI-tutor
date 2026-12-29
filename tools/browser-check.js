@@ -939,18 +939,19 @@ async function drawings(browser, engine, size, base) {
   await t.close();
 }
 
-// Every kind of challenge question: the longest words, hints and explanations and a few by chance. Asked, with one and two hints, wrong, and explained.
+// Every kind of challenge question: the longest words, hints and explanations and a few by chance. Asked, with one and two hints, at the second try (the first hint has opened), wrong, and explained.
 async function challenges(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page } = t, bad = [];
   const items = await page.evaluate(() => CHALLENGE.KINDS.flatMap(k => {
     const some = Array.from({ length: 120 }, () => k.make(Math.random)), long = f => [...some].sort((a, b) => f(b) - f(a))[0];
     return [...new Set([long(q => q.text.length), long(q => q.hints.join('').length), long(q => q.steps.join('').length), some[0], some[1]])].map(q => ({ kind: 'challenge', id: k.id, ...q }));
   }));
-  for (const item of items) for (const way of ['asked', 'hint 1', 'hint 2', 'wrong', 'explained']) {
+  for (const item of items) for (const way of ['asked', 'hint 1', 'hint 2', 'second', 'wrong', 'explained']) {
     await page.evaluate(([item, way]) => {
       state.session = { date: today(), door: 'challenge', at: 0, kind: 'practice', pos: 0, items: [item] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }]; screen = 'work'; strokes = []; stepShown = null;
       typed = item.choices ? String((item.answer + 1) % item.choices.length) : String(item.traps[0][0]);
       if (way.startsWith('hint')) item.told = Number(way.at(-1));
+      if (way === 'second') { Object.assign(item, { trying: true, given: Number(typed), told: 1 }); typed = ''; }
       if (way === 'wrong') Object.assign(item, { ok: false, given: Number(typed) });
       if (way === 'explained') Object.assign(item, { ok: false, told: 3 });
       render();
@@ -964,11 +965,11 @@ async function challenges(browser, engine, size, base) {
     });
     if (n && low < 50) bad.push(`${where}: drawing ${low} high`);
     if (covered) bad.push(`${where}: a letter is under its picture`);
-    if (room !== null && room < 85) bad.push(`${where}: only ${room} to write on`);
-    if (await count('.hints li') !== (way.startsWith('hint') ? Number(way.at(-1)) : 0) || await count('.slip') !== Number(way === 'wrong') || await count('[data-do=hint]') !== Number(!['wrong', 'explained'].includes(way))) bad.push(`${where}: hints or reason`);
+    if (room !== null && room < (way === 'second' ? 72 : 85)) /* 72: as for every second try (pictures.css) */ bad.push(`${where}: only ${room} to write on`);
+    if (await count('.hints li') !== (way.startsWith('hint') ? Number(way.at(-1)) : Number(way === 'second')) || await count('.slip') !== Number(['second', 'wrong'].includes(way)) || await count('[data-do=hint]') !== Number(!['wrong', 'explained'].includes(way))) bad.push(`${where}: hints or reason`);
     if (/[一-鿿]|undefined/.test(await page.innerText('#app'))) bad.push(`${where}: Chinese words`);
   }
-  assert.deepEqual(bad.slice(0, 12), [], `${engine} ${size}: ${bad.length} of ${items.length * 5}`);
+  assert.deepEqual(bad.slice(0, 12), [], `${engine} ${size}: ${bad.length} of ${items.length * 6}`);
   await t.close();
 }
 
@@ -977,14 +978,20 @@ async function challengeDoor(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press, saved, shot } = t, ids = [], hint = '[data-do=hint]';
   await t.edit('s.placement.done = true;');
   await press('[data-door=challenge]');
+  // Wrong first: the hint opens by itself, nothing is kept yet, and it is still there after closing the page. (Right then counts as right with help.)
   // Right without a hint, right after one hint, and the whole explanation
   for (const n of [0, 1, 3]) {
     ids.push(await page.evaluate(() => current().id));
     if (n === 1) await shot('challenge-1-question');
-    for (let i = 0; i < n; i++) {
+    if (n === 1) {
+      const q = await page.evaluate(() => ({ answer: current().answer, choices: current().choices?.length }));
+      if (q.choices) await press(`[data-pick="${(q.answer + 1) % q.choices}"]`); else await t.type(q.answer + 1);
+      await press('[data-do=check]'); assert.match(await page.innerText('.slip.again'), /^Not yet\. .*Read the hint and try once more\.$/); assert.equal((await saved()).challenge.kinds[ids[1]], undefined);
+      await page.reload(); await press('[data-door=challenge]'); assert.equal(await page.locator('.hints li').count(), 1, 'the open hint is still there'); await shot('challenge-2-hint');
+    } else for (let i = 0; i < n; i++) {
       assert.equal(await page.innerText(hint), ['Hint', 'One more hint', 'Show me how'][i]); await press(hint);
       if (i < 2) assert.equal(await page.locator('.hints li').count(), i + 1);
-      if (!i) { await page.reload(); await press('[data-door=challenge]'); assert.equal(await page.locator('.hints li').count(), 1, 'an open hint is still there'); if (n === 1) await shot('challenge-2-hint'); }
+      if (!i) { await page.reload(); await press('[data-door=challenge]'); assert.equal(await page.locator('.hints li').count(), 1, 'an open hint is still there'); }
     }
     if (n < 3) await t.step(true); else { assert.match(await page.innerText('.verdict'), /^The answer is /); await shot('challenge-3-explained'); }
     assert.equal(await page.locator(hint).count(), 0); assert.ok(await page.locator('.steps li').count() > (n < 3 && await page.evaluate(() => !!current().choices) ? 0 : 1)); // after a right choice only the step that says why
@@ -993,10 +1000,12 @@ async function challengeDoor(browser, engine, size, base) {
   assert.equal(new Set(ids).size, 3); await t.home('Well done!', ['challenge']);
   const how = async () => Object.fromEntries(Object.entries((await saved()).challenge.kinds).map(([id, r]) => [id, r.how])), first = { [ids[0]]: 'alone', [ids[1]]: 'help', [ids[2]]: 'not' };
   assert.deepEqual(await how(), first);
-  // Again on the same day: other numbers, nothing counts as known, no harder level
+  // Again on the same day, when the other kinds of this level were asked later: other numbers, nothing counts as known, no harder level
+  const others = await page.evaluate(ids => CHALLENGES.filter(k => k.hard === 1 && !ids.includes(k.id)).map(k => k.id), ids), later = f => t.edit(`for (const id of ${JSON.stringify(others)}) ${f};`);
+  await later("s.challenge.kinds[id] = { date: addDays(today(), 1), how: 'alone' }");
   await press('[data-door=challenge]');
   for (let n = 0; n < 3; n++) { assert.ok(ids.includes(await page.evaluate(() => current().id))); await t.step(true); await t.step(true); }
-  assert.deepEqual([await how(), (await saved()).challenge.level], [first, 1]);
+  await later('delete s.challenge.kinds[id]'); assert.deepEqual([await how(), (await saved()).challenge.level], [first, 1]);
   await t.openParent(); const names = await page.evaluate(ids => ids.map(id => CHALLENGES.find(k => k.id === id).name), ids);
   assert.match(await page.innerText('.maths'), new RegExp(`自己会（1 种）：${names[0]}[^]*有帮助才会（1 种）：${names[1]}[^]*还不会（1 种）：${names[2]}`)); assert.match(await page.innerText('.language'), /撇号[^]*引号[^]*比较的词/); await t.layout('parent page with challenge questions');
   await t.close();

@@ -70,7 +70,7 @@ const MATHS_SITTING = (() => {
     return [first, ...then][n - 1];
   }
 
-  // Sums that the child can do, one by one, until half of the maths is typed. They are practice only and change no record (extra, see record in core.js).
+  // Sums that the child can do, one by one, until half of the maths is typed, at most four in Today. They are practice only and change no record (extra, see record in core.js).
   // Behind the door Picture maths they also stand in when there is not enough to ask yet: it always has five or six questions.
   const canDo = (state, items) => ['within10', 'within10', 'within10', ...SKILL_IDS.filter(id => id !== 'within10' && state.math[id]?.stage > 0 && !items.some(i => i.kind === 'math' && i.id === id)).slice(-4)]; // the first sums: anyone can do them
   const extraSum = (id, rng) => ({ kind: 'math', id, extra: true, ...SKILLS.find(s => s.id === id).make(rng) });
@@ -84,7 +84,7 @@ const MATHS_SITTING = (() => {
       if (x) items.splice(items.indexOf(x), 1);
       return x;
     };
-    while (known.length && (maths().filter(typed).length * 2 < maths().length || door && maths().length < 5)) {
+    while (known.length && (door || items.filter(i => i.extra).length < 4) && (maths().filter(typed).length * 2 < maths().length || door && maths().length < 5)) {
       const sum = extraSum(known.pop(), rng);
       if (items.some(i => i.text === sum.text)) continue;
       while (!room(state, items, [sum]) || door && maths().length > 5) if (!give()) return;

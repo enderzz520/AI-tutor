@@ -1,4 +1,4 @@
-// The sample page for challenge.js. Nothing is saved, and no other page links here.
+// The sample page for challenge.js and challenge-2.js. Nothing is saved, and no other page links here.
 const app = document.getElementById('app');
 const HERO = '<img class="hero" src="art/hero-smarthog.webp" alt="" draggable="false">';
 const { KINDS } = CHALLENGE, stars = k => '★'.repeat(k.hard) + '☆'.repeat(3 - k.hard);
@@ -11,7 +11,7 @@ function sample(k) { // the same small drawing on the card every time
   return x.picture || (x.choices?.[0].pic ? x.choices[0].pic : x.explain);
 }
 const samples = KINDS.map(sample);
-const menu = () => `<div class="menu"><header>${HERO}<div><h1>挑战题</h1><p>24 种，每一种的想法都不同。★ 越多越难。</p></div></header>
+const menu = () => `<div class="menu"><header>${HERO}<div><h1>挑战题</h1><p>${KINDS.length} 种，每一种的想法都不同。★ 越多越难。</p></div></header>
   ${[...new Set(KINDS.map(k => k.group))].map(g => `<h2>${g}</h2><div class="kinds">${KINDS.map((k, i) => k.group !== g ? '' : `<button data-kind="${i}"><span class="mini" aria-hidden="true">${samples[i]}</span>${k.name}<small aria-label="难度 ${k.hard}">${stars(k)}</small></button>`).join('')}</div>`).join('')}</div>`;
 
 const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+(?: = \d+)?/g, '<span class="eq">$&</span>'); // each sum stays on one line

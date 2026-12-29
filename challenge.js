@@ -1,4 +1,4 @@
-// Challenge questions: 24 kinds, and each one needs an idea of its own. The numbers stay small. For the daily practice (the rules are in core.js) and challenge.html.
+// Challenge questions: 24 kinds (12 more are in challenge-2.js), and each one needs an idea of its own. The numbers stay small. For the daily practice (the rules are in core.js) and challenge.html.
 //
 // CHALLENGE.KINDS[i] says { id, name, group, hard, topics, missing, make }. hard: 1, 2 or 3. missing: what the knowledge map has no point for, or ''.
 // make(rng) gives one question:
@@ -560,7 +560,7 @@ const CHALLENGE = (() => {
   ];
   // What to say about a wrong answer. given: the number, or the place of the choice
   const why = (q, given) => q.choices ? q.choices[given].why : q.traps.find(([n]) => n === given)?.[1];
-  return { KINDS, why };
+  return { KINDS, why, TOOLS: { until, choose, typed, table } }; // TOOLS: for challenge-2.js
 })();
 
 if (typeof module !== 'undefined') module.exports = CHALLENGE;

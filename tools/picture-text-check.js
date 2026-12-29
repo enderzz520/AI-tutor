@@ -21,8 +21,8 @@ function measure([n, PAGES]) {
   for (const item of items) for (const way of PAGES) {
     if (!item.picture && !item.choices?.[0].pic && item.dial === undefined) continue;
     const q = { ...item, ...(/after/.test(way) && { again: true }) }, puzzle = q.kind === 'challenge';
-    if (puzzle && way !== 'first') continue;
-    if (/second/.test(way)) { if (!MATHS_TRY.canTry(q)) continue; Object.assign(q, { ok: false, trying: true, given: q.form === 'pick' ? q.answer ^ 1 : q.form === 'slip' ? Math.floor(q.answer / 10) * 10 + q.answer % 10 % q.whys.length + 1 : q.form ? Number([...String(q.answer)].reverse().join('')) : q.choices ? (q.answer + 1) % q.choices.length : q.traps?.[0]?.[0] ?? q.answer + 1 }); }
+    if (puzzle && /after|start/.test(way)) continue;
+    if (/second/.test(way)) { if (!MATHS_TRY.canTry(q)) continue; Object.assign(q, { ok: false, trying: true, given: q.form === 'pick' ? q.answer ^ 1 : q.form === 'slip' ? Math.floor(q.answer / 10) * 10 + q.answer % 10 % q.whys.length + 1 : q.form ? Number([...String(q.answer)].reverse().join('')) : q.choices ? (q.answer + 1) % q.choices.length : q.traps?.[0]?.[0] ?? q.answer + 1 }); if (puzzle) { delete q.ok; q.told = 1; } }
     const check = way === 'where to start';
     if (check) state.placement.done = false;
     state.session = { date: today(), door: 'today', at: 0, kind: check ? 'check' : 'practice', pos: 0, items: [q] };

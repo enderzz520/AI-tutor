@@ -10,7 +10,7 @@ const { KINDS: LANG } = require('../language.js');
 const { KINDS: LANG2 } = require('../language-2.js');
 const { KINDS: LANG3 } = require('../language-3.js');
 const { KINDS: LANG4 } = require('../language-4.js');
-const CHALLENGE = require('../challenge.js');
+const CHALLENGE = require('../challenge-2.js');
 const { topics } = require('../data/map.js');
 
 const root = path.join(__dirname, '..');

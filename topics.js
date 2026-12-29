@@ -49,13 +49,18 @@ const LEVEL_4 = { spfind: ['mt_p_jxNLdus4', 'mt_FYK8m6eHQm', 'mt_Jq0MjURrRC'], v
   sent: ['mt_wtbCz5hBdw'], speech: [SPEECH], conj: ['mt_wq-1OJ_8s5', 'mt_B8JOz79O6t'], homo: ['mt_37QCuGOxFe'], context: ['mt_6-MYToNZ39'] };
 const topLevel = topic => Object.values(LEVEL_4).some(list => list.includes(topic)) ? 4 : 3;
 const LANGUAGE_TOPICS = [...new Set(LANGUAGE_KINDS.flatMap(k => k.topics))];
-// The challenge questions of challenge.js: how hard, then the kinds. Their record goes by kind, not by knowledge point: each kind needs an idea of its own.
-const CHALLENGES = Object.entries({
+// The challenge questions of challenge.js and challenge-2.js (test: like the last ones of a test): how hard, then the kinds. Their record goes by kind, not by knowledge point: each kind needs an idea of its own.
+const kindsBy = (table, more) => Object.entries(table).flatMap(([hard, kinds]) => Object.entries(kinds).map(([id, name]) => ({ id, name, hard: Number(hard), ...more })));
+const CHALLENGES = [...kindsBy({
   1: { spare: '多给了没用的数', space: '数方格求面积', latin: '九格里每行都不重复' },
   2: { backwards: '倒着推', ways: '列出所有可能', enough: '条件够不够', crossout: '用表格排除', cycle: '先分组再看剩余', gaps: '间隔和个数', view: '从上面和正面看', hidden: '看不见的方块',
     jigsaw: '拼图', spin: '转动和翻转', around: '走一圈有多长', punch: '折纸打孔', overlay: '两张图叠起来', odd: '哪个不同类', changes: '转动和数量一起变' },
   3: { both: '两个条件同时满足', cheapest: '怎样买最便宜', twice: '重复数了的人', halves: '切成一样的两块', pairs: '照样子变', walkers: '两个一起走' },
-}).flatMap(([hard, kinds]) => Object.entries(kinds).map(([id, name]) => ({ id, name, hard: Number(hard) })));
+}), ...kindsBy({
+  1: { shoptable: '看价目表再算', holes: '表格里缺的数', secret: '几个条件找一个数' },
+  2: { threesteps: '三步应用题', slipstep: '找错的一步', moneytime: '钱和时间一起算', timetable: '看车次表挑一辆', budget: '三个条件挑一个' },
+  3: { stall: '一行一行算钱', packtrip: '要几辆，一共多少钱', clockback: '从结束倒着排时间', threedigits: '几个条件找三位数' },
+}, { test: true })];
 const TEXTS = { // id: [level, questions, title]
   snail: [1, 6, 'Zoom’s Big Race'],
   wombat: [1, 6, 'Who Did That Square Poo?'],
