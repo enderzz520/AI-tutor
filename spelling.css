@@ -51,9 +51,7 @@
 .spell .slot.blank { min-width: 1.6em; padding: 0 .25em; border: 3px solid var(--ink); border-radius: 12px; background: #fff; }
 .spell.which .slot.blank:empty::before { content: none; }
 .spell.typing .typerow .go { min-width: 170px; min-height: 76px; font-size: 30px; padding: 8px; }
-.spell .letters { align-self: stretch; display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; }
-.spell .letters button { min-height: 62px; padding: 0; font: 500 38px/1 "Edu SA Beginner"; }
-.spell .letters .back { grid-column: span 3; font: 600 24px/1 system-ui, -apple-system, sans-serif; }
+.spell .letters button { min-height: 62px; font-size: 38px; }
 
 /* What was wrong */
 .spell .pair { align-self: stretch; display: grid; gap: 14px; }

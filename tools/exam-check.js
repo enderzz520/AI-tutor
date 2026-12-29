@@ -22,7 +22,7 @@ function faults(tablet) {
     const r = box(b);
     if (r.left < 0 || r.right > innerWidth + 1) bad.push(`a button hangs off the page: ${b.textContent}`);
     if (b.scrollWidth > b.clientWidth + 1) bad.push(`words do not fit in a button: ${b.textContent}`);
-    if (r.height < 40 || r.width < 40) bad.push(`a small button: ${b.textContent} ${Math.round(r.width)} × ${Math.round(r.height)}`);
+    if (r.height < 40 || r.width < (!tablet && b.closest('.qwerty') ? 30 : 40)) /* ten letters in a row on a phone */ bad.push(`a small button: ${b.textContent} ${Math.round(r.width)} × ${Math.round(r.height)}`);
   }
   for (const svg of document.querySelectorAll('.show svg')) {
     const s = box(svg), p = box(svg.parentNode);

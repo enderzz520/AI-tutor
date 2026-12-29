@@ -78,7 +78,7 @@ function maths(q) {
   return frame(`sheet ${pics ? 'choose' : ''} ${over ? 'done' : ''}`, show, act);
 }
 
-const letters = () => `<div class="letters">${[...'abcdefghijklmnopqrstuvwxyz'].map(k => `<button data-key="${k}">${k}</button>`).join('')}<button class="long" data-key="back">Delete</button></div>`;
+const letters = () => KEYBOARD.letters('key');
 const spelt = q => q.tap ? given()?.word ?? '' : given() ?? '';
 function language(q) {
   const over = fixing(), g = given(), lines = !q.sentence, at = q.tap ? g?.at ?? null : null;
@@ -96,10 +96,10 @@ function language(q) {
   }
   if (q.write && !over) {
     if (q.tap) ask = 'One word is spelled wrong. Tap it, then write it the right way.';
-    if (!q.tap || at !== null) words += `<p class="sum small typed"><span class="slot">${spelt(q)}</span></p>`;
+    if (!q.tap || at !== null) words += `<p class="sum small typed"><span class="slot">${spelt(q)}</span></p>${letters()}`; // wide enough for ten keys in a row
   }
   if (over) act = `<div role="status">${wrote(q)}<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul></div>`;
-  else if (q.write) act = !q.tap || at !== null ? letters() : `<div class="tip">${HERO}<p>Tap a word.</p></div>`;
+  else if (q.write) act = `<div class="tip">${HERO}<p>${!q.tap || at !== null ? 'Write the word.' : 'Tap a word.'}</p></div>`;
   else act = lines || q.tap ? `<div class="tip">${HERO}<p>${q.tap ? 'Tap a word.' : 'Tap a sentence.'}</p></div>` : `<div class="options">${q.choices.map(button).join('')}</div>`;
   return frame(`lang kind-${item().id} ${over ? 'done' : ''}`, `<p class="ask">${ask}</p>${words}`, act);
 }
