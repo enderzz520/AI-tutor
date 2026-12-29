@@ -686,7 +686,7 @@ const struggles = state => { const { right, of } = lately(state); return right <
 // Maths that fits, by the table in maths-grades.js. The easiest questions of all are for a child who cannot do them yet, and what is beyond Year 3 is for a child who gets nearly everything right.
 const TOP_SHARE = .92, pastEasy = state => !struggles(state) && (state.placement.lines.add?.level > 1 || MAP.topics.filter(t => t.subject === 'maths' && t.level >= 2 && state.topics[t.id]?.stage >= MASTERED).length >= SKIP_LOW);
 const doesTop = state => { const { right, of } = lately(state); return state.log.filter(e => e.done && e.of).length >= 6 && right >= of * TOP_SHARE; };
-const mathsLevel = (state, id, level = levelOf(state, { kind: 'made', id })) => MATHS_GRADES.fit(id, level, { easy: state.topics[id]?.stage === 0 || !pastEasy(state), stretch: doesTop(state) });
+const mathsLevel = (state, id, level = levelOf(state, { kind: 'made', id })) => { const r = state.topics[id], fit = easy => MATHS_GRADES.fit(id, level, { easy, stretch: doesTop(state) }); return fit(r?.stage === 0 && r.run !== -1 || !pastEasy(state)) ?? (r?.stage === 0 ? fit(true) : null); }; // wrong once: again at the same grade. Too easy only after two in a row, or when the point has nothing else
 // The next step of a text, when it is time for one
 function writingDue(state, today) {
   if (typeof WRITE_BETTER === 'undefined' || !state.placement.done || easyDay(state, today) || examDay(state, today)) return null;

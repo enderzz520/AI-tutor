@@ -34,7 +34,7 @@
 .form .picture + .mf .mf-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .form .picture + .mf .mf-wide { display: flex; flex-wrap: wrap; } /* November is wider than one of six */
 .form .picture + .mf .mf-cards button { min-height: 64px; padding: 4px; }
-.form .picture + .mf .mf-wide button { flex: 1 1 auto; min-width: 60px; padding: 4px 10px; }
+.form .picture + .mf .mf-wide button { flex: 1 1 auto; min-width: 48px; padding: 4px 6px; font-size: 21px; } /* three long months and three days stay in one row */
 .form .picture + .mf .mf-box { min-height: 60px; }
 @media (orientation: portrait) { .form .picture { min-height: 200px; } .form .pad { min-height: 100px; } }
 .done .mf { gap: 10px; }

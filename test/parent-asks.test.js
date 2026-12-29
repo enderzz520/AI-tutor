@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
-const C = require('../core.js'), T = require('../topics.js'), R = require('../report.js'), Q = require('../parent-asks.js'), { POINT_WORDS } = require('../points.js'), { seeded } = require('../tools/pretend-child.js');
+const C = require('../core.js'), T = require('../topics.js'), R = require('../report.js'), Q = require('../parent-asks.js'), { POINT_WORDS } = require('../points.js'), REASONS = require('../maths-reasons.js'), { seeded } = require('../tools/pretend-child.js');
 const DAY = '2027-02-10', ONLY_ENGLISH = /[a-z]{3,}/i;
 // Quoted words, titles and names stay English
 const chinese = text => text.replace(/[“《「(（][^“《「(（]*?[a-z][^“《「(（]*?[”》」)）]/gi, m => m.replace(/[a-z’]+/gi, '')).replace(/“[^”]*”|《[^》]*》/g, '').replace(/\b(Ben|Tom|Sam|Max|Emma|Jack|Grace|Ruby)\b/g, '');
@@ -17,6 +17,7 @@ function questions() {
   for (const id in T.TEXTS) for (let n = 0; n < T.TEXTS[id][1]; n++) { const i = { kind: 'read', id, n, seed: 1 }; add(C.readQuestion(i).topic, i); }
   for (const id of C.WORD_IDS) add(T.WORD_TOPIC[id], { kind: 'word', id });
   for (const id of C.SENTENCE_IDS) add(T.SENTENCE_TOPIC[id], { kind: 'dict', id });
+  for (const { id, topic } of REASONS.KINDS) for (let i = 0; i < 24; i++) add(topic, { kind: 'made', id: topic, ...REASONS.make(id, rng) });
   return out;
 }
 const all = questions();
@@ -29,6 +30,12 @@ test('every kind of question has its own line in Chinese and its own thing to as
   // A new kind of question can come in with another change. The page then says something that is always right, so a few without a line are allowed
   assert.ok(share >= .97, `${Math.round(share * 1000) / 10}% have a line. None for:\n${missing.slice(0, 30).join('\n')}`);
   for (const id in by) assert.ok(by[id][1] > by[id][0] / 2, `${id} ${POINT_WORDS[id]?.name}: ${by[id]}`);
+});
+
+test('every kind of “which sentence says why?” has its line', () => {
+  const why = all.filter(([, ask]) => /Which sentence says why/.test(ask));
+  assert.equal(why.length, REASONS.KINDS.length * 24);
+  for (const [topic, ask] of why) assert.ok(Q.of(topic, ask).known && /为什么/.test(Q.of(topic, ask).zh), ask);
 });
 
 test('what it says is whole: nothing left open, no English but quoted words, and a question for the child', () => {

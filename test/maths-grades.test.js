@@ -32,7 +32,7 @@ const asked = (share, seed, days = 40) => {
 };
 const tooEasy = i => i.kind === 'made' ? G.gradeOf(i.id, i.level) <= G.EASY : i.kind === 'math' && i.id === 'within10';
 test('10 − 3 and “which is lighter” are only for a child who cannot do them yet; challenges only for one who gets nearly everything right', () => {
-  const able = asked(.88, 1), weak = asked(.4, 1), top = [1, 2].flatMap(seed => asked(1, seed, 80));
+  const able = [1, 3, 8].flatMap(seed => asked(.88, seed)), weak = asked(.4, 1), top = [1, 2].flatMap(seed => asked(1, seed, 80));
   assert.deepEqual(able.filter(tooEasy).map(i => i.text), []);
   assert.deepEqual(able.filter(i => i.stretch).map(i => i.text), []);
   assert.ok(weak.some(tooEasy)); assert.ok(!weak.some(i => i.stretch));

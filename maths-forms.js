@@ -318,7 +318,7 @@ const MATHS_FORMS = (() => {
     const box = i => { const c = now[i], bad = over && mine[i] !== c; return `<button data-form="s${i + 1}" class="mf-box ${over ? bad ? 'mf-fixed' : 'mf-right' : i === next ? 'mf-next' : ''}" ${over || !c ? 'disabled' : ''} aria-label="${q.slots[i].name || `Box ${i + 1}`}${c ? `: ${q.cards[c - 1].t}` : ', empty'}">${c ? q.cards[c - 1].t : ''}${bad ? `<s>${q.cards[mine[i] - 1].t}</s>` : ''}</button>`; };
     const grid = q.form === 'order' ? `<div class="mf-row">${q.slots.map((s, i) => `<div><small>${s.name || '&nbsp;'}</small>${box(i)}</div>`).join('')}</div>`
       : `<table class="mf-table">${q.head ? `<tr>${q.head.map(h => `<th>${h}</th>`).join('')}</tr>` : ''}${q.rows.map(r => `<tr>${r.map(c => typeof c === 'number' ? `<td>${box(c)}</td>` : `<td class="mf-known">${c}</td>`).join('')}</tr>`).join('')}</table>`;
-    return `<div class="mf mf-put">${grid}${over ? '' : `<p class="mf-say">Tap a card. It goes into the ${q.form === 'order' ? 'next' : 'yellow'} box. Tap a box to take it out.</p><div class="mf-cards${q.cards.some(c => /^\w{8,}$/.test(c.t)) ? ' mf-wide' : ''}">${q.cards.map((c, i) => button(`c${i + 1}`, c.t, { off: now.includes(i + 1) })).join('')}</div>`}</div>`;
+    return `<div class="mf mf-put">${grid}${over ? '' : `<p class="mf-say">Tap a card. It goes into the ${q.form === 'order' ? 'next' : 'yellow'} box. Tap a box to take it out.</p><div class="mf-cards${q.cards.some(c => /^\w{6,}$/.test(c.t)) ? ' mf-wide' : ''}">${q.cards.map((c, i) => button(`c${i + 1}`, c.t, { off: now.includes(i + 1) })).join('')}</div>`}</div>`;
   }
 
   // ---------- After the answer ----------
