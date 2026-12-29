@@ -30,7 +30,7 @@ const DAYS = {
 // The doors of the home page: always open, one kind of thing each. Reading: one short text.
 const DOORS = { maths: { made: 5 }, challenge: { challenge: 3 }, reading: {}, language: { language: 5 }, listen: { word: 5, dict: 1 } };
 // A guess at the seconds a slow child needs. Change them here when real times are known. What goes first when a day comes out too long is in startSession.
-const SECONDS = { math: 30, language: 40, write: 80, fix: 150, made: 75, think: 120, challenge: 120, word: 55, dict: 160, example: 25 }; // write: find the wrong word and write it. fix: put 3 or 4 mistakes in a text right. write, word, dict: by hand first, then typed
+const SECONDS = { math: 30, language: 40, write: 80, fix: 150, made: 75, think: 120, challenge: 120, word: 55, dict: 160, short: 120, example: 25 }; // write: find the wrong word and write it. fix: put 3 or 4 mistakes in a text right. write, word, dict: by hand first, then typed
 const SOUND_SECONDS = 65; // kept free on language days: SPELLING.extend teaches a new sound in it
 const READ_SECONDS = { 1: { text: 110, ask: 32 }, 2: { text: 150, ask: 38 }, 3: { text: 220, ask: 40 }, 4: { text: 300, ask: 42 } }; // by level: 60 to 100, 100 to 180, 180 to 280 and 280 to 380 words
 const CHALLENGE_GAP = { not: 3, help: 7, alone: 7 }; // days until the same kind of challenge question comes again in Today
@@ -717,7 +717,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   // Only with a long quiet part, or two challenge questions. The second of these stays as long as the whole of Today is not too long
   if (day) { few('language', 2); few('word', 1); few('made', 2); few('language', 1); few('word', 0); few('dict', 0); few('made', 1); few('challenge', 1); if (over()) few('language', 0); } // a text full of mistakes next to a long step of writing: another day
   if (quiet) items.push(quiet.item);
-  const opened = [...new Set(items.filter(i => !['read', 'challenge', 'lesson'].includes(i.kind) && (!i.calm || i.kind === 'dict')).map(topicOf).filter(chosen.isNew))];
+  const opened = [...new Set(items.filter(i => !['read', 'short', 'challenge', 'lesson'].includes(i.kind) && (!i.calm || i.kind === 'dict')).map(topicOf).filter(chosen.isNew))];
   if (opened.length) entryOf(state).opened = opened;
   LANGUAGE_TYPE.writeSome(items); // two English questions with something to write, not only to choose
   MATHS_SITTING.tidy(state, items);
@@ -808,6 +808,7 @@ function record(state, ok, today) {
   else if (item.kind === 'dict') { recordSentence(state.dict, item.id, ok, today); entry.dict = { id: item.id, marks: item.marks }; }
   else if (item.kind === 'made' || item.kind === 'language') recordMade(state, item, today);
   else if (item.kind === 'read') recordRead(state, item, today);
+  else if (item.kind === 'short') recordShort(state, item, today);
   else {
     const before = items.slice(0, pos).findLast(x => !x.again); // the question after a mistake sits between the two sums
     recordReview(item.kind === 'math' ? state.math : state.words, item, before, today);
@@ -855,16 +856,33 @@ function recordRead({ reading, topics }, item, today) {
   const all = got.map((ok, i) => ({ ok, ...readQuestion({ id, n: asks[i], seed }) })), right = got.filter(Boolean).length, share = right / got.length;
   reading.texts[id] = { date: today, right, of: got.length, missed: [...new Set(all.filter(q => !q.ok).map(q => q.kind))] };
   reading.now = null;
+  readTopics(topics, all, today);
+  const [level] = TEXTS[id];
+  textLevel(reading, share >= GOOD_TEXT && level >= reading.level ? 2 : share < HARD_TEXT && level <= reading.level ? 0 : 1, share);
+}
+// all: the questions of one text, each with ok and topic
+function readTopics(topics, all, today) {
   for (const topic of new Set(all.map(q => q.topic))) {
     const own = all.filter(q => q.topic === topic), r = topics[topic] ?? { level: 1, run: 0 };
     if (own.filter(q => q.ok).length / own.length < GOOD_TEXT) topics[topic] = { ...r, stage: 0, due: today };
     else if (!topics[topic] || isDue(r, today)) topics[topic] = { ...r, ...after(topics[topic], today) };
   }
-  const [level] = TEXTS[id];
-  textLevel(reading, share >= GOOD_TEXT && level >= reading.level ? 2 : share < HARD_TEXT && level <= reading.level ? 0 : 1, share);
+}
+// A short read (READING.shortItem) is one item with 2 questions: got has the first tries. It counts for the reading points and not for the level, because 2 questions say too little.
+function recordShort({ reading, topics }, item, today) {
+  const { id, seed, got, of } = item;
+  got.push(item.ok);
+  if (got.length < of) return;
+  reading.short = { ...reading.short, [id]: { date: today, right: got.filter(Boolean).length, of } };
+  readTopics(topics, got.map((ok, n) => ({ ok, ...readQuestion({ id, n, seed }) })), today);
+}
+function nextShort(item) {
+  for (const k of ['ok', 'done', 'given', 'missed', 'missedAgain']) delete item[k];
+  const n = item.got.length, { topic, kind } = readQuestion({ ...item, n });
+  Object.assign(item, { n, at: n, topic, about: kind });
 }
 // The text question is over: right at a later try, or the answer was shown.
-function readAgain(state, item) { item.done = true; if (state.reading.now) delete state.reading.now.missed; }
+function readAgain(state, item) { item.done = true; if (state.reading.now && item.kind === 'read') delete state.reading.now.missed; }
 
 // Wrong 3 times in a row: a grown-up should help. The records themselves come from the log.
 function recordThink({ think, log }, id, ok) {
@@ -939,7 +957,8 @@ function likeIt(state) {
 // Move on. Ends the session after the last question, or once time is up. A text that was begun, and the question after a mistake, can be finished.
 // The quiet part is never left out: when time is up it comes next. The practice counts as done when the child gets there, so one that is left goes on tomorrow with the next kind of day.
 function next(state, today, rng = Math.random) {
-  const entry = entryOf(state), { items, kind } = state.session, p = state.placement;
+  const entry = entryOf(state), { items, kind } = state.session, p = state.placement, q = items[state.session.pos];
+  if (q.kind === 'short' && q.got.length < q.of) { nextShort(q); return; }
   if (kind === 'check') {
     const item = !items.some(i => i.teach) && placementItem(state, rng);
     if (item) items.push(item);
@@ -1059,9 +1078,10 @@ function importBackup(text, lost = null) {
     return now && { id: now.id, seed: int(now.seed, 0, 1e9), got: list(now.got, bool), ...(now.asks === undefined ? {} : { asks: [...now.asks] }), ...(now.missed === undefined ? {} : { missed: Array.isArray(now.missed) ? list(now.missed, place) : place(now.missed) }) };
   };
   const reading = r => {
-    // Newer, and a help only: what is wrong in these two is left out, and the rest of the backup still counts.
+    // Newer, and a help only: what is wrong in these three is left out, and the rest of the backup still counts.
     const isDate = x => { try { return Boolean(date(x)); } catch { return false; } }, some = {};
     if (isObj(r.taught)) some.taught = Object.fromEntries(Object.entries(r.taught).filter(([k, x]) => /^[a-z]{1,10}$/.test(k) && isObj(x) && isDate(x.date) && Number.isInteger(x.times) && x.times > 0 && x.times < 1000).slice(0, 20).map(([k, x]) => [k, { date: x.date, times: x.times }]));
+    if (isObj(r.short)) some.short = Object.fromEntries(Object.entries(r.short).filter(([k, x]) => /^s[1-4]\d\d$/.test(k) && isObj(x) && isDate(x.date) && [0, 1, 2].includes(x.right) && x.of === 2).map(([k, x]) => [k, { date: x.date, right: x.right, of: 2 }]));
     if (Array.isArray(r.recent) && r.recent.length <= 4 && r.recent.every(x => [0, 1, 2].includes(x))) some.recent = [...r.recent];
     return { level: field('reading', () => int(r.level, 1, 4), 1), good: field('reading', () => int(r.good, 0, 1), 0), ...some,
       texts: cells('reading', r.texts, from(TEXT_IDS), t => ({ date: date(t.date), right: place(t.right), of: place(t.of), missed: list(t.missed, x => { need(typeof x === 'string' && /^[a-z]{1,10}$/.test(x)); return x; }) })),
