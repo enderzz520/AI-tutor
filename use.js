@@ -3,7 +3,7 @@
 
 // Language kinds whose whole sentence was checked and does not give the answer away.
 // A kind that is not in this list, including any kind added later, is read as the instruction only.
-const ALOUD = new Set(['verb', 'class', 'pron', 'prep', 'conj', 'art', 'comp', 'plural', 'same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc']);
+const ALOUD = new Set(['verb', 'class', 'pron', 'prep', 'conj', 'art', 'comp', 'plural', 'same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc', 'both', 'exact']);
 const LEAVES = new Set(['next', 'right', 'wrong', 'marked', 'step', 'toOrder', 'choose', 'checked', 'redo', 'lesson',
   'forward', 'mend', 'found', 'added', 'leaveOut', 'toOld', 'chosen', 'wroteBetter', 'swap', 'againDone', 'pause', 'swapped']); // the second line: step 4 of a text (writing-better.js)
 const SUM_SAY = {

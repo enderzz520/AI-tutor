@@ -23,8 +23,8 @@ const lum = hex => { const n = parseInt(hex.slice(1), 16); return 0.2126 * lin((
 const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 const words = s => s.trim().split(/\s+/).filter(Boolean);
 const banned = /\b(rote|commutative|associative|syllables?|fluently?|decompose|cardinality|phonemes?|graphemes?|morphemes?|modality|clauses?|digraphs?|algorithms?|statistical|categorical|distributions?|attributes?|improper|equivalent|subitising|subitizing)\b/i;
-const ALOUD_IDS = ['verb', 'class', 'pron', 'prep', 'conj', 'art', 'comp', 'plural', 'same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc'];
-const QUIET_IDS = ['spfind', 'spfix', 'end', 'sent', 'apos', 'list', 'speech', 'cap', 'homo', 'owner', 'tense', 'complex', 'refer', 'fix'];
+const ALOUD_IDS = ['verb', 'class', 'pron', 'prep', 'conj', 'art', 'comp', 'plural', 'same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc', 'both', 'exact'];
+const QUIET_IDS = ['spfind', 'spfix', 'end', 'sent', 'apos', 'list', 'speech', 'cap', 'homo', 'owner', 'tense', 'complex', 'refer', 'fix', 'spot', 'where'];
 
 function levelsOf(kind) { return kind.levels || [1, 2, 3]; }
 

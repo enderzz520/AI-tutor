@@ -6,7 +6,7 @@ const path = require('node:path');
 const C = require('../core.js');
 const T = require('../topics.js');
 const { START_TEXT, START_LINES, START_ORDER, SUM_RUNGS } = require('../start.js');
-const LANGUAGE = require('../language.js'), LANGUAGE_2 = require('../language-2.js'), LANGUAGE_3 = require('../language-3.js'), LANGUAGE_4 = require('../language-4.js'), CHALLENGE = require('../challenge.js');
+const LANGUAGE = require('../language.js'), LANGUAGE_2 = require('../language-2.js'), LANGUAGE_3 = require('../language-3.js'), LANGUAGE_4 = require('../language-4.js'), LANGUAGE_5 = require('../language-5.js'), CHALLENGE = require('../challenge.js');
 const READING = require('../reading.js');
 const { WORDS, WORD_GROUPS, SENTENCES } = require('../words.js');
 const { SKILLS } = require('../questions.js');
@@ -17,7 +17,7 @@ const copy = structuredClone;
 
 test('the light list in topics.js is the same as the real questions and texts', () => {
   const plain = kinds => kinds.map(k => [k.id, k.name, k.topics.map(id => topicIds.has(id) ? id : 'not on the map').sort()]);
-  assert.deepEqual(plain(T.LANGUAGE_KINDS), plain([...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS, ...LANGUAGE_4.KINDS]));
+  assert.deepEqual(plain(T.LANGUAGE_KINDS), plain([...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS, ...LANGUAGE_4.KINDS, ...LANGUAGE_5.KINDS]));
   const byId = list => list.map(({ id, name, hard }) => [id, name, hard]).sort((a, b) => a[0] < b[0] ? -1 : 1);
   assert.deepEqual(byId(T.CHALLENGES), byId(CHALLENGE.KINDS));
   assert.deepEqual(T.TEXTS, Object.fromEntries(READING.TEXTS.map(t => [t.id, [t.level, READING.ask(t, seeded(1)).then.length + 1, t.title]])));

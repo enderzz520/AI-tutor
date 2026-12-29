@@ -332,5 +332,5 @@ test('the child map hides topics with no questions, and the check-up says what i
   const row = name => page.match(new RegExp(`<li class="([^"]*)"><span>(?:<span lang="en">)?${name.replace(/[?.()]/g, '.')}(?:</span>)?</span><span>([^<]*)</span>`)).slice(1);
   assert.deepEqual([row('小课甲'), row('小课乙')], [['', '还没做'], ['done', `${dayOf(DAY)}，3 / 4 题`]]);
   assert.equal(row('A Snail for Our Class')[0], 'done'); assert.equal(row('The Missing Boot')[0], ''); assert.equal(row(LISTENING[2].title)[1], `${dayOf(DAY)}，2 / 3 题`);
-  assert.match(page, /Year 1<\/b>：共 8 组，教过 1 组/); assert.match(page, /30 类/); assert.match(page, /最近 4 篇里有 3 篇读得好才会开/);
+  assert.match(page, /Year 1<\/b>：共 8 组，教过 1 组/); assert.match(page, /34 类/); assert.match(page, /最近 4 篇里有 3 篇读得好才会开/);
 });
