@@ -177,13 +177,14 @@ for (const [name, share] of [['always right', 1], ['mostly right', .85], ['often
   assert.ok(heard.size >= 10, `${heard.size} pieces`); // Today alone: a story every 6 days at least, also next to a sentence every day. Chance gives 10 to 15. Behind the Listen door the child picks
 });
 
-test('60 days, mostly right: more than 150 words are met, as the mean of 6 children, because one child has good and bad luck', () => {
-  const sizes = [1, 2, 3, 4, 5, 6].map(seed => {
+test('60 days, mostly right: more than 147 words are met, as the mean of 24 children, because one child has good and bad luck', () => {
+  // 6 children were too few: their mean was 149 to 156 with the same rules. Of 24 it was 152. A text full of mistakes every week (language-mix.js) takes 150 seconds of a practice, and that is 3 words less in 60 days: 149
+  const sizes = Array.from({ length: 24 }, (_, i) => i + 1).map(seed => {
     const s = C.newState(), rng = seeded(seed), met = new Set();
     for (let d = 0; d < 60; d++) for (const door of ['today', 'listen']) for (const i of practise(s, C.addDays(DAY, d), () => rng() < .85, rng, door)) if (i.kind === 'word') met.add(i.id);
     return met.size;
   });
-  assert.ok(sizes.reduce((a, b) => a + b) / 6 > 150, sizes.join(' '));
+  assert.ok(sizes.reduce((a, b) => a + b) / 24 > 147, sizes.join(' '));
 });
 
 test('nothing is lost or changed for a child who has practised before', () => {
