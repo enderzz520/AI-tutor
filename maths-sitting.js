@@ -46,7 +46,8 @@ const MATHS_SITTING = (() => {
   const REWORD = [
     [/^Every plate has the same number of (\w+)\. .*$/, 'Here are equal groups of $1. Pick the adding sum that matches the picture.'],
     [/^Look at the scale\. Which is (heavier|lighter), the (\w+) or the (\w+)\?$/, 'The $2 and the $3 are on a scale. Is one $1, or are they the same?'],
-    [/^How much water is in the jug\?$/, 'Look at the top of the water. How many litres are there?']];
+    [/^How much water is in the jug\?$/, 'Look at the top of the water. How many litres are there?'],
+    [/^What number is missing\?$/, 'Look at the cards. Which number is missing?']]; // two points of the sums ask it in the very same words
   function reword(q) { const [from, to] = REWORD.find(([r]) => r.test(q?.text)) ?? []; return from ? { ...q, text: q.text.replace(from, to) } : null; }
   // The same point and level, asked in a way that did not come this week. When there is no other way at this level the question stays
   function otherWay(state, items, x, rng, today) {
@@ -153,8 +154,10 @@ const MATHS_SITTING = (() => {
     // The extra ones give way first
     const change = (x, number) => {
       const q = instead(state, x, items.filter(i => real(i) && i !== x), rng, number);
-      if (q) items[items.indexOf(x)] = q;
-      return q;
+      if (q) { items[items.indexOf(x)] = q; return q; }
+      // The same point, in other words: when its maker has only the one wording at this level
+      const r = reword(x);
+      if (r && !items.some(o => real(o) && o !== x && sameTemplate(o, r))) { items[items.indexOf(x)] = r; return r; }
     };
     const twice = x => items.some(i => real(i) && i !== x && sameTemplate(i, x)), free = () => items.filter(i => i.kind === 'made' && !i.example && !i.set).sort((a, b) => !a.fill - !b.fill);
     for (const x of free()) {

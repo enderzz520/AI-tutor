@@ -109,6 +109,7 @@ Work it out in your head|心算：不用笔|「加减的是几个百、几十，
 * wants to work out **Tap the first step that is wrong|别人算的，一步一步看，点出第一个算错的步骤，再说为什么错|「第一步算得对吗？自己算一遍，再看下一步。」
 The clocks? shows? **What time does|看钟读时间|「短针过了几点？长针指着几，是几分？」
 What number is missing?|缺的数是多少|「先看已经有的数，是在变大还是变小？缺的那个和它们有什么关系？」
+Look at the cards. Which number is missing?|看卡片上的算式，缺的是哪个数|「卡片上写的是加还是减？缺的是总共，还是其中一部分？用加法还是减法倒回去找？」
 Which word fits in the gap|句子里空着的地方，填哪个词对？|「把每个词都放进去读一遍，哪一句说得通？为什么？」
 Which one fits in the gap|句子里空着的地方，填哪个对？|「把每个都放进去读一遍，哪一句说得通？为什么？」
 What fits in the gap|句子里空着的地方，填哪个对？|「把每个都放进去读一遍，哪一句说得通？为什么？」
