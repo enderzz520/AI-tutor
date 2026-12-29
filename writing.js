@@ -9,8 +9,8 @@ const WRITE_STEPS = ['Look', 'Plan', 'Write', 'Check'], MOST_PAGES = 8;
 const unitOf = p => WRITING_UNITS.find(u => u.id === p.unit);
 // step: 1 to 4. at: how far in this step. seen: sentences of the model that were tapped. placed, slips: parts in order so far, wrong tries for the next one.
 // topic and side, or who and where: places in the lists of the unit. picks, crossed: reasons (or the problem) that are picked, or were wrong. missed: a slip in this step.
-// more: what came later. drill: the little practice before the text, { id, from: its first question, got: [right on the first try?], slips, own, done }. mode: pen or type. text: what was typed. quick: like the test, but short and without a plan
-//   looks: how often the page looked at the typed text. fixed: how many places the child mended or left after the page showed them. skip: what it must not say again. count, parts, pair, again, three: see writing-better.js. spent: seconds on the short clock (Today, or ten minutes in one go). copy: the two longest sentences from the paper, typed (three before). read: a grown-up heard the child read it. marks: the table of a grown-up, 0 to 2 for each of ASPECTS. clock: seconds, when written like the test
+// more: what came later. drill: the little practice before the text, { id, from: its first question, got: [right on the first try?], slips, own, done }. mode: pen or type. text: what was typed. quick: like the test, but short and without a plan. For one of WRITE_BURST: five minutes, not ten
+//   looks: how often the page looked at the typed text. fixed: how many places the child mended or left after the page showed them. skip: what it must not say again. count, parts, pair, again, three: see writing-better.js. spent: seconds on the short clock (Today, or in one go). said: { main, end }, the reason or the problem and the ending, typed from the paper. copy: before that, its two longest sentences. read: a grown-up heard the child read it. marks: the table of a grown-up, 0 to 2 for each of ASPECTS. clock: seconds, when written like the test
 // pages: how many. ink: names of the pages that were saved in IndexedDB. date: the day it was finished
 const newPiece = (unit, now, rng = Math.random) => ({ id: `${unit}-${now.toString(36)}`, unit, seed: Math.floor(rng() * 1e9), step: 1, at: 0, seen: [], placed: 0, slips: 0, missed: false,
   topic: null, side: null, who: null, where: null, picks: [], crossed: [], pages: 1, ink: [], date: null });
@@ -43,9 +43,10 @@ const openPiece = pieces => { const p = pieces.at(-1); return p && !p.date && un
 const LENGTHS = ['4 sentences', '8 sentences', '3 paragraphs', 'a whole text'], TEST_DAYS = 12; // from the day it was checked, and that is some days after the writing. So two to three weeks from one to the next
 const sentencesIn = p => p.more?.mode === 'type' ? sentencesOf(p.more.text ?? '').length : p.more?.count?.stop ?? 0, lengthOf = u => u.stage === 3 ? 3 : u.level - 1;
 const longestYet = pieces => { const most = Math.max(0, ...pieces.filter(p => p.date).map(sentencesIn)), done = l => WRITING_UNITS.filter(u => u.level === l).every(u => pieces.some(p => p.date && p.unit === u.id)); return most >= 8 || done(2) ? 3 : most >= 4 || done(1) ? 2 : 1; };
-// A whole text like in the test, against the clock: the first one when the child has left the 4 sentences behind, and then every two to three weeks
+// A whole text like in the test, against the clock: the first one when the child has left the 4 sentences behind. They come in twos, a story and an opinion one after the other, and then again after a text in four steps, every two to three weeks
 function testDue(pieces, day) {
-  const last = pieces.findLast(p => p.date && unitOf(p) && stageOf(p) === 3);
+  const done = pieces.filter(p => p.date && unitOf(p)), last = done.findLast(p => stageOf(p) === 3);
+  if (last && last === done.at(-1) && (done.length < 2 || stageOf(done.at(-2)) !== 3)) return true;
   return pieces.some(p => p.date && unitOf(p)) && (last ? addDays(last.date, TEST_DAYS) <= day : longestYet(pieces) > 1);
 }
 // The first unit of the right length that is not done, an opinion after a story and the other way round. After all of them, the one that was done longest ago
@@ -165,7 +166,7 @@ const fewInBoxes = boxes => boxes.filter(b => writtenLines([b], BOX, WORDS_IN_BO
 // More than enough lines for the stops that the child found, or too few? Then the page says nothing good about it. A line has 2 stops at most
 const oddCount = (stops, lines) => stops > lines * 2;
 // Like the test: 5 minutes to think, 30 to write, 5 to check. When the time is over the child may go on; it is only written down.
-const CLOCK = { think: 300, write: 1800, fix: 300 }, clockPart = p => ['', 'think', 'write', 'fix'][p.step - 1], QUICK = { think: 180, write: 1200, fix: 180 }, limitOf = (p, part) => part === 'write' && p.more?.spent !== undefined ? WRITE_BURST.is(p) ? WRITE_BURST.LIMIT : 900 : (p.more?.quick ? QUICK : CLOCK)[part]; // 900: 3 minutes to plan and 12 to write, on one clock. Today has room for 15
+const CLOCK = { think: 300, write: 1800, fix: 300 }, clockPart = p => ['', 'think', 'write', 'fix'][p.step - 1], QUICK = { think: 180, write: 1200, fix: 180 }, limitOf = (p, part) => part === 'write' && p.more?.spent !== undefined ? WRITE_BURST.is(p) ? WRITE_BURST.limit(p) : 900 : (p.more?.quick ? QUICK : CLOCK)[part]; // 900: 3 minutes to plan and 12 to write, on one clock. Today has room for 15
 // The short clock of Today and of the ten minutes in one go. It only runs while the child writes
 const shortClock = p => p?.more?.spent !== undefined && (p.step === 3 || p.step === 2 && !!p.more.quick);
 
@@ -239,6 +240,7 @@ const ownOpen = p => drillOpen(p) && p.more.drill.got.length === DRILL_ASKS && !
 const typing = p => p.step > 2 && p.more?.mode === 'type';
 let tried = null; // the answer that is on the screen: { q, bits, placed, how, n }
 let begun = false, nudge = false, seenLook = null, sampleOpen = false; // begun: the first card of the practice was read. seenLook: what the page said last about the typed text
+let bestRead = false; // one of the best was looked at, before the writing
 let writerHeard = ''; // what the Hear it button may say: the question, or the whole text that is read in step 1. Never a choice, a hint, or a sample answer.
 const needsInk = p => p.step > 2 || p.step === 2 && p.at === 3 || ownOpen(p);
 const hasInk = name => kept?.pages[name]?.length > 0;
@@ -254,13 +256,13 @@ const inkReady = () => piece.step === 4 ? WRITE_BETTER.changed() : ownOpen(piece
 function openWriting({ steps, door, what } = {}) {
   offers = door && !what ? WRITE_BETTER.doorChoices(state, today()) : null;
   if (offers) { screen = 'writing'; piece = null; cheer = null; return; }
-  const burst = what ? what === 'burst' : WRITE_BURST.due(state.writing, today());
+  const burst = what ? what === 'burst' : WRITE_BETTER.nextWriting(state, today()).id === 'burst';
   piece = burst ? WRITE_BURST.begin(state.writing, Date.now()) : openPiece(state.writing) ?? WRITE_BETTER.openAgain();
   if (burst || openPiece(state.writing)) WRITE_BETTER.endAgain();
   if (!piece || !burst && testNext(state.writing, today()) && !WRITE_BETTER.isAgain()) piece = beginPiece(state.writing, Date.now(), today(), !!steps);
   recap = piece.step === 3 && !WRITE_BURST.is(piece) && state.log.findLast(e => e.door === 'write' && e.seconds + e.done > 0)?.date < today();
   if (drillOpen(piece) && !piece.more.drill.got.length && !piece.more.drill.slips) piece.more.drill = chooseDrill(state.writing, piece); // a grown-up may have filled in the table since
-  screen = 'writing'; tipAt = null; cheer = null; tried = null; begun = false; nudge = false; seenLook = null; sampleOpen = false;
+  screen = 'writing'; tipAt = null; cheer = null; tried = null; begun = false; bestRead = false; nudge = false; seenLook = null; sampleOpen = false;
   saveInk();
   if (needsInk(piece)) loadInk();
 }
@@ -331,7 +333,7 @@ const inkSvg = (strokes = [], [w, h, rows]) => `<svg class="ink" viewBox="0 0 ${
 // ---------- Screens ----------
 const INK_WARNING = 'Your writing is not being saved. Please get a grown-up. Do not close this page.';
 function showInkWarning() { const w = document.getElementById('ink-warning'); if (w) { w.hidden = !inkFailed && !saveFailed; drawPad(); } }
-const writer = (kind, body, right = '') => `<div class="writer ${kind}"><header class="bar"><button data-do="home">Home</button><p>${WRITE_BURST.is(piece) ? `<b>In one go</b>${piece.step < 3 ? ' 10 minutes' : ''}` : WRITE_BETTER.isAgain() ? '<b>Make it better</b>' : drillOpen(piece) ? '<b>Warm up</b> 3 minutes' : `<b>Step ${piece.step} of 4</b> ${WRITE_STEPS[piece.step - 1]}`}${WRITE_BURST.is(piece) || drillOpen(piece) || piece.more?.clock || piece.more?.quick || piece.step === 4 && piece.at && !WRITE_BETTER.isAgain() ? '' : ` <small>about ${WRITE_BETTER.nextWriting(state, today(), 'text').minutes} minutes</small>`}</p>${WRITE_BETTER.toGo(piece)}${piece.more?.clock || shortClock(piece) ? `<p class="time" id="time">${timeText(piece)}</p>` : ''}${voice() && writerHeard ? hearHtml(writerHeard) : ''}${right}</header>
+const writer = (kind, body, right = '') => `<div class="writer ${kind}"><header class="bar"><button data-do="home">Home</button><p>${WRITE_BURST.is(piece) ? `<b>In one go</b>${piece.step < 3 ? ` ${WRITE_BURST.minutes(state.writing)} minutes` : ''}` : WRITE_BETTER.isAgain() ? '<b>Make it better</b>' : drillOpen(piece) ? '<b>Warm up</b> 3 minutes' : `<b>Step ${piece.step} of 4</b> ${WRITE_STEPS[piece.step - 1]}`}${WRITE_BURST.is(piece) || drillOpen(piece) || piece.more?.clock || piece.more?.quick || piece.step === 4 && piece.at && !WRITE_BETTER.isAgain() ? '' : ` <small>about ${WRITE_BETTER.nextWriting(state, today(), 'text').minutes} minutes</small>`}</p>${WRITE_BETTER.toGo(piece)}${piece.more?.clock || shortClock(piece) ? `<p class="time" id="time">${timeText(piece)}</p>` : ''}${voice() && writerHeard ? hearHtml(writerHeard) : ''}${right}</header>
   <div class="notes"><p class="warn" role="alert" id="ink-warning" ${inkFailed || saveFailed ? '' : 'hidden'}>${INK_WARNING}</p>${needsInk(piece) && kept?.lost.length ? '<p class="warn">Some of your writing is not on this iPad any more. Please tell a grown-up.</p>' : ''}</div>${body}</div>`;
 function offerView() {
   const ask = offers.length > 1 ? 'What do you want to write today?' : 'Are you ready to write?', at = lengthOf(WRITING_UNITS.find(u => u.id === (openPiece(state.writing)?.unit ?? nextUnit(state.writing, today()))));
@@ -355,6 +357,7 @@ function writingView() {
   if (recap) return recapView(p);
   if (WRITE_BURST.is(p)) return WRITE_BURST.view(p);
   if (drillOpen(p)) return drillView(p);
+  if (!bestRead && bestOf(p) && (stageOf(p) === 3 ? p.step === 1 : p.step === 3 && !p.more.text?.trim() && !pageNames().some(hasInk))) return bestView(p);
   if (sampleOpen) return sampleView(u);
   const own = p.step === 4 && WRITE_BETTER.view(p);
   if (own) return own;
@@ -379,6 +382,17 @@ function drillView(p) {
   return writer(`drill ${q.order ? 'order' : ''}`, `<p class="${how === 'right' ? 'verdict yes' : `says ${how === 'again' ? 'again' : ''}`}" role="status">${says}</p>${how ? `<p class="own-ask">${over ? '' : q.q}</p>` : ''}
     <div class="${words ? 'taps' : `cards one ${q.pick && q.pick.every(x => x.length < 14) ? 'short' : ''}`}">${shown.map(b => `<button data-do="try" data-n="${b.n}" ${over || q.order && b.n < placed ? 'disabled' : ''} class="${done(b) ? 'good' : ''}">${q.order && done(b) ? `<i>${b.n + 1}</i>` : ''}${b.text}</button>`).join('')}</div>
     ${over ? `<p class="why">${q.why}</p>` : ''}<footer>${over ? '<button class="go" data-do="nextAsk">Next</button>' : ''}</footer>`, `<p class="count">${n} of ${DRILL_ASKS}</p>`);
+}
+// ---------- One of the best, before the writing ----------
+// A few lines of the same kind, about the one thing this text gets better at. Never the same one two times in a row
+function bestOf(p) {
+  const id = p.more?.move?.id, list = WRITING_MOVES[id]?.best[unitOf(p).kind], before = state.writing.filter(x => x !== p && unitOf(x)?.kind === unitOf(p).kind && x.more?.move?.id === id).length;
+  return list?.[before % list.length];
+}
+function bestView(p) {
+  const [text, good] = bestOf(p);
+  writerHeard = tidy(`${text.replace(/\*/g, '')} ${good}`);
+  return writer('best', `<div class="middle"><p class="big"><b>This is what the best ones do.</b></p><p class="own-words" lang="en">${text.replace(/\*([^*]+)\*/g, '<mark>$1</mark>')}</p><p class="big">${good}</p><button class="go" data-do="bestSeen">Now it is my turn</button></div>`);
 }
 // ---------- Only a prompt ----------
 const pictureOfUnit = u => u.picture ? `<div class="scene">${WRITING_PICTURES[u.picture]}</div>` : '';
@@ -513,6 +527,7 @@ const writingActions = {
   clock() { piece.more = { ...piece.more, clock: { think: 0, write: 0, fix: 0 } }; writingActions.toPlan(); },
   quick() { if (piece.more.spent !== undefined) Object.assign(piece, { step: 2, at: 3 }); else { piece.more.clock = { think: 0, write: 0, fix: 0 }; finishStep(piece, state, today()); } loadInk(); },
   begin() { begun = true; },
+  bestSeen() { bestRead = true; },
   try({ n }) {
     const { q, bits, placed } = tried, first = !piece.more.drill.slips, text = i => bits.find(b => b.n === i)?.text ?? '', how = drillTap(piece, Number(n), tried.placed); Object.assign(tried, { how: how === 'part' ? '' : how, placed: tried.placed + (how === 'part') });
     if (first && how === 'again') BACKUP.noteOwn('write', { ask: q.q, said: text(Number(n)), right: q.order ? q.order.join(' → ') : text(0), ...(typeof q.tap === 'string' && { among: q.tap.replaceAll('*', '') }) });
@@ -557,7 +572,7 @@ const writingActions = {
   },
 };
 // The Writing door on the home page
-const writingDoor = () => { const p = openPiece(state.writing), burst = WRITE_BURST.due(state.writing, today()); return !p && doneToday('write') ? '<i role="img" aria-label="done today">✓</i>' : burst ? '<small>10 minutes</small>' : testNext(state.writing, today()) ? '<small>About 26 minutes</small>' : p ? `<small>Step ${p.step} of 4</small>` : ''; }; // nothing begun: no step
+const writingDoor = () => { const p = openPiece(state.writing), burst = WRITE_BURST.openOne(state.writing) || !p && WRITE_BURST.due(state.writing, today()); return !p && doneToday('write') ? '<i role="img" aria-label="done today">✓</i>' : burst ? `<small>${WRITE_BURST.minutes(state.writing)} minutes</small>` : testNext(state.writing, today()) ? '<small>About 26 minutes</small>' : p ? `<small>Step ${p.step} of 4</small>` : ''; }; // nothing begun: no step
 
 // ---------- The desk: the table for grown-ups, and the first text next to the newest ----------
 // Its own screen, so a grown-up who reads here adds no practice time. id: the text. at: which of its aspects. from: the screen before
@@ -627,8 +642,8 @@ const writingParent = () => `
   <button class="go" data-do="marks">只看这一招（最近一篇）</button> <button data-do="grow">第一篇和最近一篇并排看</button>
   <p>同一道题的三篇范文（中等、好、最高档），好在哪里用颜色标出：<button data-do="models" data-kind="story">故事</button> <button data-do="models" data-kind="opinion">劝说文</button></p>
   <p><b>长度一级一级往上：4 句 → 8 句 → 三段 → 整篇。</b>有一篇写到 4 句，下一篇就是 8 句；写到 8 句，下一篇就是三段；没写到的，每一级最多两篇也往上走。过了 4 句这一级，就来第一篇整篇，以后大约每两三周一篇，照 NAPLAN 的样子：一个题目、一张图或一句提示，先想 3 分钟，写 20 分钟，查 3 分钟（在 Today 里是想 3 分钟、写 12 分钟，隔天再查 5 分钟）。每月小考只有数学、语言、阅读，写作就靠这一篇。</p>
-  <p>一共 24 篇，越往后给的帮助越少。这 6 篇第二次再来时，是计时 40 分钟的完整考试。其他的文章，每篇分四次做：小练习和看题、写提纲、写正文、自己检查。可以用笔写，也可以打字；打的字，网页会查大写、句号、动词、撇号和常见错词，只查得出一部分，有把握才说。用笔写的网页看不懂，孩子会自己当老师：圈出句号、在理由下面画线、勾出大写。紫色是孩子做的记号，绿色是检查时改的字。每一篇手写的，都会请他把最长的 2 句打成字，网页再查一遍。开始新的一篇以前，先花两三分钟改上一篇里的一句。</p>
-  <p><b>10 分钟一口气写：</b>写完第一篇以后，Writing 门里随时能选；Today 里只在还没到整篇的时候排。写到一半的那篇先写完，它不插队。一句话加一张图，不列提纲，写到时间到；写完只回头看一眼：每句停在哪里，再查大写和常见的错拼。</p>
+  <p>一共 24 篇，越往后给的帮助越少。这 6 篇第二次再来时，是计时 40 分钟的完整考试。其他的文章，每篇分四次做：小练习和看题、写提纲、写正文、自己检查。可以用笔写，也可以打字；打的字，网页会查大写、句号、动词、撇号和常见错词，只查得出一部分，有把握才说。用笔写的网页看不懂，孩子会自己当老师，圈出句号。紫色是孩子做的记号，绿色是检查时改的字。每一篇手写的，都会请他把<b>理由句和结尾句</b>（故事是出事的那句和结尾句）打成字：网页先看有没有真的说出理由、有没有接上题目，再查拼写和标点。这两句放在那一篇的最上面，您先看它们就行。动笔以前，孩子会先看一小段最高档的范文。开始新的一篇以前，先花两三分钟改上一篇里的一句。</p>
+  <p><b>每周一次 5 分钟短写：</b>写完第一篇以后，Today 每周排一次，Writing 门里也能选。一句话加一张图，不列提纲，一口气写 4 分钟；写完只回头看一样：每句停在哪里。它不占长文章的次数，写到一半的那篇照样接着写。</p>
   <p><b>请孩子指着字，把写好的念给您听。</b>听过了，在下面那一篇里点「听他读过了」。没点也不挡孩子往下写。</p>
   <h3>一起看的时候</h3>
   <p><b>先说一处写得好的，再一起改一处。不用每个错都圈出来。</b>可以这样开头：</p>
@@ -656,7 +671,7 @@ async function openPieceRow(row) {
   const typed = p?.more?.mode === 'type' && p.more.text?.trim(), clock = p?.more?.clock, exam = p && stageOf(p) === 3, min = (part, name) => `${name} ${Math.round(clock[part] / 60)} 分钟${clock[part] > limitOf(p, part) ? '（超过了时间）' : ''}`;
   const lost = (p?.ink ?? []).filter(n => !pages[n]), sheets = Object.keys(pages).filter(n => n.startsWith('page') && pages[n].length).sort(), plans = PLANS.some(n => pages[n]?.length);
   box.innerHTML = `${lost.length ? `<p class="warn">有 ${lost.length} 页在这台设备上找不到了。可能清除过网站数据，或记录是从另一台设备恢复来的。</p>` : ''}
-    ${p?.more?.spent !== undefined ? `<p>计时：写了 ${Math.round(p.more.spent / 60)} 分钟，给的时间是 ${limitOf(p, 'write') / 60} 分钟。</p>` : ''}${clock ? p.more.quick ? `<p>考试式整篇：${min('think', '想')}，${min('write', '写')}，${min('fix', '改')}。给的时间是 3、20、3 分钟。</p>` : `<p>计时：${min('think', '想')}，${min('write', '写')}，${min('fix', '改')}。考试是 5、30、5 分钟。</p>` : ''}
+    ${WRITE_BETTER.saidSay(p)}${p?.more?.spent !== undefined ? `<p>计时：写了 ${Math.round(p.more.spent / 60)} 分钟，给的时间是 ${limitOf(p, 'write') / 60} 分钟。</p>` : ''}${clock ? p.more.quick ? `<p>考试式整篇：${min('think', '想')}，${min('write', '写')}，${min('fix', '改')}。给的时间是 3、20、3 分钟。</p>` : `<p>计时：${min('think', '想')}，${min('write', '写')}，${min('fix', '改')}。考试是 5、30、5 分钟。</p>` : ''}
     ${pages[WARM]?.length ? `<h3>写前的小练习：<span lang="en">${drillOf(p ?? {})?.name ?? ''}</span></h3><div class="sheets">${inkSvg(pages[WARM], STRIP)}</div>` : ''}
     ${plans && exam ? `<h3>提纲</h3><div class="sheets">${inkSvg(pages[PLANS[0]], PAGE).replace('class="ink"', 'class="ink plain-ink"')}</div>` : plans ? `<h3>提纲</h3><div class="small-plan">${PLAN_BOXES[kind].map(([name], i) => `<section><p lang="en"><b>${name}</b></p>${inkSvg(pages[PLANS[i]], BOX)}</section>`).join('')}</div>` : ''}
     ${sheets.length ? `<h3>正文</h3><div class="sheets">${sheets.map(n => WRITE_BETTER.withMarks(pages, n)).join('')}</div>` : ''}

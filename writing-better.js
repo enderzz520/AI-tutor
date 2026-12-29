@@ -1,13 +1,14 @@
 // What happens after the writing: the child is the teacher and marks the text, looks at two samples, and makes one sentence better.
 // Nothing here is marked by the page, and nothing uses an AI. The page counts marks and sentences, compares words, and asks.
 // Rules first, so Node can test them. Then the screens of step 4, an old text made better, and "只看 3 处" for grown-ups. Everything sits in WRITE_BETTER; the store and the paper come from writing.js.
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./writing-pairs.js'), require('./writing.js'), { WRITE_BURST: require('./writing-burst.js') }, { addDays: require('./core.js').addDays });
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./writing-pairs.js'), require('./writing.js'), { WRITE_BURST: require('./writing-burst.js') }, { addDays: require('./core.js').addDays, writingRests: require('./core.js').writingRests });
 
 const WRITE_BETTER = (() => {
   // ---------- Rules ----------
   // The parts of step 4, one thing at a time. p.at is a place in this list. pen: marks on the paper. typed: taps on the sentences
   const isTyped = p => p.more?.mode === 'type', isStory = p => unitOf(p).kind === 'story';
   function stationsOf(p) {
+    if (p.more?.move && p.more.said) return ['stop', 'say', 'pair']; // by hand, since round six: the stops, the two sentences that matter most, one sentence again
     if (p.more?.move) return isTyped(p) ? ['look', 'part0', 'part1', 'part2', 'topic', 'pair'] : ['stop', 'part0', 'part1', ...(isStory(p) ? ['part2'] : []), 'cap', 'copy', 'pair']; // one thing to get better at: the last part
     // A text from before that
     const drill = drillOf(p) ? ['drill'] : [], swap = p.more?.drill?.id === 'words' ? [] : ['word']; // the practice “words” asks for the same. New parts go last: p.at is in the records
@@ -25,6 +26,10 @@ const WRITE_BETTER = (() => {
     const { count, parts, text } = p.more ?? {}, none = (parts ?? []).findIndex(x => x?.how === 'none');
     if (isTyped(p) ? sureOf(text ?? '').length : count?.stop !== undefined && tooFew(p, count.stop)) return isTyped(p) ? 'what to mend next' : 'to help you find the stops';
     if (!isTyped(p) && oddText(p, count)) return 'to read it with you';
+    if (p.more?.said) {
+      const { main = '', end = '' } = p.more.said, name = SAYS_TWO[unitOf(p).kind], odd = ['main', 'end'].find(k => unsure(p, k));
+      return !main.trim() || !end.trim() ? 'to read it with you' : odd ? `to help you with ${name[odd].name}` : sureOf(`${main}\n${end}`).length ? 'what to mend next' : null;
+    }
     if (!isTyped(p) && count?.cap === 0) return 'to help you find the capital letters';
     return none < 0 ? null : `to help you with ${PARTS[unitOf(p).kind][none].name}`;
   }
@@ -38,6 +43,31 @@ const WRITE_BETTER = (() => {
       { name: 'the problem', zh: '出了什么事', how: 'It tells us what goes wrong.', begin: 'But then …' },
       { name: 'the part where it is fixed', zh: '怎么解决', how: 'It tells us how the problem is fixed.', begin: 'At last, …' }],
   };
+  // The two sentences from the paper that matter most. The child types them, and the page asks about what they say before it looks at the spelling
+  const SAYS_TWO = {
+    opinion: { main: { name: 'your reason', zh: '理由句', head: 'Your best reason' }, end: { name: 'your ending', zh: '结尾句', head: 'Your last sentence' } },
+    story: { main: { name: 'the problem', zh: '出事的那句', head: 'The sentence where it goes wrong' }, end: { name: 'your ending', zh: '结尾句', head: 'Your last sentence' } },
+  };
+  const GOES_WRONG = /\b(?:but|suddenly|until|too|lost|los(?:e|es|ing)|br[eo]ak\w*|broke|broken|f[ae]ll|stuck|gone|missing|not|no|never|nobody|nothing|nowhere|cannot|scared|afraid|frightened|hurt|cr(?:y|ied|ying)|stole|stolen|crash\w*|ripped|tore|dropped|forgot|storm|trapped|locked|angry|empty|wrong|late|escaped|ran away|dark|flood\w*|fire|burn\w*|sank|sinking|leak\w*|chased|roared|screamed|disappeared|vanished|problem|trouble|sick)\b|n[’']t\b/i;
+  const STORY_ENDS = /\b(?:at last|finally|in the end|after that|from then|from that|now|home|again|never|always|every|ever|happy|happily|glad|proud|safe\w*|sorry|found|fixed|saved|together|friends?|won|smiled|laughed|hugged|better|asleep|bed|back|so|the end|learn(?:ed|t))\b|[!?”]$/i;
+  // What the page asks about one of them, once: [what it saw, the question, where to look]. Null: nothing to ask. It never says that something is wrong
+  function unsure(p, key) {
+    const said = p.more.said, text = (said[key] ?? '').trim(), plain = t => wordsOf(t ?? '').join(' ').toLowerCase(), words = [...mainWords(text)], topic = topicOf(p), near = words.some(w => topic.has(w)), question = unitOf(p).prompt ?? aboutOf(p)?.say ?? '';
+    if (wordsOf(text).length < 3 || strangeWords(text)) return ['I cannot read this sentence yet.', 'Is it just as you wrote it?', ''];
+    if (key === 'end' && plain(text) === plain(said.main)) return ['You typed this sentence two times.', 'What is your last sentence?', ''];
+    if (isStory(p)) {
+      if (key === 'main') return GOES_WRONG.test(text) ? null : ['Look at the problem.', 'Does something go wrong here?', 'Look for but, suddenly, lost or broke.'];
+      if (!STORY_ENDS.test(text)) return ['Look at your last sentence.', 'Does it tell us how the story ends?', ''];
+      const both = `${said.main} ${text}`; // most sentences of a story only say he, she or it
+      return [...mainWords(both)].some(w => topic.has(w)) || /\b(?:he|she|they|it|I|we|his|her|their|him|them)\b/i.test(both) || !question ? null : ['Look at your question again.', 'Is your story still about this?', `<i>${question}</i>`];
+    }
+    if (key === 'main') {
+      const why = saysWhy(text), at = text.indexOf(why), before = mainWords(why ? text.slice(0, at) : ''), fresh = why ? [...mainWords(text.slice(at + why.length))].filter(w => !before.has(w)) : words;
+      if (why && !fresh.length) return ['You began to say why.', 'Can you say more?', 'Tell us what will happen, or what we can do.'];
+      if (!why && !(fresh.length && (LINKS.test(text) || /\b(?:they|it|you|we|us|them)\b/i.test(text)))) return ['Look at your reason.', 'Does it say why?', 'Look for because, so or also.'];
+    } else if (!ENDS.test(text) && !/[!?]$/.test(text) && !near) return ['Look at your last sentence.', 'Does it finish your writing?', 'It tells the reader what you want.'];
+    return near || /\b(?:they|them|it|this|that|these|those)\b/i.test(text) || key === 'end' && /\b(?:you|your|us|me|we|our|my)\b/i.test(text) || !question ? null : ['Look at your question again.', 'Does this sentence go with it?', `<i>${question}</i>`];
+  }
   // Marks with the pen: every circle is one, also when it is drawn in two lines. Lines that touch or nearly touch belong together
   function countMarks(strokes) {
     const boxes = strokes.map(s => s.pts.reduce(([l, t, r, b], [x, y]) => [Math.min(l, x), Math.min(t, y), Math.max(r, x), Math.max(b, y)], [1e9, 1e9, -1e9, -1e9]));
@@ -101,10 +131,11 @@ const WRITE_BETTER = (() => {
   function didOf(p, text) {
     const all = sentencesOf(text), words = wordsOf(text), first = all[0]?.text ?? '', stops = all.filter(s => s.closed).length, topic = topicOf(p), out = [];
     if (!words.length || strangeWords(text)) return out;
-    const own = mainWords(unitOf(p).prompt ?? aboutOf(p)?.say ?? ''), word = words.find(w => [...mainWords(w)].some(x => topic.has(x) && own.has(x)));
-    if (word) out.push(`You wrote about “${word.toLowerCase()}”. That is in your ${isStory(p) && !unitOf(p).prompt ? 'plan' : 'question'}.`);
-    const begins = isStory(p) ? /^(?:One (?:day|night|morning|afternoon|evening)|Once|Long ago|Last (?:week|night|year|summer|winter|spring|autumn))\b/.exec(first) : /\bI (?:think|believe)\b/i.exec(first);
+    const own = mainWords(unitOf(p).prompt ?? aboutOf(p)?.say ?? ''), word = words.find(w => quotable(w) && [...mainWords(w)].some(x => topic.has(x) && own.has(x)));
+    if (word) out.push(`You wrote about “${quotable(word)}”. That is in your ${isStory(p) && !unitOf(p).prompt ? 'plan' : 'question'}.`);
+    const begins = isStory(p) ? /^(?:One (?:day|night|morning|afternoon|evening)|Once|Long ago|Last (?:week|night|year|summer|winter|spring|autumn))\b/.exec(first) : /\bI (?:think|believe)\b/.exec(first);
     if (begins) out.push(isStory(p) ? `You began with “${begins[0]}”. That is a good way to start a story.` : `You began with “${begins[0]}”. That tells us your idea.`);
+    else if (!isStory(p) && /\bi (?:think|believe)\b/i.test(first)) out.push('You began with your idea.'); // its small i is not held up as good
     out.push(stops > 1 ? `You wrote ${stops} sentences and ended them with a stop.` : `You wrote ${words.length} words.`);
     return out;
   }
@@ -142,12 +173,12 @@ const WRITE_BETTER = (() => {
   }
   // ---------- For Today ----------
   // The next small step of the Writing door: { id, say, minutes, doneToday }. A button with data-do="write" (or openWriting() and render()) opens exactly this step.
-  // burst: ten minutes in one go, about once a week (writing-burst.js). A whole text like in a test is 15 minutes in Today (data-steps="1" on the button), and 26 when the child opens the door.
+  // burst: five minutes in one go, once a week, on a day between two steps of a text (writing-burst.js). A whole text like in a test is 15 minutes in Today (data-steps="1" on the button), and 26 when the child opens the door.
   // When the step is finished, the page goes home, and the log has a new entry with door 'write' and done: true. Then doneToday is true. “Stop for today” in the middle of step 3 does the same, and the next step is 'write' again.
-  // what: 'text' leaves the ten minutes out, for a child who picked the text
+  // what: 'text' leaves the five minutes out, for a child who picked the text
   function nextWriting(state, today, what) {
     const doneToday = state.log.some(e => e.door === 'write' && e.done && e.date === today), step = (id, say, minutes) => ({ id, say, minutes, doneToday }), open = openPiece(state.writing);
-    if (what !== 'text' && WRITE_BURST.due(state.writing, today)) return step('burst', 'Write for 10 minutes', WRITE_BURST.minutes(state.writing));
+    if (what !== 'text' && (WRITE_BURST.openOne(state.writing) || WRITE_BURST.due(state.writing, today) && writingRests(state, today))) return step('burst', 'Write in one go', WRITE_BURST.minutes(state.writing));
     if (testNext(state.writing, today)) return step('test', 'Write a whole text', 15);
     const long = () => LENGTHS[lengthOf(WRITING_UNITS.find(u => u.id === nextUnit(state.writing, today)))];
     if (!open) return dueAgain(state.writing, today) ? step('again', `Make one old sentence better. Then get ready to write ${long()}`, 7) : step('look', `Get ready to write ${long()}`, 7);
@@ -156,16 +187,16 @@ const WRITE_BETTER = (() => {
     if (open.step === 2) return step('plan', 'Plan your writing', 7);
     // Against the clock: the time that is left, and the five minutes to check. So one that was left in the middle fits into Today again
     if (open.step === 3) return step('write', 'Write your text', open.more?.spent !== undefined ? Math.max(3, Math.ceil((limitOf(open, 'write') - open.more.spent) / 60)) : open.more?.clock ? Math.max(5, Math.ceil((limitOf(open, 'write') - open.more.clock.write) / 60)) + limitOf(open, 'fix') / 60 : { 1: 8, 2: 12, 3: 15 }[unitOf(open).level]);
-    return step('check', 'Be the teacher', stationsOf(open).length - open.at > 2 ? 10 : 5);
+    return step('check', 'Be the teacher', open.more?.move && !isTyped(open) && !open.more.copy ? open.at ? 5 : 8 : stationsOf(open).length - open.at > 2 ? 10 : 5); // by hand: two minutes for the stops, four for the two sentences, two for the new one
   }
-  // When the child opens the door and something new would begin: what there is, the best one first, each { what, say, minutes }. Only one before the first text is finished, or when the ten minutes were done today. Null: one that was begun waits, and it is finished first
+  // When the child opens the door: what there is, the best one first, each { what, say, minutes }. Only one before the first text is finished, or when the short one was done today.
+  // Null: nothing to pick. The short one was begun, or a text was begun and the short one of this week is done
   function doorChoices(state, today) {
-    const pieces = state.writing, due = WRITE_BURST.due(pieces, today), burst = { what: 'burst', say: 'Write in one go. Do not stop.', minutes: 10 };
-    const half = WRITE_BURST.openOne(pieces) && openPiece(pieces); // both were begun, before the ten minutes waited for the other text
-    if (!half && (openPiece(pieces) || WRITE_BURST.openOne(pieces))) return null;
+    const pieces = state.writing, open = openPiece(pieces), begun = WRITE_BURST.openOne(pieces), due = WRITE_BURST.due(pieces, today), short = { what: 'burst', say: 'Write in one go. Do not stop.', minutes: WRITE_BURST.minutes(pieces) };
+    if (open ? !due : begun) return null;
     const next = nextWriting(state, today, 'text'), text = { what: 'text', ...next.id === 'test' ? { say: 'Write a whole text today', minutes: 26 } : { say: next.say, minutes: next.minutes } };
     if (!pieces.some(p => p.date && unitOf(p)) || pieces.some(p => WRITE_BURST.is(p) && p.date === today)) return [text];
-    return due && !half ? [burst, text] : [text, burst];
+    return due && !open ? [short, text] : [text, short];
   }
   // ---------- For grown-ups: three places to look at ----------
   // Each: [what to do, a right one, a wrong one, the buttons from the weakest to the best]. The number of the button is what is kept
@@ -191,17 +222,25 @@ const WRITE_BETTER = (() => {
   // For the list of everything on the parent page: [what, how often]
   function doneRows(pieces) {
     const n = has => { const all = pieces.filter(p => has(p.more ?? {})).length; return all ? `${all} 篇` : ''; };
-    return [['自己圈句号、勾大写（手写的）', n(m => m.count?.stop || m.count?.cap)], ['自己找理由和结尾，或故事的几部分', n(m => m.parts?.length)], ['和两段短范文比，改好自己的一句', n(m => m.pair?.like !== undefined)], ['开新的一篇以前，先改上一篇的一句', n(m => m.again?.date)], ['手写的，打最长的 2 句给网页查', n(m => m.copy)], ['10 分钟一口气写', n(m => m.spent !== undefined && !m.quick)], ['大人看过这一招（以前是只看 3 处）', n(m => m.three || m.move?.seen !== undefined)]];
+    return [['自己圈句号、勾大写（手写的）', n(m => m.count?.stop || m.count?.cap)], ['自己找理由和结尾，或故事的几部分', n(m => m.parts?.length)], ['和两段短范文比，改好自己的一句', n(m => m.pair?.like !== undefined)], ['开新的一篇以前，先改上一篇的一句', n(m => m.again?.date)], ['手写的，把理由句（或出事的那句）和结尾句打给网页查', n(m => m.said?.main || m.copy)], ['一口气写的短文', (all => all ? `${all} 篇` : '')(pieces.filter(WRITE_BURST.is).length)], ['大人看过这一招（以前是只看 3 处）', n(m => m.three || m.move?.seen !== undefined)]];
   }
 
   // For the top of the part on the parent page: how long the texts are now, and what the last one was about
   const moveSay = pieces => { const last = pieces.findLast(p => unitOf(p) && p.more?.move), level = longestYet(pieces); return `<p><b>现在写到「${['4 句', '8 句', '三段'][level - 1]}」这一级。</b>${last ? `最近一篇练的是：${WRITING_MOVES[last.more.move.id].zh}。` : ''}</p>`; };
 
-  const rules = { moveSay, oddText, askBack, askPen, didOf, doorChoices, seen, doneRows, stationsOf, plannedOf, tooFew, leftOver, PARTS, countMarks, mainWords, sameReason, offTopic, pairOf, WHAT, NEXT, nextStep, dueAgain, againWhat, nextWriting, THREE, threeDone, threeResult };
+  // For grown-ups: what the page could see in the two sentences
+  function saidZh(p, key) {
+    const text = p.more.said[key] ?? '', odd = unsure(p, key), story = isStory(p);
+    if (odd) return `${{ 'What is your last sentence?': '和上一句打成了同一句', 'Can you say more?': '说了 because，后面的理由还很空，请问孩子：Why?', 'Does it say why?': '网页没看出「为什么」，请问孩子：Why?', 'Does something go wrong here?': '网页没看出哪里出了事，请孩子讲给您听', 'Does it tell us how the story ends?': '网页没看出故事怎么收尾，请孩子讲给您听', 'Does it finish your writing?': '网页没看出这是结尾，请孩子讲给您听' }[odd[1]] ?? (/^I cannot/.test(odd[0]) ? '网页读不懂这句，请孩子念给您听' : '网页没看出和题目的关系，请孩子讲给您听')}`;
+    return key === 'end' ? '看起来是结尾' : story ? '看得出这里出了事' : saysWhy(text) ? '用 because 说出了理由' : '看起来说了理由，没有用 because';
+  }
+
+  const rules = { SAYS_TWO, unsure, saidZh, moveSay, oddText, askBack, askPen, didOf, doorChoices, seen, doneRows, stationsOf, plannedOf, tooFew, leftOver, PARTS, countMarks, mainWords, sameReason, offTopic, pairOf, WHAT, NEXT, nextStep, dueAgain, againWhat, nextWriting, THREE, threeDone, threeResult };
   if (typeof document === 'undefined') return rules;
 
   // ---------- Step 4 on the screen ----------
   // sub: where the child is inside one part. It starts again after the page was closed; the marks and the words are kept
+  let saidNotes = null, saidAsked = new Set(), saidTimes = {}, saidLooks = 0; // the two sentences by hand: what the page says under each, what it asked already, how often it said a mistake, how often it looked
   let copySkip = [], copySaid = ''; // the two sentences that are typed: what stays as it is, and what the page said last
   let looks = 0; // how often the child counted the stops, or the capital letters, of this text and they did not fit
   let asked = new Set(), sure = null; // the sentences that the page asked about, and the question that is on the screen
@@ -217,18 +256,21 @@ const WRITE_BETTER = (() => {
 
   // Gets the part ready that comes now. Called when the text is opened and after every part
   function enter(p) {
-    if (!again && p.step === 4 && !p.at && !isTyped(p)) (p.more ??= {}).copy ??= ''; // every text by hand: the child types its two longest sentences, and the page can read those
+    if (!again && p.step === 4 && !p.at && !isTyped(p)) if (p.more?.move && !p.more.copy) p.more.said ??= {}; else (p.more ??= {}).copy ??= ''; // every text by hand: the child types two sentences, and the page can read those. Without move: a text from before that
+    saidNotes = null; saidAsked = new Set(); saidTimes = {}; saidLooks = 0;
     copySkip = []; copySaid = '';
     short = false; pick = null; asked = new Set(); sure = null; looks = 0;
     let at = here(p);
     if (at === 'topic' && !offTopic(p)) { p.at++; at = here(p); }
     if (at === 'look' || !at) { sub = ''; if (!isTyped(p)) paper('page-0'); return; }
-    if (at === 'copy') { sub = 'copy'; paper('page-0'); return; }
+    if (at === 'copy' || at === 'say') { sub = at; paper('page-0'); return; }
     if (at !== 'pair') { sub = at === 'topic' ? 'ask' : 'mark'; if (at === 'word') { was = p.more?.text ?? ''; if (!isTyped(p)) before = greens(); } if (!isTyped(p)) paper(['drill', 'word'].includes(at) ? 'page-0' : `${at.startsWith('part') ? partName(p) : at}-0`); return; }
     const r = recordOf(p), typed = isTyped(p);
+    if (isSaid(p)) { sub = r.like === undefined ? 'pick' : 'new'; paper(NEW()); return; }
     sub = !again && r.like === undefined ? 'pick' : (typed ? !r.old : !marksOf(OLD()).length) ? 'old' : 'new';
     if (!typed) paper(sub === 'new' ? NEW() : `${OLD()}-0`);
   }
+  const isSaid = p => !again && !!p.more?.said && !isTyped(p);
   function forward(p) { p.at++; enter(p); }
 
   const go = (act, text, ready) => `<button class="go" data-do="${act}" ${ready === undefined ? '' : `data-ready ${ready ? '' : 'disabled'}`}>${text}</button>`, plain = (act, text) => `<button data-do="${act}">${text}</button>`;
@@ -247,14 +289,14 @@ const WRITE_BETTER = (() => {
     if (sub === 'mark') return says(progress(), kind === 'stop' ? 'You are the teacher. Circle every stop.' : 'Tick every capital letter that begins a sentence.', `${kind === 'stop' ? 'Look for . and ? and !' : 'Do not tick small letters.'} <b id="tally">${tally(kind)}</b>`, go('counted', 'That is all'));
     const mend = kind === 'stop' ? 'Put in a stop' : 'Mend a letter';
     // Looked twice, and it still does not fit: that is enough for a child alone. The number is on the parent page (stopsSay, marksSay)
-    if (looks > 1) return says('', 'You looked two times. That is enough.', 'A grown-up can look at this with you later.', go('forward', 'Go on'), plain('mend', mend));
+    if (looks > 1) return says('', 'You looked two times. Go on now.', 'A grown-up can look at this with you later.', go('forward', 'Go on'), plain('mend', mend));
     if (sub === 'ask') return says('', 'Show this to a grown-up, now or later.', kind === 'stop' ? 'Read it to them and listen for the stops.' : 'Look for the capital letters together.', go('forward', 'Go on'), plain('mend', mend));
     // Too few stops say nothing about the capital letters. Then the plan counts, so 0 is never enough
     const byPlan = kind === 'stop' || tooFew(p, stops), low = n < (byPlan ? plan : stops), stuck = kind === 'stop' ? tooFew(p, n) : n === 0;
     const first = !byPlan ? `You found ${many(stops, STOPS.stop)}.` : stageOf(p) === 3 ? `A text like this needs ${plan} sentences or more.` : `You need ${plan} sentences or more.`;
     if (kind === 'stop' && oddText(p, { stop: n, lines: linesNow() })) return says(progress(), `${linesSay()} You found ${many(n, STOPS.stop)}.`, 'Read it out loud, one word after the other. Can you read it all?', go('mend', 'Write more, or put in a stop'), plain('askGrownUp', 'Ask a grown-up to look'));
     const found = kind === 'stop' ? `You found ${many(n, STOPS.stop)}.` : `You ticked ${many(n, STOPS.cap)}.`;
-    return says(progress(), `${first} ${found}`, !low ? byPlan ? 'That is enough for your plan.' : 'That is one for every stop.' : kind === 'stop' ? 'Where does your voice stop?' : n ? 'Which sentence begins with a small letter?' : 'Look at the first letter after every stop.',
+    return says(progress(), `${first} ${found}`, !low ? 'I can only count. I cannot read your writing.' : kind === 'stop' ? 'Where does your voice stop?' : n ? 'Which sentence begins with a small letter?' : 'Look at the first letter after every stop.',
       ...low ? [go('mend', mend), stuck ? plain('askGrownUp', 'Ask a grown-up to look') : plain('forward', 'They are all there')] : [go('forward', 'Go on')]);
   }
   // Do the marks not fit the plan, the paper or the stops?
@@ -292,14 +334,16 @@ const WRITE_BETTER = (() => {
     return inkSvg(kept.pages[`page-${name.split('-')[1]}`], [w, h, to - from + 1]).replace(`viewBox="0 0 ${w} ${h}"`, `viewBox="0 ${from * high} ${w} ${h}" data-rows="${to - from + 1}"`);
   }
   const words = text => `<p class="own-words">${text}</p>`;
+  // The first lines of the paper, or the whole page when the sentence was not typed
+  const firstRows = whole => { const [w, h, rows] = PAGE, high = h / rows; return whole ? inkSvg(kept.pages['page-0'], PAGE) : inkSvg(kept.pages['page-0'], [w, high * 2, 2]).replace('<svg ', '<svg data-rows="2" '); };
   function rewriteView(p) {
-    const r = recordOf(p), typed = isTyped(p), old = typed ? words(r.old) : oldRows(), done = sub === 'both';
+    const r = recordOf(p), typed = isTyped(p), old = typed || r.old ? words(r.old) : isSaid(p) ? firstRows(whatOf(p) !== 'open') : oldRows(), done = sub === 'both';
     hears(done ? '' : nextLine(p));
     const now = typed ? done ? words(r.now) : `<textarea id="better" aria-label="Your new sentence" maxlength="900" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Write it here.">${r.now ?? ''}</textarea>`
       : done ? inkSvg(kept.pages[NEW()], STRIP) : `<div class="pad ruled" data-sheet="${STRIP}" style="--rows:${STRIP[2]}"></div>`;
     const swap = done && typed && !again && (p.more.text ?? '').split(r.old).length === 2 ? plain('swap', 'Put it in my writing') : '';
     return writer(`rewrite ${done ? 'both' : ''} ${typed ? 'typed-one' : ''}`, `<p class="says ${short ? 'again' : ''}" role="status">${done ? 'Read both out loud. What is better now?' : short ? more : nextLine(p)}</p>
-      <div class="old-new"><section><h2>Before</h2>${old}</section><section class="now-side"><h2>Now</h2>${done || typed ? '' : inkTools('<p></p>')}${now}</section></div>`, `${swap}${done ? go(again ? 'againDone' : 'forward', again ? 'I am finished' : 'Go on') : go('wroteBetter', 'I wrote it', betterReady())}`);
+      ${isSaid(p) ? `<p class="like-this">${HIGHLIGHT(pairOf(p).strong)}</p>` : ''}<div class="old-new"><section><h2>Before</h2>${old}</section><section class="now-side"><h2>Now</h2>${done || typed ? '' : inkTools('<p></p>')}${now}</section></div>`, `${swap}${done ? go(again ? 'againDone' : 'forward', again ? 'I am finished' : 'Go on') : go('wroteBetter', 'I wrote it', betterReady())}`);
   }
   const betterReady = () => isTyped(piece) ? !!recordOf(piece).now?.trim() : hasInk(NEW());
   const HIGHLIGHT = text => text.replace(/\*([^*]+)\*/g, '<mark>$1</mark>');
@@ -312,6 +356,20 @@ const WRITE_BETTER = (() => {
       <footer>${shown ? go('toOld', 'Show me my writing') : ''}</footer>`);
   }
 
+  // The reason (or the problem) and the ending, typed from the paper. One thing under each: first what it says, then the spelling. The green pen mends the paper next to it
+  function saidNote(p, key) {
+    if (!saidAsked.has(key)) { saidAsked.add(key); const odd = unsure(p, key); if (odd) return { open: true, say: `${odd[0]} ${odd[1]}`, more: odd[2] }; }
+    const text = p.more.said[key], fix = fixesOf(text, { least: 0 }).find(f => !COULD_BE.test(f.key) && (saidTimes[f.key] ?? 0) < 2);
+    if (fix) { const n = saidTimes[fix.key] = (saidTimes[fix.key] ?? 0) + 1; return { open: true, say: fix.say, more: n > 1 ? fix.help : '' }; }
+    return { say: !unsure(p, key) && praisesOf(text)[0]?.say || 'I found nothing to mend here.' };
+  }
+  function sayView(p) {
+    const said = p.more.said, two = SAYS_TWO[unitOf(p).kind], open = saidNotes && ['main', 'end'].some(k => saidNotes[k].open), more = open && saidLooks < 4;
+    const top = short ? 'Type both sentences first.' : !saidNotes ? 'Find these two sentences. Type them just as you wrote them.' : open ? 'Mend it here. Then mend your paper with the green pen.' : 'I can only check a few things. A grown-up can find more.';
+    hears(`${top} ${saidNotes ? '' : `${two.main.head}. ${two.end.head}.`} ${['main', 'end'].map(k => saidNotes ? `${saidNotes[k].say} ${saidNotes[k].more ?? ''}` : '').join(' ')}`);
+    const box = k => `<label class="said"><b>${two[k].head}</b><textarea data-said="${k}" maxlength="300" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Type it here.">${said[k] ?? ''}</textarea></label>${saidNotes ? `<p class="note ${saidNotes[k].open ? 'open' : ''}">${saidNotes[k].say}${saidNotes[k].more ? ` ${saidNotes[k].more}` : ''}</p>` : ''}`;
+    return paperView(p, `<div class="saying"><p class="${short ? 'ask nudge' : 'ask'}" role="status">${top}</p>${box('main')}${box('end')}<div class="copy-buttons">${!saidNotes ? go('saidBoth', 'I typed them') + (short ? plain('forward', 'Not now') : '') : more ? go('saidAgain', 'Look again') + plain('forward', 'Go on') : go('forward', 'Go on')}</div></div>`);
+  }
   // The two longest sentences from the paper with the keyboard, and the page reads them by the fixed rules
   const copyFix = p => fixesOf(p.more.copy ?? '', { least: 0 }).filter(f => !COULD_BE.test(f.key) && !copySkip.includes(f.key))[0];
   function copyView(p) {
@@ -328,6 +386,7 @@ const WRITE_BETTER = (() => {
     if (!at || at === 'look') return null; // writing.js has these two
     if (at === 'pair') return sub === 'pick' || sub === 'told' ? pairView(p) : sub === 'old' ? typed ? tapSheet(p, oldPanel(p)) : markPaper(p, oldPanel(p)) : rewriteView(p);
     if (at === 'copy') return copyView(p);
+    if (at === 'say') return sayView(p);
     if (at === 'topic') return typeView(p, sub === 'mend' ? says(progress(), 'Mend it now.', `Write about this: <i>${aboutOf(p).say}</i>`, go('forward', 'Go on')) : says(progress(), 'Is your text still about this?', `<i>${offTopic(p)}</i>`, go('forward', 'Yes, it is'), plain('mend', 'No. I will mend it')));
     if (at === 'drill') { const d = drillOf(p), panel = says(progress(), d.find, d.how, go('forward', 'I checked this')); return typed ? typeView(p, panel) : paperView(p, panel); }
     if (at === 'word') { const panel = says(short ? 'Change one word first.' : '', 'Swap one plain word.', `Find a word like went, said, nice or big. ${typed ? 'Change it to a stronger one.' : 'Cross it out and write a stronger one.'} Ask:<br>${isStory(p) ? 'How did it move?<br>How did it sound?<br>How did it look or feel?' : 'What kind is it?<br>How big is it, or how many?<br>How does it look or feel?'}`, go('swapped', 'I swapped it'), plain('forward', 'Not now')); return typed ? typeView(p, panel) : paperView(p, panel); }
@@ -346,7 +405,7 @@ const WRITE_BETTER = (() => {
     return low < PAGE[1] * 4 / PAGE[2] || p.pages >= MOST_PAGES ? n : p.pages++;
   }
   const actions = {
-    counted() { const p = piece, at = here(p); ((p.more ??= {}).count ??= {})[at] = total(at); if (at === 'stop') p.more.count.lines = linesNow(); sub = 'counted'; looks += offCount(p, at); },
+    counted() { const p = piece, at = here(p); ((p.more ??= {}).count ??= {})[at] = total(at); if (at === 'stop') p.more.count.lines = linesNow(); sub = 'counted'; const off = offCount(p, at); looks += off; if (isSaid(p) && !off) forward(p); }, // the numbers fit: nothing to say, and it was not read, so no praise
     askGrownUp() { sub = 'ask'; },
     mend() { sub = 'mend'; if (!isTyped(piece)) paper(`page-${pageAt.split('-')[1]}`); },
     count() { sub = 'mark'; paper(`${here(piece)}-${pageAt.split('-')[1]}`); },
@@ -372,19 +431,24 @@ const WRITE_BETTER = (() => {
     },
     swapped() { short = isTyped(piece) ? (piece.more.text ?? '').trim() === was.trim() : greens() <= before; if (!short) forward(piece); },
     leaveOut() { keepPart('none'); forward(piece); },
-    like({ n }) { recordOf(piece).like = Number(n); sub = 'told'; },
+    like({ n }) {
+      const p = piece, r = recordOf(p), what = whatOf(p); r.like = Number(n); sub = 'told';
+      if (isSaid(p)) { const old = what === 'open' ? '' : p.more.said[what === 'end' ? 'end' : 'main']?.trim(); if (old) r.old = old; sub = 'new'; paper(NEW()); } // straight on: the sentence is there already
+    },
     toOld() { enter(piece); },
     chosen() { if (isTyped(piece)) recordOf(piece).old = choices(piece)[pick].slice(0, 900); sub = 'new'; pick = null; if (!isTyped(piece)) paper(NEW()); },
-    wroteBetter() { short = isTyped(piece) ? wordsOf(recordOf(piece).now).length < 3 : noSentence(strokes); if (short) return; sub = 'both'; strokes = []; },
+    wroteBetter() { short = isTyped(piece) ? wordsOf(recordOf(piece).now).length < 3 : noSentence(strokes); if (short) return; if (isSaid(piece)) { forward(piece); return; } sub = 'both'; strokes = []; },
     swap() { const r = recordOf(piece); piece.more.text = keepText(piece.more.text.replace(r.old, () => r.now)); forward(piece); },
     againDone() { piece.more.again.date = today(); again = false; openWriting({ what: 'text' }); }, // and now the new text
+    saidBoth() { const { main = '', end = '' } = piece.more.said; short = [main, end].some(t => wordsOf(t).length < 3); if (!short) actions.saidAgain(); },
+    saidAgain() { saidLooks++; saidNotes = { main: saidNote(piece, 'main'), end: saidNote(piece, 'end') }; },
     copied() { short = fewWords(piece.more.copy ?? '') || wordsOf(piece.more.copy).length < 8; if (!short) { sub = 'looked'; copySaid = ''; } },
     copyAgain() { const f = copyFix(piece); copySaid = f?.key ?? copySaid; },
     copyLeave() { const f = copyFix(piece); copySkip.push(f.key); },
     copyGreen() { sub = 'green'; paper(pageAt); },
   };
   function keepPart(how) { const p = piece, text = isTyped(p) && pick !== null ? { text: choices(p)[pick].slice(0, 300) } : {}; ((p.more ??= {}).parts ??= [])[partAt(p)] = { how, ...text }; }
-  document.addEventListener('input', e => { if (e.target.id === 'copy') { piece.more.copy = keepText(e.target.value).slice(0, 900); save(); } if (e.target.id === 'better') { recordOf(piece).now = keepText(e.target.value).slice(0, 900); enough(); save(); } });
+  document.addEventListener('input', e => { const key = e.target.dataset?.said; if (key) { piece.more.said[key] = keepText(e.target.value).replace(/\s+/g, ' ').slice(0, 300); save(); } if (e.target.id === 'copy') { piece.more.copy = keepText(e.target.value).slice(0, 900); save(); } if (e.target.id === 'better') { recordOf(piece).now = keepText(e.target.value).slice(0, 900); enough(); save(); } });
 
   // On the parent page: the child read this text to a grown-up
   document.addEventListener('click', e => { const b = e.target.closest?.('[data-seen]'), p = b && state.writing.find(p => p.id === b.dataset.seen); if (p) { (p.more ??= {}).read = true; save(); render(); } });
@@ -417,6 +481,12 @@ const WRITE_BETTER = (() => {
     (parts ?? []).forEach((x, i) => x && out.push(`${all[i].zh}：${{ found: '找到了', added: '检查时补写的', none: '没找到' }[x.how]}`));
     return stopsSay(p) + (out.length ? `<p class="child-marks">孩子自己检查的：${out.join('；')}。${isTyped(p) ? '' : '紫色是孩子做的记号，绿色是检查时补的字。'}</p>` : '');
   }
+  // The two sentences that matter most, first on the page
+  function saidSay(p) {
+    if (!p?.more?.said?.main && !p?.more?.said?.end) return '';
+    const two = SAYS_TWO[unitOf(p).kind];
+    return `<h3>最要紧的两句（孩子从纸上打下来的）</h3>${['main', 'end'].filter(k => p.more.said[k]?.trim()).map(k => `<p><b>${two[k].zh}</b>：${saidZh(p, k)}。</p>${typedMarks(p.more.said[k])}`).join('')}`;
+  }
   // The sentence that was written again, old and new
   function betterSay(p, pages) {
     const strip = name => pages[name]?.length ? inkSvg(pages[name], STRIP) : '';
@@ -443,7 +513,7 @@ const WRITE_BETTER = (() => {
       side = `${head}先夸一句</p><p class="how">${say(praise)}</p>${head}${next ? '再改一处，只改这一处' : list.length > 1 ? '三处都好' : '这一招用上了'}</p><p class="how">${next ? say(next) : '今天不用改了。'}</p>
         ${next ? `<p class="how">${drill ? '下一篇开头的小练习，会练这一样。' : '下一篇换一招。'}${lesson ? `首页 Lessons 里的小课「${lesson.zh}」正好教这个，约 ${lesson.minutes} 分钟。` : ''}</p>` : ''}<button class="go" data-do="closeDesk">好了</button><button class="plain-button" data-do="threeAgain">重新看一遍</button>`;
     }
-    return `<div class="marking three"><section class="sheet-text">${marksSay(p)}${sheetOf(p, pages)}</section><aside>${side}<button class="plain-button" data-do="table">想细看（7 个方面的对照表）</button></aside></div>`;
+    return `<div class="marking three"><section class="sheet-text">${saidSay(p)}${marksSay(p)}${sheetOf(p, pages)}</section><aside>${side}<button class="plain-button" data-do="table">想细看（7 个方面的对照表）</button></aside></div>`;
   }
   const deskMore = {
     three({ n }) { const p = desk.texts[0]; if (p.more?.move) { p.more.move.seen = Number(n); if (p.more.move.id === 'why') (p.more.three ??= {}).parts = Number(n); desk.at = 3; return; } /* three.parts: the small lesson about reasons looks there */ ((p.more ??= {}).three ??= {})[THREE[desk.at].id] = Number(n); desk.at = threeDone(p) ? 3 : desk.at + 1; },
@@ -451,7 +521,7 @@ const WRITE_BETTER = (() => {
     threeAgain() { desk.at = 0; },
     table() { openDesk('marks', desk.texts[0].id); },
   };
-  return { ...rules, markPaper, toGo, enter, view, changed, actions, deskMore, openAgain, lostAgain, letGo, isAgain: () => again, endAgain() { again = false; }, withMarks, marksSay, betterSay, typedMarks, threeView };
+  return { ...rules, markPaper, toGo, enter, view, changed, actions, deskMore, openAgain, lostAgain, letGo, isAgain: () => again, endAgain() { again = false; }, withMarks, marksSay, saidSay, betterSay, typedMarks, threeView };
 })();
 
 if (typeof module !== 'undefined') module.exports = WRITE_BETTER;
