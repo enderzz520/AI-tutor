@@ -14,7 +14,7 @@ const [name = 'webkit', size = 'landscape', folder = path.join(os.tmpdir(), 'clo
 (async () => {
   fs.mkdirSync(folder, { recursive: true });
   const browser = await playwright[name].launch(name === 'chromium' ? { args: ['--mute-audio'] } : {}), context = await browser.newContext({ viewport: SIZES[size], hasTouch: true }), page = await context.newPage(), problems = [], kinds = {};
-  page.on('pageerror', e => problems.push(e.message)); page.on('console', m => { if (m.type() === 'error') problems.push(m.text()); });
+  page.on('pageerror', e => problems.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Origin null/.test(m.text())) problems.push(m.text()); }); // a page opened by double click cannot fetch
   const shot = what => page.screenshot({ path: path.join(folder, `${name}-${size}-${what}.png`) });
   // Everything can be tapped without scrolling on an iPad, and nothing hangs off the page
   const fits = async what => { const bad = await page.evaluate(phone => [...document.querySelectorAll('button')].filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1 || !phone && r.bottom > innerHeight + 1 || b.scrollWidth > b.clientWidth + 1 && !b.querySelector('svg'); }).map(b => b.textContent), size === 'phone'); if (bad.length) problems.push(`${what}: ${bad}`); };
