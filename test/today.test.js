@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const C = require('../core.js');
 const T = require('../topics.js');
 const { WORD_GROUPS, WORDS } = require('../words.js');
-const { live, writeTest, seeded, loadLessons } = require('../tools/pretend-child.js');
+const { live, seeded, loadLessons } = require('../tools/pretend-child.js');
 loadLessons();
 
 const START = '2027-02-01', on = n => C.addDays(START, n), SEEDS = [1, 2, 3, 4, 5], copy = structuredClone;
@@ -222,31 +222,18 @@ test('every week: writing two or three times, a story, reading aloud, and nothin
     }
   }
 });
-// 60 days. Gives the days on which the home page points to the Writing door, for a child who then goes there or never does
-function doorChild(goes, p, seed) {
-  const s = C.newState(), rng = seeded(seed), sent = [];
-  let today = 0;
-  for (let d = 0; d < 60; d++) {
-    const before = C.nextDoor(s, on(d)), { items } = live(s, on(d), () => rng() < p, rng);
-    today += items.filter(i => i.kind === 'writing').length;
-    if (before === 'write') {
-      sent.push(d);
-      assert.ok(items.at(-1).calm && items.at(-1).kind !== 'writing', 'Today ends with listening or reading then');
-      if (goes) writeTest(s, on(d), rng);
-      assert.equal(C.nextDoor(s, on(d)), 'write', 'the same all day');
-    } else assert.notEqual(C.nextDoor(s, on(d)), 'write', `day ${d}`);
-  }
-  return { s, sent, today, wrote: s.log.filter(e => e.door === 'write' && e.done).length };
-}
-test('a text like in a test waits a week behind the Writing door. A child who never goes there still writes twice a week, one who goes there writes it', () => {
+// Round four: before, it waited a week behind the Writing door (25 minutes), and a child who never went there got it in four steps and without a clock.
+// That week had no writing in Today at all. Now Today has a shorter one, 15 minutes to write and the check on another day, so it does not wait
+test('a text like in a test is short enough for Today: it does not wait behind the Writing door, and it is against the clock', () => {
   for (const p of [1, .8, .45]) for (const seed of [1, 2]) {
-    const never = doorChild(false, p, seed), goes = doorChild(true, p, seed), film = r => r.s.writing.find(x => x.unit === 'film');
-    assert.ok(never.today >= 16 && never.today <= 24, `${never.today} times`);
-    assert.ok(film(never).date && !film(never).more.quick && !film(never).more.clock, 'the same text in four steps');
-    if (p < .5) continue; // often wrong: a small lesson goes ahead of the Writing door, as it does for every text against the clock
-    assert.ok(never.sent.length >= 3 && never.sent.at(-1) - never.sent[0] < 7, `the days ${never.sent}`);
-    assert.ok(goes.sent.length === 1 && film(goes).date === on(goes.sent[0]) && film(goes).more.quick, `${goes.sent}`);
-    assert.ok(goes.wrote >= 16, `${goes.wrote} times`);
+    const s = C.newState(), rng = seeded(seed); let today = 0;
+    for (let d = 0; d < 60; d++) {
+      assert.notEqual(C.nextDoor(s, on(d)), 'write', `day ${d}`);
+      today += live(s, on(d), () => rng() < p, rng).items.filter(i => i.kind === 'writing').length;
+    }
+    const film = s.writing.find(x => x.unit === 'film');
+    assert.ok(today >= 16 && today <= 24, `${today} times`);
+    assert.ok(film.more.quick && film.more.spent > 0 && !film.more.clock && (film.date || film.step === 4), JSON.stringify(film.more));
   }
 });
 test('no sentence was written yet and none is open: Today begins on every day, with a story at its end in the place of the sentence', () => {
