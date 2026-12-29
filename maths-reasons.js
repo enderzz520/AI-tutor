@@ -1,6 +1,6 @@
 // Once a week in Today: one maths question about why, not how many. The first sentence is true. Which of four sentences is the reason?
 // The wrong ones are of three sorts: true, but no reason; only says it again; not true. Every one of them says so in its why. All numbers are new each time.
-// Only about a point the child has begun and did not get wrong the last time. It is for thinking: it changes no record of the point (extra, see record in core.js).
+// Only about a point the child has begun, and first about those that were right the last time. It is for thinking: it changes no record of the point (extra, see record in core.js).
 // state.reason: { date, ids }: when the last one was answered, and which kinds came lately. Older records do not have it.
 if (typeof module !== 'undefined') Object.assign(globalThis, { PICTURES: require('./pictures.js') });
 const MATHS_REASONS = (() => {
@@ -91,9 +91,10 @@ const MATHS_REASONS = (() => {
   function item(state, today, rng) {
     const old = state.reason;
     if (old && (Date.parse(today) - Date.parse(old.date)) / 864e5 < WEEK) return null;
-    const open = KINDS.filter(k => state.topics[k.topic]?.stage > 0), ids = old?.ids ?? [];
-    if (!open.length) return null;
-    const list = open.sort((a, b) => ids.lastIndexOf(a.id) - ids.lastIndexOf(b.id)), fresh = list.filter(k => !ids.includes(k.id)), { id, topic } = fresh.length ? oneOf(rng, fresh) : list[0]; // the one from longest ago
+    const ids = old?.ids ?? [], begun = KINDS.filter(k => state.topics[k.topic]), fresh = begun.filter(k => !ids.includes(k.id)), right = fresh.filter(k => state.topics[k.topic].stage > 0);
+    if (!begun.length) return null;
+    // A new kind the child got right the last time, or else a new one the child has begun, or else the one from longest ago
+    const { id, topic } = right.length ? oneOf(rng, right) : fresh.length ? oneOf(rng, fresh) : begun.sort((a, b) => ids.lastIndexOf(a.id) - ids.lastIndexOf(b.id))[0];
     return { kind: 'made', id: topic, level: state.topics[topic].level, extra: true, reason: id, ...make(id, rng) };
   }
   const note = (state, id, today) => { state.reason = { date: today, ids: [...(state.reason?.ids ?? []).filter(x => x !== id), id] }; };
