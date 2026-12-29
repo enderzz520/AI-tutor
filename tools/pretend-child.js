@@ -6,7 +6,11 @@ const BACKUP = require('../backup.js'), MATHS_3 = require('../maths-3.js'), CHAL
 globalThis.WRITE_BETTER = B; // Today asks it for the step of a text
 
 const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const SPENT = { math: 24, language: 30, made: 55, think: 80, word: 45, dict: 110, read: 38, short: 60, challenge: 80, sound: 20, which: 15, build: 25, hear: 90, quick: 90, aloud: 240, decode: 100, lines: 60 }; // seconds for one question
+const SPENT = { math: 24, language: 30, made: 55, think: 80, word: 45, dict: 110, read: 38, short: 60, challenge: 80, sound: 20, which: 15, build: 25, hear: 90, quick: 90, aloud: 240, decode: 100, lines: 60, fix: 110, write: 60 }; // seconds for one question. fix, write: a text with mistakes, and a wrong word to find and write
+const spent = i => i.secs ? i.secs * .8 : SPENT[i.fix ? 'fix' : i.write ? 'write' : i.kind]; // secs: a word with one hand
+
+// Seconds the child sat in front of the iPad on a day. The clock of a practice stands still in a small lesson and in writing
+const sat = (state, day, items) => state.log.filter(e => e.date === day).reduce((n, e) => n + e.seconds, 0) + items.reduce((n, i) => n + (i.minutes ?? 0) * 60, 0);
 
 // The next step of a text, as the Writing door does it. Ten minutes in one go draws nothing from rng, so the answers of the child stay the same
 function write(state, day, rng) {
@@ -81,12 +85,12 @@ function live(state, day, isRight, rng, stopAfter = Infinity, door = 'today', sp
       if (item.kind === 'decode') item.got = item.words.map(() => ok);
       if (item.kind === 'dict') item.marks = [true, ok, true];
       if (!ok) { giveWrong(item, kind === 'check'); keepMiss(state, item, day); }
-      if (S.KINDS.includes(item.kind)) { S.record(state, item, ok, day); entry.seconds += SPENT[item.kind]; C.next(state, day, rng); continue; }
+      if (S.KINDS.includes(item.kind)) { S.record(state, item, ok, day); entry.seconds += spent(item); C.next(state, day, rng); continue; }
       C.record(state, ok, day);
       if (item.kind === 'word' && kind === 'practice') S.note(state, item, first, day);
     }
     if (['read', 'short'].includes(item.kind) && !item.ok && kind === 'practice') C.readAgain(state, item);
-    entry.seconds += item.example ? 15 : SPENT[item.kind];
+    entry.seconds += item.example ? 15 : spent(item);
     if (n === stopAfter) entry.seconds = C.MOST_SECONDS;
     C.next(state, day, rng);
   }
@@ -113,4 +117,4 @@ function learner(item, rng, state) {
   const start = [.65, .5, .35, .15, .05][item.kind === 'read' ? 1 : LEVELS[topic] ?? 2] - .1 * ((item.level ?? 1) - 1), taught = state.lessons.some(l => LESSONS.find(x => x.id === l.id)?.helps.some(h => h === topic || h === item.id));
   return rng() < Math.min(.92, Math.max(.05, start + .07 * n + (taught ? .15 : 0)));
 }
-module.exports = { records, learner, pretendChild, live, seeded, loadLessons };
+module.exports = { sat, records, learner, pretendChild, live, seeded, loadLessons };
