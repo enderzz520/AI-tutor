@@ -700,7 +700,11 @@ async function languageDay(browser, engine, size, base) {
   // 15 minutes are up: this question can be finished, then it ends
   await press('[data-do=home]'); await press('[data-do=start]'); while (await page.evaluate(() => current().example)) await t.step(true);
   await t.edit('s.log.at(-1).seconds = 900;'); await press('[data-do=start]');
-  await t.step(true); await t.step(true); await t.home('You made it! Today is done.', []);
+  await t.step(true); await t.step(true);
+  // One quiet thing stays for the end of the day, also when the time is up (docs/plan.md, quietPart): nothing else may be left
+  if (await page.evaluate(() => screen === 'work')) assert.deepEqual(await page.evaluate(() => state.session.items.slice(state.session.pos).map(i => i.calm)), [true]);
+  for (let n = 0; n < 40 && await page.evaluate(() => screen === 'work'); n++) await t.step(true);
+  await t.home('You made it! Today is done.', []);
   await t.close();
 }
 
@@ -1691,7 +1695,7 @@ async function smallLesson(browser, engine, size, base) {
     before = await stored();
   };
   await t.openParent();
-  assert.match(await page.innerText('.block.lessons'), /还没有上过[^]*今天学了[^]*问孩子[^]*听到这个意思就是懂了/);
+  { const says = await page.innerText('.block.lessons'); assert.match(says, /还没有上过[^]*还没做过的有 \d+ 样/); assert.doesNotMatch(says, /问孩子/); } // what to ask is only written for a lesson that was done, so the page stays short; after the lesson it is checked in lessonsDoor below
   assert.equal(await count('[data-do=lesson]'), 0); await layout('parent with the lesson');
   await press('[data-do=home]'); await press('[data-door=lessons]'); await layout('one card'); await same('looking at the cards');
 
@@ -2155,7 +2159,8 @@ async function writingDoor(browser, engine, size, base) {
     await press('[data-do=step]'); await t.home('Your writing is finished!', ['write']);
     assert.equal(await others(page), before, 'nothing else in the records has changed');
     const { log, writing } = await t.saved(); assert.equal(writing[0].date, C.dateStr(new Date())); assert.deepEqual(log.filter(e => e.door === 'write').map(e => e.done), [true, true, true, true, true]);
-    assert.ok(!JSON.stringify(await t.saved()).includes('pts'), 'no handwriting in localStorage'); assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'ai-tutor-hero')), ['ai-tutor']);
+    assert.ok(!JSON.stringify(await t.saved()).includes('pts'), 'no handwriting in localStorage'); assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'ai-tutor-hero').sort()), child ? ['ai-tutor'] : ['ai-tutor', 'ai-tutor-missed']); // missed: what the first child got wrong in the warm-up and the plan, for the parent page. The second one had everything right
+    assert.deepEqual(await page.evaluate(() => Object.entries(BACKUP.questions()).map(([k, l]) => [k, l.every(m => m.ask && m.said && m.right)]).filter(([, whole]) => !whole)), []);
 
     // The parent page, and the picture
     await page.evaluate(() => { screen = 'parent'; openBlocks.add('writing'); render(); });
