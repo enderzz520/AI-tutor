@@ -42,6 +42,12 @@ test('in Today once a week, about a point that was begun, and it changes no reco
     assert.ok(new Set(kinds).size > 2, String(kinds));
     assert.deepEqual(C.importBackup(C.exportBackup(s)).reason, s.reason);
   }
+  // A child who gets half of it wrong knows little: a new kind all the same, never the same one again while there are others
+  for (const right of [0, 1]) {
+    const s = C.newState(), got = []; R.KINDS.slice(0, 4).forEach(({ topic }, i) => { s.topics[topic] = { stage: i ? 0 : right, due: '2027-03-01', level: 1, run: 0 }; });
+    for (let w = 0; w < 8; w++) { const day = C.addDays('2027-02-01', w * 7), q = R.item(s, day, seeded(w)); got.push(q.reason); R.note(s, q.reason, day); }
+    assert.equal(new Set(got.slice(0, 4)).size, 4, String(got)); assert.deepEqual(got.slice(4), got.slice(0, 4)); if (right) assert.equal(got[0], R.KINDS[0].id);
+  }
   const s = C.newState(); s.topics[R.KINDS[0].topic] = { stage: 2, due: '2027-03-01', level: 1, run: 0 };
   const q = R.item(s, '2027-02-01', seeded(1)), before = structuredClone(s.topics);
   s.log.push({ date: '2027-02-01', seconds: 0, done: false, kind: 'practice' }); s.session = { date: '2027-02-01', door: 'today', kind: 'practice', pos: 0, items: [q], at: 0 };
