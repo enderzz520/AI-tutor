@@ -1038,11 +1038,13 @@ function cleanMore(m) {
   if (text(m?.text, 20000)) out.text = m.text;
   if (int(m?.looks, 99)) out.looks = m.looks;
   if (int(m?.fixed, 99)) out.fixed = m.fixed; // newer
-  if (m?.quick === true) out.quick = true; // newer
+  for (const k of ['quick', 'read']) if (m?.[k] === true) out[k] = true; // newer. read: a grown-up heard it
+  if (Number.isFinite(m?.spent) && m.spent >= 0 && m.spent <= 86400) out.spent = m.spent; // newer: seconds on the short clock
+  if (text(m?.copy, 900)) out.copy = m.copy; // newer: three sentences from the paper, typed
   if (Array.isArray(m?.skip)) out.skip = m.skip.filter(x => text(x, 100)).slice(0, 50);
   if (isObj(marks)) out.marks = Object.fromEntries(Object.entries(marks).filter(([k, x]) => /^[a-z]{1,20}$/.test(k) && int(x, 2)).slice(0, 20));
   // Newer: what the child marked, the sentence that was written again, and the three places for grown-ups. See writing-better.js
-  if (isObj(m?.count)) out.count = Object.fromEntries(['stop', 'cap'].filter(k => int(m.count[k], 999)).map(k => [k, m.count[k]]));
+  if (isObj(m?.count)) out.count = Object.fromEntries(['stop', 'cap', 'lines'].filter(k => int(m.count[k], 999)).map(k => [k, m.count[k]]));
   if (Array.isArray(m?.parts) && m.parts.length <= 3) out.parts = m.parts.map(x => isObj(x) && ['found', 'added', 'none'].includes(x.how) ? { how: x.how, ...(text(x.text, 300) && { text: x.text }) } : { how: 'none' });
   const wrote = r => Object.fromEntries(['old', 'now'].filter(k => text(r[k], 900)).map(k => [k, r[k]]));
   if (isObj(m?.pair)) out.pair = { ...(int(m.pair.like, 1) && { like: m.pair.like }), ...wrote(m.pair) };

@@ -87,7 +87,7 @@ function weekNews({ week, before, grown, fixed, weak, count, ahead }) {
   return `<h3>这周和上周比</h3><ul>${list.filter(Boolean).join('')}</ul>`;
 }
 // The writing, story or reading at the end of Today
-const LAST_STEP = { look: '写作：看一段好文章，做个小练习', plan: '写作：想好写什么', write: '写作：写正文', check: '写作：自己当老师，检查这一篇', again: '写作：把一篇旧作文改得更好' };
+const LAST_STEP = { look: '写作：看一段好文章，做个小练习', plan: '写作：想好写什么', write: '写作：写正文', check: '写作：自己当老师，检查这一篇', again: '写作：先改上一篇里的一句，再开始新的一篇', burst: '写作：10 分钟一口气写', test: '写作：像考试那样，没有提纲，计时写' };
 const calmText = ({ kind, id, minutes }) => kind === 'writing' ? `${LAST_STEP[id]}（大约 ${minutes} 分钟）` : kind === 'hear' ? '听一段故事，答 3 题' : kind === 'aloud' ? `朗读一段短文「<span lang="en">${READ_OUT.PIECES[id].title}</span>」，录下来自己听。周围吵可以不录，换成听故事` : kind === 'dict' ? '听写一个句子' : kind === 'lines' ? '从刚读的短文里挑 3 行读出声' : '看词读出来，8 个词';
 function aheadText({ ahead: a }) {
   if (!a) return '';

@@ -1,0 +1,52 @@
+// Ten minutes in one go: the questions, when it comes, and what happens to the text.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const C = require('../core.js'), B = require('../writing-better.js'), W = require('../writing.js'), K = require('../writing-check.js');
+const { BURSTS } = require('../writing-burst-data.js'), { WRITING_UNITS } = require('../writing-data.js'), { WRITING_MODELS } = require('../writing-models.js'), R = globalThis.WRITE_BURST;
+const { live, seeded, loadLessons } = require('../tools/pretend-child.js'), { NAMES } = require('../pictures.js').TOOLS;
+const DAY = '2027-03-01', piece = (unit, more) => ({ ...W.newPiece(unit, 1.8e12, seeded(3)), ...more }), done = (unit, date = DAY) => piece(unit, { step: 4, date });
+
+test('32 questions, half stories and half opinions: short, without a mistake, each with a picture, and none that a unit has', () => {
+  assert.equal(BURSTS.length, 32); assert.equal(BURSTS.filter(b => b.kind === 'story').length, 16); BURSTS.forEach((b, i) => assert.equal(b.kind, i % 2 ? 'opinion' : 'story', b.id));
+  assert.equal(new Set(BURSTS.map(b => b.id)).size, 32); assert.equal(new Set(BURSTS.map(b => b.say)).size, 32);
+  const taken = [...WRITING_UNITS.flatMap(u => u.topics ? u.topics.map(t => t.ask) : [u.prompt]), WRITING_MODELS.story.ask, WRITING_MODELS.opinion.ask];
+  for (const b of BURSTS) {
+    assert.match(b.id, /^[a-z]{1,20}$/); assert.ok(!WRITING_UNITS.some(u => u.id === b.id), b.id); assert.ok(!taken.includes(b.say), b.id);
+    assert.ok(K.wordsOf(b.say).length <= 16 && /[.?]$/.test(b.say) && b.alt.length > 20, b.id); assert.deepEqual(K.sureOf(b.say), [], b.id); assert.deepEqual(K.sureOf(b.alt), [], b.id);
+    assert.ok(b.art.length > 200 && !/undefined|NaN|<script/.test(b.art) && (b.art.match(/<g/g) ?? []).length === (b.art.match(/<\/g>/g) ?? []).length, b.id);
+    for (const w of b.say.match(/(?<!^|[.?] )\b[A-Z][a-z]+/g) ?? []) assert.ok(NAMES.includes(w), `${b.id}: ${w}`);
+  }
+});
+test('its turn: not before the first text is finished, not between the plan and the writing, and about once a week', () => {
+  const due = (pieces, day = DAY) => R.due(pieces, day), one = done('snail', '2027-02-01');
+  assert.ok(!due([]) && !due([piece('snail', { step: 2 })])); assert.ok(due([one]) && due([one, piece('boot')]) && due([one, piece('boot', { step: 4 })])); assert.ok(!due([one, piece('boot', { step: 3 })]));
+  assert.ok(!due([one, piece('film', { step: 4, more: { clock: { think: 0, write: 0, fix: 0 } } })]), 'not in the middle of a test');
+  const last = done('umbrella', DAY); assert.ok(!due([one, last], C.addDays(DAY, R.WEEK - 1))); assert.ok(due([one, last], C.addDays(DAY, R.WEEK)));
+});
+test('it lies before the open text, goes on where it was left, and changes nothing else', () => {
+  const s = C.newState(), open = piece('boot', { step: 2 }); s.writing = [done('snail'), open];
+  const p = R.begin(s.writing, 1.9e12, seeded(1)); assert.equal(p.unit, BURSTS[0].id); assert.equal(s.writing.at(-1), open); assert.equal(W.openPiece(s.writing), open); assert.equal(R.begin(s.writing, 2e12), p, 'the same one');
+  p.step = 3; p.more = { spent: 200, mode: 'type', text: 'We ran.' }; const next = B.nextWriting(s, DAY); assert.deepEqual([next.id, next.minutes], ['burst', 9]);
+  assert.deepEqual(C.importBackup(C.exportBackup(s)), s, 'backup');
+  R.finish(p, s, DAY); assert.equal(p.date, DAY); assert.equal(B.nextWriting(s, DAY).doneToday, true); assert.equal(B.nextWriting(s, C.addDays(DAY, 1)).id, 'plan'); assert.equal(W.nextUnit([done('snail'), done('umbrella')]), 'boot');
+  assert.equal(R.nextAsk(s.writing), BURSTS[1].id); assert.equal(R.nextAsk(BURSTS.map(b => done(b.id))), BURSTS[0].id, 'after all: the oldest');
+  assert.equal(R.begin([], 1).unit, BURSTS[0].id);
+});
+test('the stops: a tap after a word without a mark puts one in, with a capital letter after it. Nothing else changes', () => {
+  const text = 'we ran home it was fun\n\n“look” said Tom, he fell. The end', at = words => new Set(words.map(w => R.wordsIn(text).findIndex(x => x.text === w)));
+  assert.equal(R.wordsIn(text).map(w => w.gap + w.text).join(''), text); assert.equal(R.putIn(text, new Set()), text);
+  assert.equal(R.putIn(text, at(['home', 'fun', 'Tom,', 'fell.'])), 'we ran home. It was fun.\n\n“Look” said Tom. He fell. The end');
+  assert.equal(R.putIn('we ran where is Tom we do not know', new Set([1, 4])), 'we ran. Where is Tom? We do not know');
+  assert.equal(R.putIn('he said “stop” we ran', new Set([2])), 'he said “stop.” We ran');
+  assert.ok(R.missing('i went to the park with my dad we played on the slide it was fun we ate some lunch then we went home')); assert.equal(R.missing('We ran home. It was fun.'), '');
+});
+test('60 days, only Today: at least nine texts, eight on five days a week (before: four), and never two weeks without one in one go', () => {
+  loadLessons();
+  for (const [week, seed] of [[7, 1], [7, 2], [5, 3]]) {
+    const s = C.newState(), rng = seeded(seed), on = d => C.addDays('2027-01-04', d);
+    for (let d = 0; d < 60; d++) if (d % 7 < week) live(s, on(d), () => rng() < .8, rng);
+    const all = s.writing.filter(p => p.date), says = `${week} days a week, seed ${seed}: ${all.map(p => p.unit)}`;
+    assert.ok(all.length >= (week < 7 ? 8 : 9) && all.filter(p => !R.is(p)).length >= 3, says); assert.ok(all.find(p => p.more.spent !== undefined).date <= on(20), says);
+    for (const from of [16, 30, 44]) assert.ok(all.some(p => R.is(p) && p.date >= on(from) && p.date < on(from + 14)), `${says}, from day ${from}`);
+  }
+});

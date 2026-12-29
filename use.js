@@ -5,7 +5,8 @@
 // A kind that is not in this list, including any kind added later, is read as the instruction only.
 const ALOUD = new Set(['verb', 'class', 'pron', 'prep', 'conj', 'art', 'comp', 'plural', 'same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc']);
 const LEAVES = new Set(['next', 'right', 'wrong', 'marked', 'step', 'toOrder', 'choose', 'checked', 'redo', 'lesson',
-  'forward', 'mend', 'found', 'added', 'leaveOut', 'toOld', 'chosen', 'wroteBetter', 'swap', 'againDone', 'pause', 'swapped']); // the second line: step 4 of a text (writing-better.js)
+  'forward', 'mend', 'found', 'added', 'leaveOut', 'toOld', 'chosen', 'wroteBetter', 'swap', 'againDone', 'pause', 'swapped',
+  'copied', 'copyAgain', 'copyLeave', 'copyGreen', 'stopsDone', 'putStops', 'greenPen', 'burstDone']); // from the second line on: step 4 of a text (writing-better.js), and the end of ten minutes in one go (writing-burst.js)
 const SUM_SAY = {
   within10: 'add and take away small numbers',
   add20: 'add by making 10',
