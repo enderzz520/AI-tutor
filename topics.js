@@ -186,7 +186,7 @@ const TEXTS = { // id: [level, questions, title]
   midwinter: [4, 7, 'A Letter from the Bottom of the World'],
   scareddog: [4, 7, 'The Sheepdog Who Was Scared of Sheep'],
   waitrain: [4, 7, 'The Bucket on the Step'],
-  bluethief: [4, 7, 'The Fig Creek News'],
+  bluethief: [4, 7, 'Blue Thief Caught Behind the Hall'],
   stormcount: [4, 7, 'How Far Away Is the Storm?'],
   bottlelamb: [4, 7, 'Diary of a Lamb’s Mum'],
   flydoc: [4, 7, 'Ask a Flying Doctor Pilot'],
