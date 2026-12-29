@@ -43,6 +43,13 @@ function chooseVoice(voices) {
   return null;
 }
 
+function speechParts(text) {
+  return String(text ?? '').replace(/[“”]/g, '').replaceAll('’', "'").split(/\n+/).map(s => s.trim()).filter(Boolean).flatMap((para, p) => {
+    const bits = para.match(/[^.?!]+[.?!]*/g) ?? [];
+    return bits.map(s => s.trim()).filter(Boolean).map((s, i) => ({ text: s, para: p > 0 && i === 0 }));
+  });
+}
+
 // The words for the speaker. A sum is silent. Spelling and listening already have their own button, and it says the word, not a choice.
 // A language kind that is not on the checked list speaks only the instruction, until it is wrong.
 // A new way of answering (pick, order, table, the wrong step, a passage to fix) never reads the answer.
@@ -514,4 +521,4 @@ function childName(topic) {
   return CHILD[name] || name || '';
 }
 
-if (typeof module !== 'undefined') module.exports = { spoken: hearLine, hearHtml, hearRow, clickCounts, wonLine, sumShown, gotRight, childName, ALOUD, tidy, SUM_SAY, chooseVoice };
+if (typeof module !== 'undefined') module.exports = { spoken: hearLine, hearHtml, hearRow, clickCounts, wonLine, sumShown, gotRight, childName, ALOUD, tidy, SUM_SAY, chooseVoice, speechParts };

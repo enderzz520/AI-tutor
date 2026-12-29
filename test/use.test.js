@@ -3,7 +3,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spoken, hearHtml, hearRow, clickCounts, wonLine, childName, ALOUD, tidy, SUM_SAY, chooseVoice } = require('../use.js');
+const { spoken, hearHtml, hearRow, clickCounts, wonLine, childName, ALOUD, tidy, SUM_SAY, chooseVoice, speechParts } = require('../use.js');
+
+test('a long story is spoken sentence by sentence, with a longer gap for a new paragraph', () => {
+  const p = speechParts('One. Two!\n\nThree? Four.');
+  assert.deepEqual(p, [{ text: 'One.', para: false }, { text: 'Two!', para: false }, { text: 'Three?', para: true }, { text: 'Four.', para: false }]);
+});
 
 test('the best English voice: Premium, Enhanced or Siri first, the accent that fits, never a joke voice', () => {
   const v = (name, lang = 'en-AU') => ({ name, lang });

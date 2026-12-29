@@ -59,34 +59,56 @@ function save() {
 // In a browser that a test drives (navigator.webdriver, never true on the iPad) nothing is spoken or played.
 const voice = () => chooseVoice(window.speechSynthesis ? speechSynthesis.getVoices() : []);
 let speaking = []; // keeps the utterances alive while Safari reads them
+let sayTurn = null, nextSay;
 function hush() {
   clearTimeout(waiting);
+  clearTimeout(nextSay); sayTurn = null;
   playing = null;
   player.pause();
   if (window.speechSynthesis) speechSynthesis.cancel();
 }
 const showNoVoice = () => { if (screen === 'work' || screen === 'lesson') render(); };
-function say(texts, rate) {
+// gaps: { sentence: ms, paragraph: ms, start(i), end(i), done(), error(e) }. Without it, all at once as before
+function say(texts, rate, gaps) {
   if (navigator.webdriver) return;
+  const emit = u => speechSynthesis.speak(u);
   const v = voice();
   noVoice = !v;
   if (!v) return;
   hush();
-  speaking = texts.map(text => {
-    const u = new SpeechSynthesisUtterance(text);
+  const parts = texts.map(t => typeof t === 'string' ? { text: t, para: false } : t);
+  speaking = parts.map(part => {
+    const u = new SpeechSynthesisUtterance(part.text);
     u.voice = v; u.lang = v.lang; u.rate = rate;
     u.onerror = e => {
+      if (gaps?.error) gaps.error(e);
       if (e.error === 'canceled' || e.error === 'interrupted' || !speaking.includes(u)) return;
       noVoice = true;
       showNoVoice();
     };
     return u;
   });
-  speaking.forEach(u => speechSynthesis.speak(u));
+  if (!gaps) { speaking.forEach(emit); return; }
+  const turn = sayTurn = {};
+  let at = 0;
+  const next = () => {
+    if (sayTurn !== turn) return;
+    if (at >= speaking.length) { gaps.done?.(); return; }
+    const i = at++, u = speaking[i];
+    u.onstart = () => { if (sayTurn === turn) gaps.start?.(i); };
+    u.onend = () => {
+      if (sayTurn !== turn) return;
+      gaps.end?.(i);
+      if (at < speaking.length) nextSay = setTimeout(next, parts[at].para ? gaps.paragraph : gaps.sentence);
+      else gaps.done?.();
+    };
+    emit(u);
+  };
+  next();
 }
 function readBySystem(q) {
   if (q.kind === 'word') say([q.id, WORDS[q.id], q.id], 0.8);
-  else if (q.kind === 'hear') say(SPELLING.spoken(LISTENING.find(t => t.id === q.id).text), 0.85);
+  else if (q.kind === 'hear') say(speechParts(LISTENING.find(t => t.id === q.id).text), 0.85, { sentence: 350, paragraph: 700 });
   else if (q.kind === 'lesson') say([taught.lines[q.id]], 0.6);
   else { const text = SPELLING.textOf(q.id).replace(/[“”]/g, '').replace(/’/g, "'"); say([text, text], 0.6); } // speech marks are not read out
 }
