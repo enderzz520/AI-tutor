@@ -62,6 +62,13 @@ const MATHS_SITTING = (() => {
       const made = makeQuestion(x.id, x.level, rng), q = i < 20 ? made : i < 30 ? reword(made) : checkIt(made, rng);
       if (q?.level === x.level && !near(q) && !items.some(o => real(o) && o !== x && (q.check ? o.check : sameTemplate(o, q)))) return put(q);
     }
+    // An extra one with no other way is about another point that was begun, not asked today and not in these words this week
+    if (!x.fill || items[items.indexOf(x) - 1]?.example) return;
+    const known = MADE.filter(id => state.topics[id]?.stage > 0 && !isHarder(id) && mathsLevel(state, id) && !items.some(o => o.id === id)), from = Math.floor(rng() * known.length);
+    for (const id of [...known.slice(from), ...known.slice(0, from)].slice(0, 5)) for (let i = 0; i < 10; i++) {
+      const q = makeQuestion(id, mathsLevel(state, id), rng);
+      if (q && ![...items.filter(o => real(o) && o !== x), ...lately(state, id, today)].some(o => sameTemplate(o, q))) { items[items.indexOf(x)] = { kind: 'made', id, fill: true, ...q }; return; }
+    }
   }
   // From a backup: what is not right is left out
   const clean = raw => { const good = w => w && /^\d{4}-\d\d-\d\d$/.test(w.date) && !Number.isNaN(Date.parse(w.date)) && typeof w.text === 'string' && w.text.length <= 300 && /^[a-z?+−×÷ ]*$/.test(w.text);
@@ -88,7 +95,7 @@ const MATHS_SITTING = (() => {
   // About a point that was begun (the lead), at its level. A point that is due and is in the set is asked by the set, so it counts as always.
   // The other questions of the set are extra ones. When their own point is not begun yet, they count as questions about the lead: a set begins nothing new.
   function addSet(state, items, rng) {
-    const door = state.session.door !== 'today', made = items.filter(i => i.kind === 'made' && i.fill || canWait(state, i)), order = MATHS_SETS.SETS.map(s => [rng(), s]).sort((a, b) => a[0] - b[0]);
+    const door = state.session.door !== 'today', made = items.filter(i => i.kind === 'made' && i.fill && state.topics[i.id] || canWait(state, i)), order = MATHS_SETS.SETS.map(s => [rng(), s]).sort((a, b) => a[0] - b[0]);
     for (const [, { make }] of order) {
       const about = level => { const { then, topic } = make(repeatable(1), level); return [topic, ...then.map(q => q.topic)]; };
       let lead = made.find(i => about(i.level).includes(i.id));
