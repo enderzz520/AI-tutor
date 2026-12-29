@@ -117,6 +117,7 @@
   .lang.done .why li + li { margin-top: 6px; }
   .lang .tip { display: flex; align-items: center; justify-content: center; gap: 16px; }
   .lang .tip .hero { height: 110px; }
+  .lang.done .show:has(.pad) .paper { padding: 16px 24px; font-size: 36px; } /* a long sentence, with the word and the child’s writing under it */
 }
 @media (max-width: 600px) {
   .qwerty { margin: 0 -6px; } .qwerty button { margin: 0 2px; font-size: 26px; } .qwerty .wide, .qwerty .space { font-size: 15px; } /* ten keys next to each other on a phone: as narrow as the phone’s own */

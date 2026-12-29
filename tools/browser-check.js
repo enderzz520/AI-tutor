@@ -824,7 +824,7 @@ async function fits(browser, engine, size, base) {
 async function english(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page } = t, bad = [];
   const show = async (item, where, more = {}) => {
-    await page.evaluate(([item, more]) => { state.session = { date: today(), door: 'today', at: 0, kind: 'practice', pos: 0, items: [item] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }]; screen = 'work'; typed = more.typed ?? ''; stepShown = null; strokes = more.shown ? [{ pts: [[20, 20], [60, 60]] }] : []; Object.assign(item, more); if (item.kind === 'read') freshPick(item); render(); }, [item, more]);
+    await page.evaluate(([item, more]) => { state.session = { date: today(), door: 'today', at: 0, kind: 'practice', pos: 0, items: [item] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }]; screen = 'work'; typed = more.typed ?? ''; stepShown = null; strokes = more.shown ? [{ pts: [[20, 20], [90, 90]] }] : []; Object.assign(item, more); if (item.kind === 'read') freshPick(item); render(); }, [item, more]);
     await t.layout(where).catch(e => bad.push(e.message.split('\n')[0] + JSON.stringify(e.actual)));
     if (/[一-鿿]/.test(await page.innerText('#app'))) bad.push(where + ': Chinese words');
   };
