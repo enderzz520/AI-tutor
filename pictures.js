@@ -1256,8 +1256,9 @@ const PICTURES = (() => {
   const SINGLE = { children: 'child', people: 'person', halves: 'half', shelves: 'shelf', boxes: 'box' };
   const unitOf = (unit, n) => n !== 1 || !/[a-z]{3}/.test(unit) ? unit : unit.replace(/[a-z]+(?= of |$)/, w => SINGLE[w] ?? w.replace(/ies$/, 'y').replace(/s$/, ''));
   const verdict = (q, given) => isRight(q, given) ? 'Yes, that is right.' : `You ${q.choices ? 'chose' : q.dial !== undefined ? 'made' : 'wrote'} ${say(q, given)}. ${answerIs(q)}`;
-  // For challenge.js, estimate.js, maths-2.js, maths-3.js and maths-4.js, which draw with the same tools.
-  const TOOLS = { cash, toy, numberLine, texts, pics, bars, clock, digital, hops, columns, pictograph, tallyTable, THEMES, plates, ICONS, heap, titled, int, oneOf, range, sum, shuffle, some, NAMES, many, INK, PAPER, AGAIN, SKY, LEAF, SUN, CORAL, PLUM, TEAL, PINK, WOOD, BRIGHT, pic, svg, at, beside, below, rect, circle, line, path, poly, label, badge, TICK };
+  // For the other files with maths questions, which draw with the same tools.
+  const TOOLS = { cash, toy, numberLine, texts, pics, bars, clock, digital, hops, columns, pictograph, tallyTable, THEMES, plates, ICONS, heap, titled, int, oneOf, range, sum, shuffle, some, NAMES, many, INK, PAPER, AGAIN, SKY, LEAF, SUN, CORAL, PLUM, TEAL, PINK, WOOD, BRIGHT, pic, svg, at, beside, below, rect, circle, line, path, poly, label, badge, TICK,
+    blocks, cut, even, purse, trail, turned, flat, counted, FLATS, SIDES, solid, beforeAfter, laidOut, facesOf, sumCards, gridMap, MAPPED, WAYS, calendar, MONTHS, YEARS, balance, load, cubes, halves, ruler, spoken, screen }; // the last ones: maths-bridge.js and maths-typed.js
   return { KINDS, TOOLS, letter, isRight, verdict, answerIs, unitOf, blockKey };
 })();
 

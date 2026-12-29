@@ -25,6 +25,13 @@ const onlySums = steps => !steps.some(s => (bare(s).replace(/[\d+−×÷=.,:$/?]
 // Wrong answers to a question with cards or steps
 const slipsIn = q => q.form === 'pick' ? q.cards.flatMap((c, i) => c.why ? [2 ** i] : []) : q.form === 'slip' ? q.lines.flatMap((_, l) => q.whys.map((_, w) => (l + 1) * 10 + w + 1)).filter(n => n !== q.answer)
   : [Number([...String(q.answer)].reverse().join('')), ...q.cards.map((_, i) => Number(`${i + 1}${String(q.answer).slice(1)}`))].filter(n => n !== q.answer);
+// Choices that cannot be meant: "Which ten is 712 closest to?" with 715. The same choice twice
+function oddChoices(q) {
+  const list = (q.choices ?? []).map(c => c.text).filter(t => t !== undefined).map(String), out = [], round = bare(q.text).match(/Which (ten|hundred|thousand)\b/)?.[1], by = { ten: 10, hundred: 100, thousand: 1000 }[round];
+  if (new Set(list).size < list.length) out.push('the same choice twice');
+  if (round && list.some(t => /^\d/.test(t) && Number(t.replace(/\D/g, '')) % by)) out.push(`not a ${round}`);
+  return out;
+}
 function wrongIn(q) {
   const out = [], add = (where, text, end) => { for (const w of wrongWords(text, end)) out.push(`${w} | ${where}: ${bare(text)}`); };
   add('text', q.text, !/= \?$/.test(q.text) && !/^\d+ = /.test(q.text)); // a sum is not a sentence
@@ -42,6 +49,7 @@ function wrongIn(q) {
     add('answer', MATHS_FORMS.answerIs(q)); 
     for (const given of slipsIn(q)) { add('verdict', MATHS_FORMS.verdict(q, given)); const why = MATHS_FORMS.why(q, given); if (why) add('why', why); }
   } else if (q.dial === undefined) { add('answer', PICTURES.answerIs(q)); add('verdict', PICTURES.verdict(q, q.choices ? (q.answer + 1) % q.choices.length : q.answer + 1)); }
+  for (const w of oddChoices(q)) out.push(`${w} | choices: ${bare(q.text)} ${q.choices.map(c => c.text).join(' / ')}`);
   if (onlySums(q.steps ?? [q.hint])) out.push(`only sums | step: ${(q.steps ?? [q.hint]).map(bare).join(' ')}`);
   return out;
 }
@@ -51,7 +59,7 @@ const SOURCES = [
   ...CHALLENGE.KINDS.map(k => ({ name: `challenge ${k.id}`, make: rng => k.make(rng) })),
 ];
 const formOf = q => [q.form ?? '', bare(q.text)].join(' ').replace(/\b(Ben|Tom|Sam|Max|Emma|Jack|Grace|Ruby)\b/g, 'N').replace(/\d[\d ]*/g, '#');
-module.exports = { SOURCES, wrongIn, wrongWords, onlySums, bare };
+module.exports = { SOURCES, wrongIn, oddChoices, wrongWords, onlySums, bare };
 
 if (require.main === module) {
   const n = Number(process.argv[2]) || 1000, show = process.argv.includes('--show'), only = process.argv.find(a => a.startsWith('--only='))?.slice(7), found = new Map();

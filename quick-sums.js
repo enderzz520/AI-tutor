@@ -14,7 +14,8 @@ const QUICK_SUMS = (() => {
   const answer = text => { const [, a, sign, b] = text.match(SUM); return sign === '+' ? +a + +b : sign === '−' ? a - b : a * b; };
 
   function item(state, rng = Math.random) {
-    const ids = FROM.filter(id => known(state, id)), sums = (state.quick?.hard ?? []).filter(([id]) => known(state, id)); // the two of last time are in it again
+    const all = FROM.filter(id => known(state, id)), ids = all.length > 1 ? all.filter(id => id !== 'within10') : all, // sums below 10 only while nothing harder is known
+      sums = (state.quick?.hard ?? []).filter(([id]) => ids.includes(id)); // the two of last time are in it again
     if (!ids.length) return null;
     for (let i = 0; sums.length < OF && i < 200; i++) {
       const id = ids.at(-1 - i % ids.length), { text } = SKILLS.find(s => s.id === id).make(rng); // what was learned last comes first

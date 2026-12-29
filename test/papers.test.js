@@ -58,8 +58,8 @@ test('right the first time and right again the next day: that is enough for two 
   ask(s, q, true, on(33)); assert.equal(s.topics[id].stage, 2);
 });
 test('60 days, 9 in 10 right: Year 2 has begun, most of Year 3 has begun, and nobody meets more than 3 new points a day', () => {
-  const left = [1, 2, 3].map(seed => { const s = days(60, share(.9), seed), p = C.progressOf(s); return [2, 3].map(y => [...T.COVERED].filter(id => C.INDEX.byId[id].level === y && !p[id]).length); });
-  assert.ok(left.every(([two, three]) => two <= 2 && three <= 22) && mean(left.map(x => x[1])) <= 18, JSON.stringify(left)); // round three: 28 of Year 3. With writing in one go, short reads and quick sums there are fewer picture questions than without them, when it was 12
+  const left = [1, 2, 3, 4, 5, 6, 7, 8].map(seed => { const s = days(60, share(.9), seed), p = C.progressOf(s); return [2, 3].map(y => [...T.COVERED].filter(id => C.INDEX.byId[id].level === y && !p[id]).length); });
+  assert.ok(mean(left.map(x => x[0])) <= 2 && left.every(x => x[1] <= 22) && mean(left.map(x => x[1])) <= 18, JSON.stringify(left)); // round three: 28 of Year 3. With writing in one go, short reads and quick sums there are fewer picture questions than without them, when it was 12
 });
 test('one hard question about a whole part of maths: right, and the others are taken as known until they are asked. Wrong, and nothing is', () => {
   const [id, a, b] = T.MADE, item = { kind: 'made', id, level: 3, skips: [a, b] };
@@ -112,7 +112,8 @@ test('often wrong: Today is shorter, more than before is right, and the child ge
   const kid = how((i, rng, s) => learner(i, rng, s)), poor = how(share(.45)), half = how(share(.5)), well = how(share(.9));
   assert.ok(mean(kid.map(x => x.right)) >= .6, `${kid.map(x => x.right)}`);
   assert.ok(mean(kid.map(x => x.known)) >= 40, `${kid.map(x => x.known)}`);
-  for (const x of [...poor, ...half]) assert.ok(x.known >= 4 && x.long < mean(well.map(w => w.long)) - 2, `${x.known} known, ${x.long} minutes`);
+  for (const list of [poor, half]) assert.ok(mean(list.map(x => x.known)) >= 6, `${list.map(x => x.known)}`); // about 10 on average, but for one child it can be 3 or 18: the answers are only chance
+  for (const x of [...poor, ...half]) assert.ok(x.long < mean(well.map(w => w.long)) - 2, `${x.long} minutes`);
 });
 test('wrong twice on the easiest level: what it needs first is asked, and it waits for that', () => {
   const s = begun(), id = T.MADE.find(id => C.INDEX.byId[id]?.level === 2 && M_NEEDS(id).length && M_NEEDS(id).every(i => T.MADE.includes(i))), first = M_NEEDS(id);

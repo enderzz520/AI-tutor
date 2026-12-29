@@ -209,7 +209,7 @@ const MATHS_WAYS = (() => {
       if (fit?.length && rng() < SHARE) {
         for (let i = 0; i < 60; i++) { const q = oneOf(rng, fit)[2](rng, level); if (q && !(q.answer > 999) && (q.choices || q.traps.length > 1)) return told({ topic: TOPIC[k.id], ...q }); }
       }
-      return told(k.make(rng, level));
+      return told(k.make(rng, level, topic));
     } };
   });
   return { WAYS, TOPIC, wrap, told, says };
