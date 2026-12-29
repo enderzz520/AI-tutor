@@ -19,6 +19,17 @@ const QUESTION_WORDS = (() => {
 
   const LINES = {
     any: `
+* is more than *. Which sentence says why|{1} 比 {2} 大，哪一句说出了为什么|「先看哪一位？它们各有几个？后面那一位为什么可以不看？」
+In #, the # is worth more than the #. Which sentence says why|{1} 里的 {2} 比 {3} 值得多，哪一句说出了为什么|「{2} 站在哪一位？它代表多少？{3} 呢？」
+* is closer to * than to *. Which sentence says why|{1} 离 {2} 更近，离 {3} 更远，哪一句说出了为什么|「从 {1} 走到 {2} 要几步？走到 {3} 要几步？」
+* = * is true. Which sentence says why|{1} 和 {2} 一样多，哪一句说出了为什么|「等号左边算出来是多少？右边呢？」
+* = *, so * = *. Which sentence says why|知道 {1} = {2}，就知道 {3} = {4}，哪一句说出了为什么|「先加了多少？又拿走了多少？那会回到哪里？」
+* is the same as *. Which sentence says why|{1} 和 {2} 一样多，哪一句说出了为什么|「把圆片摆成几行几列，再转过来看，多了还是少了？」
+(Two|Five) friends cannot share * marbles equally. Which sentence says why|几个小朋友平分 {2} 颗弹珠，分不匀，哪一句说出了为什么|「每人先分几颗？分完还剩几颗？够不够每人再拿一颗？」
+One quarter of a * is less than one half of the same *. Which sentence says why|同一个{1}，四分之一比一半小，哪一句说出了为什么|「切成 4 份和切成 2 份，哪一种每份更小？为什么？」
+At half past # the short hand is between # and #. Which sentence says why|{1} 点半，短针在 {2} 和 {3} 中间，哪一句说出了为什么|「整点时短针指哪里？过了半个小时，它走了多远？」
+A bag has # * and # * marbles. * takes one without looking. It is more likely to be *. Which sentence says why|袋子里有 {1} 颗{2}弹珠、{3} 颗{4}弹珠，更可能摸到{6}的，哪一句说出了为什么|「哪一种颜色的弹珠多？多几颗？」
+One # coin is worth more than # coins of #. Which sentence says why|一个 {1} 的硬币比 {2} 个 {3} 的硬币值钱，哪一句说出了为什么|「{2} 个 {3} 加起来是多少？和 {1} 比呢？」
 It is *. Move the hands to show what time it was # (hour|hours) ago|往回推 {2} 个小时，把钟的针拨到那个时候|「“ago” 是往回还是往后？短针要往回走几格？长针动不动？」
 It is * now. Move the hands to the time # (hour|hours) later|往后推 {2} 个小时，把钟的针拨到那个时候|「短针往前走几格？长针为什么还在原来的地方？」
 It is * now. Move the hands to the time # minutes later|往后推 {2} 分钟，把钟的针拨到那个时候|「长针每走一个大格是几分钟？要走几格？短针要不要也动一点？」
