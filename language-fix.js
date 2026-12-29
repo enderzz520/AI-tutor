@@ -3,6 +3,7 @@
 //   found   how many of its mistakes are right now: a list of places in fix
 //   open    the mistake that is being put right, or null
 //   slips   wrong taps and wrong choices. One is allowed
+//   wrongs  what they were, for the parent page
 //   missed  wrong tries since the last mistake was found or put right
 //   note    [good, text]: what to say about the last tap
 const LANGUAGE_FIX = (() => {
@@ -21,7 +22,7 @@ const LANGUAGE_FIX = (() => {
       const at = q.fix.findIndex(f => n >= f.at && n < f.at + f.words);
       if (q.open !== null || q.found.includes(at)) return false;
       if (at >= 0) { q.open = at; q.missed = 0; q.note = [true, 'Yes, that is wrong. How do we put it right?']; return false; }
-      q.slips++; q.missed++;
+      q.slips++; q.missed++; (q.wrongs ??= []).push(bare(q.sentence.split(' ')[n]));
       const next = q.fix.findIndex((_, i) => !q.found.includes(i)), word = `“${bare(q.sentence.split(' ')[n])}” is right.`;
       if (q.missed < 3) q.note = [false, `${word} ${q.missed === 1 ? 'Look again.' : LOOK[q.fix[next].code]}`];
       else { q.open = next; q.missed = 0; q.note = [false, `${word} Here is one that is wrong. How do we put it right?`]; }
@@ -30,7 +31,7 @@ const LANGUAGE_FIX = (() => {
     const f = q.fix[q.open];
     if (!f) return false;
     if (n !== f.answer) {
-      q.slips++; q.missed++;
+      q.slips++; q.missed++; (q.wrongs ??= []).push(`${f.shown} → ${f.choices[n].text}`);
       if (q.missed < 2) { q.note = [false, `Not that one. ${HOW[f.code]}`]; return false; }
     }
     q.note = n === f.answer ? [true, `Yes. ${f.why}`] : [false, `It is “${rightOf(f)}”. ${f.why}`];

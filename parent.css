@@ -90,3 +90,7 @@
 .parent .takes { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
 .parent [data-do=takePlay] { min-height: 48px; padding: 6px 16px; }
 .parent td [data-do=takePlay] { display: block; margin-top: 6px; }
+.parent .missed .gist { margin-top: 2px; }
+.parent .block .block { margin-top: 10px; background: #fff; }
+.parent .block .block > div { padding: 2px 16px 18px; }
+.parent .weekend > .go { margin: 4px 0 8px; }

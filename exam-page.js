@@ -23,7 +23,8 @@ function save() {
 }
 // null: there is no test now
 let sheet = SAMPLE ? stored(SAMPLE_KEY) ?? EXAM.start(1) : !book ? null : seeing ? book.tests[seeTest] : EXAM.open(book) ?? (book.open ? EXAM.next(book, today()) : null);
-const goHome = () => { save(); location.href = seeing ? 'index.html#parent' : 'index.html'; };
+let warned = false; // the answers could not be saved: say so once before the page goes, because they go with it
+const goHome = () => { save(); if (saveFailed && !seeing && !warned) { warned = true; view = 'menu'; render(); return; } location.href = seeing ? 'index.html#parent' : 'index.html'; };
 if (!SAMPLE) {
   // The other page wrote something, or this one comes back as an old copy: begin again with the newest records.
   addEventListener('storage', e => { if (e.key === KEY) { sheet = null; location.reload(); } });
@@ -39,6 +40,7 @@ const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+(?: = \d+)?/g, '<s
 // ---------- The clock ----------
 // It fills up slowly, once a minute. When the time is over nothing stops.
 function clock() {
+  if (saveFailed) return '<b class="trouble" role="alert">Please get a grown-up. This iPad cannot save your answers.</b>'; // more important than the time
   const minutes = Math.floor(mine().seconds / 60), share = Math.min(1, minutes / EXAM.MINUTES), a = 2 * Math.PI * share, x = 20 + 15 * Math.sin(a), y = 20 - 15 * Math.cos(a);
   const pie = share === 1 ? '<circle cx="20" cy="20" r="15" fill="#9bc7dd"/>' : share ? `<path d="M20 20V5A15 15 0 ${share > .5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)}Z" fill="#9bc7dd"/>` : '';
   return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff" stroke="#52636f" stroke-width="2.5"/>${pie}</svg><span>${share === 1 ? `${EXAM.MINUTES} min +` : `${minutes} min`}</span>`;
@@ -56,7 +58,7 @@ addEventListener('pagehide', save);
 const fixing = () => view === 'fix';
 const nav = () => fixing()
   ? `<nav lang="en-AU"><button data-do="${seeing ? 'home' : 'menu'}">Stop here</button><p class="at">${fixes.indexOf(n) + 1} of ${fixes.length}</p></nav>`
-  : `<nav lang="en-AU"><button data-do="menu">Stop for now</button><button data-do="list">${view === 'list' ? 'All questions' : `Question ${n + 1} of ${paper().length}`}</button><span class="clock" role="img" aria-label="Time so far">${clock()}</span></nav>`;
+  : `<nav lang="en-AU"><button data-do="menu">Stop for now</button><button data-do="list">${view === 'list' ? 'All questions' : `Question ${n + 1} of ${paper().length}`}</button><span class="clock" ${saveFailed ? '' : 'role="img" aria-label="Time so far"'}>${clock()}</span></nav>`;
 const move = () => fixing() ? `<button class="go" data-do="nextfix">${n === fixes.at(-1) ? 'Finish' : 'Next'}</button>`
   : `<div class="move"><button data-do="back" ${n ? '' : 'disabled'}>Back</button><button class="go" data-do="next">${did(n) ? 'Next' : 'Skip'}</button></div>`;
 const pressed = i => `aria-pressed="${!fixing() && given() === i}" ${fixing() ? 'disabled' : ''}`;

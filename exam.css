@@ -4,6 +4,7 @@
 .at { font-size: 20px; font-weight: 600; }
 .clock { display: flex; align-items: center; gap: 8px; min-width: 108px; justify-content: flex-end; font-size: 18px; color: var(--soft); white-space: nowrap; }
 .clock svg { width: 38px; height: 38px; }
+.clock .trouble { max-width: 21em; white-space: normal; line-height: 1.2; color: var(--again); }
 .exam .clock svg { display: block; margin: 0; }
 .exam .move { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
 .exam .move button { min-height: 68px; padding: 6px; font-size: 24px; }

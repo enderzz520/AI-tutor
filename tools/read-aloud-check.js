@@ -99,7 +99,7 @@ async function walk(engine, base) {
       // The parent page: what was read, and all recordings away
       await page.evaluate(() => { screen = 'parent'; render(); }); const block = () => page.locator('[data-do=voiceWipe]').count(); assert.equal(await block(), 1);
       const text = await page.evaluate(() => document.body.textContent); assert.match(text, /现在存着 2 个录音/); assert.match(text, /每分钟大约 \d+ 个词/); assert.match(text, /不上传/);
-      await page.evaluate(() => document.querySelector('[data-do=voiceWipe]').closest('details')?.setAttribute('open', '')); await press('[data-do=voiceWipe]'); await page.waitForFunction(() => document.getElementById('voice-wiped')?.textContent === '已删掉。');
+      await page.evaluate(() => { for (let d = document.querySelector('[data-do=voiceWipe]').closest('details'); d; d = d.parentNode.closest('details')) d.open = true; }); await press('[data-do=voiceWipe]'); await page.waitForFunction(() => document.getElementById('voice-wiped')?.textContent === '已删掉。');
       assert.equal(await block(), 0); await t.reload(); assert.equal(await page.evaluate(async () => { await VOICES.look(); return VOICES.kept().length; }), 0);
       await t.close();
     },
