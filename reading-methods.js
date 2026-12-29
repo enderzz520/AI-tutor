@@ -19,7 +19,7 @@ const READING_METHODS = {
   infer: [
     { title: 'Put the clues together', ask: 'What is the weather like?',
       text: ['Ruby shook her umbrella at the door.', 'Her boots left puddles on the mat.', '“Can I have a dry towel?” she said.'],
-      steps: [['The text does not say it. So look for clues.', []], ['Clue 1: she has an umbrella.', [0]], ['Clue 2: her boots are full of water, and she needs a towel.', [1, 2]], ['Put the clues together. It is raining!', [0, 1, 2]]],
+      steps: [['The text does not say it. So look for clues.', []], ['Clue 1: she has an umbrella.', [0]], ['Clue 2: her boots left puddles, and she wants a dry towel.', [1, 2]], ['Put the clues together. It is raining!', [0, 1, 2]]],
       try: { text: ['Ben tiptoed past the cot.', 'He did not turn on the light.', '“Shh!” he said to the dog.'], ask: 'Why is Ben so quiet?', right: 'A baby is asleep.', proof: [0, 1, 2],
         wrong: [['He is lost in the dark.', 'He keeps the light off himself. What is he walking past?'], ['He is cross with the dog.', '“Shh!” does not mean cross. Who sleeps in a cot?']], why: 'There is a cot, no light, and nobody may make a noise. A baby must be asleep.' } },
     { title: 'Put the clues together', ask: 'Where are Max and Dad?',

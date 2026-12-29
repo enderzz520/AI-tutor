@@ -35,7 +35,7 @@ function more() {
   if (!pane) return;
   READING.fit(app.querySelector('.side'));
   bar.hidden = pane.scrollHeight <= pane.clientHeight + bar.offsetHeight;
-  bar.textContent = atEnd(pane) ? 'Back to the top ↑' : 'More ↓';
+  bar.textContent = READING.pages(pane).says;
 }
 function ask(next) { q = next; picked = q.order ? [] : null; q.missed = []; tries = 0; done = false; draw(); }
 
