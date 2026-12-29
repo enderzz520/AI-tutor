@@ -270,7 +270,8 @@ function roadView() {
   const monster = (name, n) => art(name, `class="monster ${step >= n ? 'aside' : ''} ${moved && step >= n && before < n ? 'moving' : ''}" style="--at:${at(n + .5)}"`);
   // How many are left. For the check-up a plan that is the same for every child, for the same reason.
   const left = (check ? CHECK_PLAN : items.length + READ_OUT.extra(state.session)) - step, says = READ_OUT.says(state.session) ?? (left > (check ? 2 : 1) ? `${check ? 'About ' : ''}${left} to go` : left > 0 ? check ? 'Nearly done' : 'Last one' : check ? 'Nearly done' : 'Done');
-  return `<div class="road" aria-hidden="true" ${scene()}><b class="left">${says}</b>${roadDots(step, left)}${monster('monster-t1', 3)}${monster('monster-t3', 7)}${art('buddy-pebble', 'class="pebble"')}
+  const own = READ_OUT.along(state.session);
+  return `<div class="road" aria-hidden="true" ${scene()}><b class="left">${says}</b>${own ? roadDots(own.done, own.left) : roadDots(step, left)}${monster('monster-t1', 3)}${monster('monster-t3', 7)}${art('buddy-pebble', 'class="pebble"')}
     ${art('hero-' + hero, `class="hero ${moved ? 'walk' : ''} ${hop ? 'hop' : ''}" style="--at:${at(step)};--from:${at(before)}"`)}</div>`;
 }
 

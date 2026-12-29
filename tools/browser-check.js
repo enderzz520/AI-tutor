@@ -210,7 +210,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
     // Answers the question on the screen, one step at a time, right or wrong. Goes on after an answer.
     step: async right => {
       const q = await page.evaluate(() => { renderedAt = 0; const { picture, explain, ...q } = current(), r = q.kind === 'read' && readQuestion(q);
-        return { ...q, has: ['next', 'cover', 'penDone', 'spellCheck', 'dictNext', 'dictDone', 'capsCheck', 'seen', 'buildCheck', 'ready', 'hearNext', 'hearDone', 'tellDone'].filter(x => app.querySelector(`[data-do=${x}]`)), want: q.write || ['word', 'dict'].includes(q.kind) ? wanted(q) : '', caps: q.kind === 'dict' ? SPELLING.capitals(q.id) : [], parts: q.kind === 'build' ? partsOf(q) : [], ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
+        return { ...q, has: ['next', 'cover', 'penDone', 'spellCheck', 'dictNext', 'dictDone', 'capsCheck', 'seen', 'buildCheck', 'ready', 'hearNext', 'hearDone', 'tellDone'].filter(x => app.querySelector(`[data-do=${x}]`)), want: q.write || ['word', 'dict'].includes(q.kind) ? wanted(q) : '', caps: q.kind === 'dict' ? SPELLING.capitals(q.id) : [], words: q.kind === 'dict' ? SPELLING.wordsOf(q.id) : [], parts: q.kind === 'build' ? partsOf(q) : [], ...(r && { read: { answer: r.answer, order: r.order?.length, choices: r.choices?.length, all: READING.sentences(r.passage).length } }) }; });
       const tap = sel => page.locator(sel).first().tap();
       if (await page.locator('.resting').count()) return tap('[data-do=restOver]');
       if (q.has.includes('next')) return tap('[data-do=next]');
@@ -222,22 +222,27 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
         return page.evaluate(() => { cheer = piece.step === 4 ? 'written' : `step ${piece.step}`; finishStep(piece, state, today()); screen = 'start'; writingDone(); save(); render(); });
       }
       if (q.kind === 'aloud') return tap('[data-do=aloudSwap]');
-      if (q.kind === 'decode') { for (const x of ['decodeReady', 'decodeHear', 'decodeNext', right ? 'decodeRight' : 'decodeWrong']) if (await page.locator(`[data-do=${x}]`).count()) return tap(`[data-do=${x}]`); }
+      if (q.kind === 'lines') { for (const x of ['threeDone', 'threeNo', 'threeGo']) if (await page.locator(`[data-do=${x}]`).count()) return tap(`[data-do=${x}]`); }
+      if (q.kind === 'decode') {
+        const ear = await page.evaluate(() => { const q = current(), e = (q.ladder && !q.ladder.done ? q.ladder : q).ears; return e && !e.over && e.order; });
+        if (ear) { for (const i of [0, 1, 2].sort((a, b) => ((ear[a] === 0) === right) - ((ear[b] === 0) === right))) await tap(`[data-ear="${i}"]`); return tap('[data-do=earCheck]'); } // the last one is chosen
+        for (const rung of await page.locator('[data-rung]').all()) await rung.tap();
+        for (const x of ['earNext', 'ladderUp', 'decodeReady', 'decodeHear', 'decodeNext', right ? 'decodeRight' : 'decodeWrong']) if (await page.locator(`[data-do=${x}]`).count()) return tap(`[data-do=${x}]`); }
       if (q.kind === 'pick') return tap('[data-part=write]'); // reading aloud and reading words have their own check: read-aloud-check.js
       // Spelling and listening: with the pen, then the letters. Only the first try is wrong
       if (q.has.includes('penDone')) { await t.scribble(); return tap('[data-do=penDone]:not([disabled])'); }
       const written = q.kind === 'hear' && q.ready && !q.told && q.given === undefined && await page.evaluate(() => { const q = current(), [, right, , , form] = LISTENING.find(t => t.id === q.id).ask[q.got.length]; return form && [form, right]; });
       if (written) { if (written[0] === 'word') await t.letters(right ? written[1] : 'x'); else await t.type(right ? written[1] : 7); return tap(written[0] === 'word' ? '[data-do=spellCheck]' : '[data-do=check]'); }
       if (q.has.includes('spellCheck')) { await t.letters(right || q.tries?.length ? q.want : q.want + 'e'); return tap('[data-do=spellCheck]'); }
-      if (q.has.includes('capsCheck')) { for (const i of right ? q.caps : [1]) await tap(`[data-cap="${i}"]`); return tap('[data-do=capsCheck]'); }
+      if (q.has.includes('capsCheck')) { for (const i of right ? q.caps.filter(i => !q.trying || !q.firstCaps.includes(i)) : [q.words.findIndex((_, i) => !q.caps.includes(i) && !(q.trying && q.capsTried.includes(i)))]) await tap(`[data-cap="${i}"]`); return tap('[data-do=capsCheck]'); }
       if (q.has.includes('buildCheck')) {
-        const free = q.tiles.map((_, i) => i), put = q.parts.map(p => free.splice(free.findIndex(i => q.tiles[i] === p), 1)[0]);
-        for (const i of right ? put : [...put.slice(0, -1), free[0]]) await tap(`[data-tile="${i}"]`);
+        const kept = q.put.filter(i => i !== null), free = q.tiles.map((_, i) => i).filter(i => !q.trying || !kept.includes(i)), need = q.parts.filter((_, n) => !q.trying || q.put[n] === null), put = need.map(p => free.splice(free.findIndex(i => q.tiles[i] === p), 1)[0]);
+        for (const i of right ? put : [...put.slice(0, -1), free[q.trying ? free.length - 1 : 0]]) await tap(`[data-tile="${i}"]`);
         return tap('[data-do=buildCheck]');
       }
       for (const x of ['cover', 'dictNext', 'dictDone', 'seen', 'ready', 'hearNext', 'hearDone', 'tellDone']) if (q.has.includes(x)) return tap(`[data-do=${x}]`);
       const order = q.kind === 'hear' ? q.orders[q.got.length] : ['dict', 'which'].includes(q.kind) ? q.order : null;
-      if (order) { await tap(`[data-pick="${order.findIndex(w => (w === 0) === right)}"]`); return tap('[data-do=check]'); }
+      if (order) { await tap(`[data-pick="${order.findIndex((w, i) => (w === 0) === right && !(q.trying && i === q.given))}"]`); return tap('[data-do=check]'); }
       if (q.read) {
         const { answer, order, choices, all } = q.read, other = [0, 1, 2, 3, 4].find(i => i !== answer && i !== q.missed && i !== q.missedAgain && i < (choices ?? all));
         if (order) for (const i of right ? answer : [...answer].reverse()) await tap(`[data-turn="${i}"]`);
@@ -582,8 +587,8 @@ async function languageDay(browser, engine, size, base) {
     },
     // The sound of the new words, which spelling, sounds in boxes, a story to listen to: right and wrong are in the child's walk of the Listen door
     async sound(q) { assert.equal(await page.locator('.looks .word b').count() > 2, true); await t.shot('sound-look'); await t.step(true); },
-    async which(q, n) { await layout('which'); await t.step(n > 0); assert.equal(await verdict() === 'Yes, that is right.', n > 0); await layout('which done'); await t.step(true); },
-    async build(q) { await t.shot('sound-boxes'); await t.step(false); assert.equal(await verdict(), 'Not yet. Look at the word.'); await layout('boxes done'); await t.step(true); },
+    async which(q, n) { await layout('which'); await t.step(n > 0); if (!n) { assert.equal(await verdict(), 'Not yet.'); await layout('which hint'); await t.step(false); } assert.equal(await verdict() === 'Yes, that is right.', n > 0); await layout('which done'); await t.step(true); },
+    async build(q) { await t.shot('sound-boxes'); await t.step(false); assert.equal(await verdict(), 'Not yet.'); assert.ok(await page.locator('.boxes .right').count()); await layout('boxes hint'); await t.step(false); assert.equal(await verdict(), 'Not yet. Look at the word.'); await layout('boxes done'); await t.step(true); },
     async hear(q) {
       const text = await page.evaluate(id => LISTENING.find(l => l.id === id).text, q.id), hidden = async () => assert.ok(!(await page.innerText('.work')).includes(text.slice(0, 25)), 'the story stays hidden');
       await hidden(); await t.shot('listen-story'); await t.step(true); await hidden(); await layout('story question');
@@ -605,7 +610,7 @@ async function languageDay(browser, engine, size, base) {
       }
       for (const n of caps) await page.tap(`[data-cap="${n}"]`); await press('[data-do=capsCheck]'); assert.equal(await verdict(), 'Yes, that is right.');
       await press('[data-do=home]'); await press('[data-do=start]'); assert.equal(await verdict(), 'Yes, that is right.'); await press('[data-do=dictNext]'); // the writing is still there
-      await t.step(false); assert.equal(await verdict(), 'Not that one.'); await press('[data-do=dictNext]');
+      await t.step(false); assert.equal(await verdict(), 'Not yet.'); await layout('marks hint'); await t.step(true); assert.equal(await verdict(), 'Yes, that is right.'); await press('[data-do=dictNext]'); assert.match(await page.innerText('.later-list'), /^Try these next time/);
       await t.ticks(text, 2); await t.shot('11-sentence-answer');
       assert.deepEqual((await saved()).session.items.find(i => i.kind === 'dict').marks, [true, true, false]);
       await reload(); assert.equal(await page.locator('.pad').count(), 0); assert.equal(await page.innerText('.whole'), text); assert.ok(!/your writing/i.test(await page.innerText('.work')), 'after a refresh the writing is gone: the page must not say to look at it');
@@ -722,7 +727,7 @@ async function progress(browser, engine, size, base) {
 async function fits(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, layout } = t;
   const show = async (item, where) => {
-    await page.evaluate(item => { state.session = { date: today(), door: 'today', at: 0, kind: 'practice', pos: 0, items: [item] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }]; screen = 'work'; typed = String(item.given ?? 888); strokes = []; stepShown = null;
+    await page.evaluate(item => { state.session = { date: today(), door: 'today', at: 0, kind: 'practice', pos: 0, items: [item] }; state.log = [{ date: today(), seconds: 0, done: false, kind: 'practice' }]; screen = 'work'; typed = item.trying ? '' : String(item.given ?? 888); strokes = []; stepShown = null;
       const { ok, shown } = item; delete item.ok; delete item.shown; render(); // written first, then answered
       if (ok !== undefined || shown) { strokes = [{ pts: [[20, 20], [60, 60]] }]; item.ok = ok; item.shown = shown; render(); } }, item);
     await layout(where);
@@ -737,14 +742,15 @@ async function fits(browser, engine, size, base) {
     const hard = await page.evaluate(id => SPELLING.hardWords(id).length, id), mark = { kind: 'dict', id, wrote: true, order: [0, 1, 2], given: 1 };
     for (let step = 0; step < hard; step++) await show({ ...mark, step, marks: [null, null, null] }, `${id} word ${step}`);
     for (const [n, marks] of [[0, [true, false, null]], [1, [true, false, false]], [2, [false, false, false]]]) await show({ ...mark, step: hard + n, marks }, `${id} step ${n}`);
+    await show({ ...mark, step: hard, marks: [true, false, null], trying: true, capsTried: [1], firstCaps: [1], caps: [] }, `${id} capitals hint`); await show({ ...mark, step: hard + 1, marks: [true, false, false], trying: true }, `${id} marks hint`);
   }
   for (const id of await page.evaluate(() => Object.keys(WORDS))) {
     const wrong = id + 'eee';
     await show({ kind: 'word', id, wrote: true, tries: [wrong], ok: false }, id + ' wrong');
     if (id.length > 8 || id === 'cat') for (const more of [{ look: true }, { wrote: true }, { wrote: true, tries: [wrong, wrong], retry: 2, ok: false }, { wrote: true, tries: [wrong, id], ok: false }]) await show({ kind: 'word', id, ...more }, id + JSON.stringify(more));
   }
-  for (const id of await page.evaluate(() => Object.keys(SOUNDS))) { await show({ kind: 'sound', id }, 'sound ' + id); for (const n of [0, 1]) await show({ kind: 'which', id, n, order: [1, 0, 2], answer: 1, given: 0, ok: false }, `which ${id} ${n}`); }
-  for (const { word, parts, more } of await page.evaluate(() => SOUND_WORDS)) for (const ok of [undefined, false]) await show({ kind: 'build', id: word, tiles: [...parts, ...more], put: parts.map((_, i) => i), ok }, 'boxes ' + word);
+  for (const id of await page.evaluate(() => Object.keys(SOUNDS))) { await show({ kind: 'sound', id }, 'sound ' + id); for (const n of [0, 1]) await show({ kind: 'which', id, n, order: [1, 0, 2], answer: 1, given: 0, ok: false }, `which ${id} ${n}`); for (const n of [0, 1]) await show({ kind: 'which', id, n, order: [1, 0, 2], answer: 1, given: 0, ok: false, trying: true }, `which hint ${id} ${n}`); }
+  for (const { word, parts, more } of await page.evaluate(() => SOUND_WORDS)) for (const more2 of [{}, { ok: false }, { ok: false, trying: true, kept: 1, put: parts.map((_, i) => i ? null : 0) }]) await show({ kind: 'build', id: word, tiles: [...parts, ...more], put: parts.map((_, i) => i), ...more2 }, 'boxes ' + word);
   for (const { id, ask } of await page.evaluate(() => LISTENING)) {
     const base = { kind: 'hear', id, plays: 1, orders: ask.map(() => [0, 1, 2, 3]) };
     await show({ ...base, got: [] }, id); for (const n of ask.keys()) { await show({ ...base, ready: true, got: Array(n).fill(true) }, `${id} ask ${n}`); await show({ ...base, ready: true, got: Array(n + 1).fill(false), given: ask[n][4] ? '1' : 1 }, `${id} why ${n}`); }
