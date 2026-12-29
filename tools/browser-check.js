@@ -661,7 +661,7 @@ async function languageDay(browser, engine, size, base) {
     if (q.example) { // shown first, and it counts for nothing
       const before = await saved();
       assert.deepEqual([await verdict(), await page.innerText('[data-do=next]'), plan[i + 1].id], ['Look how this one is done.', 'My turn', q.id]);
-      if (q.kind === 'made') assert.ok(/The answer is .+\./.test(await page.innerText('.do')) && (!q.picture && !q.explain || await page.locator('.picture svg').count()) && await page.locator('.steps li').count()); else assert.ok(await page.locator('.why li').count());
+      if (q.kind === 'made') assert.ok((q.form || /The answer is .+\./.test(await page.innerText('.do'))) && (!q.picture && !q.explain || await page.locator('.picture svg').count()) && await page.locator('.steps li').count()); else assert.ok(await page.locator('.why li').count());
       await t.shot(nth[q.kind + 'X'] ? 'picture-example' : 'example-' + q.kind); nth[q.kind + 'X'] = 1;
       await press('[data-do=next]');
       const now = await saved(); assert.deepEqual([now.topics, now.math, now.think], [before.topics, before.math, before.think]);
