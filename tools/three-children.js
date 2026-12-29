@@ -45,7 +45,7 @@ if (require.main === module) {
     process.stdout.write(JSON.stringify(SEEDS.map(s => { const { state, ...run } = sixtyDays(only, CHILDREN[name], s, Number(days), common, require(path.join(here, 'topics.js')).AREAS); return run; })));
     return;
   }
-  const day = x => x === Infinity ? '没有' : x, one = n => n.toFixed(1), old = other && path.resolve(other), names = { time: '看钟', money: '认钱', patterns: '数列', groups: '乘除法的意思', tables: '口诀', shapes: '图形', chance: '可能性', squares: '格子地图', graphs: '图表', length: '量长度', fractions: '分数' };
+  const day = x => x === Infinity ? '没有' : x, one = n => n.toFixed(1), old = other && path.resolve(other), names = { time: '看钟', money: '认钱', patterns: '数列', groups: '乘除法的意思', tables: '口诀', steps: '两步应用题', shapes: '图形', chance: '可能性', squares: '格子地图', graphs: '图表', length: '量长度', fractions: '分数' };
   const run = (root, name) => new Promise((good, bad) => require('node:child_process').execFile(process.execPath, [__filename, old ?? '-', days, root, name], { encoding: 'utf8', maxBuffer: 1e9 }, (e, text) => e ? bad(e) : good(JSON.parse(text))));
   (async () => {
     const jobs = Object.keys(CHILDREN).flatMap(name => [...(old ? [['前', old]] : []), ['后', here]].map(([version, root]) => ({ name, version, root })));

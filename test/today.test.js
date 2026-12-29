@@ -16,8 +16,8 @@ function days(n, right, seed, look = () => {}, state = C.newState(), from = 0) {
 }
 const share = p => (i, rng) => rng() < p;
 
-test('always, 9 in 10 or 8 in 10 right: all eleven parts of Year 2 maths were asked within 30 practices, and none takes more than 20 minutes', () => {
-  assert.equal(Object.keys(T.AREAS).length, 11);
+test('always, 9 in 10 or 8 in 10 right: all twelve parts of Year 2 maths were asked within 30 practices, and none takes more than 20 minutes', () => {
+  assert.equal(Object.keys(T.AREAS).length, 12);
   for (const p of [1, .9, .8]) for (const seed of SEEDS) {
     const s = days(30, share(p), seed, (old, day, items, now) => assert.ok(now.log.at(-1).kind === 'check' || sat(now, day, items) <= C.MOST_SECONDS));
     assert.deepEqual(Object.keys(T.AREAS).filter(a => !C.metAreas(s).has(a)), [], `${p}, seed ${seed}`);
@@ -46,7 +46,7 @@ test('one point that is always wrong takes one place at most, rests a day, and t
       last = day;
     });
     withIt += opened(s);
-    assert.equal(C.metAreas(s).size, 11);
+    assert.equal(C.metAreas(s).size, 12);
   }
   assert.ok(stuck > 15 && /* it was 20, and is 20 now. Round five: wrong on a third day it rests two weeks, so it is there on fewer days */ withIt >= without * .7, `${withIt} points opened, ${without} without the hard one, stuck ${stuck} times`);
 });
