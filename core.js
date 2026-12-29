@@ -785,7 +785,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   else if (chosen.dict) items.push({ kind: 'dict', id: chosen.dict, marks: [null, null, null] });
   addExamples(state, items, chosen, rng);
   if (lesson) addLesson(state, items, lesson, space);
-  // Too long: the third picture question goes first, then the worked thinking question (that kind is not new), the sums that were not wrong and the third word, then the words, the sums, and the thinking or challenge question. English questions stay longest.
+  // Too long: what goes first and what stays longest is the order of the drops below, and in words in docs/plan.md.
   const long = list => estimate(list) > (day ? space : LIMIT_SECONDS) - (day && list.some(i => i.kind === 'word') ? SOUND_SECONDS : 0);
   // With a lesson, addLesson has made it short enough.
   const drop = f => { if (!lesson && long(items)) for (const x of items.filter(f)) items.splice(items.indexOf(x), 1); };
