@@ -406,6 +406,8 @@ function pausedPoints(state, today) {
   for (const { date, wrong: list = [] } of state.log) if (date > addDays(today, -PAUSE_WITHIN)) for (const id of list) if (wrong.has(id)) (days[id] ??= new Set()).add(date);
   return new Map(Object.keys(days).filter(id => days[id].size >= PAUSE_AFTER).map(id => [id, addDays(lastWrong(state, id), PAUSE)]).filter(([, back]) => back > today));
 }
+// Wrong on two days in the week before today, and nothing easier right since (or paused): it rests, and is no filler either
+const pausedOrStuckWeek = (state, id, today) => pausedPoints(state, today).has(id) || !easierFirst(state, id, today) && new Set(state.log.filter(e => e.date > addDays(today, -7) && e.wrong?.includes(id)).map(e => e.date)).size >= 2;
 // Wrong on two days: before it is asked a third time its small lesson is done, or a point that it needs was right since then. Nothing like that there: it waits a week
 const REST = 7, easierPoints = topic => OFF_MAP[topic] ?? (DAILY_INDEX.byId[topic] ? needs(DAILY_INDEX, topic) : []);
 function easierFirst(state, topic, today) {
@@ -1027,7 +1029,7 @@ function changeRest(state, item) {
   for (const x of items.slice(pos + 1).filter(i => ONE_POINT.has(i.kind) && topicOf(i) === topic && !i.extra)) {
     if (['word', 'think'].includes(x.kind)) { if (!stays) items.splice(items.indexOf(x), 1); continue; }
     const [known, records] = x.kind === 'math' ? [SKILL_IDS, state.math] : [x.kind === 'made' ? MADE : LANGUAGE_TOPICS, state.topics];
-    const id = x.example ? null : known.filter(id => records[id]?.stage > 0 && !(records[id].guess && records[id].due === state.session.date) && (x.kind === 'made' ? mathsLevel(state, id) !== null : id !== 'within10' || !pastEasy(state)) && !items.some(i => i.id === id)).map(id => [rng(), id]).sort((a, b) => year(a[1]) - year(b[1]) || a[0] - b[0])[0]?.[1], level = id && (x.kind === 'made' ? mathsLevel(state, id) : levelOf(state, { kind: x.kind, id }));
+    const id = x.example ? null : known.filter(id => records[id]?.stage > 0 && !(records[id].guess && records[id].due === state.session.date) && (x.kind === 'made' ? mathsLevel(state, id) !== null : id !== 'within10' || !pastEasy(state)) && !items.some(i => i.id === id) && !pausedOrStuckWeek(state, id, state.session.date)).map(id => [rng(), id]).sort((a, b) => year(a[1]) - year(b[1]) || a[0] - b[0])[0]?.[1], level = id && (x.kind === 'made' ? mathsLevel(state, id) : levelOf(state, { kind: x.kind, id }));
     const q = id && (x.kind === 'math' ? { extra: true, ...SKILLS.find(s => s.id === id).make(rng) } : { fill: true, ...(x.kind === 'made' ? makeQuestion(id, level, rng) : makeLanguage(id, level, rng, new Set([...items.flatMap(i => i.keys ?? []), ...state.said]), items.filter(i => i.kind === 'word').map(i => i.id))) });
     if (q?.text || !stays) items.splice(items.indexOf(x), 1, ...(q?.text ? [{ kind: x.kind, id, ...q }] : []));
   }
@@ -1449,6 +1451,6 @@ function importBackup(text, lost = null) {
 }
 
 if (typeof module !== 'undefined') {
-  Object.assign(globalThis, { levelOf, estimate, LIMIT_SECONDS, SKILL_IDS, repeatable, entryOf, backTo, isHarder, mathsLevel, pastEasy, struggles }); // maths-sitting.js and spelling.js need them
+  Object.assign(globalThis, { levelOf, estimate, LIMIT_SECONDS, SKILL_IDS, repeatable, entryOf, backTo, isHarder, mathsLevel, pastEasy, struggles, pausedOrStuckWeek }); // maths-sitting.js and spelling.js need them
   module.exports = { mathsLevel, pastEasy, doesTop, checkLeft, openTexts, steadyReader, pickChallenges, pausedPoints, thinkTurn, TODAY_SECONDS, enoughToday, easierFirst, easierPoints, catchingUp, backTo, lessonForTwo, firstLesson, struggles, speedOf, examDay, MOST_SECONDS, writingToday, wroteForToday, puzzlesToday, canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
 }

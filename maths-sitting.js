@@ -65,7 +65,7 @@ const MATHS_SITTING = (() => {
     }
     // An extra one with no other way is about another point that was begun, not asked today and not in these words this week
     if (!x.fill || items[items.indexOf(x) - 1]?.example) return;
-    const known = MADE.filter(id => state.topics[id]?.stage > 0 && !isHarder(id) && mathsLevel(state, id) && !items.some(o => o.id === id)), from = Math.floor(rng() * known.length);
+    const known = MADE.filter(id => state.topics[id]?.stage > 0 && !isHarder(id) && mathsLevel(state, id) && !items.some(o => o.id === id) && !rests(state, id)), from = Math.floor(rng() * known.length);
     for (const id of [...known.slice(from), ...known.slice(0, from)].slice(0, 5)) for (let i = 0; i < 10; i++) {
       const q = makeQuestion(id, mathsLevel(state, id), rng);
       if (q && ![...items.filter(o => real(o) && o !== x), ...lately(state, id, today)].some(o => sameTemplate(o, q))) { items[items.indexOf(x)] = { kind: 'made', id, fill: true, ...q }; return; }
@@ -81,10 +81,12 @@ const MATHS_SITTING = (() => {
     const find = (id, level) => { for (let i = 0; i < 15; i++) { const made = makeQuestion(id, level, rng), q = number && made ? asNumber(made) : made; level = made?.level ?? level; if (fits(q)) return { kind: 'made', id, ...(x.fill && { fill: true }), ...(x.confirm && { confirm: true }), ...q }; } };
     const own = find(x.id, x.level);
     if (own || !maySwap(state, x)) return own;
-    const known = MADE.filter(id => id !== x.id && state.topics[id]?.stage > 0 && mathsLevel(state, id) && !others.some(o => o.id === id)), from = Math.floor(rng() * known.length);
+    const known = MADE.filter(id => id !== x.id && state.topics[id]?.stage > 0 && mathsLevel(state, id) && !others.some(o => o.id === id) && !rests(state, id)), from = Math.floor(rng() * known.length);
     for (const id of [...known.slice(from), ...known.slice(0, from)].slice(0, 5)) { const q = find(id, mathsLevel(state, id)); if (q) return { ...q, fill: true }; }
   }
 
+  // An extra one that fills the time is never about a point that rests (core.js: pausedOrStuckWeek)
+  const rests = (state, id) => pausedOrStuckWeek(state, id, state.session.date);
   // Behind the door Picture maths a question that is due may wait for another day: Today brings it. In Today it stays.
   const maySwap = (state, x) => x.fill || state.session.door !== 'today' && canWait(state, x);
   // Was right the last time, so it can come tomorrow. Not what is new, was wrong, has an example in front, or is needed for a harder point that waits for it
@@ -141,6 +143,13 @@ const MATHS_SITTING = (() => {
       while (!room(state, items, [sum]) || door && maths().length > 5) if (!give()) return;
       items.splice(items.findLastIndex(i => real(i) || i.kind === 'math') + 1, 0, sum);
     }
+    // A struggling child: so much rests that the day came out short of its room. Easy sums fill it to eleven minutes at least (the clock has room for them)
+    if (!door && struggles(state) && state.session.space !== undefined && state.session.room !== undefined) for (const spare = canDo(state, items); spare.length && items.filter(i => i.extra).length < 5 && estimate(items.filter(i => !i.calm)) < 660;) {
+      const sum = extraSum(spare.pop(), rng), roomLeft = () => estimate([...items.filter(i => !i.calm), sum]) <= Math.min(state.session.space, state.session.room);
+      if (items.some(i => i.text === sum.text)) continue;
+      if (!room(state, items, [sum]) || !roomLeft()) break;
+      items.splice(items.findLastIndex(i => real(i) || i.kind === 'math') + 1, 0, sum);
+    }
   }
 
   function tidy(state, items) {
@@ -163,9 +172,11 @@ const MATHS_SITTING = (() => {
     for (const x of free()) {
       if (!twice(x) || change(x, false)) continue;
       if (maySwap(state, x) || state.session.door === 'today' && canWait(state, x)) {
-        const few = free().length <= 2;
+        const few = free().length <= 2, can = canDo(state, items);
         items.splice(items.indexOf(x), 1);
-        if (few) items.splice(items.findLastIndex(i => real(i) || i.kind === 'math') + 1, 0, extraSum(canDo(state, items).pop(), rng)); // in the first days there may be no other point: then a sum
+        // A filler that goes leaves its time: an easy sum takes its place, while there is room (mostly wrong: a day is never short)
+        const sum = can.length && extraSum(can.at(-1), rng);
+        if (sum && (few || room(state, items, [sum]))) items.splice(items.findLastIndex(i => real(i) || i.kind === 'math') + 1, 0, sum); // in the first days there may be no other point: then a sum
       }
       else if (state.session.door !== 'today' && !needed.has(x.id)) { const at = items.indexOf(x), n = Number(!!items[at - 1]?.example), more = !state.topics[x.id] && items.find(i => i !== x && i.kind === 'made' && i.id === x.id && !i.example); items.splice(at - n, 1 + n); if (more) items.splice(items.indexOf(more), 1); } // Today brings it. Something new goes with its second question: that one has no example of its own
     }
