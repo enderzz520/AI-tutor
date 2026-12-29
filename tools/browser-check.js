@@ -1289,16 +1289,19 @@ async function writing(browser, engine, size, base) {
 const TODAY = ['check 1', 'language', 'check 2', 'language 2', 'reading'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made math quick', challenge: 'challenge', reading: 'read', language: 'language', listen: 'pick word dict sound which build hear' };
 async function everyDay(browser, engine, size, base, right, door) {
   const t = await open(browser, engine, size, base), { page, draw } = t, bad = [], kinds = {};
+  let goneOn = false; // a short "where to start" goes straight on with the short practice
   await page.evaluate(() => { window.keptWrong = {}; const { misses } = REPORT; REPORT.misses = (item, date) => { const all = misses(item, date); (window.keptWrong[item.kind] ??= []).push(...all); return all; }; });
   for (const part of door ? [...DOORS, ...DOORS.map(d => d + ' again')] : TODAY) {
     if (!door && ['check 2', 'language 2', 'reading'].includes(part)) await page.evaluate(() => { for (const e of state.log) e.date = e.door === 'write' ? addDays(today(), -1) : '2026-01-01'; render(); }); // the next day. The writing was yesterday
+    if (goneOn && part.startsWith('language')) { goneOn = false; continue; }
     await page.evaluate(() => { renderedAt = 0; });
     await page.tap(`[data-door=${door ? part.split(' ')[0] : 'today'}]`);
     let last = -1, steps = 0;
     while (await page.evaluate(() => screen === 'work')) {
       assert.ok(++steps < 260, 'never ends');
       const { kind, pos, day, layoutAt } = await page.evaluate(() => ({ kind: current().kind, pos: state.session.pos, day: entryOf(state).door ?? entryOf(state).day ?? 'check', layoutAt: `${current().line ?? current().id} ${current().name ?? ''} ${current().level ?? ''}` }));
-      assert.ok(part.startsWith(day));
+      if (!door && part.startsWith('check') && day === 'language') goneOn = true;
+      assert.ok(part.startsWith(day) || goneOn, `${day} in ${part}`);
       if (door) assert.ok(DOOR_KINDS[day].split(' ').includes(kind), `${kind} behind the door ${day}`);
       if (pos !== last) { last = pos; (kinds[part] ??= {})[kind] = (kinds[part][kind] || 0) + 1; }
       await t.layout(`${part} ${kind} ${layoutAt}`).catch(e => bad.push(`${part} ${kind} ${layoutAt} ${JSON.stringify(e.actual ?? e.message)}`));
@@ -1316,7 +1319,7 @@ async function everyDay(browser, engine, size, base, right, door) {
       } else if (await page.locator('.pad canvas.fixed').count() && !(await t.ink())?.n) bad.push(`${part} ${pos} ${kind}: writing gone next to the answer`);
       await t.step(right);
     }
-    if (door) await t.home('Well done!', part.endsWith('again') ? DOORS : DOORS.slice(0, DOORS.indexOf(part) + 1)); else await t.home(part.startsWith('check') ? 'Good work!' : 'You made it! Today is done.', []);
+    if (door) await t.home('Well done!', part.endsWith('again') ? DOORS : DOORS.slice(0, DOORS.indexOf(part) + 1)); else await t.home(part.startsWith('check') && !goneOn ? 'Good work!' : 'You made it! Today is done.', []);
   }
   const { log, placement, reading } = await t.saved();
   assert.ok(log.every(e => e.done));
