@@ -276,7 +276,7 @@ const MADE = [...new Set(MAKERS.flatMap(k => k.topics))]; // points with questio
 const PLANNING = 'mt_9P9o6d0Qm3'; // the Writing door: putting a text in order and picking what fits. The text itself is never marked, so no other point of writing moves
 const COVERED = new Set([PLANNING, ...MADE, ...LANGUAGE_TOPICS, ...READING_TOPICS, ...ALSO_PRACTISES, ...[SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC].flatMap(Object.values)].filter(id => ON_MAP.has(id))); // points on the map with questions
 
-const topicOf = ({ kind, id, topic }) => kind === 'challenge' || kind === 'lesson' ? null : kind === 'made' || kind === 'language' ? id : kind === 'read' ? topic : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind][id];
+const topicOf = ({ kind, id, topic }) => kind === 'challenge' || kind === 'lesson' ? null : kind === 'made' || kind === 'language' ? id : kind === 'read' ? topic : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind]?.[id];
 
 // A question about this point, at this level or the nearest one that has any. Says which level it really is.
 const noSuch = new Set(); // levels where 100 tries found nothing. The rarest kind there is comes up once in 10
