@@ -105,11 +105,15 @@ function placementItem(state, rng) {
   }
   const line = START_ORDER.slice(0, half ? 5 : 10).find(id => !lineDone(p, id));
   if (line && easy < 2 && tail.length === 3 && tail.every(i => i.ok === false)) return { kind: 'math', id: 'within10', easy: true, ...SKILLS[0].make(rng) }; // one they can do
-  if (line) { const { got = [] } = p.lines[line] ?? {}, level = got.length ? got[0] ? 3 : 1 : 2; return { ...START_LINES[line].make(rng, level), line, level }; }
+  const { got = [] } = p.lines[line] ?? {};
+  // After "I don't know yet" three times in a row the easy question of a line comes first, and the one of level 2 only when that was right. See recordPlacement
+  const eased = line && !got.length && items.findLast(i => i.line === line)?.easier;
+  if (eased || line && !got.length && state.session.low) return { ...START_LINES[line].make(rng, eased ? 2 : 1), line, level: eased ? 2 : 1, ...(eased ? { upper: true } : { easier: true }) };
+  if (line) { const level = got.length ? got[0] ? 3 : 1 : 2; return { ...START_LINES[line].make(rng, level), line, level }; }
   const [low, high] = known(p), asked = items.filter(i => i.kind === 'word');
   if (asked.length === START_WORDS || !high) return null; // not even the first group
   // Always from the middle of what is open, and two words of a group before it counts. When nothing is open any more, one from the groups that look known.
-  const again = asked.at(-1)?.first && asked.at(-1).ok, group = again ? asked.at(-1).group : Math.floor(low < high ? (low + high) / 2 : rng() * low);
+  const again = asked.at(-1)?.first && asked.at(-1).ok, group = again ? asked.at(-1).group : Math.floor(low < high ? state.session.low ? low : (low + high) / 2 : rng() * low); // low: the easiest group that is open
   const list = WORD_GROUPS[group][1].map(([word]) => word), left = list.filter(word => !asked.some(i => i.id === word));
   return { kind: 'word', id: (left.length ? left : list)[Math.floor(rng() * (left.length || list.length))], group, ...(!again && low < high ? { first: true } : {}) };
 }
@@ -118,17 +122,20 @@ function placementItem(state, rng) {
 function teachMissed({ items }, rng) {
   const missed = items.filter(i => i.line && !i.ok && i.kind !== 'read').sort((a, b) => a.level - b.level)[0];
   if (!missed) return [];
-  const { line, ok, shown, ...q } = missed, { level } = q;
+  const { line, ok, shown, unsure, easier, upper, ...q } = missed, { level } = q;
   let next;
   for (let i = 0; i < 50 && (!next || next.id !== q.id || next.text === q.text && next.sentence === q.sentence && next.picture === q.picture); i++) next = START_LINES[line].make(rng, level);
   return [{ ...q, example: true, ok: true, given: q.answer, teach: true }, { ...next, level, teach: true }];
 }
 
 function recordPlacement(state, item, today) {
-  const p = state.placement;
+  const p = state.placement, last = state.session.items.filter(i => !i.easy).slice(-3);
+  if (last.length > 2 && last.every(i => i.unsure)) state.session.low = true;
+  if (item.line && item.easier && item.ok) return; // level 2 of this line comes next, and then the line is done
   if (item.line) {
     const line = p.lines[item.line] ??= { got: [], level: 1, run: 0, example: false };
-    line.got.push(item.ok);
+    line.got.push(...item.easier ? [false, false] : item.upper ? [item.ok, !item.ok] : [item.ok]); // [level 2, the other one]
+    if (item.upper && item.ok) state.session.low = false; // not too easy for long
     if (line.got.length === 2) setLine(state, item.line, today);
   } else if (item.kind === 'word') {
     if (!item.ok) { // the groups from here on are not known after all
