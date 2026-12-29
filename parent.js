@@ -37,9 +37,11 @@ function passage(ask) {
 }
 const ofReading = id => INDEX.byId[id]?.domain === 'Reading Comprehension' || READING_ONLY.includes(id);
 const helpButton = w => w.lesson ? `<button class="go" data-do="lesson" data-lesson="${w.lesson.id}">上小课「${w.lesson.zh}」</button>` : `<button class="go" data-do="practise" data-topic="${w.id}">${ofReading(w.id) ? '一起读一篇短文' : w.id === PLANNING ? '去写作' : '让孩子做几题这一种'}</button>`;
+// While a point rests, more questions of the same kind would only be wrong again: its lesson, a text to read together, or just the thing to ask
+const pauseButton = w => w.back && (w.helped || !w.lesson && !ofReading(w.id) && w.id !== PLANNING) ? '' : helpButton(w);
 const READING_ONLY = ['mt_WZnwITSWr8', 'mt_w4wKFP3jud', 'mt_QB4qIGJIIj'];
 const dayOf = date => `${Number(date.slice(5, 7))} 月 ${Number(date.slice(8))} 日`;
-const often = w => w.days > 2 ? `两周里有 ${w.days} 天做错，卡住了` : w.times > 1 ? `这周错了 ${w.times} 次` : w.days > 1 ? `两周里有 ${w.days} 天做错` : `${dayOf(w.last)}做错过`;
+const often = w => w.helped ? `网页先歇着，${dayOf(w.back)}再问` : w.back ? `几天都没做对，网页先歇两周，${dayOf(w.back)}再出` : w.days > 2 ? `两周里有 ${w.days} 天做错，卡住了` : w.times > 1 ? `这周错了 ${w.times} 次` : w.days > 1 ? `两周里有 ${w.days} 天做错` : `${dayOf(w.last)}做错过`;
 // m: the question on the screen. Then the thing to ask is about that very question
 // A word that was dictated: the ways to write its sound are those of its own group, so they fit the word on the screen
 const groupOfWord = m => /^听写：/.test(m?.ask) && WORD_GROUPS.find(([, list]) => list.some(([word]) => word === m.right))?.[0];
@@ -63,7 +65,7 @@ function weekText(r) {
     <p><small>按最近 7 天算，练满 4 天就算够。分钟只算开着题目的时间。</small></p></section>`;
 }
 function firstScreen(r) {
-  const [w] = r.weak, card = (kind, title, body) => `<section class="${kind}"><h2>${title}</h2>${body}</section>`;
+  const w = r.top, card = (kind, title, body) => `<section class="${kind}"><h2>${title}</h2>${body}</section>`;
   if (!state.placement.done) return weekText(r) + card('wide', '先把 Today 做两天，之后这里才准', `<p class="lead">${state.log.some(e => e.kind === 'check' && e.done) ? '第 1 天做完了，还差 1 天。' : '首页的 Today 是每天的练习，头两天用来找起点。'}</p>
     <p>现在不用教，也不用准备。坐在旁边看着就好。孩子说不会，就点 <b lang="en">I don’t know yet</b>，不要告诉答案，不然起点会定得太高。</p><button class="go" data-do="home">回首页，做 Today</button>`);
   const slipped = WORD_IDS.filter(id => state.words[id]?.stage === 0);
@@ -74,35 +76,35 @@ function firstScreen(r) {
   }
   if (!w) {
     const { chief } = r.ahead ?? {};
-    return weekText(r) + card('weakest', '现在最弱的一件事', r.count < 3 ? '<p class="lead">还看不出来</p><p>再做两三次 Today，这里就会写出来。</p>' : '<p class="lead">没有反复做错的</p><p>最近两周错过的，后来都做对了。</p>')
+    return weekText(r) + card('weakest', '现在最弱的一件事', r.count < 3 ? '<p class="lead">还看不出来</p><p>再做两三次 Today，这里就会写出来。</p>' : r.weak.length ? `<p class="lead">没有新的要补</p>${r.weak.slice(0, 3).map(x => `<p>「${topicName(x.id)}」${often(x)}。</p>`).join('')}` : '<p class="lead">没有反复做错的</p><p>最近两周错过的，后来都做对了。</p>')
       + card('weekend', '周末花 10 分钟这样帮', chief ? `<p>一起看看${r.ahead.fresh.includes(chief) ? '马上要学的' : '正在练的'}<b>「${topicName(chief)}」</b>。</p>${askLine({ id: chief })}${doneLine({ id: chief })}${helpButton({ id: chief })}` : '<p>让孩子挑一篇短文，读给你听。</p><button class="go" data-do="start" data-door="reading">一起读一篇短文</button>');
   }
   if (w.ear) return weekText(r) + card('weakest', '现在最弱的一件事', `<p class="lead">${topicName(w.id)}</p><p>${earSays(w)}</p>${earList(w)}`)
     + card('weekend', '周末花 10 分钟这样帮', `<ol><li>${POINT(w.id).help}${askLine(w)}</li><li>${doneLine(w)}</li><li>再到网页上练一次，您坐在旁边：${earButton(w)}</li></ol>`);
   const two = LESSONS.find(l => l.id === lessonForTwo(state, today())), m = shownOf(w), sees = !!m, shown = original(w, m), hard = w.stuck || r.week.of >= 10 && r.week.right / r.week.of < .6; // hard: a grown-up is needed, so that comes first
   return weekText(r) + card('weakest', '现在最弱的一件事', `<p class="lead">${topicName(w.id)}</p><p>${often(w)}${w.stuck ? '' : '，还不算卡住'}。</p>${shown}`)
-    + card('weekend', '周末花 10 分钟这样帮', `${hard ? `<p class="lead">${two && w.lesson?.id === two.id ? '这节自己上过两次还没会，这周请坐下来陪着上' : `这周请坐下来陪做这一${w.lesson ? '节' : '种'}`}</p>${helpButton(w)}` : ''}<ol><li>${ofReading(w.id) && w.asked[0] ? '点开左边的「先看短文」一起读，再看那道题，不急着说答案。' : sees ? '一起看左边这道题，不急着说答案。' : ofReading(w.id) ? '一起读一篇短文，读几句就停下来问。' : '陪孩子做一道这一种的题，不急着说答案。'}${askLine(w, m)}</li><li>${doneLine(w)}</li>${hard ? '' : `<li>${w.lesson ? '再让孩子上这节小课，讲的就是这个：' : ofReading(w.id) ? '再一起读一篇别的，你在旁边听：' : '再让孩子自己做，你在旁边看：'}${helpButton(w)}</li>`}${two && w.lesson?.id !== two.id ? `<li>下次再陪一节：这节自己上过两次还没会。${helpButton({ lesson: two })}</li>` : ''}</ol>`);
+    + card('weekend', '周末花 10 分钟这样帮', `${w.back ? `<p class="lead">这两周网页不出这种题，靠您陪</p>${pauseButton(w)}` : hard ? `<p class="lead">${two && w.lesson?.id === two.id ? '这节自己上过两次还没会，这周请坐下来陪着上' : `这周请坐下来陪做这一${w.lesson ? '节' : '种'}`}</p>${helpButton(w)}` : ''}<ol><li>${ofReading(w.id) && w.asked[0] ? '点开左边的「先看短文」一起读，再看那道题，不急着说答案。' : sees ? '一起看左边这道题，不急着说答案。' : ofReading(w.id) ? '一起读一篇短文，读几句就停下来问。' : '陪孩子做一道这一种的题，不急着说答案。'}${askLine(w, m)}</li><li>${doneLine(w)}</li>${hard ? '' : `<li>${w.lesson ? '再让孩子上这节小课，讲的就是这个：' : ofReading(w.id) ? '再一起读一篇别的，你在旁边听：' : '再让孩子自己做，你在旁边看：'}${helpButton(w)}</li>`}${two && w.lesson?.id !== two.id ? `<li>下次再陪一节：这节自己上过两次还没会。${helpButton({ lesson: two })}</li>` : ''}</ol>`);
 }
 
 // ---------- Below it ----------
 const SHOWN = 2; // with the one on the first screen: three things. The others wait behind one line
-function stuckText({ weak }) {
-  const [first, ...rest] = weak, more = first?.asked.slice(first.ear ? 0 : 1) ?? [];
+function stuckText({ weak, top: first }) {
+  const rest = weak.filter(w => w !== first), more = first?.asked.slice(first.ear ? 0 : 1) ?? [], resting = weak.filter(w => w.back);
   const row = w => w.ear ? `<details class="weak-point"><summary><b>${topicName(w.id)}</b><span>${earSays(w).slice(0, -1)}</span></summary><div>${earList(w)}${w.asked.map(m => missed(m)).join('')}<p>${POINT(w.id).help}</p>${askLine(w)}${doneLine(w)}${earButton(w)}</div></details>`
-    : `<details class="weak-point"><summary><b>${topicName(w.id)}</b><span>${often(w)}</span></summary><div>${(m => original(w, m) + askLine(w, m))(shownOf(w))}${doneLine(w)}${helpButton(w)}</div></details>`;
+    : `<details class="weak-point"><summary><b>${topicName(w.id)}</b><span>${often(w)}</span></summary><div>${(m => original(w, m) + askLine(w, m))(shownOf(w))}${doneLine(w)}${pauseButton(w)}</div></details>`;
   // Mistakes that belong to no knowledge point, from the last two weeks
   const store = BACKUP.questions(), own = Object.entries(REPORT.OTHERS).flatMap(([id, name]) => weak.some(w => w.id === id) ? [] : (store[id] ?? []).filter(m => m.date > addDays(today(), -14)).map(m => ({ ...m, name }))).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
   const others = own.length ? `<details class="weak-point"><summary><b>另外做错的题</b><span>${[...new Set(own.map(m => m.name))].join('、')}，${own.length} 道</span></summary><div>${own.map(m => `<p><small>${m.name}，${dayOf(m.date)}</small></p>${missed(m)}`).join('')}</div></details>` : '';
   if (!rest.length && !more.length && !own.length) return '';
-  return `${more.length ? `<details class="weak-point"><summary><b>${topicName(first.id)}</b><span>再看 ${more.length} 道最近做错的</span></summary><div>${more.map(m => `<p><small>${dayOf(m.date)}</small></p>${missed(m, first.id)}`).join('')}</div></details>` : ''}
+  return `${resting.length ? `<p class="resting"><b>网页先歇两周的：</b>${resting.map(w => `「${topicName(w.id)}」到 ${dayOf(w.back)}`).join('，')}。这几天 Today 不出这些题${resting.some(w => !w.helped) ? '，请您照下面写的陪一次' : '，到时再问'}。</p>` : ''}${more.length ? `<details class="weak-point"><summary><b>${topicName(first.id)}</b><span>再看 ${more.length} 道最近做错的</span></summary><div>${more.map(m => `<p><small>${dayOf(m.date)}</small></p>${missed(m, first.id)}`).join('')}</div></details>` : ''}
     ${rest.slice(0, SHOWN).map(row).join('')}${rest.length > SHOWN || others ? `<details class="weak-point"><summary><b>其余的，不急</b><span>${rest.length > SHOWN ? `${rest.length - SHOWN} 样` : '零散的错题'}</span></summary><div>${rest.slice(SHOWN).map(row).join('')}${others}</div></details>` : ''}`;
 }
 // Last week and this week, and what comes next
-function weekNews({ week, before, grown, fixed, weak, count, ahead }) {
+function weekNews({ week, before, grown, fixed, top, count, ahead }) {
   const maths = count >= REPORT.ENOUGH ? mathsYear(state, today()) : null, some = ids => names(ids.slice(0, 4)) + (ids.length > 4 ? `等 ${ids.length} 样` : '');
   const than = !before.times ? '<li>上周没有练，没法比。</li>' : `<li>${week.days === before.days ? `和上周一样，练了 ${week.days} 天。` : week.days > before.days ? `比上周多练了 ${week.days - before.days} 天。` : `比上周少练了 ${before.days - week.days} 天。`}</li>`;
   const list = [than, grown.length && `<li><b>这周真的会了：</b>${some(grown)}。隔了几天再问，还是答对。</li>`, fixed.length && `<li><b>进步：</b>${some(fixed)}上周做错过，后来做对了。</li>`, !grown.length && !fixed.length && '<li>这周还没有新会的。要隔几天再问还答对，才算会。</li>',
-    `<li><b>下周重点：</b>${weak.length ? `先补${names([weak[0].id])}` : ahead?.chief ? `学${names([ahead.chief])}` : '照常每天一次 Today'}。</li>`,
+    `<li><b>下周重点：</b>${top ? `先补${names([top.id])}${top.back ? '，网页先歇着，靠您陪' : ''}` : ahead?.chief ? `学${names([ahead.chief])}` : '照常每天一次 Today'}。</li>`,
     `<li>${maths ? `数学现在主要在练 Year ${maths.main || '1 以前'} 的内容。${maths.up.length ? `最近两周开了 Year 4 的：${names(maths.up)}。` : ''}` : `还在找起点：做完了 ${count} 次，满 ${REPORT.ENOUGH} 次再说在几年级。`}</li>`];
   return `<h3>这周和上周比</h3><ul>${list.filter(Boolean).join('')}</ul>`;
 }
@@ -162,8 +164,8 @@ const block = (id, title, note, text) => `<details class="block ${id}" data-bloc
 
 // Only the first screen is open. What follows is one line each
 const belowFirst = r => {
-  const also = stuckText(r), n = r.weak.length - 1;
-  return (also ? block('also', '别的要留意的', n > 0 ? names(r.weak.slice(1, 3).map(w => w.id)) + (n > 2 ? `等 ${n} 样` : '') : '最近做错的题', also) : '')
+  const also = stuckText(r), rest = r.weak.filter(w => w !== r.top), n = rest.length;
+  return (also ? block('also', '别的要留意的', n > 0 ? names(rest.slice(0, 2).map(w => w.id)) + (n > 2 ? `等 ${n} 样` : '') : '最近做错的题', also) : '')
     + (r.ahead ? block('next', `${r.ahead.tomorrow ? '明天' : '今天'} Today 会练什么`, r.ahead.chief ? names([r.ahead.chief]) : '', aheadText(r)) : '') + block('weeks', '几周的变化', weeksNote(), `<h3>最近 8 周</h3>${weeksText()}${weekNews(r)}`) + (REPORT.monthsLeft(today()) < 0 ? '' : block('naplan', '离 Year 3 的 NAPLAN 还差哪几块', naplanNote(), naplanText()));
 };
 

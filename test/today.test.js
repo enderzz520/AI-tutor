@@ -14,8 +14,8 @@ function days(n, right, seed, look = () => {}, state = C.newState(), from = 0) {
   for (let d = from; d < from + n; d++) { const old = copy(state), { items } = live(state, on(d), i => right(i, rng), rng); look(old, on(d), items, state); }
   return state;
 }
-// Seconds of a practice: the questions for a child as quick as this one, and what comes at the end as it is
-const clock = (old, items) => C.estimate(items.filter(i => !i.again && !i.calm)) * C.speedOf(old) + C.estimate(items.filter(i => i.calm));
+// Seconds of a practice for a slow child, by the table in core.js. Round five: the questions that follow a mistake are counted too, and a quick child gets no more than a slow one
+const clock = (old, items) => C.estimate(items);
 const share = p => (i, rng) => rng() < p;
 
 test('always, 9 in 10 or 8 in 10 right: all eleven parts of Year 2 maths were asked within 30 practices, and none takes more than 20 minutes', () => {
@@ -50,7 +50,8 @@ test('one point that is always wrong takes one place at most, rests a day, and t
     withIt += opened(s);
     assert.equal(C.metAreas(s).size, 11);
   }
-  assert.ok(stuck > 20 && withIt >= without * .7, `${withIt} points opened, ${without} without the hard one, stuck ${stuck} times`);
+  // Round five: a stuck point waits longer now, so it is asked less often than the 20 times of before
+  assert.ok(stuck > 10 && withIt >= without * .7, `${withIt} points opened, ${without} without the hard one, stuck ${stuck} times`);
 });
 
 test('wrong on two days: Today begins with the small lesson, and its question follows', () => {
@@ -67,7 +68,8 @@ test('wrong on two days: Today begins with the small lesson, and its question fo
     assert.ok(items.find(i => i.kind !== 'lesson' && !i.example) && clock(old, items) <= C.MOST_SECONDS);
     assert.ok(lesson.id !== 'share' || lesson.helps.includes(items[1].id), `${items[1].id} after ${lesson.id}`);
   });
-  assert.ok(n - first >= SEEDS.length && first >= SEEDS.length * 3, `${n} lessons, ${first} before something new`);
+  assert.ok(n - first >= SEEDS.length && first >= SEEDS.length * 2, // it was 3: a day is two minutes shorter now, with fewer new points
+     `${n} lessons, ${first} before something new`);
 });
 
 test('a lesson is never on a reading day, and Today goes on when it is put off', () => {
@@ -85,12 +87,13 @@ test('a lesson is never on a reading day, and Today goes on when it is put off',
 // ---------- Where to start ----------
 const start = right => { const s = C.newState(), rng = seeded(1), items = [0, 1].map(d => live(s, on(d), right, rng).items); return { s, items }; };
 test('start: eight words before the groups count as known, and a wrong word brings the level down', () => {
-  const { s, items } = start(() => true), asked = items.flat().filter(i => i.kind === 'word');
+  const { s, items } = start(() => true), asked = items.flat().filter(i => i.kind === 'word' && i.group !== undefined); // not the ones of the easy questions that follow a short start
   assert.equal(asked.length, 8);
-  assert.ok(Object.values(s.words).every(r => r.guess), 'all of them are only a guess');
+  const easy = items.flat().filter(i => i.kind === 'word' && i.group === undefined).map(i => i.id);
+  assert.ok(Object.entries(s.words).every(([id, r]) => r.guess || easy.includes(id)), 'all of them are only a guess');
   let n = 0;
   const { s: half } = start(i => i.kind !== 'word' || ++n % 2 > 0); // one of two in every group
-  assert.equal(half.placement.group, 0); assert.equal(Object.keys(half.words).length, 0);
+  assert.equal(half.placement.group, 0); assert.ok(Object.values(half.words).every(r => !r.guess), 'nothing is taken as known');
 });
 
 test('start: what is taught at the end counts for nothing', () => {
@@ -120,7 +123,8 @@ test('guesses: two weeks later none that was never asked still counts as known b
 
 test('the parent page: "looks known" and "known" are two lists, and the numbers of words add up', () => {
   const { s } = start(() => true), first = C.summary(s, on(1));
-  assert.deepEqual([first.mastered, first.words.known, first.words.maybe], [[], 0, Object.keys(s.words).filter(id => WORDS[id]).length]);
+  assert.deepEqual([first.mastered, first.words.known + first.words.maybe], [[], Object.keys(s.words).filter(id => WORDS[id]).length]);
+  assert.ok(first.words.known <= 2, 'only what was asked in the easy questions after a short start');
   days(40, share(1), 3, undefined, s, 2);
   const later = C.summary(s, on(41));
   assert.ok(later.words.known > 0 && !later.maybe.some(id => later.mastered.includes(id)));
@@ -215,9 +219,10 @@ function weeks(p, seed, week = 7, right = share(p)) {
   return { s, n, all };
 }
 test('every week: writing two or three times, a story, reading aloud, and nothing is longer than 20 minutes', () => {
+  // Story, reading aloud and reading words take turns. From day 7 to day 59 are 7.6 weeks: a story every week is 7 or 8, by the day on which the first one falls
   for (const week of [7, 5]) for (const p of [1, .8, .45]) for (const seed of [1, 2]) {
     const { n, all } = weeks(p, seed, week), says = `${week} days, ${p}, seed ${seed}: ${JSON.stringify(n)}`;
-    assert.ok(n.writing >= 1.9 && n.writing <= 3 && n.hear >= 1 && n.aloud >= 1, says);
+    assert.ok(n.writing >= 1.9 && n.writing <= 3 && n.hear >= .9 && n.aloud >= .9, says);
     for (const { items, old } of all) {
       const calm = items.filter(i => i.calm);
       assert.ok(calm.length <= 1 && (!calm.length || items.at(-1) === calm[0]), 'one of them, at the end');
@@ -263,7 +268,7 @@ test('60 practices: a sentence to write about once a week or more, for every kin
 test('reading words comes more often for a child who is not sure of the sounds', () => {
   assert.ok(weeks(.45, 1).n.decode > 1 && weeks(1, 1).n.decode < 1);
 });
-test('challenge questions: one a day at most for a child who is mostly right, one or two a week for one who is catching up', () => {
+test('challenge questions: one a day at most for a child who is mostly right, and none while the basics are still wrong', () => {
   // Round four: two a day took a fifth of all the time. Now one challenge or thinking question on about half of the days. It makes room when a long text, reading aloud, writing or something due fills the day
   // 25 % of the days or more have a challenge question. It was 30 % until the text with mistakes of every week came (language-mix.js), as long as one of them
   for (const seed of [1, 2]) {
@@ -272,7 +277,7 @@ test('challenge questions: one a day at most for a child who is mostly right, on
   }
   for (const [p, right] of [[.45], [0, (i, rng) => rng() < (['math', 'made', 'think', 'challenge'].includes(i.kind) ? .35 : .97)]]) {
     const { n } = weeks(p, 2, 7, right);
-    assert.ok(n.challenge >= 1 && n.challenge <= 2.2, `${n.challenge} a week`);
+    assert.ok(n.challenge <= .3, `${n.challenge} a week`); // round five: it was one or two a week. Now it waits until the basics are right
   }
 });
 test('the first Today after "where to start" is short and has no text to read, on the same day too', () => {
@@ -284,19 +289,19 @@ test('the first Today after "where to start" is short and has no text to read, o
     C.startSession(s, on(2), rng); assert.ok(C.estimate(s.session.items) > 10 * 60, 'the next day is a full one');
   }
 });
-const withWriting = () => { const s = days(3, share(1), 1); C.startSession(s, on(3), seeded(1)); assert.equal(s.session.items.at(-1).kind, 'writing'); return s; };
+const withWriting = () => { const s = days(4, share(1), 1); C.startSession(s, on(4), seeded(1)); assert.equal(s.session.items.at(-1).kind, 'writing'); return s; };
 test('when time is up the writing still comes. A child who stops there has done Today, and writes the next day', () => {
   const s = withWriting(), entry = s.log.at(-1);
-  C.record(s, true, on(3)); entry.seconds = C.LIMIT_SECONDS;
-  C.next(s, on(3), seeded(1)); while (s.session.items[s.session.pos].again) { C.record(s, true, on(3)); C.next(s, on(3), seeded(1)); }
+  C.record(s, true, on(4)); entry.seconds = C.MOST_SECONDS;
+  C.next(s, on(4), seeded(1)); while (s.session.items[s.session.pos].again) { C.record(s, true, on(4)); C.next(s, on(4), seeded(1)); }
   assert.deepEqual([s.session.items[s.session.pos].kind, s.session.items.length - s.session.pos, entry.done], ['writing', 1, true]);
-  C.openDoor(s, on(3), 'maths', seeded(1)); C.openDoor(s, on(3)); // away and back
+  C.openDoor(s, on(4), 'maths', seeded(1)); C.openDoor(s, on(4)); // away and back
   assert.equal(s.session.items[s.session.pos].kind, 'writing');
-  const next = copy(s); C.openDoor(next, on(4), 'today', seeded(1));
+  const next = copy(s); C.openDoor(next, on(5), 'today', seeded(1));
   assert.equal(next.session.items.at(-1).kind, 'writing');
   // The step was done behind its own door, while another one was open
-  C.openDoor(s, on(3), 'maths', seeded(1)); C.writingEntry(s, on(3)).done = true;
-  assert.ok(C.wroteForToday(s, on(3)).length); assert.equal(C.wroteForToday(s, on(3)), null);
+  C.openDoor(s, on(4), 'maths', seeded(1)); C.writingEntry(s, on(4)).done = true;
+  assert.ok(C.wroteForToday(s, on(4)).length); assert.equal(C.wroteForToday(s, on(4)), null);
   assert.deepEqual([s.session, s.parked.today, s.parked.maths.pos], [null, undefined, 0]);
 });
 test('a text that was left in the middle comes before the writing', () => {

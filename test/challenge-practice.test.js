@@ -57,9 +57,11 @@ test('the same kind is not in Today while it waits behind the door, and comes la
 });
 
 test('Today: nothing ready means a thinking question', () => {
-  const s = child({ kinds: { latin: { date: START, how: 'alone' }, space: { date: START, how: 'help' }, spare: { date: START, how: 'not' }, ...Object.fromEntries(['shoptable', 'holes', 'secret'].map(id => [id, { date: on(5), how: 'alone' }])) } });
+  const s = child({ kinds: { latin: { date: START, how: 'alone' }, space: { date: START, how: 'help' }, spare: { date: START, how: 'not' }, ...Object.fromEntries(['shoptable', 'holes', 'secret'].map(id => [id, { date: on(1), how: 'alone' }])) } });
   const kinds = day => { const c = structuredClone(s); C.startSession(c, day, seeded(1)); return c.session.items.filter(i => ['think', 'challenge'].includes(i.kind) && !i.example).map(i => i.kind === 'think' ? 'think' : i.id); };
-  assert.deepEqual([kinds(on(2)), kinds(on(3))], [['think'], ['spare']]);
+  assert.deepEqual(kinds(on(2)), ['think']);
+  s.log.push({ date: on(2), seconds: 1, done: true, kind: 'practice', day: 'language', think: { id: 'th_x', ok: true } }); // they take turns: now it is the hard question's
+  assert.deepEqual(kinds(on(3)), ['spare']);
   assert.ok(['space'].includes(kinds(on(7)).filter(x => x !== 'spare')[0] ?? 'space'));
 });
 

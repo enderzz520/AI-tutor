@@ -27,7 +27,9 @@
 .parent .missed .drawing svg { display: block; width: auto !important; max-width: 100% !important; height: auto; max-height: 150px; margin: 4px 0; }
 .parent .missed .drawing svg text { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; font-weight: 700; text-anchor: middle; }
 .parent .first .missed .drawing svg { max-height: 104px; }
-@media (max-height: 760px) { .parent .first .missed .drawing svg { max-height: 84px; } }
+@media (max-height: 760px) { .parent .first .missed .drawing svg { max-height: 84px; }
+  .parent .first { gap: 8px; } .parent .first > section { padding-block: 8px; } .parent .first .go { margin-top: 4px; }
+  .parent .first .missed { margin: 2px 0; padding-block: 4px 6px; } .parent .first .missed .q { font-size: 17px; } }
 .parent .missed .drawing.small { display: block; }
 .parent .missed .drawing.small svg { max-height: 84px; }
 .parent .topic-part { margin-top: 26px; }

@@ -10,7 +10,7 @@ const chinese = text => text.replace(/[“《「(（][^“《「(（]*?[a-z][^�
 // [topic, question as the parent page keeps it]
 function questions() {
   const rng = seeded(11), out = [], add = (topic, item) => { if (topic) out.push([topic, R.miss({ ...item, given: undefined }, DAY).ask]); };
-  for (const id of T.MADE) for (let i = 0; i < 24; i++) add(id, { kind: 'made', id, ...T.makeQuestion(id, 1 + i % 3, rng, false) });
+  for (const id of T.MADE) for (let i = 0; i < 24; i++) add(id, { kind: 'made', id, ...T.makeQuestion(id, 1 + i % 3, rng) });
   for (const id of T.LANGUAGE_TOPICS) for (let i = 0; i < 60; i++) { const q = T.makeLanguage(id, 1 + i % 4, rng, new Set()); if (q) add(id, { kind: 'language', id, ...q }); }
   for (const s of SKILLS) for (let i = 0; i < 12; i++) add(T.SKILL_TOPIC[s.id], { kind: 'math', id: s.id, ...s.make(rng) });
   for (const s of THINK) for (let i = 0; i < 12; i++) add(T.THINK_TOPIC[s.id], { kind: 'think', id: s.id, ...s.make(rng) });
@@ -57,7 +57,7 @@ test('the questions that were asked about: the thing to ask belongs to the quest
   const verb = POINT_WORDS['mt_u7Jxjjatkh'].ask; assert.match(verb, /is 还是 are/);
   assert.match(C.INDEX.byId['mt_oL9s_bufDp'].done, /反义词/); assert.doesNotMatch(C.INDEX.byId['mt_oL9s_bufDp'].done, /动物|食物/);
   for (const [id, solid] of [['mt_UooUHC_V7U', true], ['mt_Xt1cRqaBOW', false]]) { // these two had each other's words
-    const text = Array.from({ length: 20 }, (_, i) => T.makeQuestion(id, 1 + i % 3, seeded(i), false).text).join(' ');
+    const text = Array.from({ length: 20 }, (_, i) => T.makeQuestion(id, 1 + i % 3, seeded(i)).text).join(' ');
     assert.equal(/faces|roll|edges/i.test(text), solid, text); assert.equal(/立体/.test(POINT_WORDS[id].name), solid);
   }
 });

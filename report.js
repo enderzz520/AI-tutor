@@ -85,7 +85,7 @@ const REPORT = (() => {
   function sample(state, topic, today) {
     const rng = repeatable([...topic + today].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 0x5bd1e995), 7)), level = state.topics[topic]?.level ?? 1, ids = table => Object.keys(table).filter(id => table[id] === topic);
     const wrong = SKILL_IDS.filter(id => SKILL_TOPIC[id] === topic).sort((a, b) => (state.math[a]?.stage ?? 9) - (state.math[b]?.stage ?? 9))[0], word = ids(WORD_TOPIC).find(w => state.words[w]?.stage === 0), think = ids(THINK_TOPIC)[0];
-    const item = wrong ? { kind: 'math', id: wrong, ...SKILLS.find(s => s.id === wrong).make(rng) } : word ? { kind: 'word', id: word } : makersOf(topic).length ? { kind: 'made', ...makeQuestion(topic, level, rng, false) }
+    const item = wrong ? { kind: 'math', id: wrong, ...SKILLS.find(s => s.id === wrong).make(rng) } : word ? { kind: 'word', id: word } : makersOf(topic).length ? { kind: 'made', ...makeQuestion(topic, level, rng) }
       : LANGUAGE_TOPICS.includes(topic) ? { kind: 'language', ...makeLanguage(topic, level, rng, new Set()) } : think ? { kind: 'think', id: think, ...THINK.find(t => t.id === think).make(rng) } : null;
     return item && { ...miss({ ...item, given: undefined }, today), sample: true };
   }
@@ -121,17 +121,26 @@ const REPORT = (() => {
     const slipped = id => SKILL_TOPIC[id] === topic && state.math[id]?.stage === 0 || THINK_TOPIC[id] === topic && state.log.findLast(e => e.think?.id === id)?.think.ok === false;
     return lessons.find(l => (l.helps.includes(topic) || l.helps.some(slipped)) && !state.lessons.some(d => d.id === l.id && d.date > addDays(today, -WEEK))) ?? null;
   }
+  // A point that Today does not ask for two weeks (pausedPoints in core.js) needs a grown-up. back: the day it comes again.
+  // helped: its lesson was done after the last mistake. On the day of that mistake only a second one counts: Today gives the lesson itself, and the mistake comes after it.
+  // A point without a lesson leaves no trace when somebody helps, so it is on the first screen for one week. Helped ones go to the end, so that the first screen moves on
+  function pauseOf(state, { id, last }, back, today, lessons) {
+    const about = lessons.filter(l => l.helps.some(h => [h, SKILL_TOPIC[h], THINK_TOPIC[h]].includes(id))), done = state.lessons.filter(d => about.some(l => l.id === d.id));
+    return { back, stuck: true, lesson: about.find(l => !done.some(d => d.id === l.id && d.date > addDays(today, -WEEK))) ?? about[0] ?? null,
+      helped: about.length ? done.some(d => d.date > last) || done.filter(d => d.date === last).length > 1 : addDays(last, WEEK) <= today };
+  }
   function build(state, store, today, lessons = []) {
+    const paused = pausedPoints(state, today);
     const progress = progressOf(state), at = id => progress[id] ?? state.topics[id], sum = summary(state, today), last = addDays(today, -WEEK);
     const week = span(state, last, today), before = span(state, addDays(last, -WEEK), last), days = {}, now = {}; // now: mistakes this week
     for (const e of state.log) if (e.date > addDays(today, -2 * WEEK) && e.date <= today) for (const id of mistakes(e)) { (days[id] ??= new Set()).add(e.date); if (e.date > last) now[id] = (now[id] ?? 0) + 1; }
     const times = id => Math.max(now[id] ?? 0, (store[id] ?? []).filter(m => m.date > last && m.date <= today).length); // the log has a point once for each practice
     const weak = Object.entries(days).map(([id, set]) => ({ id, days: set.size, times: times(id), last: [...set].sort().at(-1), stuck: set.size >= STUCK || times(id) >= TWICE }))
-      .filter(({ id, stuck }) => { const r = at(id); return r && (stuck ? r.stage < MASTERED : !r.stage); })
-      .map(x => ({ ...x, asked: originals(state, store, x.id), lesson: lessonFor(state, x.id, today, lessons) })).concat(ears(state, store))
-      .sort((a, b) => b.stuck - a.stuck || b.days - a.days || b.times - a.times || isBasic(b) - isBasic(a) || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0) || (INDEX.byId[a.id]?.level ?? 9) - (INDEX.byId[b.id]?.level ?? 9));
+      .filter(({ id, stuck }) => { const r = at(id); return paused.has(id) || r && (stuck ? r.stage < MASTERED : !r.stage); })
+      .map(x => ({ ...x, asked: originals(state, store, x.id), lesson: lessonFor(state, x.id, today, lessons), ...(paused.has(x.id) && pauseOf(state, x, paused.get(x.id), today, lessons)) })).concat(ears(state, store))
+      .sort((a, b) => !!a.helped - !!b.helped || b.stuck - a.stuck || b.days - a.days || b.times - a.times || isBasic(b) - isBasic(a) || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0) || (INDEX.byId[a.id]?.level ?? 9) - (INDEX.byId[b.id]?.level ?? 9));
     const grown = sum.mastered;
-    return { count: state.log.filter(e => e.done).length, week, before, weak, grown, fixed: [...before.wrong].filter(id => !week.wrong.has(id) && at(id)?.stage >= 1 && !grown.includes(id)),
+    return { count: state.log.filter(e => e.done).length, week, before, weak, top: weak.find(w => !w.helped), grown, fixed: [...before.wrong].filter(id => !week.wrong.has(id) && at(id)?.stage >= 1 && !grown.includes(id)),
       looks: sum.maybe, progress };
   }
 
@@ -213,7 +222,7 @@ const REPORT = (() => {
       }
       const said = new Set(), kind = english ? 'language' : 'made', had = items.length;
       for (let i = 0; !make && other && items.length < SIZE && i < 30; i++) {
-        const q = english ? makeLanguage(topic, level(kind), rng, new Set([...said, ...(i < 15 ? state.said : [])])) : makeQuestion(topic, level(kind), rng, false);
+        const q = english ? makeLanguage(topic, level(kind), rng, new Set([...said, ...(i < 15 ? state.said : [])])) : makeQuestion(topic, level(kind), rng);
         if (!q || !english && i < 25 && items.some(x => x.text === q.text && x.picture === q.picture)) continue;
         for (const k of q.keys ?? []) said.add(k);
         items.push({ kind, id: topic, fill: items.length > had || early(state.topics[topic]), ...q });

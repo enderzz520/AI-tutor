@@ -1,0 +1,109 @@
+// Round five: nobody runs into the same point again and again, every day is 15 to 20 minutes, what is known waits longer and longer, and a child who does well goes on to harder things.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const C = require('../core.js');
+const T = require('../topics.js');
+const { live, seeded, loadLessons, learner } = require('../tools/pretend-child.js');
+loadLessons();
+
+const on = n => C.addDays('2027-02-01', n), share = p => (i, rng) => rng() < p, ONE = ['made', 'language', 'math', 'word', 'think'];
+const sixty = (right, seed, look, n = 60) => { const s = C.newState(), rng = seeded(seed); for (let d = 0; d < n; d++) look(live(s, on(d), i => right(i, rng, s), rng, Infinity, 'today', true), s, d); return s; };
+const CHILDREN = { 'right half of the time': share(.5), 'mostly wrong': share(.3), 'learns slowly': learner, 'right 9 times in 10': share(.9) };
+
+for (const [name, right] of Object.entries(CHILDREN)) test(`${name}: a point is wrong twice a day at most, and not on a third day before something else was tried. Every day takes 15 to 20 minutes`, () => {
+  for (const seed of [1, 2, 3]) {
+    const days = {}, begun = {}, tight = {};
+    sixty(right, seed, ({ items, day, kind }, s, d) => {
+      const minutes = C.estimate(items) / 60, says = `seed ${seed}, day ${d}, ${items.map(i => i.kind)}`;
+      assert.ok(minutes <= 20.01 && minutes >= (d > 1 && name !== 'mostly wrong' ? 15 : 12), `${minutes}: ${says}`); // mostly wrong: so much rests that one day in 350 has 12.5 minutes. A short day is better for this child than the same points once more
+      // In the first week all English that was begun may rest at once: then the one from longest ago is asked, no day is without English
+      begun[d + 1] = T.LANGUAGE_TOPICS.filter(id => s.topics[id]); tight[d + 1] = C.stuckPoints(s, on(d + 1));
+      if (d < 2) return; // "where to start" asks a few things for its own reasons
+      const own = items.filter(i => ONE.includes(i.kind) && !i.example && !i.extra);
+      for (const topic of new Set(own.map(T.topicOf).filter(Boolean))) {
+        const about = own.filter(i => T.topicOf(i) === topic), at = about.map(i => i.ok).reduce((n, ok, i) => n < 0 && about.slice(0, i + 1).filter(x => x.ok === false).length === 2 ? i : n, -1);
+        assert.ok(at < 0 || at === about.length - 1, `${T.topicOf(about[0])} was asked again after two mistakes: ${says}`);
+        const before = (days[topic] ??= []).slice(-2), last = before.at(-1)?.d;
+        if (before.length === 2 && before.every(x => x.wrong) && d - before[0].d < 7) assert.ok(
+          s.lessons.some(l => l.date > on(last) && LESSONS.find(x => x.id === l.id).helps.some(h => [h, T.SKILL_TOPIC[h], T.THINK_TOPIC[h]].includes(topic))) || d - last >= 7
+          || C.easierPoints(topic).some(id => s.log.some(e => e.date > on(last) && e.good?.includes(id)))
+          || T.LANGUAGE_TOPICS.includes(topic) && begun[d].length < 5 && begun[d].every(id => tight[d].has(id)), `${topic} on a third day: ${says}`);
+        days[topic].push({ d, wrong: about.some(i => i.ok === false) });
+      }
+    });
+  }
+});
+
+test('wrong on a third day: it rests for two weeks, and the list for the parent page says until when', () => {
+  const id = 'mt_VAWV_l7J0D', s = C.newState();
+  s.placement.done = true; s.topics[id] = { stage: 0, due: on(0), level: 1, run: 0 };
+  for (const other of T.MADE.filter(x => x !== id)) s.topics[other] = { stage: 1, due: on(0), level: 1, run: 0 };
+  const day = (n, wrong) => s.log.push({ date: on(n), seconds: 1, done: true, kind: 'practice', day: 'language', wrong });
+  day(0, [id]); day(3, [id]);
+  assert.equal(C.pausedPoints(s, on(4)).size, 0);
+  day(9, [id]);
+  assert.deepEqual([...C.pausedPoints(s, on(10))], [[id, on(23)]]);
+  for (let n = 10; n < 23; n++) { const now = structuredClone(s); C.startSession(now, on(n), seeded(n)); assert.ok(!now.session.items.some(i => i.id === id), `asked on day ${n}`); }
+  assert.equal(C.pausedPoints(s, on(23)).size, 0);
+  s.topics[id].stage = 1; // right since then
+  assert.equal(C.pausedPoints(s, on(10)).size, 0);
+});
+
+test('no challenge question while the basics are still wrong, and it comes back when they are right', () => {
+  const s = C.newState(), id = 'mt_VAWV_l7J0D';
+  s.placement.done = true;
+  assert.equal(C.puzzlesToday(s, on(4)), 1);
+  s.topics[id] = { stage: 0, due: on(0), level: 1, run: 0 };
+  for (const n of [0, 3]) s.log.push({ date: on(n), seconds: 1, done: true, kind: 'practice', day: 'language', wrong: [id] });
+  assert.ok(C.INDEX.byId[id].level < 2);
+  assert.equal(C.puzzlesToday(s, on(4)), 0);
+  s.topics[id].stage = 1;
+  assert.equal(C.puzzlesToday(s, on(12)), 1);
+});
+
+test('what is known waits 14, 30, 60, 90 days. An older record goes on from its own day, and a backup keeps it', () => {
+  let r = { stage: 3, due: on(0) }; // as older versions left it
+  const gaps = [];
+  for (let day = on(0), n = 0; n < 4; n++) { r = C.after(r, day); gaps.push((Date.parse(r.due) - Date.parse(day)) / 864e5); day = r.due; }
+  assert.deepEqual(gaps, [30, 60, 90, 90]);
+  assert.deepEqual(C.after({ stage: 0, due: on(0) }, on(0)), { stage: 1, due: on(3) });
+  const s = C.newState();
+  s.topics.mt_VAWV_l7J0D = { stage: 3, due: on(60), level: 2, run: 0, far: 2 }; s.math.add20 = { stage: 3, due: on(40), far: 1 };
+  assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
+  s.math.add20.far = 9;
+  assert.throws(() => C.importBackup(C.exportBackup(s)));
+  // The days that older records have are not touched
+  const old = structuredClone(s); delete old.math.add20.far; delete old.topics.mt_VAWV_l7J0D.far; old.placement.done = true;
+  const due = JSON.stringify([old.math, old.topics]);
+  C.startSession(old, on(1), seeded(1));
+  assert.equal(JSON.stringify([old.math, old.topics]), due);
+});
+
+test('right 8 times in 10: Year 4 begins within 60 practices for most, and never before what it needs', () => {
+  let some = 0;
+  for (const seed of [1, 2, 3, 4]) {
+    const s = sixty(share(.8), seed, () => {});
+    some += Object.keys(s.topics).some(C.isHarder);
+  }
+  assert.ok(some >= 3, `${some} of 4`); // before round five: none of 5. That it comes after what it needs is in practice.test.js
+});
+
+test('next to a text there are five questions about maths on most days, and quick sums once enough sums are known', () => {
+  let days = 0, five = 0, quick = 0;
+  for (const seed of [1, 2, 3, 4]) sixty(share(.9), seed, ({ items, day }, s, d) => {
+    if (day !== 'reading' || d < 7) return;
+    days++; quick += items.some(i => i.kind === 'quick');
+    five += items.filter(i => ['made', 'math', 'think', 'challenge'].includes(i.kind) && !i.example && !i.again).length >= 5;
+  });
+  assert.ok(five >= days * .7 && quick >= days * .9, `${five} and ${quick} of ${days}`);
+});
+
+test('where to start: no sum below Year 1, a child who knows it all gets 13 questions at most on a day, and nothing that was right comes back on that day', () => {
+  const s = C.newState(), rng = seeded(1);
+  for (const d of [0, 1]) {
+    const { items } = live(s, on(d), () => true, rng), start = items.filter(i => i.line || i.warm || i.group !== undefined), rest = items.slice(items.indexOf(start.at(-1)) + 1).filter(i => !i.example && !i.teach);
+    assert.ok(start.length <= 13 && !start.some(i => i.id === 'within10'), `${start.length}`);
+    assert.ok(rest.length >= 3, 'a few easy questions follow');
+    assert.ok(!rest.some(i => i.kind === 'math' && start.some(x => x.id === i.id)), 'the same kind of sum twice on a day');
+  }
+});

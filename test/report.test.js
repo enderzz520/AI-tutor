@@ -224,3 +224,15 @@ test('a word that was typed wrong is shown, and so is the whole word with a wron
   const id = Object.keys(SOUNDS).find(id => SOUNDS[id].asks?.length), a = SOUNDS[id].asks[0], w = R.miss({ kind: 'which', id, n: 0, order: [0, 1, 2], given: 1 }, DAY); assert.equal(w.right, a.word); assert.equal(w.said, a.marked.replace(/\[.*\]/, a.wrong[0]));
   assert.equal(R.miss({ kind: 'dict', id: 'a1', marks: [false, true, false], slips: ['because'] }, DAY).said, '没写对：because、标点');
 });
+
+test('a point that rests for two weeks: named with its day and its lesson, and off the first screen once somebody helped', () => {
+  const REST = 'mt_VAWV_l7J0D', NEXT = 'mt_oL9s_bufDp', lesson = { id: 'one', helps: [REST], zh: '一' }, last = day(-3), s = C.newState();
+  s.placement.done = true; for (const id of [REST, NEXT]) s.topics[id] = { stage: 0, due: DAY, level: 1, run: 0 };
+  for (const [n, wrong] of [[-20, [REST]], [-9, [REST, NEXT]], [-3, [REST]]]) s.log.push({ date: day(n), seconds: 60, done: true, kind: 'practice', day: 'language', wrong });
+  const build = (lessons, now = DAY, own = [lesson]) => R.build({ ...s, lessons }, {}, now, own), done = date => ({ id: 'one', date, right: 1, of: 2 });
+  const r = build([]); assert.deepEqual([r.top.id, r.top.back, r.top.helped, r.top.lesson.id], [REST, day(11), false, 'one']);
+  assert.equal(build([done(last)]).top.id, REST, 'Today gave the lesson before the mistake: nobody has helped yet'); assert.equal(build([done(last)]).top.lesson.id, 'one', 'and its button stays, though it was done this week');
+  for (const lessons of [[done(day(-2))], [done(last), done(last)]]) { const x = build(lessons); assert.equal(x.top.id, NEXT); assert.deepEqual([x.weak.at(-1).id, x.weak.at(-1).helped], [REST, true], 'still on the list'); }
+  assert.deepEqual([0, 3, 4].map(n => build([], day(n), []).top.id), [REST, REST, NEXT], 'no lesson: one week after the last mistake');
+  delete s.topics[NEXT]; const alone = build([done(day(-2))]); assert.equal(alone.top, undefined); assert.equal(alone.weak.length, 1);
+});

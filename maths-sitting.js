@@ -56,10 +56,10 @@ const MATHS_SITTING = (() => {
       const at = items.indexOf(x), before = items[at - 1];
       items[at] = { kind: 'made', id: x.id, ...(x.fill && { fill: true }), ...(x.confirm && { confirm: true }), ...q };
       // The example in front shows the new way too
-      for (let i = 0; i < 40 && before?.example && !q.check && !sameTemplate(before, q); i++) { const e = makeQuestion(x.id, x.level, rng, false); if (e?.level === x.level && e.text !== q.text && sameTemplate(e, q)) { items[at - 1] = { ...e, kind: 'made', id: x.id, example: true, ok: true, given: e.answer }; return; } }
+      for (let i = 0; i < 40 && before?.example && !q.check && !sameTemplate(before, q); i++) { const e = makeQuestion(x.id, x.level, rng); if (e?.level === x.level && e.text !== q.text && sameTemplate(e, q)) { items[at - 1] = { ...e, kind: 'made', id: x.id, example: true, ok: true, given: e.answer }; return; } }
     };
     for (let i = 0; i < 40; i++) {
-      const made = makeQuestion(x.id, x.level, rng, false), q = i < 20 ? made : i < 30 ? reword(made) : checkIt(made, rng);
+      const made = makeQuestion(x.id, x.level, rng), q = i < 20 ? made : i < 30 ? reword(made) : checkIt(made, rng);
       if (q?.level === x.level && !near(q) && !items.some(o => real(o) && o !== x && (q.check ? o.check : sameTemplate(o, q)))) return put(q);
     }
   }
@@ -70,7 +70,7 @@ const MATHS_SITTING = (() => {
   // Another question instead of x that fits the others: about the same point, or for an extra one about another point that was begun
   function instead(state, x, others, rng, number) {
     const fits = q => q && !others.some(o => sameTemplate(o, q));
-    const find = (id, level) => { for (let i = 0; i < 15; i++) { const made = makeQuestion(id, level, rng, false), q = number && made ? asNumber(made) : made; level = made?.level ?? level; if (fits(q)) return { kind: 'made', id, ...(x.fill && { fill: true }), ...(x.confirm && { confirm: true }), ...q }; } };
+    const find = (id, level) => { for (let i = 0; i < 15; i++) { const made = makeQuestion(id, level, rng), q = number && made ? asNumber(made) : made; level = made?.level ?? level; if (fits(q)) return { kind: 'made', id, ...(x.fill && { fill: true }), ...(x.confirm && { confirm: true }), ...q }; } };
     const own = find(x.id, x.level);
     if (own || !maySwap(state, x)) return own;
     const known = MADE.filter(id => id !== x.id && state.topics[id]?.stage > 0 && mathsLevel(state, id) && !others.some(o => o.id === id)), from = Math.floor(rng() * known.length);
@@ -157,7 +157,7 @@ const MATHS_SITTING = (() => {
         items.splice(items.indexOf(x), 1);
         if (few) items.splice(items.findLastIndex(i => real(i) || i.kind === 'math') + 1, 0, extraSum(canDo(state, items).pop(), rng)); // in the first days there may be no other point: then a sum
       }
-      else if (state.session.door !== 'today' && !needed.has(x.id)) { const at = items.indexOf(x), n = Number(!!items[at - 1]?.example); items.splice(at - n, 1 + n); } // Today brings it
+      else if (state.session.door !== 'today' && !needed.has(x.id)) { const at = items.indexOf(x), n = Number(!!items[at - 1]?.example), more = !state.topics[x.id] && items.find(i => i !== x && i.kind === 'made' && i.id === x.id && !i.example); items.splice(at - n, 1 + n); if (more) items.splice(items.indexOf(more), 1); } // Today brings it. Something new goes with its second question: that one has no example of its own
     }
     for (const x of free()) {
       const maths = items.filter(i => real(i) || i.kind === 'math' && !i.example);
