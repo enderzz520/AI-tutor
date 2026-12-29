@@ -90,6 +90,20 @@ const REPORT = (() => {
     const log = state.log.filter(e => e.date > from && e.date <= to && (e.seconds || e.of)), sum = key => log.reduce((n, e) => n + (e[key] ?? 0), 0), done = log.filter(e => e.done);
     return { days: new Set(done.map(e => e.date)).size, times: done.length, half: log.length - done.length, seconds: sum('seconds'), of: sum('of'), right: sum('right'), wrong: new Set(log.flatMap(mistakes)) };
   }
+  // Listening and reading words are in no log and belong to no knowledge point. Here they get the same shape as the others, with an id of their own (EARS in parent.js).
+  // hear: the last three stories together, less than half right. sounds: groups that went wrong twice in a row (low, see read-aloud.js), or three groups that were mostly wrong at the last try, because older records did not count.
+  // The lane that owns listening may bring a function of its own: it only has to give this list.
+  function ears({ spell: { heard, decode } }) {
+    const newest = table => Object.entries(table).sort((a, b) => a[1].date < b[1].date ? 1 : a[1].date > b[1].date ? -1 : 0), sum = (list, key) => list.reduce((n, [, r]) => n + r[key], 0), out = [];
+    const three = newest(heard).slice(0, 3), right = sum(three, 'right'), of = sum(three, 'of');
+    if (three.length === 3 && right * 2 < of) out.push({ id: 'hear', of, right, list: three.map(([id, r]) => ({ id, ...r })), stuck: right * 3 <= of });
+    const wrong = newest(decode).filter(([, r]) => r.right < r.of), most = wrong.filter(([, r]) => r.right * 2 < r.of), bad = wrong.filter(x => x[1].low >= TWICE || most.length >= STUCK && most.includes(x));
+    if (bad.length) out.push({ id: 'sounds', list: bad.map(([id, r]) => ({ id, ...r })), stuck: bad.length >= STUCK });
+    return out.map(e => ({ ...e, ear: true, days: e.stuck ? STUCK : TWICE, times: e.list.length, last: e.list[0].date, asked: [], lesson: null }));
+  }
+  // The same number of mistakes: numbers, sums, times and reading carry the rest, so they come before a small point of grammar
+  const BASIC = ['Number Representation & Place Value', 'Addition & Subtraction', 'Multiplication & Division', 'Reading Comprehension'], OWN_BASIC = ['mt_19j_5AuuQI', 'mt_own_nearest', 'mt_w4wKFP3jud', 'mt_QB4qIGJIIj', 'mt_WZnwITSWr8']; // the last ones are not on the map
+  const isBasic = ({ id, ear }) => !!ear || BASIC.includes(INDEX.byId[id]?.domain) || OWN_BASIC.includes(id);
   // A lesson that is about this, unless it was done in the last week
   function lessonFor(state, topic, today, lessons) {
     const slipped = id => SKILL_TOPIC[id] === topic && state.math[id]?.stage === 0 || THINK_TOPIC[id] === topic && state.log.findLast(e => e.think?.id === id)?.think.ok === false;
@@ -102,8 +116,8 @@ const REPORT = (() => {
     const times = id => Math.max(now[id] ?? 0, (store[id] ?? []).filter(m => m.date > last && m.date <= today).length); // the log has a point once for each practice
     const weak = Object.entries(days).map(([id, set]) => ({ id, days: set.size, times: times(id), last: [...set].sort().at(-1), stuck: set.size >= STUCK || times(id) >= TWICE }))
       .filter(({ id, stuck }) => { const r = at(id); return r && (stuck ? r.stage < MASTERED : !r.stage); })
-      .sort((a, b) => b.stuck - a.stuck || b.days - a.days || b.times - a.times || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0) || (INDEX.byId[a.id]?.level ?? 9) - (INDEX.byId[b.id]?.level ?? 9))
-      .map(x => ({ ...x, asked: originals(state, store, x.id), lesson: lessonFor(state, x.id, today, lessons) }));
+      .map(x => ({ ...x, asked: originals(state, store, x.id), lesson: lessonFor(state, x.id, today, lessons) })).concat(ears(state))
+      .sort((a, b) => b.stuck - a.stuck || b.days - a.days || b.times - a.times || isBasic(b) - isBasic(a) || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0) || (INDEX.byId[a.id]?.level ?? 9) - (INDEX.byId[b.id]?.level ?? 9));
     const grown = sum.mastered;
     return { count: state.log.filter(e => e.done).length, week, before, weak, grown, fixed: [...before.wrong].filter(id => !week.wrong.has(id) && at(id)?.stage >= 1 && !grown.includes(id)),
       looks: sum.maybe, progress };
@@ -205,7 +219,7 @@ const REPORT = (() => {
     return 'on';
   }
 
-  return { ENOUGH, MOST, ROOM, miss, keep, bare, clean, take, originals, sample, how, build, areas, pace, weeks, monthsLeft, practise, ahead };
+  return { ENOUGH, MOST, ROOM, miss, keep, bare, clean, take, originals, sample, how, ears, build, areas, pace, weeks, monthsLeft, practise, ahead };
 })();
 
 if (typeof module !== 'undefined') module.exports = REPORT;

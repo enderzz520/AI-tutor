@@ -1,6 +1,11 @@
 // The parent page. In Chinese, and only for grown-ups. What it says is worked out in report.js, the words for each point are in points.js, the backup is in backup.js.
 const byId = (list, id) => list.find(x => x.id === id);
-const POINT = id => POINT_WORDS[id];
+// Listening and reading words are no knowledge points: report.js finds them in the records (ears)
+const EARS = {
+  hear: { name: '听故事，听完答得出', ask: '「刚才讲的是谁？先发生了什么？后来呢？」', english: 'first, then, in the end', done: '换一篇没听过的，听完 3 题里答对 2 题以上。', part: 'hear', go: '陪孩子听一篇', help: '您念一小段英文故事，念两三句就停下来问，答不出就把那两三句再念一遍。' },
+  sounds: { name: '看着字母读出音', ask: '「这几个字母合起来是什么音？把整个词连起来念给我听。」', english: 'These letters make one sound.', done: '过两天换几个没见过的词，不用提醒也念得出来。', part: 'decode', go: '陪孩子读一组词', help: '一次只练一组。把有这个音的词写在纸上，孩子指着字母，一个音一个音地念，再连起来念。' },
+};
+const POINT = id => POINT_WORDS[id] ?? EARS[id];
 const english = id => INDEX.byId[id] ? ` <span lang="en">${INDEX.byId[id].name}</span>` : '';
 const topicName = id => POINT(id)?.name ?? INDEX.byId[id]?.zh ?? '其他';
 const ASKS = { find: '直接找', infer: '推一推', order: '事情的先后', feel: '人物的心情', word: '词的意思', main: '全文主要讲什么', struct: '标题和图表的用处', craft: '作者为什么这样写', compare: '比两处内容' };
@@ -42,6 +47,10 @@ const shownOf = w => w.asked[0] ?? (typeof LANGUAGE_3 === 'undefined' ? null : R
 const original = (w, m) => m ? `${m.sample ? '<p><small>上次做错的那道没有存下来，下面是同一种的一道：</small></p>' : `<p><small>做错的原题（${dayOf(m.date)}）：</small></p>`}${missed(m, w.id)}` : '<p><small>上次做错的那道没有存下来。下次再错，这里会写出来。</small></p>';
 const minutesOf = seconds => seconds < 60 ? '不到 1 分钟' : `${Math.round(seconds / 60)} 分钟`;
 
+const earSays = w => w.id === 'hear' ? `最近 ${w.list.length} 篇一共 ${w.of} 题，对了 ${w.right} 题。` : `有 ${w.list.length} 组音${w.list.every(x => x.low) ? '连着两次' : '最近'}没念对。`;
+const earList = w => `<ul lang="en">${w.list.slice(0, 6).map(x => `<li>${w.id === 'hear' ? `${LISTENING.find(t => t.id === x.id).title}: ${x.right} / ${x.of}` : `${nice(x.id)}: ${SOUNDS[x.id].words.slice(0, 3).join(', ')}`}</li>`).join('')}</ul>`;
+const earButton = w => `<button class="go" data-do="readOut" data-part="${POINT(w.id).part}">${POINT(w.id).go}</button>`;
+
 function weekText(r) {
   const { week } = r;
   const says = week.days >= 4 ? `这周练了 ${week.days} 天，够了` : week.days >= 2 ? `这周练了 ${week.days} 天，有点少` : week.days ? '这周只练了 1 天' : week.half ? '还没有做完过一次' : '这周还没有练';
@@ -65,6 +74,8 @@ function firstScreen(r) {
     return weekText(r) + card('weakest', '现在最弱的一件事', r.count < 3 ? '<p class="lead">还看不出来</p><p>再做两三次 Today，这里就会写出来。</p>' : '<p class="lead">没有反复做错的</p><p>最近两周错过的，后来都做对了。</p>')
       + card('weekend', '周末花 10 分钟这样帮', chief ? `<p>一起看看${r.ahead.fresh.includes(chief) ? '马上要学的' : '正在练的'}<b>「${topicName(chief)}」</b>。</p>${askLine({ id: chief })}${doneLine({ id: chief })}${helpButton({ id: chief })}` : '<p>让孩子挑一篇短文，读给你听。</p><button class="go" data-do="start" data-door="reading">一起读一篇短文</button>');
   }
+  if (w.ear) return weekText(r) + card('weakest', '现在最弱的一件事', `<p class="lead">${topicName(w.id)}</p><p>${earSays(w)}</p>${earList(w)}`)
+    + card('weekend', '周末花 10 分钟这样帮', `<ol><li>${POINT(w.id).help}${askLine(w)}</li><li>${doneLine(w)}</li><li>再到网页上练一次，您坐在旁边：${earButton(w)}</li></ol>`);
   const two = LESSONS.find(l => l.id === lessonForTwo(state, today())), m = shownOf(w), sees = !!m, shown = original(w, m), hard = w.stuck || r.week.of >= 10 && r.week.right / r.week.of < .6; // hard: a grown-up is needed, so that comes first
   return weekText(r) + card('weakest', '现在最弱的一件事', `<p class="lead">${topicName(w.id)}</p><p>${often(w)}${w.stuck ? '' : '，还不算卡住'}。</p>${shown}`)
     + card('weekend', '周末花 10 分钟这样帮', `${hard ? `<p class="lead">${two && w.lesson?.id === two.id ? '这节自己上过两次还没会，这周请坐下来陪着上' : `这周请坐下来陪做这一${w.lesson ? '节' : '种'}`}</p>${helpButton(w)}` : ''}<ol><li>${ofReading(w.id) && w.asked[0] ? '点开左边的「先看短文」一起读，再看那道题，不急着说答案。' : sees ? '一起看左边这道题，不急着说答案。' : ofReading(w.id) ? '一起读一篇短文，读几句就停下来问。' : '陪孩子做一道这一种的题，不急着说答案。'}${askLine(w, m)}</li><li>${doneLine(w)}</li>${hard ? '' : `<li>${w.lesson ? '再让孩子上这节小课，讲的就是这个：' : ofReading(w.id) ? '再一起读一篇别的，你在旁边听：' : '再让孩子自己做，你在旁边看：'}${helpButton(w)}</li>`}${two && w.lesson?.id !== two.id ? `<li>下次再陪一节：这节自己上过两次还没会。${helpButton({ lesson: two })}</li>` : ''}</ol>`);
@@ -75,7 +86,7 @@ function stuckText({ weak }) {
   const [first, ...rest] = weak, more = first?.asked.slice(1) ?? [];
   if (!rest.length && !more.length) return '';
   return `${more.length ? `<details class="weak-point"><summary><b>${topicName(first.id)}</b><span>再看 ${more.length} 道最近做错的</span></summary><div>${more.map(m => `<p><small>${dayOf(m.date)}</small></p>${missed(m, first.id)}`).join('')}</div></details>` : ''}
-    ${rest.slice(0, 6).map(w => `<details class="weak-point"><summary><b>${topicName(w.id)}</b><span>${often(w)}</span></summary><div>${(m => original(w, m) + askLine(w, m))(shownOf(w))}${doneLine(w)}${helpButton(w)}</div></details>`).join('')}${rest.length > 6 ? `<p><small>还有 ${rest.length - 6} 个只错过一次，先不用管。</small></p>` : ''}`;
+    ${rest.slice(0, 6).map(w => w.ear ? `<details class="weak-point"><summary><b>${topicName(w.id)}</b><span>${earSays(w).slice(0, -1)}</span></summary><div>${earList(w)}<p>${POINT(w.id).help}</p>${askLine(w)}${doneLine(w)}${earButton(w)}</div></details>` : `<details class="weak-point"><summary><b>${topicName(w.id)}</b><span>${often(w)}</span></summary><div>${(m => original(w, m) + askLine(w, m))(shownOf(w))}${doneLine(w)}${helpButton(w)}</div></details>`).join('')}${rest.length > 6 ? `<p><small>还有 ${rest.length - 6} 个只错过一次，先不用管。</small></p>` : ''}`;
 }
 // Last week and this week, and what comes next
 function weekNews({ week, before, grown, fixed, weak, count, ahead }) {
@@ -118,7 +129,8 @@ function challengeText() {
 }
 
 // ---------- Everything there is, and what was done of it ----------
-const doneList = rows => `<ul class="skills all">${rows.map(([name, done]) => `<li class="${done ? 'done' : ''}"><span>${name}</span><span>${done || '还没做'}</span></li>`).join('')}</ul>`;
+// Only what was done has a line of its own. The rest is one number
+const doneList = rows => { const done = rows.filter(([, what]) => what), left = rows.length - done.length; return `${done.length ? `<ul class="skills all">${done.map(([name, what]) => `<li class="done"><span>${name}</span><span>${what}</span></li>`).join('')}</ul>` : ''}${left ? `<p class="not-yet">还没做过的有 ${left} 样。</p>` : ''}`; };
 const score = r => `${dayOf(r.date)}，${r.right} / ${r.of} 题`;
 const lessonTable = () => Object.entries({ maths: '数学', english: '英文', reading: '阅读', writing: '写作' }).map(([subject, name]) => {
   const all = LESSONS.filter(l => subjectOfLesson(l) === subject), last = l => state.lessons.findLast(x => x.id === l.id);
@@ -130,7 +142,7 @@ const writingList = () => [['opinion', '劝说文'], ['story', '故事']].map(([
 }).join('') + `<h3>写完以后做的</h3>${doneList(WRITE_BETTER.doneRows(state.writing))}`;
 function soundText() {
   const { taught, built } = state.spell, all = Object.entries(SOUNDS), say = list => `<span lang="en">${list.map(([, g]) => safe(g.name)).join('; ')}</span>`, wrong = SOUND_WORDS.filter(w => built[w.word] && !built[w.word].right), tried = SOUND_WORDS.filter(w => built[w.word]).length;
-  const row = (title, list) => { const known = list.filter(([id]) => taught[id]), left = list.filter(([id]) => !taught[id]); return `<li><b>${title}</b>：共 ${list.length} 组，教过 ${known.length} 组。${known.length ? `教过：${say(known)}。` : ''}${left.length ? `<small>还没教：${say(left)}。</small>` : ''}</li>`; };
+  const row = (title, list) => { const known = list.filter(([id]) => taught[id]); return `<li><b>${title}</b>：共 ${list.length} 组，教过 ${known.length} 组。${known.length ? `教过：${say(known)}。` : ''}</li>`; };
   return `<h3>教音</h3><p>写新单词之前，先教这组词里的音怎么写。</p>${soundsNow()}<details class="weak-point"><summary><b>全部 ${all.length} 组音</b><span>教过 ${all.filter(([id]) => taught[id]).length} 组</span></summary><div><ul class="sounds">${[1, 2, 3, 4].map(y => row(`Year ${y}`, all.filter(([, g]) => g.year === y))).join('')}${row('最早的 100 个词，写错了才教', all.filter(([, g]) => !g.year))}</ul></div></details>
       <h3>把音放进格子</h3><p>共 ${SOUND_WORDS.length} 个词，做过 ${tried} 个。${wrong.length ? `上次没拼对：<span lang="en">${wrong.map(w => w.word).join(', ')}</span>。` : ''}</p>`;
 }
@@ -157,7 +169,7 @@ function parentView() {
   const status = (r, id) => { const base = r.stage ? sayHow[how(r)] : '在练，上次做错', note = freshNote(state, 'math', id); return note ? `${base}，${note}` : base; };
   const count = own => Object.entries({ 会了: 'sure', 应该会: 'looks', 在练: 'learning' }).map(([say, k]) => [say, own.filter(r => how(r) === k).length]).filter(([, n]) => n).map(([say, n]) => `${say} ${n} 项`).join('；');
   // What was not done yet takes one line
-  const notYet = list => list.length ? `<p class="not-yet">还没做过的 ${list.length} 种：${list.map(x => x.name).join('、')}。</p>` : '';
+  const notYet = list => list.length ? `<p class="not-yet">还没做过的有 ${list.length} 种。</p>` : '';
   const kinds = (all, kind) => { const begun = k => k.topics.some(id => state.topics[id]), list = all.filter(begun); return `<ul class="skills">${list.map(k => {
     const notes = [...new Set(k.topics)].flatMap(id => { const note = freshNote(state, kind, id); return note ? [`${topicName(id)}：${note}`] : []; });
     return `<li><span>${k.name}</span><span>${count(k.topics.map(id => state.topics[id]).filter(Boolean))}</span>${notes.length ? `<small>${notes.join('；')}</small>` : ''}</li>`;

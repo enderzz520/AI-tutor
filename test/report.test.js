@@ -90,6 +90,27 @@ test('weakest: most days first, two mistakes in a week are enough, and what is r
   r = R.build(s, { [ORDER]: [{ date: DAY, ask: 'q', said: 'a', right: 'b' }] }, DAY); assert.equal(r.weak[0].asked[0].ask, 'q');
 });
 
+test('weakest: with the same number of mistakes, the basics of maths and reading come before a small point of grammar, even when that one is newer', () => {
+  const s = ready(), AND = 'mt_YXVQaufkKO', EQUAL = 'mt_oIzycTBeE4', GAP = 'mt_3JgrHY221M', STEPS = 'mt_w4wKFP3jud', at = (n, ...ids) => done(n, { wrong: ids });
+  s.log = [at(-6, GAP, STEPS), at(-5, EQUAL), at(-4, GAP, STEPS, AND), at(-3, EQUAL), at(-1, AND)];
+  for (const id of [AND, EQUAL, GAP, STEPS]) s.topics[id] = { stage: 0, due: DAY, level: 1, run: -1 };
+  assert.deepEqual(R.build(s, {}, DAY).weak.map(w => w.id), [EQUAL, GAP, STEPS, AND]);
+  s.log.push(at(0, AND)); assert.equal(R.build(s, {}, DAY).weak[0].id, AND, 'more mistakes still come first');
+});
+
+test('listening and sounds: named when weak, the weakest when heavy, and quiet when fine', () => {
+  const s = ready(), ears = () => R.ears(s).map(e => [e.id, e.stuck, e.list.length]), hear = (...rights) => { s.spell.heard = Object.fromEntries(rights.map((right, i) => [['hat', 'pool', 'pancake', 'snails'][i], { date: day(i - 9), right, of: 3 }])); };
+  assert.deepEqual(ears(), []); hear(0, 0); assert.deepEqual(ears(), [], 'two stories say nothing yet');
+  hear(0, 2, 2, 1); assert.deepEqual(ears(), [], 'only the last three count: 5 of 9'); hear(3, 1, 2, 1); assert.deepEqual(ears(), [['hear', false, 3]]); hear(3, 0, 1, 1); assert.deepEqual(ears(), [['hear', true, 3]]);
+  const no = more => ({ date: DAY, right: 0, of: 2, ...more });
+  s.spell.heard = {}; s.spell.decode = { ee: no(), ou: { ...no(), right: 2 } }; assert.deepEqual(ears(), [], 'one group, once');
+  s.spell.decode.ee = no({ low: 2 }); assert.deepEqual(ears(), [['sounds', false, 1]]);
+  s.spell.decode = { ee: no(), ar: no(), igh: no() }; assert.deepEqual(ears(), [['sounds', true, 3]], 'older records have no count: three groups are enough');
+  // A small point with two mistakes comes after it, one that was wrong on four days before it
+  const AND = 'mt_YXVQaufkKO'; s.topics[AND] = { stage: 0, due: DAY, level: 1, run: -1 }; s.log = [-5, -2].map(n => done(n, { wrong: [AND] }));
+  assert.deepEqual(R.build(s, {}, DAY).weak.map(w => w.id), ['sounds', AND]); s.log = [-6, -5, -3, -2].map(n => done(n, { wrong: [AND] })); assert.equal(R.build(s, {}, DAY).weak[0].id, AND);
+});
+
 test('a practice that was not finished is not counted, its minutes are', () => {
   const s = ready(); s.log = [done(-1), { ...done(-2), done: false }, done(-8)];
   const { week, before, count } = R.build(s, {}, DAY);
