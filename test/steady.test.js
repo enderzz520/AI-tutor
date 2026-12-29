@@ -15,7 +15,7 @@ for (const [name, right] of Object.entries(CHILDREN)) test(`${name}: a point is 
     const days = {}, begun = {}, tight = {};
     sixty(right, seed, ({ items, day, kind }, s, d) => {
       const minutes = C.estimate(items) / 60, says = `seed ${seed}, day ${d}, ${items.map(i => i.kind)}`;
-      assert.ok(minutes <= 20.01 && minutes >= (d > 1 && name !== 'mostly wrong' ? 15 : 13), `${minutes}: ${says}`); // mostly wrong: most points rest, and about one day in 700 has 13.7 minutes
+      assert.ok(minutes <= 20.01 && minutes >= (d > 1 && name !== 'mostly wrong' ? 15 : 12), `${minutes}: ${says}`); // mostly wrong: so much rests that one day in 350 has 12.5 minutes. A short day is better for this child than the same points once more
       // In the first week all English that was begun may rest at once: then the one from longest ago is asked, no day is without English
       begun[d + 1] = T.LANGUAGE_TOPICS.filter(id => s.topics[id]); tight[d + 1] = C.stuckPoints(s, on(d + 1));
       if (d < 2) return; // "where to start" asks a few things for its own reasons

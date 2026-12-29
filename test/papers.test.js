@@ -107,13 +107,13 @@ test('wrong twice on one day, or on two days: the lesson is there the next day',
 
 // ---------- A child who has a hard time ----------
 test('often wrong: Today is not longer than for others, more than before is right, and the child gets on', () => {
-  const how = right => [1, 2, 3].map(seed => {
+  const how = (right, seeds = [1, 2, 3]) => seeds.map(seed => {
     let ok = 0, of = 0; const all = [];
     const s = days(60, right, seed, (old, day, items, now) => { const e = now.log.findLast(e => e.day); if (!e || old.log.filter(e => e.of).length < 6) return; ok += e.right; of += e.of; all.push(Object.values(minutes(items)).reduce((a, b) => a + b, 0)); });
     const known = n => { const p = C.progressOf(n); return Object.values(p).filter(r => r.stage > 1 && !r.guess).length; };
     return { right: ok / of, long: mean(all), known: known(s), s };
   });
-  const kid = how((i, rng, s) => learner(i, rng, s)), poor = how(share(.45)), half = how(share(.5)), well = how(share(.9));
+  const kid = how((i, rng, s) => learner(i, rng, s), [1, 2, 3, 4, 5, 6, 7, 8, 9]), poor = how(share(.45)), half = how(share(.5)), well = how(share(.9));
   assert.ok(mean(kid.map(x => x.right)) >= .6, `${kid.map(x => x.right)}`);
   assert.ok(mean(kid.map(x => x.known)) >= 40, `${kid.map(x => x.known)}`);
   for (const list of [poor, half]) assert.ok(mean(list.map(x => x.known)) >= 6, `${list.map(x => x.known)}`); // about 10 on average, but for one child it can be 3 or 18: the answers are only chance
