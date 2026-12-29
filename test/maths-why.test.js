@@ -49,3 +49,40 @@ test('the words name the mistake that was made', () => {
   assert.match(why(q, 2), /minutes are right/);
   assert.match(why(q, 3), /hour is right/);
 });
+
+test('one too many: the words fit how the two numbers were found', () => {
+  const rng = seeded(43), graph = PARTS.find(k => k.id === 'graph'), mass = PARTS.find(k => k.id === 'mass'), measure = PARTS.find(k => k.id === 'measure'), seen = new Set();
+  for (let i = 0; i < 900; i++) for (const kind of [graph, mass, measure]) {
+    const q = kind.make(rng, 1 + i % 3);
+    if (q.choices) continue;
+    for (const g of [q.answer - 1, q.answer + 1]) {
+      const words = why(q, g);
+      assert.doesNotMatch(words, /first number|Count on again/, q.text); // nobody counts on from a number here
+      if (/^How many (more|fewer) .* than |^Find the most/.test(q.text) && /Each picture is/.test(q.steps[0]) && !/only|added|counted/.test(words)) { assert.match(words, /Look at the key|Read both numbers/); if (/Look at the key/.test(words)) seen.add('key'); }
+      if (/^How much longer/.test(q.text) && /line too many|space is missing/.test(words)) seen.add('spaces');
+      if (/^Both scales .* heavier/.test(q.text) && /cubes on each scale/.test(words)) seen.add('scales');
+    }
+  }
+  assert.deepEqual([...seen].sort(), ['key', 'scales', 'spaces']);
+});
+test('sums: added, a lost 0 and counting on are told apart', () => {
+  const say = (text, answer, given) => why({ text, answer, steps: [] }, given);
+  assert.match(say('20 − 7 = ?', 13, 27), /You added/);
+  assert.match(say('13 + 17 = ?', 30, 3), /0 is missing/);
+  assert.match(say('13 + 18 = ?', 31, 13), /swapped the tens and the ones/);
+  assert.match(say('9 + 4 = ?', 13, 12), /number you start with/);
+  assert.match(say('17 + 57 = ?', 74, 73), /Check the ones/);
+});
+test('a date two weeks away is still that day of the week', () => {
+  const q = { text: 'What is the date of the first Tuesday in May?', steps: [], picture: '', answer: 0, choices: ['3', '17', '10', '4'].map(text => ({ text })) };
+  assert.match(why(q, 1), /is a Tuesday, but not the first one/);
+  assert.match(why(q, 3), /not a Tuesday/);
+});
+test('on every map the numbers go up from the bottom, next to the letters', () => {
+  const rng = seeded(44), map = PARTS.find(k => k.id === 'map');
+  for (let i = 0; i < 200; i++) {
+    const q = map.make(rng, 1 + i % 3), side = [...q.picture.matchAll(/<text x="[\d.]+" y="([\d.]+)"[^>]*class="side"[^>]*>(\d)/g)].map(m => [Number(m[1]), Number(m[2])]);
+    assert.ok(side.length);
+    for (const [y, n] of side) for (const [z, k] of side) assert.equal(y < z, n > k);
+  }
+});
