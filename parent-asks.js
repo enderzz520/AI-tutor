@@ -19,6 +19,39 @@ const QUESTION_WORDS = (() => {
 
   const LINES = {
     any: `
+It is *. Move the hands to show what time it was # (hour|hours) ago|往回推 {2} 个小时，把钟的针拨到那个时候|「“ago” 是往回还是往后？短针要往回走几格？长针动不动？」
+It is * now. Move the hands to the time # (hour|hours) later|往后推 {2} 个小时，把钟的针拨到那个时候|「短针往前走几格？长针为什么还在原来的地方？」
+It is * now. Move the hands to the time # minutes later|往后推 {2} 分钟，把钟的针拨到那个时候|「长针每走一个大格是几分钟？要走几格？短针要不要也动一点？」
+The clock shows the time now. Move the hands *|看钟上现在的时间，再把针拨到过一会儿的时间|「现在几点？再过这么久，长针走到哪里？短针呢？」
+Move the hands. Make the clock show *|把钟的针拨到题里说的时间|「长针先指到哪里？这时短针是正对着数字，还是在两个数字中间？」
+* at the time on the clock. * Move the hands to show when it ends|从钟上的时间开始，加上用掉的时间，把针拨到结束的时候|「先走到整点要几分钟？还剩几分钟？」
+Put these times in order. Start with the earliest|把几个时间从早到晚排好|「“to” 是还没到整点，“past” 是过了。哪一个最早？」
+Each stick is 1 ten. What number do all the sticks make|一根是十，数出一共是多少|「十根合起来是多少？再多几根呢？」
+The tags say *. Put the numbers in order. Start with the smallest|看标签上的数，从小到大排好|「先比哪一位？这一位一样的时候，再比哪一位？」
+Put the numbers in order. Start with the (biggest|smallest)|把几个数排好，从{1}开始|「先比最左边的一位。一样的时候再比哪一位？」
+Put the * in order. Start with the most|看图，把几样从多到少排好|「每一样是几个？先把数写在旁边，再排。」
+Look at both scales. Put the three things in order. Start with the (heaviest|lightest)|看两台秤，把三样东西排好，从{1}开始|「哪一样在两台秤上都有？拿它去和另外两样比。」
+Both scales are level. How many more cubes does the * weigh than the *?|两台秤都平了，{1}比{2}重几块方块|「每一样和几块方块一样重？两个数差多少？」
+How many (days|hours|minutes|months) are there in *?|换算时间：一共是多少|「一份里有多少？有几份？」
+Today is # *. * birthday is on # *. How many days is it until then|从今天数到生日，还有几天|「今天算不算？这个月还剩几天？下个月再走几天？」
+Go from the * to the *. First go *, then go *. How many squares do you go *?|在地图上从{1}走到{2}，数往{5}走了几格|「先走的是哪一段？起点那一格不算，用手指走一遍。」
+Start at the *. How many squares * is the *?|从{1}出发，往{2}数几格到{3}|「地图上哪边是北？起点那一格不算，走一步数一步。」
+Go from the * to the *. You can go across, up or down, but not corner to corner. *|从{1}走到{2}，不能斜着走，最少走几格|「横着要走几格？竖着呢？加起来是多少？」
+Every flat side of this object is called a face. *|数出这个立体图形有几个面|「下面画出来的每一块就是一个面。上面和底下的数进去了吗？」
+Some of these objects have a curved side, so they can roll. *|数一数哪些东西能滚|「哪几个有弯的面？推一下，它会滚还是滑？」
+* has # bags with # * in each. How many * altogether?|{2} 袋，每袋 {3} 个{4}，一共几个|「有几份？一份是几个？可以写成几乘几？」
+* puts # * into # bags. Every bag gets the same number. *|{2} 个{3}平均装进 {4} 袋，每袋几个|「每袋先放一个，再放一个，放到没有为止。{4} 乘几是 {2}？」
+There are # plates with # * on each plate. *|{1} 个盘子，每盘 {2} 个{3}，一共几个|「有几份？一份是几个？可以写成几乘几？」
+# children share these # * so that everyone gets the same. *|{2} 个{3}平均分给 {1} 个孩子，每人几个|「一人先拿一个，还剩几个？{1} 乘几是 {2}？」
+Put these # * into bags of #. How many bags do you need|{1} 个{2}，每袋装 {3} 个，要几个袋子|「圈出一袋，再圈一袋。一共圈了几个圈？」
+** is the same as ? × #. What number goes in the place of the question mark|同一个数加了几次，写成乘法|「一共有几个 {2}？数一数，那就是几个 {2}。」
+Take away # (hundred|hundreds|ten|tens) from these blocks. *|从积木里拿走 {1} 个{2}，还剩多少|「拿走的是哪一种积木？别的积木变了吗？」
+This shape is cut into # equal parts. Each part is one *. How many * are coloured|平均分成 {1} 份，涂了颜色的有几份|「一共几份？每一份叫什么？涂了几份？」
+These pizzas are the same size, and each one is cut into equal slices. Put them in order. Start with the * slices|一样大的比萨，切的块数不同，按一块的大小排好|「切得越多，一块是越大还是越小？为什么？」
+The dashed line is a fold line, and only one half is drawn. *|只画了对称图形的一半，想出整个图形有几个涂色的方块|「另一半有几个？两半合起来呢？」
+How many dollars are there altogether|把几个硬币或纸币的钱加起来，一共几元|「从最大的一个开始加。每一个是几元，不是一个算一元，对吗？」
+* has # * and finds # more. *|有 {2} 个{3}，又找到 {4} 个，现在几个|「变多了还是变少了？从大的数往上数。」
+* has # * and gives # away. *|有 {2} 个{3}，送掉 {4} 个，现在几个|「变多了还是变少了？从 {2} 往回数几个？」
 # + # = ?|算出 {1} 加 {2}|「先加哪一位？加起来满 10 了没有，满了怎么办？」
 # − # = ?|算出 {1} 减 {2}|「先减哪一位？够不够减，不够怎么办？」
 # × # = ?|算出 {1} 乘 {2}|「{1} × {2} 是几个几？不记得的话，先想一个你会的，再加一份。」
