@@ -46,6 +46,7 @@ test('different mistakes get different help, and every line can be heard', () =>
   for (const lesson of ALL) {
     const heard = new Set([...Array(lesson.frames).keys()].map(i => `${lesson.id}-watch-${i}`).concat(['right', 'end', 'end-soon'].map(x => `${lesson.id}-${x}`))), kinds = {};
     for (const { step } of stepsOf(lesson)) {
+      if (step.paints) { for (const id of [step.say, step.help, step.told]) heard.add(id); const { rows, cols, want: [r, c] } = step.paints; for (let y = 1; y <= rows; y++) for (let x = 1; x <= cols; x++) if (y !== r || x !== c) { const id = step.wrong({ r: y, c: x }); assert.ok(lesson.lines[id], id); heard.add(id); } continue; }
       for (const id of [step.say, step.other, step.help, step.told, ...step.slips.map(s => s[1])]) { assert.ok(lesson.lines[id], id); heard.add(id); }
       const values = step.slips.map(s => s[0]);
       assert.equal(new Set(values).size, values.length, step.say);
@@ -106,17 +107,17 @@ const SOLVE = {
       if (box) { const fits = [...Array(10).keys()].filter(x => { const n = Number(`${box[1]}${x}${box[2]}`); return box[3] === 'bigger' ? n > box[4] : n < box[4]; }); assert.equal(fits.length, 1, `only one digit fits: ${bare(t)}`); return fits[0]; }
       return Math[/biggest/.test(t) ? 'max' : 'min'](...d.match(/\d+/g).map(Number));
     } },
-  parts: { bottom: d => parts(d).length, top: d => coloured(d), alone: (d, t) => /bottom/.test(t) ? parts(d).length : /more/.test(t) ? parts(d).length - coloured(d) : coloured(d),
+  parts: { colour: d => `1,${d.match(/<b>(\d+)<\/b>/)[1]}`, bottom: d => parts(d).length, top: d => coloured(d), alone: (d, t) => /bottom/.test(t) ? parts(d).length : /more/.test(t) ? parts(d).length - coloured(d) : coloured(d),
     equal: (d, t, p, step) => { const even = o => { const cuts = [...o[1].matchAll(/A88 88 0 (\d) 1 ([\d.]+)[ ,]([\d.]+)Z/g)].map(m => Math.atan2(m[2] - 100, 100 - m[3])), size = cuts.map((c, i) => ((c - (cuts[i - 1] ?? 0)) + 8 * Math.PI) % (2 * Math.PI)); return new Set(size.map(s => (s % (2 * Math.PI)).toFixed(1))).size === 1; }, right = step.options.filter(even); assert.equal(right.length, 1); return right[0][0]; },
     bigger: (d, t, p, step) => { const n = o => Number(bare(o[1]).slice(1)); return n(step.options[0]) < n(step.options[1]) ? 'a' : 'b'; } },
   corners: { sides: d => points(d)[0].length, name: d => ({ 3: '3', 4: '4' }[points(d)[0].length] ?? '0'), alone: (d, t) => /How many sides/.test(t) ? points(d)[0].length : /square corners/.test(t) ? squares(points(d)[0]) : points(d).filter(p => p.length === 3).length,
     square: (d, t, p, step) => { const right = step.options.filter(o => { const pts = o[1].match(/d="M([^"]*)"/)[1].split('L').map(x => x.split(' ').map(Number)); return squares([pts[0], pts[1], pts[2]].map(x => x)) && Math.abs((pts[0][0] - pts[1][0]) * (pts[2][0] - pts[1][0]) + (pts[0][1] - pts[1][1]) * (pts[2][1] - pts[1][1])) < 60; }); assert.equal(right.length, 1); return right[0][0]; } },
-  around: { all: (d, t, p, step) => around(d, step.look(true)), alone: (d, t, p, step) => around(d, step.look(true), t), square: d => points4(d), opposite: d => parseInt(sides(d)[0], 10) },
+  around: { all: (d, t, p, step) => around(d, step.look(true)), alone: (d, t, p, step) => around(d, step.look(true), t), square: (d, t) => { const n = t.match(/(\d+) cm/)[1]; return `${n},${n}`; }, opposite: d => parseInt(sides(d)[0], 10) },
   facts: { two: (d, t) => 2 * t.split(' ')[2], four: (d, t) => 4 * t.split(' ')[2], ten: (d, t) => 10 * t.split(' ')[2], double: (d, t) => titleSum(t), less: (d, t) => titleSum(t), alone: (d, t) => titleSum(bare(t).match(/\d+ × \d+/)[0]) },
   stories: { work: (d, t) => story(t), alone: (d, t) => story(t), sum: (d, t, p, step) => { const n = t.match(/\d+/g).map(Number), want = story(t); return step.options.find(o => titleSum(o[1]) === want && n.every(x => o[1].includes(x)))[0]; },
     // The longer bar belongs to the one with more, and the groups are equal
     draw: (d, t, p, step) => { const names = t.match(/\b(?:Ruby|Max|Ben|Emma|Sam|Grace|Jack|Tom)\b/g), first = names && (/That is/.test(t) ? names[0] : names[1]), n = t.match(/\d+/g).map(Number), right = step.options.filter(o => { const texts = [...o[1].matchAll(/<text[^>]*>([^<]*)</g)].map(m => m[1]); return names ? texts[0] === first : texts.length === n[0] && texts.every(x => +x === n[1]); }); assert.equal(right.length, 1, t); return right[0][0]; } },
-  graphs: { scale: d => { const t = [...d.matchAll(/class="tick"[^>]*>(\d+)</g)].map(m => +m[1]); return t[1] - t[0]; }, key: d => Number(d.match(/class="key"[^>]*>= (\d+)/)[1]), read: (d, t, p, step) => graph(d, step.sum.split(':')[0]), pictures: (d, t, p, step) => graph(d, step.sum.split(':')[0]), other: (d, t, p, step) => graph(d, step.sum.split(':')[0]), more: (d, t, p, step) => titleSum(step.sum),
+  graphs: { bar: (d, t, p, step) => { const n = +bare(d).match(/: (\d+)/)[1], rows = [...step.table({ r: 0, c: 0 }).matchAll(/<b>(\d+)<\/b>/g)].map(m => +m[1]); return `${rows.length - rows.indexOf(n)},1`; }, scale: d => { const t = [...d.matchAll(/class="tick"[^>]*>(\d+)</g)].map(m => +m[1]); return t[1] - t[0]; }, key: d => Number(d.match(/class="key"[^>]*>= (\d+)/)[1]), read: (d, t, p, step) => graph(d, step.sum.split(':')[0]), pictures: (d, t, p, step) => graph(d, step.sum.split(':')[0]), other: (d, t, p, step) => graph(d, step.sum.split(':')[0]), more: (d, t, p, step) => titleSum(step.sum),
     alone: (d, t) => { const names = t.match(/\b\w+day\b/g); return names.reduce((n, x) => n + graph(d, x), 0); } },
   howlong: { alone: (d, t) => { const [a, b] = t.match(/\d+:\d\d/g).map(minutes); if (/When does it end/.test(t)) return clock(a + Number(t.match(/takes (\d+)/)[1])); if (/ pm/.test(t)) return (b + 720 - a) / 60; return b < a ? b + 720 - a : b - a; },
     to: (d, t) => { const a = minutes(t.match(/\d+:\d\d/)[0]); return Math.ceil(a / 60) * 60 - a; }, after: (d, t) => minutes(t.match(/\d+:\d\d/g)[1]) % 60, hours: (d, t) => { const [a, b] = t.match(/\d+:\d\d/g).map(minutes); return Math.floor((b < a ? b + 720 : b) / 60) - Math.ceil(a / 60); },
@@ -172,7 +173,7 @@ for (const lesson of ALL) test(`${lesson.id}: every answer, worked out again fro
     const alone = l.part === 'alone', words = alone ? step.text : p.title, drawing = alone ? step.picture({ misses: 0, done: false }) : step.look?.(false, false) ?? '';
     const name = alone ? 'alone' : step.say.replace(/^[a-z0-9]+-(step-)?/, '').replace(/-new$/, ''), solve = SOLVE[lesson.id][name];
     assert.ok(solve, `${lesson.id} ${name}`);
-    assert.equal(solve(drawing, bare(words), p, step), step.hand ? step.right_is : step.want, `${step.say}: ${bare(words)}`);
+    assert.equal(solve(drawing, bare(words), p, step), step.paints ? step.paints.want.join() : step.hand ? step.right_is : step.want, `${step.say}: ${bare(words)}`);
     seen.add(name);
     const all = [words, drawing, step.look?.(true, false), step.look?.(true, true), step.tray?.(l.work ?? {}), ...(step.explain ?? []), step.sum, step.unit].join(' ');
     assert.doesNotMatch(all, /undefined|NaN|\[object|null/, step.say);

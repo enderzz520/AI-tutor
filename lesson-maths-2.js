@@ -84,7 +84,7 @@ const CORNERS = (() => {
 })();
 
 const AROUND = (() => {
-  const { P, pick, int, until, write, alone, draw, eq, lesson } = KIT;
+  const { P, pick, int, until, write, paint, alone, draw, eq, lesson } = KIT;
   const INK = '#1d2f3f', FILL = '#9bd3ee';
   // pts: the corners. names: what stands at every side, '' for nothing. lit: a side that is coloured
   const shape = (pts, names, lit = []) => { const w = Math.max(...pts.map(p => p[0])), h = Math.max(...pts.map(p => p[1])), mid = [w / 2, h / 2], X = 74, Y = 34; return P.pic(w + 2 * X, h + 2 * Y, `<path d="M${pts.map(([x, y]) => `${x + X} ${y + Y}`).join('L')}Z" fill="${FILL}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>` + pts.map((p, i) => { const q = pts[(i + 1) % pts.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], n = [q[1] - p[1], p[0] - q[0]], l = Math.hypot(...n), side = Math.sign((m[0] - mid[0]) * n[0] + (m[1] - mid[1]) * n[1]) || 1, off = Math.abs(n[0]) > Math.abs(n[1]) ? 38 : 20; return (lit.includes(i) ? `<path d="M${p[0] + X} ${p[1] + Y}L${q[0] + X} ${q[1] + Y}" stroke="#b4501a" stroke-width="8" stroke-linecap="round"/>` : '') + `<text class="side" x="${(m[0] + X + side * n[0] / l * off).toFixed(1)}" y="${(m[1] + Y + side * n[1] / l * off + 8).toFixed(1)}" font-size="23" font-weight="700" text-anchor="middle" fill="${INK}">${names[i]}</text>`; }).join('')); };
@@ -99,7 +99,7 @@ const AROUND = (() => {
   const ALL = { help: 'around-help-all', told: 'around-told-all', unit: ' cm' };
   const all = p => write('around-step-all', total(p), slips(p), 'around-err-all', { ...ALL, look: (help, done) => picture(p, help, done ? [0, 1, 2, 3].slice(0, p.sides.length) : []) + (help ? `<p class="kit-line-sum">${eq(done ? adding(p) : `${p.sides.join(' + ')} = ?`)}</p>` : '') });
   const opposite = p => write('around-step-opposite', p.sides[0], [[p.sides[1], 'around-err-other-side']], 'around-err-opposite', { help: 'around-help-opposite', told: 'around-told-opposite', unit: ' cm', look: (help, done) => draw(shape(pts(p), [cm(p.sides[0]), cm(p.sides[1]), done ? cm(p.sides[2]) : '?', ''], help ? [0, 2] : [2]), 'A rectangle with one side to find') });
-  const count = p => write('around-step-square', 4, [[1, 'around-err-only-shown'], [2, 'around-err-only-shown']], 'around-err-square', { help: 'around-help-square', told: 'around-told-square', unit: ' sides', look: help => picture(p, help, help ? [0, 1, 2, 3] : []) });
+  const make = p => paint('around-step-square', { rows: 7, cols: 10, want: [p.sides[0], p.sides[0]], field: 'square' }, (r, c) => r === c ? 'around-err-size' : 'around-err-square', { help: 'around-help-square', told: 'around-told-square' });
   const NAME = { rectangle: 'This is a rectangle.', square: 'This is a square.', triangle: '', four: '' };
   const mine = (say, p) => ({ ...p, step: () => alone(say, `${NAME[p.kind]} How far is it all the way around?`.trim(), total(p), slips(p), 'around-err-all', { ...ALL, noPad: true, look: help => picture(p, help), explain: [`It has ${p.sides.length} sides.`, `${eq(adding(p))}, so it is ${total(p)}\u00a0cm.`] }) });
   const TITLE = 'How far is it all the way around?';
@@ -127,11 +127,11 @@ const AROUND = (() => {
       'err-opposite': 'Which side has the same length as this one?',
       'help-opposite': 'The two orange sides are across from each other. They are the same length.',
       'told-opposite': 'It is as long as the side across from it.',
-      'step-square': 'This is a square. *How many sides have this length?',
-      'err-only-shown': 'Only one side has a number, but the other sides are just as long.',
-      'err-square': 'Go around the square with your finger. Count the sides.',
-      'help-square': 'All the orange sides are the same length. How many are there?',
-      'told-square': 'A square has this many sides, and they are all the same.',
+      'step-square': '*Draw this square. Every box is one centimetre.',
+      'err-square': 'A square has four sides that are all the same. Are yours all the same?',
+      'err-size': 'You drew a square, but it is not the right size. Count the boxes along one side.',
+      'help-square': 'Start in the top corner. Go just as many boxes down as you go across.',
+      'told-square': 'This is the square. All four sides are the same.',
       'alone': 'Now try one by yourself. Add all the sides.',
       'alone-next': 'Here is another one. Not every side has a number. *Think of how long the others are.',
       'alone-last': 'Here is the last one. Only one side has a number.',
@@ -140,10 +140,10 @@ const AROUND = (() => {
     },
     watch: [[() => draw(shape(TRI, [6, 5, 4].map(cm), [0, 1, 2]), 'A triangle'), '4 cm, 6 cm, 5 cm'], [() => draw(shape(TRI, [6, 5, 4].map(cm), [0, 1, 2]), 'A triangle'), '4 + 6 + 5 = 15 cm'], [() => draw(shape(box(8, 5), ['8 cm', '5 cm', '', '']), 'A rectangle'), 'Two sides have a number'], [() => draw(shape(box(8, 5), ['8 cm', '5 cm', '8 cm', '5 cm'], [0, 2]), 'A rectangle'), 'Across from each other: the same'], [() => draw(shape(box(8, 5), ['8 cm', '5 cm', '8 cm', '5 cm'], [0, 1, 2, 3]), 'A rectangle'), '8 + 5 + 8 + 5 = 26 cm'], [() => draw(shape(box(6, 6), Array(4).fill('6 cm'), [0, 1, 2, 3]), 'A square'), '6 + 6 + 6 + 6 = 24 cm']],
     questions: rng => {
-      const rect = (ban = []) => until(() => { const a = int(rng, 6, 14), b = int(rng, 3, 9); return a > b + 1 && !ban.includes(a) && !(a === 8 && b === 5) ? { kind: 'rectangle', sides: [a, b, a, b] } : null; }), first = rect(), [s1, s2] = shuffleWith([3, 5, 7, 8, 9, 10], rng), sq = s => ({ kind: 'square', sides: [s, s, s, s] });
+      const rect = (ban = []) => until(() => { const a = int(rng, 6, 14), b = int(rng, 3, 9); return a > b + 1 && !ban.includes(a) && !(a === 8 && b === 5) ? { kind: 'rectangle', sides: [a, b, a, b] } : null; }), first = rect(), s1 = pick(rng, [3, 4, 5, 6]), s2 = pick(rng, [7, 8, 9, 10]), sq = s => ({ kind: 'square', sides: [s, s, s, s] });
       const tri = until(() => { const s = [int(rng, 7, 12), int(rng, 6, 9), int(rng, 4, 8)]; return new Set(s).size === 3 && s[0] < s[1] + s[2] && s[0] > s[1] ? s : null; });
       return {
-        together: [{ kind: 'triangle', sides: tri, title: TITLE, steps: p => [all(p)] }, { ...first, title: 'A rectangle', steps: p => [opposite(p), all(p)] }, { ...sq(s1), title: 'A square', steps: p => [count(p), all(p)] }],
+        together: [{ kind: 'triangle', sides: tri, title: TITLE, steps: p => [all(p)] }, { ...first, title: 'A rectangle', steps: p => [opposite(p), all(p)] }, { ...sq(s1), title: `A square with sides of ${s1} cm`, steps: p => [make(p), all(p)] }],
         alone: [mine('around-alone', { kind: 'four', sides: [int(rng, 7, 10), int(rng, 5, 6), int(rng, 7, 10), int(rng, 5, 8)] }), mine('around-alone-next', rect([first.sides[0]])), mine('around-alone-last', sq(s2))],
       };
     },
@@ -286,7 +286,7 @@ const STORIES = (() => {
 })();
 
 const GRAPHS = (() => {
-  const { P, pick, int, until, write, alone, draw, eq, lesson } = KIT;
+  const { P, pick, int, until, write, paint, alone, draw, eq, lesson } = KIT;
   const show = (p, tell) => draw(p.icons ? P.pictograph(p.theme, p.cats, p.values, p.each, tell ? p.cats.slice(0, p.many) : []) : P.columns(p.theme, p.cats, p.values, p.each, tell ? p.cats.slice(0, p.many) : []), 'A graph');
   // The second help: how to read it, not the number. A line from the top of the bar to the side, or how to count on
   const guide = (p, i) => {
@@ -303,6 +303,8 @@ const GRAPHS = (() => {
   const read = (p, i = 0, say = p.icons ? 'graphs-step-pictures' : 'graphs-step-read') => write(say, v(p)[i], readSlips(p, i), 'graphs-err-read', { ...READ(p), sum: `${cap(p.cats[i])}: `, look: (help, done) => help && !done ? guide(p, i) : show(p, done) });
   const diffSlips = p => { const [a, b] = v(p); return [[a + b, 'graphs-err-added'], [a, 'graphs-err-one-column'], [b, 'graphs-err-one-column'], [Math.abs(a - b) / p.each, 'graphs-err-count-lines']]; };
   const differ = p => write('graphs-step-more', Math.abs(v(p)[0] - v(p)[1]), diffSlips(p), 'graphs-err-more', { help: 'graphs-help-more', told: 'graphs-told-more', sum: `${Math.max(...v(p).slice(0, 2))} − ${Math.min(...v(p).slice(0, 2))} = `, look: () => show(p, true) });
+  // The bar of one more day, to draw. p.more: the day and how many boxes high
+  const bar = p => paint('graphs-step-bar', { rows: 6, cols: 1, want: [p.more.high, 1], up: true, field: 'tower', side: [6, 5, 4, 3, 2, 1].map(n => n * p.each) }, r => r === p.more.high * p.each ? 'graphs-err-bar-ones' : 'graphs-err-bar', { help: 'graphs-help-bar', told: 'graphs-told-bar', note: 'Slide up from the bottom, or tap the top box.', look: () => `<p class="kit-line-sum">${eq(`${p.more.day}: ${p.more.high * p.each}${unit(p)}`)}</p>` });
   const mine = (say, p, ask) => ({ ...p, step: () => ask === 'read'
     ? alone(say, `How many${unit(p)} does the graph show for ${cap(p.cats[0])}?`, v(p)[0], readSlips(p, 0), 'graphs-err-read', { ...READ(p), noPad: true, look: (help, done) => help && !done ? guide(p, 0) : show(p, done), explain: p.icons ? [`One picture is ${p.each}${unit(p)}.`, eq(`${v(p)[0] / p.each} × ${p.each} = ${v(p)[0]}`)] : [`The lines go up in ${p.each}s.`, `${cap(p.cats[0])} goes up to ${v(p)[0]}.`] })
     : alone(say, `How many${unit(p)} are there for ${cap(p.cats[0])} and ${cap(p.cats[1])} together?`, v(p)[0] + v(p)[1], [[v(p)[0], 'graphs-err-one-only'], [v(p)[1], 'graphs-err-one-only'], [Math.abs(v(p)[0] - v(p)[1]), 'graphs-err-minus'], [v(p).reduce((a, b) => a + b), 'graphs-err-all-of-them']], 'graphs-err-together', { help: 'graphs-help-together', told: 'graphs-told-together', noPad: true, look: help => show(p, help), explain: [`${cap(p.cats[0])}: ${v(p)[0]}. ${cap(p.cats[1])}: ${v(p)[1]}.`, eq(`${v(p)[0]} + ${v(p)[1]} = ${v(p)[0] + v(p)[1]}`)] }) });
@@ -318,6 +320,11 @@ const GRAPHS = (() => {
       'watch-3': 'This graph has pictures. The key at the bottom says that one picture means two shells.',
       'watch-4': 'Monday has three pictures. Count in twos. Two, four, six. So it is six shells.',
       'watch-5': 'How many more on Tuesday than on Monday? Ten take away six is four. Next, we will do some together.',
+      'step-bar': 'Here is one more day. *Draw the bar for it.',
+      'err-bar': 'Read the numbers at the side. The top of the bar must be at the right number.',
+      'err-bar-ones': 'One box is more than one here. Read the numbers at the side.',
+      'help-bar': 'Find the number at the side. Go up until the top of the bar is there.',
+      'told-bar': 'The top of the bar is at the right number now.',
       'step-scale': 'Look at the numbers at the side. *How much do they go up from one line to the next?',
       'err-ones': 'They do not go up in ones. Read the first two numbers at the side.',
       'err-scale': 'Read two numbers next to each other. How far is it from one to the other?',
@@ -362,8 +369,9 @@ const GRAPHS = (() => {
     questions: rng => {
       const themes = shuffleWith(THEMES, rng), each = shuffleWith([2, 5, 10], rng);
       const graph = (i, each, icons, many = 1) => until(() => { const theme = themes[i % 3], values = shuffleWith([1, 2, 3, 4, 5, 6], rng).slice(0, 3).map(n => n * each); return values[0] > each && values[0] / each !== each && Math.abs(values[0] - values[1]) !== values[1] ? { theme, cats: shuffleWith(theme.cats, rng).slice(0, 3).sort((a, b) => theme.cats.indexOf(a) - theme.cats.indexOf(b)), values, each, icons, many, title: theme.title } : null; });
+      const another = p => ({ ...p, more: { day: p.theme.cats.find(c => !p.cats.includes(c)), high: until(() => { const n = int(rng, 2, 6); return n !== p.each && n * p.each !== p.values[0] ? n : null; }) } });
       return {
-        together: [{ ...graph(0, each[0], false), title: 'Read the graph', steps: p => [scale(p), read(p)] }, { ...graph(1, each[1], true), title: 'Read the picture graph', steps: p => [key(p), read(p)] }, { ...graph(2, each[2], false, 2), title: 'Compare two bars', steps: p => [read(p), read(p, 1, 'graphs-step-other'), differ(p)] }],
+        together: [another({ ...graph(0, each[0], false), title: 'Read the graph', steps: p => [scale(p), read(p), bar(p)] }), { ...graph(1, each[1], true), title: 'Read the picture graph', steps: p => [key(p), read(p)] }, { ...graph(2, each[2], false, 2), title: 'Compare two bars', steps: p => [read(p), read(p, 1, 'graphs-step-other'), differ(p)] }],
         alone: [mine('graphs-alone', graph(1, each[2], false), 'read'), mine('graphs-alone-next', graph(2, each[0], true), 'read'), mine('graphs-alone-last', graph(0, each[1], false, 2), 'both')],
       };
     },

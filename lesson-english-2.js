@@ -40,11 +40,12 @@ const EN_PARTS = englishLesson({
 
 // ---------- Commas in a list ----------
 // The things of a list. verb: the word before it. early: the words of a thing that is not finished
-const enList = (start, a, b, c, n = '') => { // three things: how many, where the comma goes, and the whole list
+const enList = (start, a, b, c, n = '', drag = false) => { // three things: how many, where the comma goes, and the whole list
   const flat = `${start} ${a} ${b} and ${c}`, end = a.split(' ').length - 1;
   const words = [...start.split(' ').map(w => `${w}/before`), ...a.split(' ').map((w, i) => i === end ? `${w}*` : `${w}/early`), ...b.split(' ').map((w, i, l) => i === l.length - 1 ? `${w}/and` : `${w}/late`), 'and/and', ...c.split(' ').map(w => `${w}/late`)].join(' ');
   const [verb] = start.split(' ').slice(-1), who = start.split(' ').slice(0, -1).join(' ');
-  return [enPick('count', `There are ___ ${n || 'things'} in the list.`, '3 | 2/few | 4/many', '', `${flat}.`), enTap('where', words), enPick('write', `${who} ___.`, `${verb} ${a}, ${b} and ${c} | ${verb} ${a} ${b} and ${c}/none | ${verb} ${a}, ${b} and, ${c}/after-and`, '')];
+  const codes = words.split(' ').slice(0, -1).map(w => w.split('/')[1] ?? 'late'), gaps = `${start} ${a} | ${b} and ${c}.`;
+  return [enPick('count', `There are ___ ${n || 'things'} in the list.`, '3 | 2/few | 4/many', '', `${flat}.`), drag ? enGaps('comma', 'Where does the comma go?', gaps, ',', codes) : enTap('where', words), enPick('write', `${who} ___.`, `${verb} ${a}, ${b} and ${c} | ${verb} ${a} ${b} and ${c}/none | ${verb} ${a}, ${b} and, ${c}/after-and`, '')];
 };
 const enThree = (say, text, [verb, a, b, c], why) => [enPick(say, text, `${verb} ${a}, ${b} and ${c} | ${verb} ${a} ${b} and ${c}/none | ${verb}, ${a}, ${b} and ${c}/start | ${verb} ${a}, ${b} and, ${c}/after-and`, why)];
 const EN_LIST = englishLesson({
@@ -54,6 +55,7 @@ const EN_LIST = englishLesson({
     'watch-0': 'Read this. It is hard, because all the things run into each other.', 'watch-1': 'Let us count what Max has. A hat, a cup, and a kite. Three things.', 'watch-2': 'We put a comma between the things. It is a little rest. Now we see where one thing ends.',
     'watch-3': 'Before the last thing, we say and. Here and does the job, so we do not need a comma.', 'watch-4': 'And there is no comma before the list starts.', 'watch-5': 'With just two things, we only need and. There is no comma at all. Now we will do some together.',
     'step-count': 'Here is a list without a comma. *How many are in it?', 'help-count': 'Say the list slowly. Put up one finger for each one.', 'told-count': 'There are three of them.', 'err-few': 'You missed one. Look at the front of the list, too.', 'err-many': 'That is too many. Only count what is in the list.',
+    'step-comma': '*Put a comma where it belongs. You will not need both.', 'help-comma': '*Read it aloud. The comma goes after the first one in the list. There is none next to and.', 'told-comma': 'The comma goes here, after the first one in the list.',
     'step-where': '*Which word does the comma come after? *Tap it.', 'help-where': 'Read it aloud. Stop when the first one in the list is finished.', 'told-where': 'The first one ends here. So here comes the comma.', 'err-before': 'The list has not started there. What is the first one in the list?', 'err-early': 'That one is not finished yet. Read on a little more.', 'err-and': 'There is the word and. It does the job, so no comma is needed.', 'err-late': 'You have gone too far. Look at the first one in the list.',
     'step-write': 'So how do we write it? *Choose the right one.', 'help-write': 'There is one comma, after the first one in the list. There is no comma next to and.', 'told-write': 'Here is the list with its comma.',
     'err-none': 'They run into each other. Where does the first one end?', 'err-after-and': 'We do not stop after and. Read it aloud, and you can hear it.', 'err-start': 'The list has just begun. We do not stop before the first one.',
@@ -64,7 +66,7 @@ const EN_LIST = englishLesson({
   },
   watch: [['Max has a hat a cup and a kite.', 'Where does one thing end?'], ['Max has <u>a hat</u> <u>a cup</u> and <u>a kite</u>.', 'Three things'], ['Max has a hat<b>,</b> a cup and a kite.', 'A comma between the things'], ['a hat<b>,</b> a cup <b>and</b> a kite', '“and” before the last one'], ['Max has a hat<b>,</b> a cup and a kite.', 'No comma after “has”'], ['Max has a hat <b>and</b> a kite.', 'Two things: no comma']],
   together: [
-    [enList('Ruby packed', 'a torch', 'a map', 'an apple'), enList('Tom found', 'a shell', 'a feather', 'a boot'), enList('We saw', 'a goat', 'a duck', 'a pony'), enList('Dad dropped', 'a plate', 'a spoon', 'a cake')],
+    [enList('Ruby packed', 'a torch', 'a map', 'an apple', '', true), enList('Tom found', 'a shell', 'a feather', 'a boot', '', true), enList('We saw', 'a goat', 'a duck', 'a pony', '', true), enList('Dad dropped', 'a plate', 'a spoon', 'a cake', '', true)],
     [enList('The monster is', 'big', 'green', 'shy', 'words'), enList('My socks are', 'old', 'wet', 'smelly', 'words'), enList('The bread was', 'warm', 'soft', 'fresh', 'words'), enList('Our bus is', 'slow', 'loud', 'yellow', 'words')],
     [enList('The pirates', 'sang songs', 'ate soup', 'fell asleep').map((s, i) => i < 2 ? s : enPick('write', 'The ___.', 'pirates sang songs, ate soup and fell asleep | pirates sang songs ate soup and fell asleep/none | pirates sang songs, ate soup and, fell asleep/after-and', '')), enList('Emma', 'ran home', 'fed the cat', 'made tea').map((s, i) => i < 2 ? s : enPick('write', 'Emma ___.', 'ran home, fed the cat and made tea | ran home fed the cat and made tea/none | ran home, fed the cat and, made tea/after-and', '')),
       enList('The robot', 'can cook', 'can clean', 'can dance').map((s, i) => i < 2 ? s : enPick('write', 'The robot ___.', 'can cook, can clean and can dance | can cook can clean and can dance/none | can cook, can clean and, can dance/after-and', '')), enList('The baby', 'threw a pea', 'spilt the milk', 'laughed').map((s, i) => i < 2 ? s : enPick('write', 'The baby ___.', 'threw a pea, spilt the milk and laughed | threw a pea spilt the milk and laughed/none | threw a pea, spilt the milk and, laughed/after-and', ''))],

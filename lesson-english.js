@@ -14,6 +14,22 @@ function enTap(say, text, errs = []) {
   return { hand: true, say, words: parts.map(w => w.replace('*', '').split('/')[0]), want, errs: parts.map((w, i) => w.split('/')[1] ?? (i < want ? errs[0] : i > want ? errs[1] : null)) };
 }
 const enPick = (say, text, choices, why, above = '') => ({ say, text, choices: choices.split(' | '), why, above });
+// Something to put in its place. parts: [what is on it, where it goes or null for nowhere, the line for a wrong place]…. slots: [[name, what stands over it]…]
+const enPut = (say, ask, slots, parts, more = {}) => ({ hand: true, say, put: { ask, slots, parts, ...more }, errs: parts.map(p => p[2] ?? null) });
+// The gaps of a sentence: 'I saw a cow | a pig and a hen.' Every | is the right gap for the mark. codes: the line for a gap, by its number, else the last one
+const enGaps = (say, ask, text, mark, codes, spare = 1) => {
+  const parts = text.split(' '), words = parts.filter(w => w !== '|'), right = parts.flatMap((w, i) => w === '|' ? [i - 1 - parts.slice(0, i).filter(x => x === '|').length] : []);
+  return enPut(say, ask, words.slice(0, -1).map((_, i) => [`g${i}`, '']), [...right.map(i => [mark, `g${i}`]), ...Array(spare).fill([mark, null])], { words, codes });
+};
+// Sentences to put in order, as they are mixed up: 'and then/code | the first one* | …'. order: which of them is first, second, third
+const enOrder = (say, ask, text, order, names = ['First', 'Then', 'At the end']) => enPut(say, ask, names.map((name, i) => [`o${i}`, name]), text.split(' | ').map((s, i) => [...s.replace('*', '/begin').split('/').slice(0, 1), `o${order.indexOf(i)}`, s.includes('*') ? 'begin' : s.split('/')[1]]), { tall: true });
+const enPutStep = (base, s, line) => {
+  const { slots, parts, words, codes, tall } = s.put, want = {}, chips = parts.map(p => p[0]);
+  for (const [chip, slot] of parts) if (slot) (want[slot] ??= []).push(chip);
+  return { ...base, ...placeStep({ say: base.say, chips, slots, want, tall, other: line(`err-${codes?.at(-1) ?? s.errs.find(Boolean)}`),
+    slip: (chip, slot) => line(`err-${codes ? codes[Number(slot.slice(1))] ?? codes.at(-1) : parts.find(p => p[0] === chip)[2]}`),
+    line: words && (box => `<p class="put-line">${words.map((w, i) => `${w}${i < words.length - 1 ? box(`g${i}`) : ''}`).join(' ')}</p>`) }) };
+};
 // The choices in any order, and where the right one is now
 const enShuffled = (step, rng) => {
   if (step.hand) return step;
@@ -35,6 +51,7 @@ function englishLesson({ id, together, alone, watch, lines, ...rest }) {
   const shown = (s, l) => s.seen || l.misses > 1 || l.done ? s.proof : []; // the marked sentences
   const stepFrom = s => {
     const base = { say: line(`step-${s.say}`), help: line(`help-${s.say}`), told: line(`told-${s.say}`), data: s }, other = s.errs.find(Boolean);
+    if (s.put) return enPutStep(base, s, line);
     if (s.hand) return { ...base, hand: true, ok: work => work.at === s.want, solve: work => { work.at = s.want; }, empty: work => work.at === null, after: work => { work.at = null; }, wrong: work => line(`err-${s.errs[work.at] ?? other}`),
       cell: (work, name) => { work.at = Number(name); }, isOn: (work, name) => work.at === Number(name), note: () => 'Tap one. Then tap Check.' };
     const [before, after] = s.text.split('___');
@@ -43,9 +60,9 @@ function englishLesson({ id, together, alone, watch, lines, ...rest }) {
   };
   return registerSteps({
     subject: 'english', id, key: id, frames: 6, pool: together, lines: Object.fromEntries(Object.entries(lines).map(([k, v]) => [line(k), v])), ...rest,
-    make, steps: p => p.steps.map(stepFrom), alone: p => stepFrom(p.steps[0]), begin: () => ({ at: null }),
+    make, steps: p => p.steps.map(stepFrom), alone: p => stepFrom(p.steps[0]), begin: () => ({ at: null, on: {}, held: null }),
     captions: watch.map(w => w[1]), watch: frame => watch[frame][0].startsWith('<div') ? watch[frame][0] : enCard(watch[frame][0]),
-    stage(l, step) { enOpen = step.data; return step.data.ask ? enTapLines(step.data, l.work.at, !l.done) : step.data.passage ? enPassage(step.data.passage, shown(step.data, l)) : step.hand ? enWords(step.data.words, l.work.at, !l.done) : step.data.above ? enCard(step.data.above) : ''; },
+    stage(l, step) { enOpen = step.data; return step.data.put ? `<p class="en-ask">${step.data.put.ask}</p>${step.table(l.work, l.done)}` : step.data.ask ? enTapLines(step.data, l.work.at, !l.done) : step.data.passage ? enPassage(step.data.passage, shown(step.data, l)) : step.hand ? enWords(step.data.words, l.work.at, !l.done) : step.data.above ? enCard(step.data.above) : ''; },
     wrote: n => `You chose <b>${enOpen.choices[n - 1]}</b><br>`, // on its own line: many choices end with a mark
     write: n => n === '' || n === null ? '' : enOpen.choices[n - 1] ?? '',
     press: (_, digit) => digit,
@@ -433,4 +450,4 @@ const EN_BIGGER = englishLesson({
 });
 
 const ENGLISH_LESSONS = [EN_STOP, EN_APOS, EN_PAST, EN_SPEECH, EN_SOUND, EN_WORDS, EN_JOIN, EN_THEY, EN_MANY, EN_BIGGER];
-if (typeof module !== 'undefined') module.exports = { ENGLISH_LESSONS, englishLesson, enPick, enTap, enPassage, enPicture, enText, enParent };
+if (typeof module !== 'undefined') module.exports = { ENGLISH_LESSONS, englishLesson, enPick, enTap, enPut, enGaps, enOrder, enPassage, enPicture, enText, enParent };

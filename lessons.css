@@ -395,7 +395,38 @@
 @keyframes lesson-pop { from { opacity: 0; transform: scale(.86); } }
 
 /* ---------- Between two parts, and the smaller question ---------- */
-.lesson-parts { display: flex; justify-content: center; gap: 12px; }
-.lesson-parts i { width: 46px; height: 46px; display: grid; place-items: center; border: 3px solid #cdb98f; border-radius: 50%; background: #fffdf6; font: 700 22px/1 system-ui, sans-serif; color: var(--soft); }
-.lesson-parts i.full { background: #1b6b4f; border-color: #1b6b4f; color: #fff; }
-.lesson-parts i.now { border-color: #b4501a; color: #b4501a; }
+.lesson-halves { display: flex; justify-content: center; gap: 12px; }
+.lesson-halves i { width: 46px; height: 46px; display: grid; place-items: center; border: 3px solid #cdb98f; border-radius: 50%; background: #fffdf6; font: 700 22px/1 system-ui, sans-serif; color: var(--soft); }
+.lesson-halves i.full { background: #1b6b4f; border-color: #1b6b4f; color: #fff; }
+.lesson-halves i.now { border-color: #b4501a; color: #b4501a; }
+
+/* Things to put in their place, and boxes to colour (placeStep and paintStep in lesson-steps.js) */
+.lesson-teach .put-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; }
+.lesson-teach .put-place { flex: 1 1 130px; max-width: 260px; display: flex; flex-direction: column; gap: 4px; text-align: center; font-size: 20px; }
+.lesson-teach .put-box { min-width: 64px; min-height: 76px; padding: 6px; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 6px; border: 3px dashed var(--soft); border-radius: 16px; background: #fffdf8; }
+.lesson-teach .put-box.full { border-style: solid; border-color: var(--go); }
+.lesson-teach .put-chip,
+.teach-ghost { font: 700 26px/1.2 "Edu SA Beginner"; }
+.lesson-teach .put-chip { min-width: 60px; min-height: 56px; padding: 8px 14px; display: flex; align-items: center; justify-content: center; background: #fff; border: 2px solid var(--line); border-radius: 14px; color: var(--ink); }
+.lesson-teach button.put-chip { touch-action: none; cursor: grab; }
+.lesson-teach .put-chip.held { background: #fdeeb5; border-color: var(--go); box-shadow: 0 0 0 2px var(--go); }
+.lesson-teach .put-tray { min-height: 76px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 12px; }
+.lesson-teach .put-row.tall, .lesson-teach .put-tray.tall { flex-direction: column; flex-wrap: nowrap; gap: 8px; }
+.lesson-teach .put-row.tall .put-place { flex: none; max-width: none; text-align: left; }
+.lesson-teach .put-row.tall .put-box { width: 100%; min-height: 64px; padding: 3px; }
+.lesson-teach .tall .put-chip { width: 100%; justify-content: flex-start; text-align: left; font-size: 22px; }
+.teach-ghost { max-width: 420px; }
+.lesson-teach .put-line { font: 700 30px/2.1 "Edu SA Beginner"; text-align: center; }
+.lesson-teach .put-line .put-box { display: inline-flex; vertical-align: middle; min-width: 34px; min-height: 52px; padding: 0; margin: 0 1px; border-width: 2px; border-radius: 10px; }
+.lesson-teach .put-line .put-chip { min-width: 34px; min-height: 48px; padding: 0 6px; font-size: 34px; border: 0; }
+.lesson-teach .paint { width: 100%; display: flex; flex-direction: column; align-items: center; touch-action: none; }
+.lesson-teach .paint > div { display: flex; }
+.lesson-teach .paint button, .lesson-teach .paint i { width: 44px; height: 44px; min-width: 0; min-height: 0; padding: 0; border: 1.5px solid #7b8894; border-radius: 0; background: #fffdf8; touch-action: none; }
+.lesson-teach .paint .on { background: #f5a35c; }
+.lesson-teach .paint.strip { max-width: 480px; }
+.lesson-teach .paint.strip > div { width: 100%; }
+.lesson-teach .paint.strip button, .lesson-teach .paint.strip i { flex: 1; height: 84px; }
+.lesson-teach .paint.tower > div { gap: 8px; }
+.lesson-teach .paint.tower b { width: 56px; text-align: right; font-size: 22px; line-height: 1; transform: translateY(-50%); height: 22px; }
+.lesson-teach .paint.tower button, .lesson-teach .paint.tower i { width: 110px; }
+.lesson-teach .paint.tower { padding: 12px 64px 0 0; border-bottom: 0; }

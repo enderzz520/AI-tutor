@@ -115,7 +115,7 @@ function coverPage(at) {
   const half = cover === 'half', two = !half && at.rested && at.part !== 'end', stop = '<button data-do="home">Stop here</button>', on = `<button class="go" data-do="next">${half ? 'Go on with part 2' : 'Go on'}</button>`;
   const where = { watch: 'You were watching.', together: `We were doing number ${at.index + 1} together.`, alone: 'You were doing them by yourself.' }[at.part];
   return `<div class="plain island end lesson-cover ${island()}" ${scene()}><div class="card"><h1>${half ? 'Part 1 is done!' : 'Welcome back!'}</h1>
-    <p class="lesson-parts" role="img" aria-label="${half || two ? 'Part 1 of 2 is done' : 'You are in the middle'}">${taught.parts > 1 ? `<i class="${half || at.rested ? 'full' : 'now'}">1</i><i class="${half ? '' : at.rested ? 'now' : ''}">2</i>` : ''}</p>
+    <p class="lesson-halves" role="img" aria-label="${half || two ? 'Part 1 of 2 is done' : 'You are in the middle'}">${taught.parts > 1 ? `<i class="${half || at.rested ? 'full' : 'now'}">1</i><i class="${half ? '' : at.rested ? 'now' : ''}">2</i>` : ''}</p>
     <p class="big">${half ? 'You can stop here. Part 2 is for next time.' : two ? 'Last time you did part 1. Now comes part 2.' : `Last time you stopped here. ${where}`}</p>${coverWarn(half ? 'half' : two ? 'back-2' : 'back')}
     ${half && inToday ? '<button class="go" data-do="home">Done for today</button><button data-do="next">Go on with part 2</button>' : on + (half ? stop : '')}</div>
     <div class="meet">${art('hero-' + hero, `class="${hero}"`)}${art('buddy-pebble')}</div></div>`;
