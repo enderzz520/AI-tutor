@@ -8,8 +8,8 @@ const { seeded } = require('../tools/pretend-child.js');
 const right = q => q.choices[q.answer].text, KINDS = T.LANGUAGE_KINDS;
 const draw = (n, f) => { for (const kind of KINDS) for (const level of [1, 2, 3, 4]) { const rng = seeded(level * 100 + KINDS.indexOf(kind)); for (let i = 0; i < n; i++) f(kind.make(rng, level), kind, level); } };
 
-test('30 kinds, and every one of them makes questions at all 4 levels', () => {
-  assert.equal(KINDS.length, 30);
+test('34 kinds, and every one of them makes questions at all 4 levels', () => {
+  assert.equal(KINDS.length, 34);
   draw(40, (q, { id }, level) => { assert.ok(q.fix || right(q), `${id} ${level}`); assert.ok(q.keys.length && q.steps.every(s => s.length > 5), id); assert.doesNotMatch(JSON.stringify(q), /undefined|null,|NaN/); });
 });
 

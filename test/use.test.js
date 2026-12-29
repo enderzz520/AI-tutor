@@ -10,7 +10,7 @@ const { KINDS: LANG } = require('../language.js');
 const { KINDS: LANG2 } = require('../language-2.js');
 const { KINDS: LANG3 } = require('../language-3.js');
 const { KINDS: LANG4 } = require('../language-4.js');
-const CHALLENGE = require('../challenge.js');
+const CHALLENGE = require('../challenge-2.js');
 const { topics } = require('../data/map.js');
 
 const root = path.join(__dirname, '..');
@@ -23,8 +23,8 @@ const lum = hex => { const n = parseInt(hex.slice(1), 16); return 0.2126 * lin((
 const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 const words = s => s.trim().split(/\s+/).filter(Boolean);
 const banned = /\b(rote|commutative|associative|syllables?|fluently?|decompose|cardinality|phonemes?|graphemes?|morphemes?|modality|clauses?|digraphs?|algorithms?|statistical|categorical|distributions?|attributes?|improper|equivalent|subitising|subitizing)\b/i;
-const ALOUD_IDS = ['verb', 'class', 'pron', 'prep', 'conj', 'art', 'comp', 'plural', 'same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc'];
-const QUIET_IDS = ['spfind', 'spfix', 'end', 'sent', 'apos', 'list', 'speech', 'cap', 'homo', 'owner', 'tense', 'complex', 'refer', 'fix'];
+const ALOUD_IDS = ['verb', 'class', 'pron', 'prep', 'conj', 'art', 'comp', 'plural', 'same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc', 'both', 'exact'];
+const QUIET_IDS = ['spfind', 'spfix', 'end', 'sent', 'apos', 'list', 'speech', 'cap', 'homo', 'owner', 'tense', 'complex', 'refer', 'fix', 'spot', 'where'];
 
 function levelsOf(kind) { return kind.levels || [1, 2, 3]; }
 
@@ -126,7 +126,7 @@ test('a second Next inside 350ms does not skip a question, and a tap on the same
   assert.equal(clickCounts('next', 351, false), true);
   assert.equal(clickCounts('next', 350, false), false);
   assert.equal(clickCounts('', 999, false), false);
-  for (const action of ['step', 'toOrder', 'choose', 'checked', 'right', 'wrong', 'marked', 'redo', 'lesson', 'forward', 'mend', 'found', 'added', 'leaveOut', 'toOld', 'chosen', 'wroteBetter', 'swap', 'againDone', 'pause', 'swapped']) assert.equal(clickCounts(action, 10, false), false, action);
+  for (const action of ['step', 'toOrder', 'choose', 'checked', 'right', 'wrong', 'marked', 'redo', 'lesson', 'forward', 'mend', 'found', 'added', 'leaveOut', 'toOld', 'chosen', 'wroteBetter', 'swap', 'againDone', 'pause', 'swapped', 'copied', 'copyAgain', 'copyLeave', 'copyGreen', 'stopsDone', 'putStops', 'greenPen', 'burstDone']) assert.equal(clickCounts(action, 10, false), false, action);
 });
 
 test('the line after practice comes from a real right answer, and a sum is said before anything else', () => {

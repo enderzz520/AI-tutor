@@ -156,14 +156,16 @@ function practise(s, day, right, rng, door = 'today') {
 }
 
 for (const [name, share] of [['always right', 1], ['mostly right', .85], ['often wrong', .5]]) test(`60 days of Today and Listen, ${name}: still new words, every new sound taught first, every backup the same`, () => {
-  const s = C.newState(), rng = seeded(3), heard = new Set(), met = new Set();
+  const s = C.newState(), rng = seeded(3), heard = new Set(), met = new Set(); let probes = 0;
   for (let d = 0; d < 60; d++) for (const door of ['today', 'listen']) {
     const day = C.addDays(DAY, d), before = structuredClone(s), items = practise(s, day, () => rng() < share, rng, door);
     items.forEach((i, n) => {
       if (i.kind !== 'word') return;
       if (!s.placement.done || i.group !== undefined) return;
       const g = GROUP_OF[i.id];
-      if (!SOUNDS[g].words.some(w => before.words[w])) assert.ok(before.spell.taught[g] || items.slice(0, n).some(x => x.kind === 'sound' && x.id === g), `${i.id} came before its sound`);
+      // The hardest two of a group are asked before its page, to see whether the child needs it. Only when most words were right, and never more than two
+      if (i.probe) { probes++; assert.ok(!before.spell.taught[g] && !before.words[i.id] && SOUNDS[g].words.filter(w => !S.OLD.has(w) && before.words[w]).length < 2 && share > .5); }
+      else if (!SOUNDS[g].words.some(w => before.words[w])) assert.ok(before.spell.taught[g] || items.slice(0, n).some(x => x.kind === 'sound' && x.id === g), `${i.id} came before its sound`);
       if ((before.spell.missed[i.id] ?? 0) > 1) assert.ok(i.look && before.words[i.id].due > DAY);
       met.add(i.id);
     });
@@ -172,18 +174,35 @@ for (const [name, share] of [['always right', 1], ['mostly right', .85], ['often
     if (d % 10 === 0) assert.deepEqual(C.importBackup(C.exportBackup(s)), s);
   }
   const left = S.newWords(s).length;
-  assert.ok(left > 0, 'no new words are left');
+  assert.ok(left > 0 || share === 1, 'no new words are left'); // a child who is always right shows group by group that the words are known: all are met in 60 days with two practices a day
+   assert.equal(probes > 0, share > .5);
   console.log(name, met.size, 'words met,', left, 'new ones left'); if (share > .8) assert.ok(met.size > 120, `${met.size} words`); // one child; the usual number is in the next test
   assert.ok(heard.size >= 10, `${heard.size} pieces`); // Today alone: a story every 6 days at least, also next to a sentence every day. Chance gives 10 to 15. Behind the Listen door the child picks
 });
 
-test('60 days, mostly right: more than 150 words are met, as the mean of 6 children, because one child has good and bad luck', () => {
-  const sizes = [1, 2, 3, 4, 5, 6].map(seed => {
+test('60 days, mostly right: more than 150 words are met, as the mean of 24 children, because one child has good and bad luck', () => {
+  // 6 children were too few: their mean was 149 to 156 with the same rules
+  const sizes = Array.from({ length: 24 }, (_, i) => i + 1).map(seed => {
     const s = C.newState(), rng = seeded(seed), met = new Set();
     for (let d = 0; d < 60; d++) for (const door of ['today', 'listen']) for (const i of practise(s, C.addDays(DAY, d), () => rng() < .85, rng, door)) if (i.kind === 'word') met.add(i.id);
     return met.size;
   });
-  assert.ok(sizes.reduce((a, b) => a + b) / 6 > 150, sizes.join(' '));
+  assert.ok(sizes.reduce((a, b) => a + b) / 24 > 150, sizes.join(' '));
+});
+
+test('60 days, 9 or 8 in 10 right: a word that was wrong comes back within 5 days nine times in ten. New words do not take the time for its sound', () => {
+  for (const p of [.9, .8]) {
+    const lag = [];
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+      const s = C.newState(), rng = seeded(seed), wrong = {};
+      for (let d = 0; d < 60; d++) for (const i of practise(s, C.addDays(DAY, d), () => rng() < p, rng, 'today')) if (i.kind === 'word') {
+        if (i.id in wrong) { lag.push(d - wrong[i.id]); delete wrong[i.id]; }
+        if (i.ok === false) wrong[i.id] = d;
+      }
+    }
+    lag.sort((a, b) => a - b);
+    assert.ok(lag.length > 80 && lag[Math.floor(lag.length * .9)] <= 5, `${p}: ${lag}`); // it was 14 and 8 days
+  }
 });
 
 test('nothing is lost or changed for a child who has practised before', () => {

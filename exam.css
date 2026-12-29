@@ -4,6 +4,7 @@
 .at { font-size: 20px; font-weight: 600; }
 .clock { display: flex; align-items: center; gap: 8px; min-width: 108px; justify-content: flex-end; font-size: 18px; color: var(--soft); white-space: nowrap; }
 .clock svg { width: 38px; height: 38px; }
+.clock .trouble { max-width: 21em; white-space: normal; line-height: 1.2; color: var(--again); }
 .exam .clock svg { display: block; margin: 0; }
 .exam .move { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
 .exam .move button { min-height: 68px; padding: 6px; font-size: 24px; }
@@ -12,9 +13,6 @@
 .exam .do { gap: 16px; padding-top: 14px; padding-bottom: 14px; }
 .exam .do .keys { gap: 10px; }
 .exam .do .keys button { min-height: 66px; }
-.exam .letters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
-.exam .letters button { min-height: 58px; padding: 0; font: 500 30px/1 "Edu SA Beginner"; }
-.exam .letters .long { grid-column: span 4; font: 600 20px/1 system-ui, sans-serif; }
 .exam .typed .slot { min-width: 5em; min-height: 1.2em; }
 .exam.lang .show { justify-content: center; }
 .exam.lang .typed { margin-bottom: auto; }
@@ -57,9 +55,14 @@
 .say.down { color: var(--again); font-weight: 700; }
 .say.few { color: var(--soft); font-size: 15px; }
 
+@media (orientation: landscape) and (max-height: 800px) { /* the keys stand under the sentence */
+  .exam .show:has(.qwerty) { gap: 8px; padding-top: 12px; padding-bottom: 12px; }
+  .exam .show:has(.qwerty) .paper { padding: 10px 16px; }
+  .exam .qwerty { gap: 5px 0; }
+  .exam .qwerty button { min-height: 50px; }
+}
 @media (orientation: portrait) {
   .exam .do { min-height: 0; padding: 14px max(24px, 8vw) 20px; }
-  .exam .letters { grid-template-columns: repeat(10, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
   .exam nav, .exam-page nav { padding: 5px 10px; gap: 6px; }
@@ -71,9 +74,6 @@
   .exam .move { gap: 8px; }
   .exam .move button { min-height: 50px; font-size: 20px; }
   .exam .do .keys button { min-height: 48px; }
-  .exam .letters { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
-  .exam .letters button { min-height: 46px; font-size: 25px; }
-  .exam .letters .long { grid-column: span 2; font-size: 16px; }
   .exam-page { padding: 0 14px 24px; }
   .exam-page > nav { margin: 0 -14px; }
   .exam-page .hero { height: 72px; }

@@ -11,7 +11,7 @@ const BACKUP = (() => {
   // ---------- Records that could not be read ----------
   // lost: from importBackup, or nothing when not one record could be read. The text is set aside with its date, next to the ones before it.
   // Only when there is no room does the oldest one go, and never one of the last two.
-  const NAMES = { placement: '找起点', math: '算术', words: '拼写', think: '思考题', dict: '听写整句', topics: '知识点', challenge: '挑战题', reading: '阅读', said: '最近出过的题', echo: '最近出过的题', lessons: '小课', writing: '写作', spell: '教音和听力', exam: '小考', log: '练习日期' };
+  const NAMES = { placement: '找起点', math: '算术', words: '拼写', think: '思考题', dict: '听写整句', topics: '知识点', challenge: '挑战题', reading: '阅读', said: '最近出过的题', echo: '最近出过的题', lessons: '小课', writing: '写作', spell: '教音和听力', exam: '小考', quick: '快算', ways: '问过的说法', log: '练习日期' };
   const brokenCopies = () => { try { return Object.keys(localStorage).filter(k => k.startsWith(KEY + '-broken')).sort().reverse(); } catch { return []; } };
   function setBroken(raw, lost) {
     const note = () => write('-lost', JSON.stringify({ date: today(), ...(lost && { count: lost.length, names: [...new Set(lost.map(n => NAMES[n]))] }) })), old = brokenCopies();
@@ -35,7 +35,7 @@ const BACKUP = (() => {
     let l; try { l = JSON.parse(read('-lost')); } catch {}
     if (!l || !/^\d{4}-\d\d-\d\d$/.test(l.date) || addDays(l.date, 14) < today()) return '';
     const day = `${Number(l.date.slice(5, 7))} 月 ${Number(l.date.slice(8))} 日`;
-    return `<p class="warn">${l.count ? `${day}打开时，有 ${Number(l.count)} 条记录坏了，没有用（${l.names.map(n => Object.values(NAMES).includes(n) ? n : '其他').join('、')}）。其余的都还在，照常练。` : `${day}打开时，整份记录读不出来，只好重新开始。`}坏的那份原样存着，没有删。有备份的话，到最下面「备份、恢复、换 iPad」里恢复。</p>`;
+    return `<p class="warn">${l.count ? `${day}打开时，有 ${Number(l.count)} 条记录坏了，没有用（${l.names.map(n => Object.values(NAMES).includes(n) ? n : '其他').join('、')}）。其余的都还在，照常练。` : `${day}打开时，整份记录读不出来，只好重新开始。`}坏的那份原样存着，没有删。有备份的话，到下面「备份、恢复、换 iPad」里恢复。</p>`;
   }
 
   // ---------- Questions that went wrong ----------
@@ -135,7 +135,7 @@ const BACKUP = (() => {
   // ---------- On the parent page ----------
   const daysSince = day => { let n = 0; for (let d = day; d < today() && n < 999; d = addDays(d, 1)) n++; return n; };
   const lastDay = () => { const d = read('-backup'); return /^\d{4}-\d\d-\d\d$/.test(d ?? '') ? d : null; };
-  const lastSays = () => lastDay() ? `上次备份 ${lastDay()}` : '还没有备份过';
+  const lastSays = () => lastDay() ? `上次备份 ${lastDay()}` : isLate() ? '' : '还没有备份过'; // late: the first screen says it, once
   // More than 7 days since the last one, or since the first practice
   function isLate(days = EVERY) { const from = lastDay() ?? state.log[0]?.date; return !!from && daysSince(from) > days; }
   // Over the road at the top of a question: what the child answers now is not being kept. app.js calls it after every save and every new screen
@@ -148,7 +148,7 @@ const BACKUP = (() => {
   const dot = () => isLate(2 * EVERY) ? '<i class="backup-dot" aria-hidden="true"></i>' : '';
   const onHome = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   function reminder() {
-    if (onHome() && !state.log.length) return '<p class="remind">这个图标里还没有记录。以前在 Safari 里练过的话，先到最下面「备份、恢复、换 iPad」里选备份文件恢复，再让孩子练。</p>';
+    if (onHome() && !state.log.length) return '<p class="remind">这个图标里还没有记录。以前在 Safari 里练过的话，先到下面「备份、恢复、换 iPad」里选备份文件恢复，再让孩子练。</p>';
     const late = isLate();
     if (!late && !saying) return '';
     return `<p class="remind"><span class="backup-says" role="status">${saying || (lastDay() ? `已经 ${daysSince(lastDay())} 天没备份了。` : '练了一个多星期，还没有备份过。')}</span>${late ? '<button data-backup="save">现在备份</button>' : ''}</p>`;
@@ -157,7 +157,8 @@ const BACKUP = (() => {
       <h3>备份</h3>
       <p>记录只在这台 iPad 上。清除网站数据，或者很多天不打开，Safari 都可能把它删掉。每周备份一次，存到「文件」或发给自己。</p>
       <label class="tick"><input type="checkbox" id="with-ink" checked> 把孩子手写的作文也放进去</label>
-      <p>孩子答过的题都会放进去。做到一半的那一节不在里面，换了 iPad 要从新的一节开始。</p>
+      <p>孩子答过的题都会放进去。<b>这两样不在备份里：</b></p>
+      <ul><li><b>朗读的录音。</b>只在这台 iPad 上，换了 iPad 就没有了。想留的，先放出来，用别的手机录一份。</li><li><b>做到一半的那一节。</b>先让孩子做完再备份；不然换了 iPad，要从新的一节开始。</li></ul>
       <button class="go" data-backup="save">备份（存成文件）</button>
       <p class="backup-says" role="status">${saying}</p>
       <h3>恢复</h3>
@@ -169,7 +170,7 @@ const BACKUP = (() => {
         <li>新 iPad：用 Safari 打开同一个网址，按住 Grown-ups 3 秒进家长页，到这里点「选备份文件」。</li>
         <li>看一眼第一屏的日子和次数对不对。对了，旧的那台就不要再练了，两台的记录不会合在一起。</li></ol>
       <h3>放到主屏幕，像 App 一样打开</h3>
-      <p>没有网也能练：先在有网时打开一次，等一分钟。听过的录音没有网也能放；没听过的，用 iPad 自带的声音读。</p>
+      <p>没有网也能练：先在有网时打开一次，等一分钟。听过的录音没有网也能放；没听过的，用 iPad 自带的声音读。想全部先存好，到下面「更多」里点「把声音都存到这台 iPad」。</p>
       <p><b>主屏幕图标的记录和 Safari 是分开的。</b>已经在 Safari 里练过的，先备份；再点 Safari 的分享按钮、「添加到主屏幕」；从新图标打开，到这里选备份文件恢复。以后只从图标进。</p>
       <details><summary>老办法：复制一段文字（不带手写的字）</summary><div>
       <p>这份文字里没有手写的作文。要连手写一起搬，请用上面的「备份（存成文件）」。</p>

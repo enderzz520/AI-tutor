@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const CORE = require('../core.js');
-const { newState, startSession, addDays, estimate, SECONDS, MOST_SECONDS } = CORE, { live } = require('../tools/pretend-child.js');
+const { newState, startSession, addDays, estimate, MOST_SECONDS } = CORE, { live } = require('../tools/pretend-child.js');
 const S = require('../maths-sitting.js'), { MAKERS } = require('../topics.js');
 const repeat = seed => () => { seed = (seed * 16807 + 11) % 2147483647; return seed / 2147483647; };
 
@@ -14,7 +14,7 @@ for (let c = 0; c < 8; c++) {
   for (let n = 0; n < 40; n++) for (const door of n % 2 ? ['today'] : ['today', 'maths']) {
     const today = addDays('2026-10-01', n), look = structuredClone(state), seed = 1 + Math.floor(rng() * 1e9);
     startSession(look, today, repeat(seed), door); // the same sitting as the child gets, before the first answer
-    sittings.push({ state, door, items: look.session.items, room: look.session.room, begun: Object.keys(look.topics) });
+    sittings.push({ state, door, items: look.session.items, room: look.session.space ?? look.session.room, clock: look.session.room, begun: Object.keys(look.topics) });
     live(state, today, () => rng() < good, repeat(seed), Infinity, door);
   }
 }
@@ -64,6 +64,6 @@ test('three questions about one picture come one after the other, and they begin
   }
 });
 test('the time stays as it was', () => {
-  // The questions have the room that is left before the quiet part, only a second challenge question may go over it. All of it is never longer than Today may be
-  for (const { items, door, room } of sittings) if (door === 'today' && !items.some(i => i.kind === 'lesson')) assert.ok(estimate(items.filter(i => !i.calm)) <= room + (items.filter(i => i.kind === 'challenge').length > 1 ? SECONDS.challenge : 0) && estimate(items) <= MOST_SECONDS, `${estimate(items)}, room ${room}`);
+  // The questions have the room that is left before the quiet part: space, counted in the seconds of a slow child. Room is the same on the clock, and with the quiet part it is never longer than Today may be
+  for (const { items, door, room, clock } of sittings) if (door === 'today' && !items.some(i => i.kind === 'lesson')) assert.ok(estimate(items.filter(i => !i.calm)) <= room && clock + estimate(items.filter(i => i.calm)) <= MOST_SECONDS, `${estimate(items)}, room ${room}`);
 });

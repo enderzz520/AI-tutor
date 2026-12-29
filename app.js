@@ -249,28 +249,33 @@ const isHero = id => Object.keys(HEROES).includes(id);
 function firstHero() {
   try { const own = localStorage.getItem(HERO_KEY); if (isHero(own)) return own; } catch {}
   try { const { heroId } = JSON.parse(localStorage.getItem(SMARTHOG_KEY)); if (isHero(heroId)) return heroId; } catch {}
-  return Object.keys(HEROES)[0];
+  return null;
 }
-let hero = firstHero();
+let hero = firstHero(), needHero = !hero; // nobody has picked one yet: the home page asks (home.js)
+hero ??= Object.keys(HEROES)[0];
 const art = (name, more = '') => `<img src="art/${name}.webp" alt="" decoding="sync" draggable="false" ${more}>`;
 // A new island after every finished practice
 const island = () => ISLANDS[state.log.filter(e => e.done).length % ISLANDS.length];
 const scene = () => `style="background-image:url(art/bg-${island()}.webp)"`;
 
 const CHECK_PLAN = 17; // questions in one sitting of "where to start", more or less
+const checkPlan = () => state.session.low || state.session.lowSaid ? 12 : CHECK_PLAN; // easier questions, and fewer. It only follows "I don't know yet", so it says nothing about right or wrong
 let stepShown = null; // where the hero stood on the last screen
+// The question that follows a mistake belongs to the one before it: the road gets no longer and the number of questions left stays the same
+const ownOnes = items => items.filter(q => !q.again), isSettled = q => isRead(q) ? readOver(q) : !q.example && MATHS_TRY.isDone(q);
+const leftIn = s => ownOnes(s.items.slice(s.pos + isSettled(s.items[s.pos]))).length + READ_OUT.extra(s);
 function roadView() {
   const { items, pos, kind } = state.session, check = kind === 'check';
-  const q = items[pos], settled = q.kind === 'read' ? readDone(q) : !q.example && MATHS_TRY.isDone(q);
-  const step = pos + settled, before = stepShown ?? step, moved = step !== before;
+  const q = items[pos], settled = isSettled(q), step = ownOnes(items.slice(0, pos + settled)).length, before = stepShown ?? step, moved = step !== before;
   stepShown = step;
   // The check-up has no fixed length. Its road only counts questions, so it cannot give away right or wrong.
-  const at = n => check ? 1 - 0.94 ** n : n / items.length;
-  const hop = moved && !check && items[step - 1]?.ok;
+  const at = n => check ? 1 - 0.94 ** n : n / Math.max(ownOnes(items).length, 1);
+  const hop = moved && !check && items[pos + settled - 1]?.ok;
   const monster = (name, n) => art(name, `class="monster ${step >= n ? 'aside' : ''} ${moved && step >= n && before < n ? 'moving' : ''}" style="--at:${at(n + .5)}"`);
   // How many are left. For the check-up a plan that is the same for every child, for the same reason.
-  const left = (check ? CHECK_PLAN : items.length + READ_OUT.extra(state.session)) - step, says = READ_OUT.says(state.session) ?? (left > (check ? 2 : 1) ? `${check ? 'About ' : ''}${left} to go` : left > 0 ? check ? 'Nearly done' : 'Last one' : check ? 'Nearly done' : 'Done');
-  return `<div class="road" aria-hidden="true" ${scene()}><b class="left">${says}</b>${roadDots(step, left)}${monster('monster-t1', 3)}${monster('monster-t3', 7)}${art('buddy-pebble', 'class="pebble"')}
+  const left = check ? checkPlan() - step : leftIn(state.session), says = READ_OUT.says(state.session) ?? (left > (check ? 2 : 1) ? `${check ? 'About ' : ''}${left} to go` : left > 0 ? check ? 'Nearly done' : 'Last one' : check ? 'Nearly done' : settled ? 'Done' : 'Last one');
+  const own = READ_OUT.along(state.session);
+  return `<div class="road" aria-hidden="true" ${scene()}><b class="left">${says}</b>${own ? roadDots(own.done, own.left) : roadDots(step, left)}${monster('monster-t1', 3)}${monster('monster-t3', 7)}${art('buddy-pebble', 'class="pebble"')}
     ${art('hero-' + hero, `class="hero ${moved ? 'walk' : ''} ${hop ? 'hop' : ''}" style="--at:${at(step)};--from:${at(before)}"`)}</div>`;
 }
 
@@ -285,7 +290,9 @@ function render() {
   const note = screen === 'start' && won && (cheer === 'today' || cheer === 'door') ? app.querySelector('.home .card p') : null;
   if (!showGrowth() && note) note.before(Object.assign(document.createElement('p'), { textContent: won })); // above what to do next
   FEEDBACK.tidyUp(); // feedback.js
+  SHORT.tidyUp(); // short.js
   helpOnPage(); // child-help.js
+  PICTURE_SIZE.fit(); // picture-size.js
   setUpPad();
   setUpText(before);
   BACKUP.saveSign();
@@ -293,10 +300,12 @@ function render() {
 }
 function workView() {
   const q = current(), rest = restNow(q);
+  if (easierNow(q)) return easierView();
+  if (q.week && !q.week.seen) return WEEK.view(q); // week.js
   if (rest) return restView(rest);
-  let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, ...spellViews, language: languageView, read: readView, lesson: lessonFirst, writing: writingFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button>' + pickButton() + '<div class="road"');
+  let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, quick: QUICK_SUMS.view, ...spellViews, language: languageView, read: readView, short: readView, lesson: lessonFirst, writing: writingFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button>' + pickButton() + '<div class="road"');
   if (checking() && state.session.pos === 0) html = html.replace(/<section class="(?:show|ask)">/, '$&<p class="start-note">We are finding your starting place. We do not say right or wrong yet.</p>');
-  if (q.kind !== 'read') {
+  if (!isRead(q)) {
     const said = hearNow(q);
     const line = hearRow(voice() && said ? hearHtml(said) : '');
     if (line) html = html.replace('<section class="show">', `<section class="show">${line}`);
@@ -333,9 +342,9 @@ const keypad = (first = '') => `<div class="keys">${first}${[1, 2, 3, 4, 5, 6, 7
 function mathView(q) {
   const answered = MATHS_TRY.isDone(q), right = q.given === q.answer, slip = answered && !right && MATHS_WHY.slip(q, q.given), shown = answered ? q.given ?? '' : typed, slot = `<span class="slot blank"${answered || typed ? '' : ' aria-label="Your answer"'}>${shown}</span>`;
   const box = pad(0, answered), help = answered ? '' : tools(q.kind === 'think' ? 'Scratch paper. Not the answer.' : '');
-  const show = tryLike(q) + help + (q.kind === 'math'
+  const show = tryLike(q) + (q.kind === 'math'
     ? `<p class="sum ${q.text.length > 12 ? 'long' : ''}">${q.text.replace('?', slot)}</p>`
-    : `<p class="story">${q.text}</p><p class="sum small">${q.unit === '$' ? '$ ' : ''}${slot}${q.unit === '$' ? '' : ` <span class="unit">${answered ? PICTURES.unitOf(q.unit, q.answer) : q.unit}</span>`}</p>`) + tryAgain(q) + box;
+    : `<p class="story">${q.text}</p><p class="sum small">${q.unit === '$' ? '$ ' : ''}${slot}${q.unit === '$' ? '' : ` <span class="unit">${PICTURES.unitOf(q.unit, Number(shown))}</span>`}</p>`) + tryAgain(q) + help + box;
   if (answered) return work(show, `<div role="status">
       ${q.example ? exampleSays : `<p class="verdict ${right ? '' : 'again'}">${right ? 'Yes, that is right.' : `You wrote ${q.given}. The answer is ${q.answer}.`}</p>`}${slip ? `<p class="slip">${slip}</p>` : ''}
       ${right && !q.example ? '' : q.steps ? `<ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>` : `<p class="hint">${keepSums(q.hint)}</p>`}</div>
@@ -353,7 +362,7 @@ function madeView(q) {
   const done = MATHS_TRY.isDone(q), dial = q.dial !== undefined, pics = q.choices && q.choices[0].pic, given = done ? q.given : typed === '' ? null : Number(typed), right = q.ok || given === q.answer;
   const out = i => q.trying && i === q.given; // the choice that was wrong the first time
   const button = (c, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${done || out(i) ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === given || out(i) ? 'wrong' : ''}">${c.pic ? `<b>${PICTURES.letter(i)}</b>${c.pic}` : c.text}</button>`;
-  const slot = q.choices || dial ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot blank"${done || typed ? '' : ' aria-label="Your answer"'}>${done ? q.given ?? '' : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${done ? PICTURES.unitOf(q.unit, q.answer) : q.unit}</span>` : ''}</p>`;
+  const slot = q.choices || dial ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot blank"${done || typed ? '' : ' aria-label="Your answer"'}>${done ? q.given ?? '' : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${PICTURES.unitOf(q.unit, Number(done ? q.given : typed))}</span>` : ''}</p>`;
   const puzzle = q.kind === 'challenge', told = q.told ?? 0, slip = done && !right && (puzzle ? told < 3 && CHALLENGE.why(q, given) : MATHS_3.why(q, given));
   const hints = told && !done ? `<ol class="hints" role="status">${q.hints.slice(0, told).map(h => `<li>${keepSums(h)}</li>`).join('')}</ol>` : '', hint = puzzle ? `<button class="tip" data-do="hint">${['Hint', 'One more hint', 'Show me how'][told]}</button>` : '';
   const kind = `sheet made ${puzzle ? 'puzzle' : ''} ${pics ? 'choose' : ''} ${done ? 'done' : ''}`, scratch = done ? '' : tools('Scratch paper. Not the answer.') + pad(0);
@@ -361,11 +370,11 @@ function madeView(q) {
   const key = done ? '' : PICTURES.blockKey(q.picture, ...(q.choices || []).map(c => c.pic));
   const show = `${tryLike(q)}<p class="story">${q.text}</p>${key}
     ${tucked ? '<button class="bring" data-do="drawing">Hint: show me a drawing</button>' : ''}${drawing ? `<div class="picture ${pics && !done && !q.strip && !puzzle ? 'side' : ''}">${drawing}</div>` : ''}
-    ${pics ? `<div class="tiles ${q.strip || puzzle && q.picture ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}${slot}${q.choices || dial ? '' : tryAgain(q)}${pics || dial ? '' : scratch}`;
+    ${pics ? `<div class="tiles ${q.strip || puzzle && q.picture ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}${slot}${pics || dial ? '' : scratch}`;
   if (done) return work(show, `<div role="status">${q.example ? exampleSays : `<p class="verdict ${right ? '' : 'again'}">${told > 2 ? PICTURES.answerIs(q) : PICTURES.verdict(q, given)}</p>`}${slip ? `<p class="slip">${slip}</p>` : ''}
       <ol class="steps">${stepsOf(q, right)}</ol>${q.example ? `<p class="answer">${keepSums(PICTURES.answerIs(q))}</p>` : ''}</div>${nextOrRedo(q)}`, kind);
   if (dial) return work(show, tryAgain(q) + MATHS_3.keys(checkButton(typed)) + dontKnow(), kind);
-  if (!q.choices) return work(show, hints + keypad(hint) + dontKnow(), kind);
+  if (!q.choices) return work(show, tryAgain(q) + hints + keypad(hint) + dontKnow(), kind); // the hint after a mistake has room beside the keys
   return work(show, `${hints}${tryAgain(q)}${pics ? `<p class="tap">Tap a picture.</p>${scratch}` : `<div class="options">${q.choices.map(button).join('')}</div>`}
       ${puzzle ? `<div class="both">${hint}${checkButton(typed)}</div>` : checkButton(typed)}${dontKnow()}`, kind);
 }
@@ -388,14 +397,14 @@ function enterQuestion() {
   screen = 'work';
   const q = current();
   if (q.wrote) strokes = inkOf.get(q) ?? [];
-  if (q.kind === 'read') freshPick(q);
+  if (isRead(q)) freshPick(q);
   playFirst(q);
 }
 // The log keeps the first 3 questions that came after a mistake (importBackup in core.js). The others are only practice, and so are the ones after a challenge question.
 function answer(ok) {
   const q = current(), first = !state.words[q.id];
   if (q.again && (q.kind === 'challenge' || (entryOf(state).fresh ?? []).length >= 3)) { q.ok ??= ok; return; }
-  if (!ok) BACKUP.noteMiss(q);
+  if (ok) WEEK.noteRight(q); else BACKUP.noteMiss(q);
   if (SPELLING.KINDS.includes(q.kind)) { SPELLING.record(state, q, ok, today()); return; }
   record(state, ok, today());
   if (q.kind === 'word' && !checking()) SPELLING.note(state, q, first, today());
@@ -405,8 +414,9 @@ function advance() {
   const items = state.session?.items, kind = state.session?.kind;
   hush();
   if (READ_OUT.another(state.session)) entryOf(state).done = true; // behind the Listen door: this part is done, another one waits
-  const before = current(), wrong = before.ok === false && !before.again && MATHS_AGAIN.KINDS.has(before.kind);
+  const session = state.session, before = current(), wrong = before.ok === false && !before.again && MATHS_AGAIN.KINDS.has(before.kind);
   next(state, today());
+  if (!state.session && WEEK.bring(session)) state.session = session;
   // core.js puts in a question of the same kind. The closest one is better: the same words with new numbers
   if (wrong && state.session && current()?.again) { const { items, pos } = state.session; items[pos] = MATHS_AGAIN.next(before, items) ?? items[pos]; }
   if (!state.session) {
@@ -447,22 +457,26 @@ const actions = {
   ...spellActions,
   ...parentActions,
   ...helpActions,
+  quickGo: QUICK_SUMS.actions.quickGo,
   check() {
     const q = current();
-    if (q.kind === 'read') { checkRead(q); return; }
+    if (q.kind === 'quick') { if (typed) QUICK_SUMS.actions.check(q); return; }
+    if (isRead(q)) { checkRead(q); return; }
     if (!typed || q.form && !MATHS_FORMS.ready(q, typed) || checkSpelling(q)) return;
     if (q.kind === 'language') { checkLanguage(q); return; }
     q.given = Number(typed);
-    if (q.trying) { delete q.trying; return; } // the second try does not go into the records
     const right = q.given === q.answer;
-    if (!right && !checking() && MATHS_TRY.canTry(q)) { q.trying = true; typed = ''; }
+    if (q.kind === 'challenge' && !right && !q.trying && MATHS_TRY.canTry(q)) { q.trying = true; q.told ||= 1; typed = ''; return; } // the first hint opens. Nothing is kept yet: right now means right with help
+    if (q.trying) { delete q.trying; if (q.kind !== 'challenge') return; } // for the others the second try does not go into the records
+    if (!right && q.kind !== 'challenge' && !checking() && MATHS_TRY.canTry(q)) { q.trying = true; typed = ''; }
     finish(right);
   },
-  hint() { const q = current(); q.told = (q.told ?? 0) + 1; if (q.told > 2) answer(false); },
+  hint() { const q = current(); q.told = (q.told ?? 0) + 1; if (q.told > 2) { delete q.trying; answer(false); } },
   hear() { const line = hearNow(current()); if (line) say([line], 0.8); },
   drawing() { current().hinted = true; },
-  unsure() { finish(false); },
-  next: advance,
+  unsure() { current().unsure = true; finish(false); },
+  next() { if (!tellFirst(current())) advance(); },
+  weekGo() { current().week.seen = true; },
   redo() {
     const { items, pos } = state.session, q = MATHS_AGAIN[items[pos].again && !items[pos].other ? 'other' : 'next'](items[pos], items);
     if (!q) return advance();
@@ -512,7 +526,8 @@ app.addEventListener('click', e => {
   } else if (id) {
     hero = id;
     try { localStorage.setItem(HERO_KEY, id); } catch {}
-    for (const x of app.querySelectorAll('[data-hero]')) x.setAttribute('aria-pressed', x === b);
+    if (needHero) { needHero = false; render(); }
+    for (const x of app.querySelectorAll('[data-hero]')) x.setAttribute('aria-pressed', x.dataset.hero === id);
   } else if (key) {
     typed = key === 'clear' ? '' : key === 'back' ? typed.slice(0, -1) : (typed + key).slice(0, 5);
     app.querySelector('.now .slot, .sum .slot').textContent = typed; // in the lesson, the row being worked on
@@ -561,7 +576,7 @@ app.addEventListener('pointerdown', e => {
   const b = e.target.closest('[data-hold]');
   if (!b) return;
   b.classList.add('holding');
-  hold = setTimeout(() => { hush(); if (b.dataset.hold === 'marks') openMarks(); else screen = 'parent'; render(); }, 3000);
+  hold = setTimeout(() => { hush(); if (b.dataset.hold === 'marks') openMarks(); else screen = 'parent'; if (b.dataset.hold === 'backup') openBlocks.add('backup'); render(); if (b.dataset.hold === 'backup') app.querySelector('.block.backup').scrollIntoView(); }, 3000);
 });
 for (const type of ['pointerup', 'pointercancel', 'pointerout']) app.addEventListener(type, release);
 app.addEventListener('contextmenu', e => { if (e.target.closest('[data-hold]')) e.preventDefault(); });

@@ -1,7 +1,7 @@
 // Makes every kind of maths question many times and reads the words: node tools/read-maths.js [how many times] [--show]
 // Reports: "1 eggs", a sentence that begins with a small letter or has no end, and steps that only say the sum again. --show also prints one question of every form.
 Object.assign(globalThis, require('../topics.js'));
-const { SKILLS, THINK } = require('../questions.js'), CHALLENGE = require('../challenge.js'), { repeatable } = require('../core.js');
+const { SKILLS, THINK } = require('../questions.js'), CHALLENGE = require('../challenge-2.js'), { repeatable } = require('../core.js');
 
 const bare = html => html.replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]*>|\*/g, '');
 const drawn = html => [...(html ?? '').matchAll(/<text[^>]*>([^<]*)<\/text>|aria-label="([^"]*)"/g)].map(m => m[1] ?? m[2]);

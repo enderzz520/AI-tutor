@@ -51,9 +51,8 @@
 .spell .slot.blank { min-width: 1.6em; padding: 0 .25em; border: 3px solid var(--ink); border-radius: 12px; background: #fff; }
 .spell.which .slot.blank:empty::before { content: none; }
 .spell.typing .typerow .go { min-width: 170px; min-height: 76px; font-size: 30px; padding: 8px; }
-.spell .letters { align-self: stretch; display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; }
-.spell .letters button { min-height: 62px; padding: 0; font: 500 38px/1 "Edu SA Beginner"; }
-.spell .letters .back { grid-column: span 3; font: 600 24px/1 system-ui, -apple-system, sans-serif; }
+.spell .letters button { min-height: 62px; font-size: 38px; }
+.spell .letters .wide { font-size: 24px; }
 
 /* What was wrong */
 .spell .pair { align-self: stretch; display: grid; gap: 14px; }
@@ -91,8 +90,6 @@
 .spell .lines { align-self: stretch; display: grid; gap: 14px; }
 .spell .lines button { min-height: 80px; padding: 10px 20px; font: 500 32px/1.3 "Edu SA Beginner"; text-align: left; }
 .spell .lines button:disabled { color: var(--ink); }
-.spell .ticks { margin: 0; padding: 0; list-style: none; font-size: 26px; font-weight: 600; }
-.spell .ticks li + li { margin-top: 8px; }
 .spell .yes { color: var(--go); } .spell .no { color: var(--again); }
 .spell .ear { width: 150px; height: 150px; }
 .spell .heard { font: 500 30px/1.45 "Edu SA Beginner"; text-align: left; }

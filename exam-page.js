@@ -1,7 +1,7 @@
 // The monthly test on the screen. The child comes here from the card on the home page (exam-book.js), a grown-up from the parent page to see old questions again.
 // exam.html?sample is for looking only: it does the papers with a sheet of its own, shows the score, and shows two made-up tests next to each other.
 const app = document.getElementById('app');
-const HERO = '<img class="hero" src="art/hero-smarthog.webp" alt="" draggable="false">';
+const HERO = '<img class="hero" src="art/hero-smarthog.webp" alt="" draggable="false">'.replace('smarthog', ['rosebud', 'lucy', 'marble'].find(h => { try { return localStorage.getItem('ai-tutor-hero') === h; } catch {} }) ?? 'smarthog'); // the friend that was picked on the home page
 const NAMED = { maths: ['Day 1', 'Maths', '数学'], language: ['Day 2', 'Language', '语言'], reading: ['Day 3', 'Reading', '阅读'] };
 const SAMPLE = location.search === '?sample', SAMPLE_KEY = 'ai-tutor-exam-sample', KEY = 'ai-tutor';
 const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
@@ -23,7 +23,8 @@ function save() {
 }
 // null: there is no test now
 let sheet = SAMPLE ? stored(SAMPLE_KEY) ?? EXAM.start(1) : !book ? null : seeing ? book.tests[seeTest] : EXAM.open(book) ?? (book.open ? EXAM.next(book, today()) : null);
-const goHome = () => { save(); location.href = seeing ? 'index.html#parent' : 'index.html'; };
+let warned = false; // the answers could not be saved: say so once before the page goes, because they go with it
+const goHome = () => { save(); if (saveFailed && !seeing && !warned) { warned = true; view = 'menu'; render(); return; } location.href = seeing ? 'index.html#parent' : 'index.html'; };
 if (!SAMPLE) {
   // The other page wrote something, or this one comes back as an old copy: begin again with the newest records.
   addEventListener('storage', e => { if (e.key === KEY) { sheet = null; location.reload(); } });
@@ -39,6 +40,7 @@ const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+(?: = \d+)?/g, '<s
 // ---------- The clock ----------
 // It fills up slowly, once a minute. When the time is over nothing stops.
 function clock() {
+  if (saveFailed) return '<b class="trouble" role="alert">Please get a grown-up. This iPad cannot save your answers.</b>'; // more important than the time
   const minutes = Math.floor(mine().seconds / 60), share = Math.min(1, minutes / EXAM.MINUTES), a = 2 * Math.PI * share, x = 20 + 15 * Math.sin(a), y = 20 - 15 * Math.cos(a);
   const pie = share === 1 ? '<circle cx="20" cy="20" r="15" fill="#9bc7dd"/>' : share ? `<path d="M20 20V5A15 15 0 ${share > .5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)}Z" fill="#9bc7dd"/>` : '';
   return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff" stroke="#52636f" stroke-width="2.5"/>${pie}</svg><span>${share === 1 ? `${EXAM.MINUTES} min +` : `${minutes} min`}</span>`;
@@ -56,7 +58,7 @@ addEventListener('pagehide', save);
 const fixing = () => view === 'fix';
 const nav = () => fixing()
   ? `<nav lang="en-AU"><button data-do="${seeing ? 'home' : 'menu'}">Stop here</button><p class="at">${fixes.indexOf(n) + 1} of ${fixes.length}</p></nav>`
-  : `<nav lang="en-AU"><button data-do="menu">Stop for now</button><button data-do="list">${view === 'list' ? 'All questions' : `Question ${n + 1} of ${paper().length}`}</button><span class="clock" role="img" aria-label="Time so far">${clock()}</span></nav>`;
+  : `<nav lang="en-AU"><button data-do="menu">Stop for now</button><button data-do="list">${view === 'list' ? 'All questions' : `Question ${n + 1} of ${paper().length}`}</button><span class="clock" ${saveFailed ? '' : 'role="img" aria-label="Time so far"'}>${clock()}</span></nav>`;
 const move = () => fixing() ? `<button class="go" data-do="nextfix">${n === fixes.at(-1) ? 'Finish' : 'Next'}</button>`
   : `<div class="move"><button data-do="back" ${n ? '' : 'disabled'}>Back</button><button class="go" data-do="next">${did(n) ? 'Next' : 'Skip'}</button></div>`;
 const pressed = i => `aria-pressed="${!fixing() && given() === i}" ${fixing() ? 'disabled' : ''}`;
@@ -67,7 +69,7 @@ const stepsOf = q => `<ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</
 function maths(q) {
   const pics = q.choices?.[0].pic, over = fixing(), g = given();
   const button = (c, i) => `<button data-pick="${i}" ${pressed(i)} class="${marked(i, q)}">${c.pic ? `<b>${PICTURES.letter(i)}</b>${c.pic}` : c.text}</button>`;
-  const slot = q.choices ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${over ? q.answer : g ?? ''}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${over ? PICTURES.unitOf(q.unit, q.answer) : q.unit}</span>` : ''}</p>`;
+  const slot = q.choices ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot">${over ? q.answer : g ?? ''}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${PICTURES.unitOf(q.unit, Number(over ? q.answer : g))}</span>` : ''}</p>`;
   const show = `<p class="story">${q.text}</p>${q.picture && !over ? `<div class="picture ${pics && !q.strip ? 'above' : ''}">${q.picture}</div>` : ''}
     ${pics ? `<div class="tiles ${q.strip || q.picture ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}${over && q.explain ? `<div class="picture">${q.explain}</div>` : ''}${slot}`;
   const slip = over && g !== null && q.key ? CHALLENGE.why(q, g) : '';
@@ -78,7 +80,7 @@ function maths(q) {
   return frame(`sheet ${pics ? 'choose' : ''} ${over ? 'done' : ''}`, show, act);
 }
 
-const letters = () => `<div class="letters">${[...'abcdefghijklmnopqrstuvwxyz'].map(k => `<button data-key="${k}">${k}</button>`).join('')}<button class="long" data-key="back">Delete</button></div>`;
+const letters = () => KEYBOARD.letters('key');
 const spelt = q => q.tap ? given()?.word ?? '' : given() ?? '';
 function language(q) {
   const over = fixing(), g = given(), lines = !q.sentence, at = q.tap ? g?.at ?? null : null;
@@ -96,10 +98,10 @@ function language(q) {
   }
   if (q.write && !over) {
     if (q.tap) ask = 'One word is spelled wrong. Tap it, then write it the right way.';
-    if (!q.tap || at !== null) words += `<p class="sum small typed"><span class="slot">${spelt(q)}</span></p>`;
+    if (!q.tap || at !== null) words += `<p class="sum small typed"><span class="slot">${spelt(q)}</span></p>${letters()}`; // wide enough for ten keys in a row
   }
   if (over) act = `<div role="status">${wrote(q)}<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul></div>`;
-  else if (q.write) act = !q.tap || at !== null ? letters() : `<div class="tip">${HERO}<p>Tap a word.</p></div>`;
+  else if (q.write) act = `<div class="tip">${HERO}<p>${!q.tap || at !== null ? 'Write the word.' : 'Tap a word.'}</p></div>`;
   else act = lines || q.tap ? `<div class="tip">${HERO}<p>${q.tap ? 'Tap a word.' : 'Tap a sentence.'}</p></div>` : `<div class="options">${q.choices.map(button).join('')}</div>`;
   return frame(`lang kind-${item().id} ${over ? 'done' : ''}`, `<p class="ask">${ask}</p>${words}`, act);
 }

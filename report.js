@@ -6,7 +6,7 @@ const REPORT = (() => {
   const ENOUGH = 10; // practices, before a year is named
   const STUCK = 3, TWICE = 2, WEEK = 7; // days with a mistake in two weeks, or mistakes in one week
   const TEST = [2028, 3]; // NAPLAN of Year 3
-  const MONTH = 28, FEW = 8; // four weeks, and the fewest days of practice in them that say something about the speed
+  const MONTH = 28, SOON = 91, FEW = 8; // four weeks, three months, and the fewest days of practice in four weeks that say something about the speed
 
   // ---------- Questions that went wrong ----------
   // { [topic]: [{ date, ask, among, said, right, pic, saidPic, rightPic }] }, the newest first. among: the choices, when they are short. said is '' when the child wrote it by hand, and UNSURE after "I don't know yet". Pictures only when they are small.
@@ -25,18 +25,19 @@ const REPORT = (() => {
     const cut = o => Object.fromEntries(Object.entries({ date, ...o }).filter(([k, v]) => v !== undefined && (!/pic$/i.test(k) || v && v.length <= PIC)).map(([k, v]) => [k, /pic$/i.test(k) ? v : String(v).slice(0, TEXT)]));
     if (item.kind === 'word') return cut({ ask: `听写：${WORDS[item.id].replace(new RegExp(`\\b${item.id}\\b`, 'i'), '____')}`, said: item.tries?.[0] ?? (item.wrote ? '' : UNSURE), right: item.id });
     if (item.kind === 'dict') return cut({ ask: '听写整句', said: item.tries?.[0] ?? '', right: SENTENCES.find(s => s.id === item.id).text });
-    if (item.kind === 'read') {
+    if (item.kind === 'read' || item.kind === 'short') {
       const q = readQuestion(item), tell = x => x === undefined || x === null ? '' : q.choices ? q.choices[x].text : q.order ? x.map(i => q.order[i]).join(' → ') : READING.sentences(q.passage)[x];
       return cut({ ask: `《${q.passage.title}》${plain(q.text)}`, said: plain(tell(item.missed)), right: plain(tell(q.answer)) });
     }
-    if (item.fix) return cut({ ask: `${item.text} ${item.sentence}`, said: item.slips ? `点错了 ${item.slips} 次` : UNSURE, right: item.fix.map(f => `${f.shown} → ${f.choices[f.answer].text}`).join('；') });
+    if (item.fix) return cut({ ask: `${item.text} ${item.sentence}`, said: item.slips ? `点错了 ${item.slips} 次${item.wrongs ? `：${item.wrongs.join('，')}` : ''}` : UNSURE, right: item.fix.map(f => `${f.shown} → ${f.choices[f.answer].text}`).join('；') });
     if (item.form) return cut({ ...formMiss(item), pic: item.picture || undefined });
-    const q = item, given = q.given ?? null, toldAll = q.kind === 'challenge' && q.told > 2, chosen = x => q.choices[x].pic ? `图 ${PICTURES.letter(x)}` : plain(q.choices[x].text);
-    // One word of the sentence is meant: it goes into brackets
-    const sentence = !q.sentence ? '' : q.write && !q.tap ? q.sentence.split(' ').map((w, i) => i === q.answer ? `[${w}]` : w).join(' ') : q.sentence.replace(/\*(\w+)/, '[$1]');
+    const q = item, given = q.given ?? q.missed ?? null, toldAll = q.kind === 'challenge' && q.told > 2, chosen = x => typeof x === 'string' ? x : q.choices[x].pic ? `图 ${PICTURES.letter(x)}` : plain(q.choices[x].text);
+    // missed: the first of two tries at an English question. One word of the sentence is meant: it goes into brackets
+    // Places for a mark: their letters go into the sentence
+    const sentence = !q.sentence ? '' : q.inside?.mark ? q.inside.parts.map(([text, i]) => i === null ? text : ` [${q.choices[i].text}]`).join('') : q.write && !q.tap ? q.sentence.split(' ').map((w, i) => i === q.answer ? `[${w}]` : w).join(' ') : q.sentence.replace(/\*(\w+)/, '[$1]');
     const among = q.choices && !q.tap && !q.write && !q.choices[0].pic ? q.choices.map(c => plain(c.text)).join(' / ') : '';
     return cut({ ask: [plain(q.text), sentence].filter(Boolean).join(' '), among: among.length < 90 && among || undefined, pic: q.picture || undefined,
-      said: given === null || toldAll ? toldAll ? '看了完整讲解，没有自己答' : UNSURE : q.write && given === q.answer ? '' : q.choices ? chosen(given) : number(q, given), right: q.write || (q.choices ? chosen(q.answer) : number(q, q.answer)),
+      said: given === null || toldAll ? toldAll ? '看了完整讲解，没有自己答' : UNSURE : q.write && given === q.answer ? q.tap ? '找对了是哪个词，改的时候写错了' : '' : q.choices ? chosen(given) : number(q, given), right: q.write || (q.choices ? chosen(q.answer) + (q.inside?.right ? ` → ${q.inside.right}` : '') : number(q, q.answer)),
       saidPic: given === null || toldAll ? undefined : q.choices?.[given]?.pic, rightPic: q.choices?.[q.answer]?.pic });
   }
   const size = store => JSON.stringify(store).length;
@@ -120,7 +121,7 @@ const REPORT = (() => {
       items = copy.session.items; opened = copy.log.at(-1).opened;
     }
     const ids = [...new Set(items.filter(i => !i.example && !i.again && !SPELLING.KINDS.includes(i.kind) && !['lesson', 'writing'].includes(i.kind)).map(topicOf))].filter(t => t && Object.hasOwn(POINT_WORDS, t)), progress = progressOf(state), stage = id => (progress[id] ?? state.topics[id])?.stage;
-    const fresh = ids.filter(id => opened?.includes(id)), wrong = ids.filter(id => stage(id) === 0 && !fresh.includes(id)), shown = id => items.find(i => !i.example && !['word', 'dict', 'read', 'lesson', 'writing', ...SPELLING.KINDS].includes(i.kind) && topicOf(i) === id), chief = [...fresh, ...wrong, ...ids].find(shown) ?? ids[0], item = shown(chief);
+    const fresh = ids.filter(id => opened?.includes(id)), wrong = ids.filter(id => stage(id) === 0 && !fresh.includes(id)), shown = id => items.find(i => !i.example && !['word', 'dict', 'read', 'short', 'lesson', 'writing', ...SPELLING.KINDS].includes(i.kind) && topicOf(i) === id), chief = [...fresh, ...wrong, ...ids].find(shown) ?? ids[0], item = shown(chief);
     return { tomorrow: done, lesson: items.find(i => i.kind === 'lesson')?.id ?? null, fresh, wrong, rest: ids.filter(id => !fresh.includes(id) && !wrong.includes(id)), text: items.find(i => i.kind === 'read')?.id ?? null, last: items.find(i => i.calm) ?? null, puzzles: items.filter(i => i.kind === 'challenge').length, chief, example: item ? miss({ ...item, given: undefined }, day) : null };
   }
 
@@ -140,11 +141,11 @@ const REPORT = (() => {
       for (const id of ids) if (progress[id]) n[progress[id].stage < MASTERED ? 'learning' : proven(progress[id]) ? 'sure' : 'looks']++;
       const begun = n.sure + n.looks + n.learning, share = n.sure / ids.length, near = (n.sure + n.looks / 2 + n.learning / 4) / ids.length; // near: a guess counts half, one that is being learnt a quarter. Only for the order
       return { paper, name, all: ids.length, ...n, none: ids.length - n.sure - n.looks - n.learning, left: ids.length * (1 - near), fresh: ids.filter(id => lately.has(id) && progress[id]).length, share, near,
-        say: !begun ? '还没开始学' : `学过 ${begun} 个，${n.sure === begun ? '都会了' : n.sure ? `会了 ${n.sure} 个` : n.looks > n.learning ? '多半会，还没查' : '都还在练'}` };
+        say: !begun ? '还没开始学' : `学过 ${begun} 个，${n.sure === begun ? '都会了' : n.sure ? `会了 ${n.sure} 个` : n.looks > n.learning ? '应该会，还要再问' : '都还在练'}` };
     }).sort((a, b) => b.left - a.left);
   }
   // How far it goes until the test at the speed of the last four weeks. Counts what was begun, because the records do not say when something was learnt.
-  // why: there is too little to say anything. Otherwise now and then: shares of all points
+  // why: there is too little to say anything. Otherwise now and then: shares of all points. soon: how many were begun three months from now. parts: the same for each area
   function pace(state, today) {
     const list = areas(state, today), sum = key => list.reduce((n, a) => n + a[key], 0), all = sum('all'), begun = all - sum('none'), fresh = sum('fresh');
     const { days } = span(state, addDays(today, -MONTH), today), base = { all, begun, fresh, days }, first = state.log.find(e => e.kind === 'practice')?.date;
@@ -152,7 +153,10 @@ const REPORT = (() => {
     if (days < FEW) return { ...base, why: 'few' };
     if (!fresh && begun < all) return { ...base, why: 'none' };
     const months = Math.max(0, (Date.UTC(TEST[0], TEST[1] - 1, 1) - Date.parse(today)) / 864e5 / MONTH);
-    return { ...base, now: begun / all, then: Math.min(1, (begun + fresh * months) / all) };
+    // Every area goes on at its own speed. What an area does not need any more goes to the others, as Today does it. short: how many of this area would not have come up by the test
+    const own = list.map(a => Math.min(a.none, a.fresh * months)), sumOf = x => x.reduce((n, y) => n + y, 0), rest = sum('none') - sumOf(own), over = rest ? Math.min(1, (fresh * months - sumOf(own)) / rest) : 1;
+    const parts = list.map((a, i) => ({ name: a.name, none: a.none, short: Math.round((a.none - own[i]) * (1 - over)) }));
+    return { ...base, now: begun / all, then: Math.min(1, (begun + fresh * months) / all), months, soon: Math.min(all, begun + Math.round(fresh * SOON / MONTH)), parts };
   }
   // The last eight weeks, from the first practice on: how many days, and how many questions were right at once. Too few questions say nothing.
   function weeks(state, today) {

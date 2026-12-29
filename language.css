@@ -68,9 +68,26 @@
 .lang.write .paper, .lang.compare .paper { margin: 0; padding: 16px 24px; font-size: 34px; }
 .lang .tools { margin: 0 0 8px; }
 .lang .pad { min-height: 150px; }
-.lang .letters { align-self: stretch; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 7px; }
-.lang .letters button { min-height: 58px; padding: 0; font: 500 32px/1 "Edu SA Beginner"; }
-.lang .letters .long { grid-column: span 4; font: 600 22px/1 system-ui, sans-serif; }
+/* The letters to tap (keyboard.js): rows of 10, 9 and 7, as on a real keyboard. Twenty thin columns, a letter takes two of them */
+.qwerty { align-self: stretch; container-type: inline-size; display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 7px 0; margin: 0 -3px; }
+.qwerty button { grid-column: span 2; margin: 0 3px; min-height: 58px; padding: 0; font: 500 32px/1 "Edu SA Beginner"; }
+.qwerty button:nth-child(11) { grid-column: 2 / span 2; }
+.qwerty :nth-child(20), .qwerty .wide, .qwerty .wide ~ button { grid-column: span 3; }
+.qwerty .wide ~ .space { grid-column: span 8; }
+.qwerty .wide, .qwerty .space { font: 600 20px/1 system-ui, sans-serif; font-size: min(20px, 4.2cqw); } /* Delete fits in its key, also on a narrow page */
+/* A choice inside the sentence: a marked part, or a place for a mark (language-5.js) */
+.lang .parts { line-height: 1.9; }
+.lang .parts button, .lang .places button { font: inherit; line-height: 1.1; border-width: 2px; }
+.lang .parts button { min-width: 48px; min-height: 60px; padding: 0 10px; text-decoration: underline 4px var(--go); text-underline-offset: .18em; }
+.lang .places { line-height: 1.9; }
+.lang .places button { min-width: 48px; min-height: 48px; margin: 0 3px; padding: 0 6px; font: 600 22px/1 system-ui, sans-serif; color: var(--soft); vertical-align: middle; border-style: dashed; }
+.lang .places [aria-pressed=true] { font: 700 38px/1 "Edu SA Beginner"; color: var(--ink); border-style: solid; }
+.lang :is(.parts, .places) [aria-pressed=true] { background: #fdeeb5; border-color: var(--go); }
+.lang :is(.parts, .places) .wrong { background: #fbeadb; border-color: var(--again); opacity: 1; }
+.lang .paper s { color: var(--again); text-decoration-thickness: 3px; }
+.lang .put, .lang .mark { padding: 0 .2em; font: 700 1.2em/1 "Edu SA Beginner"; background: #e4f3e6; border-radius: 8px; }
+.lang .ask .mark { display: inline-block; min-width: 1.4em; text-align: center; }
+.lang .two p + p { margin-top: 14px; padding-top: 14px; border-top: 2px dashed var(--line); }
 .lang .paper.story { padding: 18px 24px; font-size: 32px; line-height: 1.45; } /* two or three sentences */
 .lang.typing.ask .paper { padding: 14px 24px; font-size: 36px; }
 .lang.typing.ask .paper.story { font-size: 28px; }
@@ -83,7 +100,7 @@
 .lang.kind-fix.done .fixing { font-size: 30px; line-height: 1.5; }
 .lang.kind-fix .count { font-size: 24px; font-weight: 600; }
 .lang.kind-fix .verdict { font-size: 26px; }
-.lang.kind-fix .why { font-size: 22px; line-height: 1.3; }
+.lang.kind-fix .why { font-size: 21px; line-height: 1.3; }
 .lang.kind-fix .why b { color: var(--go); }
 .lang.kind-fix .why s { text-decoration: line-through 2px var(--again); }
 
@@ -102,6 +119,7 @@
   .lang .tip .hero { height: 110px; }
 }
 @media (max-width: 600px) {
+  .qwerty { margin: 0 -6px; } .qwerty button { margin: 0 2px; font-size: 26px; } .qwerty .wide, .qwerty .space { font-size: 15px; } /* ten keys next to each other on a phone: as narrow as the phone’s own */
   .menu { padding: 0 14px 24px; }
   .menu header { margin: 0 -14px; padding: 10px 14px 0; min-height: 120px; gap: 10px; }
   .menu header div { padding: 6px 14px; }
@@ -119,6 +137,7 @@
   .lang .show { padding: 14px; gap: 12px; }
   .lang .ask { font-size: 22px; }
   .lang .paper { padding: 14px 16px; font-size: 30px; }
+  .lang.kind-speech .paper span { white-space: normal; } /* a whole spoken sentence is wider than a phone */
   .lang .words { padding: 10px; }
   .lang .words button { min-height: 48px; padding: 0 8px; line-height: 46px; }
   .lang.write .paper, .lang.compare .paper, .lang .picture + .paper { padding: 10px 14px; font-size: 26px; }

@@ -17,7 +17,7 @@ const FEEDBACK = (() => {
   const inColour = html => html.replace(/“[^”<]{1,40}”/g, '<b class="eg">$&</b>');
   function fold(box) {
     const lines = box.matches('.hint') ? [box] : [...box.querySelectorAll(LINES)].filter(e => !e.querySelector('svg, img, button')), lesson = screen === 'lesson';
-    const good = !!box.querySelector('.verdict.yes'), parts = lines.map(e => sentences(e.innerHTML)), counts = parts.map(p => p.length), most = good && !box.querySelector('.hint') ? 1 : 2;
+    const good = !!box.querySelector('.verdict.yes'), parts = lines.map(e => sentences(e.innerHTML)), counts = parts.map(p => p.length), most = good && !box.querySelector('.hint') || lesson && box.matches('.hint:not(.again)') && app.querySelector('.do-note') ? 1 : 2; // a lesson that also says how to move the pieces: one sentence next to it
     const room = box.closest('.do, .ask') ?? app, size = () => [room.offsetHeight, room.scrollHeight, document.scrollingElement.scrollHeight], high = size(), fits = () => size().every((n, i) => n <= high[i]), old = lines.map(e => e.innerHTML), stay = keep(counts, most, lesson); // in a lesson the last sentence says what to do
     lines.forEach((e, i) => { e.innerHTML = inColour(e.innerHTML); });
     if (!fits()) lines.forEach((e, i) => { e.innerHTML = old[i]; }); // bold words are wider
@@ -29,8 +29,8 @@ const FEEDBACK = (() => {
       e.innerHTML = lesson ? `<span class="later">${a} </span>${b}` : `${a}<span class="later"> ${b}</span>`;
     });
     box.classList.add('folded');
-    // Beside the first line if there is room, else under the text. If that makes the page fuller than before, everything stays
-    for (const [place, css] of [['afterbegin', 'beside'], ['beforeend', '']]) {
+    // Under the text if there is room, else beside the first line. If that makes the page fuller than before, everything stays
+    for (const [place, css] of [['beforeend', ''], ['afterbegin', 'beside']]) {
       if (css && !box.querySelector('.verdict')) continue;
       const tall = box.querySelector('.verdict')?.offsetHeight;
       box.insertAdjacentHTML(place, `<button type="button" class="show-me ${css}" data-show-me>Show me more</button>`);

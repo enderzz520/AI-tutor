@@ -1,7 +1,7 @@
 // For the daily practice, on top of language-why.js: from level 3 some questions are typed, not chosen, and some stand in a short story.
 // A typed question has type: true. Its choices stay in it, so a wrong answer that children often give gets its own words. english.js shows it.
 // It also adds the rule to a spelling question, and gives a kind without a level 4 its level 3. exam.html does not load this file, see language-why.js.
-if (typeof module !== 'undefined') Object.assign(globalThis, { LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), LANGUAGE_4: require('./language-4.js'), LANGUAGE_PASSAGES: require('./language-texts.js'), LANGUAGE_WHY: require('./language-why.js') });
+if (typeof module !== 'undefined') Object.assign(globalThis, { KEYBOARD: require('./keyboard.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), LANGUAGE_4: require('./language-4.js'), LANGUAGE_PASSAGES: require('./language-texts.js'), LANGUAGE_WHY: require('./language-why.js') });
 const LANGUAGE_TYPE = (() => {
   const { oneOf, choose, cap } = LANGUAGE.tools, q = s => `“${s}”`, listed = line => line.match(/\[([^\]]+)\]/)[1].split('|');
   const question = (rng, topic, text, line, right, wrong, steps) => ({ topic, text, picture: '', sentence: line.replace(/\[[^\]]+\]/, '___'), ...choose(rng, [{ text: right }, ...wrong]), steps, keys: [line.replace(/\[[^\]]+\]/, right)] });
@@ -56,10 +56,19 @@ const LANGUAGE_TYPE = (() => {
   // Every practice has two questions, or as many as can be, with something to write. This makes a chosen one into a typed one: the same question, the same record.
   // One word or mark for a gap. When more than one could fit, the question names the ones to choose from.
   const names = list => `${list.slice(0, -1).join(', ')} or ${list.at(-1)}`;
+  // Three marked parts: the wrong word is shown, and the right one is typed. Only where nothing but one word can be right: a spelling, a word that sounds the same, he or him, a verb like “gived”
+  function wrongPart(x) {
+    const { right, code } = x.inside, wrong = x.choices[x.answer].text, parts = x.inside.parts.map(([text, i]) => i === x.answer ? `*${text}` : text).join('');
+    if (!(/[shr]/.test(code) || code === 'v' && /ed$/.test(wrong)) || !/^[a-z’]+$/i.test(right + wrong)) return null;
+    const { inside, ...rest } = x;
+    return typed({ ...rest, sentence: parts, choices: [{ text: right }, { text: wrong, slip: x.steps[0] }], answer: 0 }, code === 'h' ? 'The underlined word sounds right, but it is the wrong word. Type the right one.' : 'The underlined word is wrong. Type it the right way.');
+  }
   function written(x) {
+    if (x.name === 'spot' && !x.type) return wrongPart(x);
     const texts = x.choices.map(c => c.text), marks = texts.every(t => NAMES[t] && t !== '’');
     if (x.type || x.write || x.fix || x.tap || !/___|\*/.test(x.sentence) || !(marks || texts.every(t => SPELL.test(t) && t.length <= 20))) return null;
-    return TYPED[x.name]?.(Math.random, () => x) ?? typed(x, `${x.text.replace(/^Which (word|mark|one) (fits|goes)[^?]*\?$/, '')} Type the one that fits: ${names(texts.map(t => marks ? NAMES[t] : q(t)))}.`.trim());
+    const asks = { 'Which is the opposite of the word with a line under it?': 'Type the opposite of', 'Which means nearly the same as the word with a line under it?': 'Type the word that means the same as' }[x.text], under = x.sentence.match(/\*([\w’-]+)/)?.[1];
+    return TYPED[x.name]?.(Math.random, () => x) ?? typed(x, `${asks ? `${asks} ${q(under)}` : `${x.text.replace(/^Which (word|mark|one) (fits|goes)[^?]*\?$/, '')} Type the one that fits`}: ${names(texts.map(t => marks ? NAMES[t] : q(t)))}.`.trim());
   }
   function writeSome(items) {
     const mine = items.filter(i => i.kind === 'language' && !i.example);
@@ -134,18 +143,36 @@ const LANGUAGE_TYPE = (() => {
   }
 
   // ---------- The screen ----------
-  const KEYS = [...'abcdefghijklmnopqrstuvwxyz', '’', '.', ',', '?', '!'], NAMES = { '’': 'apostrophe', '.': 'full stop', ',': 'comma', '?': 'question mark', '!': 'exclamation mark' };
+  const NAMES = { '’': 'apostrophe', '.': 'full stop', ',': 'comma', '?': 'question mark', '!': 'exclamation mark' };
   const press = (text, key) => key === 'back' ? text.slice(0, -1) : (text + (key === 'space' ? ' ' : key)).slice(0, 20);
-  const keys = () => `<div class="letters">${KEYS.map(k => `<button data-press="${k}" ${NAMES[k] ? `aria-label="${NAMES[k]}"` : ''}>${k}</button>`).join('')}<button class="long" data-press="space">Space</button><button class="long" data-press="back">Delete</button></div>`;
+  const keys = () => KEYBOARD.letters('press', { apostrophe: '’', below: `${['.', ',', '?', '!'].map(k => KEYBOARD.key('press', k, NAMES[k])).join('')}<button class="space" data-press="space">Space</button>` });
   const sentence = (x, word) => `<p class="paper ${x.sentence.length > 90 || x.text.length + x.sentence.length > 125 ? 'story' : ''}">${x.sentence.replace(/\*([\w’-]+)/, '<u>$1</u>').replace(/(\S*)___(\S*)/, `<span>$1<span class="slot">${word}</span>$2</span>`)}${x.sentence.includes('___') ? '' : ` <span class="slot">${word}</span>`}</p>`; // no gap: the word goes behind the sentence
-  const tidy = (text = '') => text.trim().replace(/ +/g, ' ').replaceAll("'", '’').toLowerCase(), good = (x, text) => tidy(text) === tidy(x.choices[x.answer].text);
+  const tidy = (text = '') => text.trim().replace(/ +/g, ' ').replaceAll("'", '’').toLowerCase(), good = (x, text) => tidy(text) === tidy(x.choices[x.answer].text), same = (a, b) => tidy(a) === tidy(b);
+  // A word where a mark should be, or the other way round
+  const otherKind = (given, right) => /[.,?!]/.test(right) ? /[a-z]/i.test(given) ? 'A mark goes here, not a word.' : null : /^[^a-z]+$/i.test(given) ? 'A word goes here, not a mark.' : null;
+  // What is wrong with the letters, without the right word. Nothing when it is more than one or two letters: that is another word, not a slip
+  const NTH = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+  function letterHint(given, wanted) {
+    const a = tidy(given), b = tidy(wanted), least = Math.min(a.length, b.length);
+    if (a === b) return null;
+    if (a.replace(/’/g, '') === b.replace(/’/g, '')) return `The letters are right. ${!b.includes('’') ? 'But this word has no apostrophe.' : a.includes('’') ? 'But the apostrophe is in the wrong place.' : 'But an apostrophe is missing.'}`;
+    let front = 0, back = 0;
+    while (front < least && a[front] === b[front]) front++;
+    while (back < least - front && a.at(-1 - back) === b.at(-1 - back)) back++;
+    const extra = a.length - front - back, missing = b.length - front - back, start = front === 0 ? '' : ` The first ${front === 1 ? 'letter is' : `${front} letters are`} right.`;
+    if (extra === 0 && missing === 1) return b[front] === ' ' ? 'There are two words. Put a space between them.' : `One letter is missing.${start}`;
+    if (extra === 1 && missing === 0) return a[front] === ' ' ? 'It is one word. There is no space in it.' : `There is one letter too many.${start}`;
+    if (b.length > 2 && extra === 1 && missing === 1) return `The ${NTH(front + 1)} letter is not right.`;
+    if (b.length > 2 && extra === 2 && missing === 2 && a[front] === b[front + 1] && a[front + 1] === b[front]) return `Two letters have changed places: the ${NTH(front + 1)} and the ${NTH(front + 2)}.`;
+    return Math.max(extra, missing) <= 2 && b.length > 4 ? `Only one or two letters are not right.${start}` : null;
+  }
   // What to say about a wrong answer
   function result(x) {
     const right = x.choices[x.answer].text, mine = tidy(x.given), known = x.choices.find(c => tidy(c.text) === mine);
-    const slip = known?.slip ?? (!mine ? '' : /[.,?!]/.test(right) ? 'A mark goes here, not a word.' : tidy(right).replace('’', '') === mine.replace('’', '') ? 'The letters are right. Look at the apostrophe.' : /^[^a-z]+$/.test(mine) ? 'A word goes here, not a mark.' : `Look at the letters again: ${q(right)}.`);
+    const slip = known?.slip ?? (!mine ? '' : otherKind(mine, right) ?? (tidy(right).replace('’', '') === mine.replace('’', '') ? 'The letters are right. Look at the apostrophe.' : letterHint(mine, right) ? `Look at the letters again: ${q(right)}.` : ''));
     return `<p class="verdict again">${x.given ? `You typed “${x.given}”. ` : ''}The answer is ${NAMES[right] ? `the ${NAMES[right]}` : q(right)}.</p>${slip ? `<p class="slip">${slip}</p>` : ''}`;
   }
-  return { press, keys, sentence, good, result, rule, writeSome, PASSAGE };
+  return { press, keys, sentence, good, same, result, otherKind, letterHint, NAMES, rule, writeSome, PASSAGE };
 })();
 
 if (typeof module !== 'undefined') module.exports = LANGUAGE_TYPE;

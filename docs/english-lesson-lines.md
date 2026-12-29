@@ -1,6 +1,6 @@
 # 英文小课要录的句子
 
-一共 384 句，还没有录音，现在用 iPad 自带的声音读。家长同意后，用 tools/make-audio.py 录，再把这 10 节加进 test/audio.test.js 的 LINES。
+一共 632 句，还没有录音，现在用 iPad 自带的声音读。家长同意后，用 tools/make-audio.py 录，再把这 17 节加进 test/audio.test.js 的 LINES。
 
 ## 一句话到哪里结束（Where a sentence ends）
 
@@ -435,3 +435,286 @@
 | en-bigger-right | Yes, that is right. |
 | en-bigger-end | All done for today. Tell a grown-up who is taller, and who is the tallest at home. |
 | en-bigger-end-soon | Good try today. Find two spoons, and tell a grown-up which one is bigger. |
+
+## 在文中找到证据（Find the proof）
+
+| 名字 | 句子 |
+|---|---|
+| en-find-watch-0 | Here is a short text, and a question. Do not guess. The answer is in the text. |
+| en-find-watch-1 | First, find the main word in the question. Here, it is ticket. |
+| en-find-watch-2 | Now look for that word in the text. Here it is. |
+| en-find-watch-3 | Read the whole sentence. The ticket was in its mouth. But whose mouth? |
+| en-find-watch-4 | Read the sentence before it. It is about a goat. So the ticket was in the goat's mouth. |
+| en-find-watch-5 | Now you can prove it. Put your finger there and say, it says so here. Now we will do some together. |
+| en-find-step-proof | Read the question and the text. Tap the sentence that gives the answer. |
+| en-find-help-proof | Say the question again. Read one sentence at a time, and ask, does this one answer it? |
+| en-find-told-proof | This is the sentence that gives the answer. |
+| en-find-err-near | That sentence is about the same thing. But does it answer this question? |
+| en-find-err-far | That sentence tells us something else. What does the question ask about? |
+| en-find-step-answer | You found the proof. Now choose the answer. |
+| en-find-help-answer | Look at the marked part. Read it slowly, and then choose. |
+| en-find-told-answer | Here is the answer. The marked part proves it. |
+| en-find-err-other | That is in the text. But it is the answer to a different question. |
+| en-find-err-made | Can you put your finger on that in the text? If not, it is a guess. |
+| en-find-step-alone | Now try one by yourself. Find the proof first, and then choose. |
+| en-find-help-alone | The proof is marked now. Read it once more. |
+| en-find-told-alone | Here is the answer, and the marked part proves it. |
+| en-find-step-next | Here is another one. The text may say it in other words. |
+| en-find-help-next | The marked part gives the answer, but in other words. What does it mean? |
+| en-find-told-next | Here is the answer. The text only used other words for it. |
+| en-find-step-last | Here is the last one. This time, choose the proof. |
+| en-find-help-last | Try each one. Say, I know it, because the text says so. Which one fits? |
+| en-find-told-last | This one proves it. |
+| en-find-err-no-proof | That is in the text. But it does not show that this is true. |
+| en-find-err-maybe | That could happen for other reasons too. Look for something that shows it for sure. |
+| en-find-right | Yes, that is right. |
+| en-find-end | All done for today. Tell a grown-up how you prove an answer. |
+| en-find-end-soon | Good try today. Tell a grown-up where the answer to a question is. |
+
+## 把线索合起来，推出没写的事（Put the clues together）
+
+| 名字 | 句子 |
+|---|---|
+| en-clues-watch-0 | What did Ben do outside? The text does not tell us. So we look for clues. |
+| en-clues-watch-1 | Here is one clue. There is dirt all over his hands. |
+| en-clues-watch-2 | Here is another clue. In the morning there was a little tree in the pot. Now the pot is empty. |
+| en-clues-watch-3 | Put the clues together, and think of what you know. Where does a little tree go? |
+| en-clues-watch-4 | He planted it. The text never says so, but the clues do. |
+| en-clues-watch-5 | Now check. Does it fit every clue? If one clue does not fit, think again. Now we will do some together. |
+| en-clues-step-clue | The text does not tell us the answer. One clue is marked. Tap the other clue. |
+| en-clues-help-clue | Ask of each sentence, does it help me to answer the question? |
+| en-clues-told-clue | This is the other clue. |
+| en-clues-err-same | That is the clue that we have already. There is one more. |
+| en-clues-err-plain | That is true. But it does not help us with this question. |
+| en-clues-step-sum | Now put both clues together. What do they tell us? |
+| en-clues-help-sum | Say both clues aloud. Then ask of each answer, does it fit both of them? |
+| en-clues-told-sum | This one fits both clues. |
+| en-clues-err-one | That could fit one of the clues. Now try it with the other one. |
+| en-clues-err-none | Which clue tells you that? There is none in the text. |
+| en-clues-step-alone | Now try one by yourself. Look for the clues first. |
+| en-clues-help-alone | The clues are marked now. Put them together. |
+| en-clues-told-alone | Here is the answer that fits all the clues. |
+| en-clues-step-next | Here is another one. How does somebody feel? Look at what they do and say. |
+| en-clues-help-next | The clues are marked now. When do you do things like that? |
+| en-clues-told-next | Here is the feeling that fits what they do. |
+| en-clues-err-not-shown | Do people act like that when they feel this way? Look at what they do. |
+| en-clues-err-event | People can feel that way at other times. But what has just happened here? |
+| en-clues-step-last | Here is the last one. What will most likely happen next? |
+| en-clues-help-last | The clues are marked now. What do they lead to? |
+| en-clues-told-last | This is what the clues lead to. |
+| en-clues-err-could | It could happen. But no clue in the text leads to it. |
+| en-clues-err-against | Look again. One of the clues says that this cannot be right. |
+| en-clues-right | Yes, that is right. |
+| en-clues-end | All done for today. Tell a grown-up how clues can tell you what the text does not say. |
+| en-clues-end-soon | Good try today. Tell a grown-up what a clue is. |
+
+## 从前后文猜词的意思（Guess a new word）
+
+| 名字 | 句子 |
+|---|---|
+| en-guess-watch-0 | Here is a word that you may not know. You can often work it out. |
+| en-guess-watch-1 | Cover the word. What could go there? Read what comes before it and after it. |
+| en-guess-watch-2 | He fell into the pond, and he had to wring out his socks. That helps us. |
+| en-guess-watch-3 | So the word may mean very wet. Put that in its place. |
+| en-guess-watch-4 | Read it all again. It makes sense. So that is what the word means here. |
+| en-guess-watch-5 | Some words mean more than one thing. So always look at the words around them. Now we will do some together. |
+| en-guess-step-near | Here is a new word. Tap the sentence that helps you most to work it out. |
+| en-guess-help-near | Which sentence gives you a hint about what the new word means? |
+| en-guess-told-near | This sentence helps us most. |
+| en-guess-err-itself | The new word is in that sentence. Now look for another one that explains it. |
+| en-guess-err-plain | That does not tell us what the word means. Look for a sentence that does. |
+| en-guess-step-swap | Now choose what the word means. |
+| en-guess-help-swap | Put each one in the place of the new word. Then read the marked part again. |
+| en-guess-told-swap | This one makes sense in the whole text. |
+| en-guess-err-half | That could fit in the one sentence. Now read the sentence that helps us. |
+| en-guess-err-against | The text shows that it is not like that. Read the marked sentences again. |
+| en-guess-err-looks | The two words look a bit alike. But does it make sense here? |
+| en-guess-step-alone | Now try one by yourself. Read what comes before the word and after it. |
+| en-guess-help-alone | The part that helps you is marked now. Put each one in the place of the word. |
+| en-guess-told-alone | Here is what the word means. |
+| en-guess-step-next | Here is another one. What could go in the place of the word? |
+| en-guess-help-next | The part that helps you is marked now. Which one goes with it? |
+| en-guess-told-next | This one makes sense with the part that is marked. |
+| en-guess-step-last | You know this word. But it can mean more than one thing. What does it mean here? |
+| en-guess-help-last | The words around it are marked now. What are they about? |
+| en-guess-told-last | Here is what it means in this text. |
+| en-guess-err-elsewhere | It can mean that in another place. Does it make sense here? |
+| en-guess-err-mix | It never means that. Read the words around it. |
+| en-guess-right | Yes, that is right. |
+| en-guess-end | All done for today. Tell a grown-up what you do when you meet a new word. |
+| en-guess-end-soon | Good try today. Tell a grown-up where to look when you do not know a word. |
+
+## 这一段主要讲什么（What is it mostly about?）
+
+| 名字 | 句子 |
+|---|---|
+| en-main-watch-0 | What is this text mostly about? Not one bit of it, but all of it. |
+| en-main-watch-1 | Ask about every sentence, what does this one tell me? The first one says where they sleep. |
+| en-main-watch-2 | The second is about what they eat. The third is about their fur. Those are small parts. |
+| en-main-watch-3 | What do all the parts tell us together? They tell us how koalas live in trees. |
+| en-main-watch-4 | What koalas eat is too small. It fits only one sentence. Animals is too big. The text is only about koalas. |
+| en-main-watch-5 | So test your answer on every sentence. It must fit them all. Now we will do some together. |
+| en-main-step-key | One sentence tells us what all of the text is about. Tap it. |
+| en-main-help-key | Which sentence do all the others tell us more about? |
+| en-main-told-key | This is it. The others tell us more about it. |
+| en-main-err-part | That is only one part. Which sentence is about all the parts? |
+| en-main-step-odd | One sentence does not belong here. Tap it. |
+| en-main-help-odd | Most of the sentences are about the same thing. Which one is not? |
+| en-main-told-odd | This one does not belong. The others are all about one thing. |
+| en-main-err-belongs | That one belongs. It is about the same thing as most of the others. |
+| en-main-step-turn | In this story, one sentence changes everything. Tap it. |
+| en-main-help-turn | Look at the end. Which sentence made things turn out that way? |
+| en-main-told-turn | This is where the story changes. |
+| en-main-err-before | That is only how it begins. What happens then? |
+| en-main-err-after | That comes after the big change. What made it happen? |
+| en-main-step-all | Now choose the one that fits the whole text. |
+| en-main-help-all | Test each one. Does it fit the beginning, the middle and the end? |
+| en-main-told-all | This one fits the whole text. |
+| en-main-err-small | That is only one small part. What do the other sentences tell us? |
+| en-main-err-wide | That is too big. The text tells us only about one part of that. |
+| en-main-err-not-there | The text does not tell us that. |
+| en-main-step-alone | Now try one by yourself. What is the text mostly about? |
+| en-main-help-alone | Take one answer. Count the sentences that it fits. Then try the next answer. |
+| en-main-told-alone | This one fits every sentence. |
+| en-main-step-next | Here is a story. Which title fits all of it? |
+| en-main-help-next | A good title fits the beginning and the end. Try each one. |
+| en-main-told-next | This title fits the whole story. |
+| en-main-step-last | Here is the last one. What does the writer most want to tell us? |
+| en-main-help-last | Put it all together. What does the writer want us to know or to do? |
+| en-main-told-last | All the sentences help to say this. |
+| en-main-right | Yes, that is right. |
+| en-main-end | All done for today. Tell a grown-up how you find out what a text is mostly about. |
+| en-main-end-soon | Good try today. Tell a grown-up what a text you read today was mostly about. |
+
+## 给理由要说为什么，再举一个例子（Say why, then show it）
+
+| 名字 | 句子 |
+|---|---|
+| en-why-watch-0 | I think that our class needs a hen. Do you agree? Not yet, because I did not say why. |
+| en-why-watch-1 | I like hens. Is that a reason? It only tells you about me. You may not like hens at all. |
+| en-why-watch-2 | Because she can eat our old bread. Now that is a reason. It is good for everybody. |
+| en-why-watch-3 | Can you see it yet? Now I will show you. I will tell you about one time when it was true. |
+| en-why-watch-4 | So there are three parts. What I think, why, and one time that shows it. |
+| en-why-watch-5 | Look out. If you say the same thing again, that is not an example. Now we will do some together. |
+| en-why-step-why | Here is what somebody thinks. Choose the reason that would make other people agree. |
+| en-why-help-why | Ask why. A good reason tells us how it would help, and not only that you like it. |
+| en-why-told-why | This one says why. |
+| en-why-err-like | That says only that you like it. Why should somebody else agree? |
+| en-why-err-fact | That may be true. But does it tell us why we should do this? |
+| en-why-step-show | Good. Now show that the reason is true. Choose the best example. |
+| en-why-help-show | An example tells us about one real time. Can you see it like a picture? |
+| en-why-told-show | This one shows us a time when it was true. |
+| en-why-err-again | That says the same thing again in other words. We want to see it happen. |
+| en-why-err-off | That is about something else. Does it show that this reason is true? |
+| en-why-step-same | One sentence only says the same thing again. Tap it. |
+| en-why-help-same | Find two sentences that mean the same. The second one does not help. |
+| en-why-told-same | This one says the same thing again. |
+| en-why-err-view | That is what the writer thinks. It has to stay. |
+| en-why-err-reason | That is the reason. It has to stay. |
+| en-why-step-mend | Now put something better in its place. |
+| en-why-help-mend | Which one tells us about a time when the reason was true? |
+| en-why-told-mend | This one shows that the reason is true. |
+| en-why-step-alone | Now try one by yourself. Choose the best reason. |
+| en-why-help-alone | Ask why. Which one would make other people agree? |
+| en-why-told-alone | This one says why. |
+| en-why-step-next | Here is another one. Choose the example that shows it. |
+| en-why-help-next | Look for one time when it really happened. It must fit the reason. |
+| en-why-told-next | This one shows that the reason is true. |
+| en-why-step-last | Here is the last one. Which one gives a reason and an example? |
+| en-why-help-last | Look for two things. First why, and then one time that shows it. |
+| en-why-told-last | This one has a reason, and an example that shows it. |
+| en-why-err-only | There is a reason in that one. But where is the example? |
+| en-why-err-no-why | That tells us what somebody likes. It does not say why it is a good idea. |
+| en-why-right | Yes, that is right. |
+| en-why-end | All done for today. Tell a grown-up one thing you want, say why, and give an example. |
+| en-why-end-soon | Good try today. Tell a grown-up one thing you want, and say why. |
+
+## 句子停在哪、怎么接起来（Stop or join?）
+
+| 名字 | 句子 |
+|---|---|
+| en-flow-watch-0 | This never stops. And, and, and. The reader has no time to breathe. |
+| en-flow-watch-1 | We can do two things. We can stop, or we can join. |
+| en-flow-watch-2 | Is it a new thing that happened? Then stop. We use a full stop and a capital letter. |
+| en-flow-watch-3 | Does one part tell us why? Then join them with because or so. |
+| en-flow-watch-4 | Is the second part a surprise? Then join them with but. |
+| en-flow-watch-5 | Do not stop after every little bit. That sounds like a robot. Now we will do some together. |
+| en-flow-step-where | This runs on and on. Where should the first sentence stop? Tap its last word. |
+| en-flow-help-where | Who is it about at first? Stop just before something new begins. |
+| en-flow-told-where | The first sentence stops after this word. |
+| en-flow-err-early | That is too soon. This idea is not finished yet. |
+| en-flow-err-late | That is too far. Something new has begun already. |
+| en-flow-step-start | How do we go on after that word? |
+| en-flow-help-start | A new sentence begins here. What does it need before it, and what kind of letter? |
+| en-flow-told-start | A full stop, and then a capital letter. |
+| en-flow-err-comma | A comma is too weak to end a sentence. |
+| en-flow-err-and | Now it runs on again. Something new begins here, so let the reader breathe. |
+| en-flow-step-join | These two belong together. Choose the word that joins them best. |
+| en-flow-help-join | Does the second part tell us why, or what happened because of it, or is it a surprise? |
+| en-flow-told-join | This is the word that fits. |
+| en-flow-err-so | So tells us what happened because of the first part. Does the second part do that? |
+| en-flow-err-because | Because tells us why. Does the second part tell us why? |
+| en-flow-err-but | But is for a surprise. Is the second part a surprise? |
+| en-flow-step-alone | Now try one by yourself. Stop or join? Choose what goes in the gap. |
+| en-flow-help-alone | Read both parts. Something new begins in the second one. |
+| en-flow-told-alone | We stop here, and start again with a capital letter. |
+| en-flow-err-none | The two sentences run into each other. The reader needs a stop. |
+| en-flow-step-next | Here is another one. Which word joins the two parts best? |
+| en-flow-help-next | Read the second part. Is it the reason, or what happened because of it, or a surprise? |
+| en-flow-told-next | This word tells us how the two parts belong together. |
+| en-flow-step-last | Here is the last one. Which one is the best to read aloud? |
+| en-flow-help-last | Read each one aloud. Can you breathe, and does it sound like a person who talks? |
+| en-flow-told-last | This one stops and joins in the right places. |
+| en-flow-err-chain | That one never stops. Count how many times it says and. |
+| en-flow-err-robot | That one stops after every little bit. It sounds like a robot. |
+| en-flow-right | Yes, that is right. |
+| en-flow-end | All done for today. Tell a grown-up when you stop and when you join. |
+| en-flow-end-soon | Good try today. Tell a grown-up what comes at the end of a sentence. |
+
+## 开头和结尾：故事一个，说看法一个（Begin well, end well）
+
+| 名字 | 句子 |
+|---|---|
+| en-ends-watch-0 | A story and an opinion both need a good beginning and a good ending. Here is a story first. |
+| en-ends-watch-1 | This beginning tells us who and where. And something is odd, so we want to read on. |
+| en-ends-watch-2 | The ending tells us how the trouble ended. Then the story can stop. |
+| en-ends-watch-3 | Now an opinion. It begins with what you think, so that the reader knows at once. |
+| en-ends-watch-4 | The ending says it once more in new words. It does not bring a new reason. |
+| en-ends-watch-5 | Do not just write, the end. That only says that you stopped. Now we will do some together. |
+| en-ends-step-open | The beginning of this story is missing. Choose the best one. |
+| en-ends-help-open | A good beginning tells us who it is about, and makes us want to read on. |
+| en-ends-told-open | This one tells us who it is about, and makes us want to read on. |
+| en-ends-err-middle | That comes later. We do not know yet who it is about. |
+| en-ends-err-tells | That says only that a story is coming. Begin the story itself. |
+| en-ends-step-finish | Now choose the ending. |
+| en-ends-help-finish | What was the trouble? A good ending tells us how it ended. |
+| en-ends-told-finish | Now the trouble is over, and the story can stop. |
+| en-ends-err-stops | That just stops. How did the trouble end? |
+| en-ends-err-new | That starts something new. An ending has to finish this story. |
+| en-ends-step-view | This is not a story. Somebody wants us to agree. Choose the best beginning. |
+| en-ends-help-view | Begin with what you think. Which one tells us that? |
+| en-ends-told-view | This one tells us at once what the writer thinks. |
+| en-ends-err-reason | That is one of the reasons. First tell us what you think. |
+| en-ends-err-talk | That tells us what it is about. But what does the writer think? |
+| en-ends-step-close | Now choose the ending for it. |
+| en-ends-help-close | Go back to what the writer thinks. The ending says that again in new words. |
+| en-ends-told-close | This one goes back to what the writer thinks. |
+| en-ends-err-more | That is a new reason. It belongs in the middle. |
+| en-ends-err-the-end | That says only that you stopped. What should the reader think or do now? |
+| en-ends-step-first | These sentences are mixed up. Tap the one that should come first. |
+| en-ends-help-first | Which one tells us who it is about, before anything goes wrong? |
+| en-ends-told-first | This one is the beginning. |
+| en-ends-err-then | Something must have happened before that. Which one starts it off? |
+| en-ends-err-over | That is how it ends. Look for the beginning. |
+| en-ends-step-alone | Now try one by yourself. Choose the best beginning for this story. |
+| en-ends-help-alone | Who is it about? And which one makes you want to read on? |
+| en-ends-told-alone | This beginning tells us who, and makes us want to read on. |
+| en-ends-step-next | Here is another story. Choose the best ending. |
+| en-ends-help-next | Find the trouble in the story. Which one tells us how it ended? |
+| en-ends-told-next | This ending tells us how the trouble ended. |
+| en-ends-step-last | Here is the last one. Somebody wants us to agree. Choose the best ending. |
+| en-ends-help-last | What does the writer think? Find the ending that goes back to it. |
+| en-ends-told-last | This ending goes back to what the writer thinks. |
+| en-ends-right | Yes, that is right. |
+| en-ends-end | All done for today. Tell a grown-up what a good beginning does, and what a good ending does. |
+| en-ends-end-soon | Good try today. Tell a grown-up how a story you know begins. |

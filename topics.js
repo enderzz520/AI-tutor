@@ -1,15 +1,15 @@
 // Which knowledge point (mt_…, see data/map.js) every kind of question belongs to. This is the only place that says so.
 // One main knowledge point each. null: nothing on the map fits, so it is practised in list order and does not show on the map.
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), LANGUAGE_4: require('./language-4.js'), ESTIMATE: require('./estimate.js'), MATHS_2: require('./maths-2.js'), MATHS_3: require('./maths-3.js'), MATHS_4: require('./maths-4.js'), MATHS_MORE: require('./maths-more.js'), MATHS_WAYS: require('./maths-ways.js'), MATHS_FORMS: require('./maths-forms.js') });
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), LANGUAGE_4: require('./language-4.js'), LANGUAGE_5: require('./language-5.js'), ESTIMATE: require('./estimate.js'), MATHS_2: require('./maths-2.js'), MATHS_3: require('./maths-3.js'), MATHS_4: require('./maths-4.js'), MATHS_MORE: require('./maths-more.js'), MATHS_WAYS: require('./maths-ways.js'), MATHS_FORMS: require('./maths-forms.js') });
 if (typeof module !== 'undefined') for (const n of ['', '-2', '-3']) require(`./language-more${n}.js`); // they add to the lists of language.js, language-2.js and language-3.js
-if (typeof module !== 'undefined') { for (const n of ['words', 'texts', 'why']) require(`./language-${n}.js`); globalThis.LANGUAGE_TYPE = require('./language-type.js'); } // more words and texts, what to say about each wrong choice, and typed answers (core.js uses these)
+if (typeof module !== 'undefined') { for (const n of ['words', 'texts', 'why']) require(`./language-${n}.js`); Object.assign(globalThis, { LANGUAGE_TYPE: require('./language-type.js'), LANGUAGE_MIX: require('./language-mix.js') }); } // more words and texts, what to say about each wrong choice, and typed answers (core.js uses these)
 
 // ---------- Question makers that carry their own knowledge points ----------
 // Each entry is { id, name, topics, make(rng, level) } and each question says its own topic, as in pictures.js.
 // To add more: load the file in index.html and map.html, require it above, and add its KINDS here.
 // MATHS_WAYS.wrap: more directions to ask (maths-ways.js). MATHS_FORMS.wrap: some kinds can also be answered in another way (maths-forms.js).
 const MAKERS = MATHS_FORMS.wrap(MATHS_WAYS.wrap([...PICTURES.KINDS, ...ESTIMATE.KINDS, ...MATHS_3.KINDS, ...MATHS_2.KINDS, ...MATHS_4.KINDS, ...MATHS_MORE.KINDS]));
-// The English questions of language.js, language-2.js, language-3.js and language-4.js, the challenge questions and the short texts of reading.js load after the start page, so what the rules need to know about them
+// The English questions of language.js and language-2.js to language-5.js, the challenge questions and the short texts of reading.js load after the start page, so what the rules need to know about them
 // is written here too (test/practice.test.js compares the two).
 const [SPEECH, COMPARING, SAME, ABC, NEAREST, FIXING] = ['mt_own_speech', 'mt_own_comparing', 'mt_own_same', 'mt_own_abc', 'mt_own_nearest', 'mt_own_fixing']; // not on the map, so they have an id of our own. In language-2.js, language-3.js and language-4.js their topic is null
 const LANGUAGE_KINDS = [
@@ -26,7 +26,7 @@ const LANGUAGE_KINDS = [
   ['list', '列举的逗号', ['mt_ntqNLHsj5n']],
   ['speech', '引号', [SPEECH]],
   ['conj', '连词', ['mt_YXVQaufkKO', 'mt_wq-1OJ_8s5', 'mt_B8JOz79O6t']],
-  ['art', 'a、an、each、some', ['mt_RioBUxHz1X']],
+  ['art', '名词前的小词（a、this、each、many）', ['mt_RioBUxHz1X']],
   ['homo', '读音相同的词', ['mt_37QCuGOxFe']],
   ['comp', '比较的词', [COMPARING]],
   ['plural', '不规则复数', ['mt_nFBLNoChD0']],
@@ -43,19 +43,28 @@ const LANGUAGE_KINDS = [
   ['complex', '复合句和句中逗号', ['mt_wq-1OJ_8s5']],
   ['refer', '代词指的是谁', ['mt_9yFAtUkoYr']],
   ['fix', '一段话改错', [FIXING]],
-].map(([id, name, topics]) => ({ id, name, topics, make: (rng, level) => { const q = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS, ...LANGUAGE_4.KINDS].find(k => k.id === id).make(rng, level); return { ...q, topic: q.topic ?? topics[0] }; } }));
+  ['spot', '三处里找错', ['mt_enj1sMcfOT', 'mt_p_jxNLdus4', 'mt_uM6q_KBWKy', 'mt_u7Jxjjatkh', 'mt_u1-UfD0rTH', 'mt_IntmJBg4VQ', 'mt_sZXPK1FnRB', 'mt_37QCuGOxFe', 'mt_mKAZTqItRG', 'mt_Of-WsrRQ8B', COMPARING]],
+  ['where', '标点放哪里', ['mt_wtbCz5hBdw', 'mt_ntqNLHsj5n', SPEECH, 'mt_wq-1OJ_8s5']],
+  ['both', '一个词放进两句', ['mt__3hJj0H4HF']],
+  ['exact', '最准的词', ['mt_VLu59hpQ4T']],
+].map(([id, name, topics]) => ({ id, name, topics, make: (rng, level, topic) => { const q = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS, ...LANGUAGE_4.KINDS, ...LANGUAGE_5.KINDS].find(k => k.id === id).make(rng, level, topic); return { ...q, topic: q.topic ?? topics[0] }; } }));
 // The kinds that have a level 4, harder than Year 3, and the points it asks about. All other questions stop at level 3.
 const LEVEL_4 = { spfind: ['mt_p_jxNLdus4', 'mt_FYK8m6eHQm', 'mt_Jq0MjURrRC'], verb: ['mt_u7Jxjjatkh', 'mt_Of-WsrRQ8B'], end: ['mt_u1-UfD0rTH'], cap: ['mt_uM6q_KBWKy'], apos: ['mt_mKAZTqItRG', 'mt_HdI1y5KsBl'],
   sent: ['mt_wtbCz5hBdw'], speech: [SPEECH], conj: ['mt_wq-1OJ_8s5', 'mt_B8JOz79O6t'], homo: ['mt_37QCuGOxFe'], context: ['mt_6-MYToNZ39'] };
 const topLevel = topic => Object.values(LEVEL_4).some(list => list.includes(topic)) ? 4 : 3;
 const LANGUAGE_TOPICS = [...new Set(LANGUAGE_KINDS.flatMap(k => k.topics))];
-// The challenge questions of challenge.js: how hard, then the kinds. Their record goes by kind, not by knowledge point: each kind needs an idea of its own.
-const CHALLENGES = Object.entries({
+// The challenge questions of challenge.js and challenge-2.js (test: like the last ones of a test): how hard, then the kinds. Their record goes by kind, not by knowledge point: each kind needs an idea of its own.
+const kindsBy = (table, more) => Object.entries(table).flatMap(([hard, kinds]) => Object.entries(kinds).map(([id, name]) => ({ id, name, hard: Number(hard), ...more })));
+const CHALLENGES = [...kindsBy({
   1: { spare: '多给了没用的数', space: '数方格求面积', latin: '九格里每行都不重复' },
   2: { backwards: '倒着推', ways: '列出所有可能', enough: '条件够不够', crossout: '用表格排除', cycle: '先分组再看剩余', gaps: '间隔和个数', view: '从上面和正面看', hidden: '看不见的方块',
     jigsaw: '拼图', spin: '转动和翻转', around: '走一圈有多长', punch: '折纸打孔', overlay: '两张图叠起来', odd: '哪个不同类', changes: '转动和数量一起变' },
   3: { both: '两个条件同时满足', cheapest: '怎样买最便宜', twice: '重复数了的人', halves: '切成一样的两块', pairs: '照样子变', walkers: '两个一起走' },
-}).flatMap(([hard, kinds]) => Object.entries(kinds).map(([id, name]) => ({ id, name, hard: Number(hard) })));
+}), ...kindsBy({
+  1: { shoptable: '看价目表再算', holes: '表格里缺的数', secret: '几个条件找一个数' },
+  2: { threesteps: '三步应用题', slipstep: '找错的一步', moneytime: '钱和时间一起算', timetable: '看车次表挑一辆', budget: '三个条件挑一个' },
+  3: { stall: '一行一行算钱', packtrip: '要几辆，一共多少钱', clockback: '从结束倒着排时间', threedigits: '几个条件找三位数' },
+}, { test: true })];
 const TEXTS = { // id: [level, questions, title]
   snail: [1, 6, 'Zoom’s Big Race'],
   wombat: [1, 6, 'Who Did That Square Poo?'],
@@ -172,6 +181,30 @@ const TEXTS = { // id: [level, questions, title]
   windscale: [4, 7, 'How to Measure the Wind with Your Eyes'],
   whichlight: [4, 7, 'Which Light Is That?'],
   compost: [4, 8, 'How to Make Compost'],
+  auction: [4, 7, 'Sold!'],
+  scones: [4, 7, 'Nan’s Secret'],
+  blackout: [4, 7, 'The Night the Street Went Dark'],
+  dish: [4, 7, 'The Signal from the Kitchen'],
+  fence: [4, 7, 'The Longest Fence in the World'],
+  dugout: [4, 7, 'The Town with No Front Lawns'],
+  banknotes: [4, 7, 'Money That Can Go for a Swim'],
+  cassowary: [4, 7, 'The Gardener with the Dangerous Feet'],
+  binbird: [4, 7, 'Be Nice to the Bin Chicken'],
+  cookday: [4, 7, 'Give Us the Kitchen'],
+  busfour: [4, 7, 'To the Driver of Bus 4'],
+  midwinter: [4, 7, 'A Letter from the Bottom of the World'],
+  scareddog: [4, 7, 'The Sheepdog Who Was Scared of Sheep'],
+  waitrain: [4, 7, 'The Bucket on the Step'],
+  bluethief: [4, 7, 'Blue Thief Caught Behind the Hall'],
+  stormcount: [4, 7, 'How Far Away Is the Storm?'],
+  bottlelamb: [4, 7, 'Diary of a Lamb’s Mum'],
+  flydoc: [4, 7, 'Ask a Flying Doctor Pilot'],
+  swoop: [4, 7, 'Look Behind You!'],
+  cakestall: [4, 7, 'Rain at the Spring Fair'],
+  jetty: [4, 7, 'What Shall We Do with the Old Jetty?'],
+  rip: [4, 7, 'The Quiet Water'],
+  airschool: [4, 7, 'Two Letters from Far Away'],
+  dropbear: [4, 7, 'Look Out Above!'],
 };
 const READING_TOPICS = ['mt_E5KC4AnRLW', 'mt_ukLvUD8DFA', 'mt_WZnwITSWr8', 'mt_zlSoIKPyId', 'mt_w4wKFP3jud', 'mt_ZhUuT__i2H', 'mt_QB4qIGJIIj', 'mt_JcLwbDGGvJ', 'mt_aFvsj35QzC', 'mt_OltpfaX7l6', 'mt_sMAcZW6vWM'];
 // Points of the picture and English questions that are not on the map (test/daily.test.js finds any that are missing here). They are practised, but the map
@@ -179,7 +212,7 @@ const READING_TOPICS = ['mt_E5KC4AnRLW', 'mt_ukLvUD8DFA', 'mt_WZnwITSWr8', 'mt_z
 const OFF_MAP = {
   mt_19j_5AuuQI: ['mt_M5PPDJStGm'], // where a number up to 120 sits on a line
   mt_IL86kadLSS: ['mt_4emC463IyW'], // what time will it be
-  mt_UooUHC_V7U: ['mt_zuOGOGFAKb'], mt_Xt1cRqaBOW: ['mt_Mnodea7mG_'], // which shape, which object am I
+  mt_UooUHC_V7U: ['mt_Mnodea7mG_'], mt_Xt1cRqaBOW: ['mt_zuOGOGFAKb'], // which object, which shape am I
   mt_61Pa4Eksva: [], mt_w4cUnN_SsQ: ['mt_61Pa4Eksva'], mt_HX8VtJRt0Y: ['mt_61Pa4Eksva'], // squares with letters and numbers: name them, paths, compass and scale
   mt_hR2Y7NhMSY: ['mt_sBcRdUfAzV'], mt_hRZyKvz1KN: ['mt_hR2Y7NhMSY'], // the other half, fold lines
   [SPEECH]: ['mt_QEr24lqzvH', 'mt_uM6q_KBWKy'], // speech marks: full stops and capitals first
@@ -276,7 +309,7 @@ const MADE = [...new Set(MAKERS.flatMap(k => k.topics))]; // points with questio
 const PLANNING = 'mt_9P9o6d0Qm3'; // the Writing door: putting a text in order and picking what fits. The text itself is never marked, so no other point of writing moves
 const COVERED = new Set([PLANNING, ...MADE, ...LANGUAGE_TOPICS, ...READING_TOPICS, ...ALSO_PRACTISES, ...[SKILL_TOPIC, THINK_TOPIC, GROUP_TOPIC, SENTENCE_TOPIC].flatMap(Object.values)].filter(id => ON_MAP.has(id))); // points on the map with questions
 
-const topicOf = ({ kind, id, topic }) => kind === 'challenge' || kind === 'lesson' ? null : kind === 'made' || kind === 'language' ? id : kind === 'read' ? topic : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind][id];
+const topicOf = ({ kind, id, topic }) => kind === 'challenge' || kind === 'lesson' ? null : kind === 'made' || kind === 'language' ? id : kind === 'read' || kind === 'short' ? topic : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind]?.[id];
 
 // A question about this point, at this level or the nearest one that has any. Says which level it really is.
 const noSuch = new Set(); // levels where 100 tries found nothing. The rarest kind there is comes up once in 10
@@ -295,7 +328,7 @@ function makeQuestion(topic, level, rng, noteMiss = true) {
 function makeLanguage(topic, level, rng, banned, spoken = []) {
   const kinds = LANGUAGE_KINDS.filter(k => k.topics.includes(topic));
   for (const l of [level, level - 1, level + 1, level - 2, level + 2, level - 3].filter(l => l >= 1 && l <= topLevel(topic))) for (let i = 0; i < 150; i++) {
-    const own = l === 4 ? kinds.filter(k => LEVEL_4[k.id]?.includes(topic)) : kinds, { id, make } = own[Math.floor(rng() * own.length)], q = make(rng, l);
+    const own = l === 4 ? kinds.filter(k => LEVEL_4[k.id]?.includes(topic)) : kinds, { id, make } = own[Math.floor(rng() * own.length)], q = make(rng, l, topic);
     if (q.topic === topic && !q.keys.some(k => banned.has(k)) && !spoken.includes(q.write)) return { ...q, name: id, level: l };
   }
 }

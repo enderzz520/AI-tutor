@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const playwright = require('./quiet.js');
-const KINDS = [...require('../language.js').KINDS, ...require('../language-2.js').KINDS, ...require('../language-3.js').KINDS, ...require('../language-4.js').KINDS];
+const KINDS = [...require('../language.js').KINDS, ...require('../language-2.js').KINDS, ...require('../language-3.js').KINDS, ...require('../language-4.js').KINDS, ...require('../language-5.js').KINDS];
 
 const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 }, phone: { width: 390, height: 700 } };
 const [name = 'webkit', size = 'landscape', folder = path.join(os.tmpdir(), 'language-questions'), only = ''] = process.argv.slice(2); // only: some kinds, as same,abc
@@ -22,7 +22,7 @@ function faults(tablet) {
     const r = b.getBoundingClientRect();
     if (r.left < 0 || r.right > innerWidth + 1) bad.push(`a button hangs off the page: ${b.textContent}`);
     if (b.scrollWidth > b.clientWidth + 1) bad.push(`words do not fit in a button: ${b.textContent}`);
-    if (r.height < 44 || r.width < 44) bad.push(`a small button: ${b.textContent} ${r.width} × ${r.height}`);
+    if (r.height < 44 || r.width < (!tablet && b.closest('.qwerty') ? 30 : 44)) /* ten letters in a row on a phone: 390 / 10 is less than 44. On an iPad every key is 44 */ bad.push(`a small button: ${b.textContent} ${r.width} × ${r.height}`);
   }
   const covers = (list, what) => list.forEach((a, i) => list.slice(i + 1).forEach(b => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(`two ${what} cover each other`); }));
   const boxes = css => [...document.querySelectorAll(css)].map(e => e.getBoundingClientRect()).filter(r => r.height);
@@ -90,7 +90,7 @@ function faults(tablet) {
           await look('3');
           await page.locator('[data-do=next]').first().tap();
         } else {
-          assert.equal(await page.locator('.show .right, .paper b').count(), 1, 'the right answer is marked');
+          assert.equal(await page.locator('.show .right, .paper b').count(), kind.id === 'both' ? 2 : 1, 'the right answer is marked');
           if (kind.id === 'cap' && at.tap) assert.match(await page.locator('.paper b').textContent(), /^[A-Z]/);
           await page.locator('[data-do=next]').tap();
         }

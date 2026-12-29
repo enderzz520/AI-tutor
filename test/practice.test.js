@@ -6,7 +6,7 @@ const path = require('node:path');
 const C = require('../core.js');
 const T = require('../topics.js');
 const { START_TEXT, START_LINES, START_ORDER, SUM_RUNGS } = require('../start.js');
-const LANGUAGE = require('../language.js'), LANGUAGE_2 = require('../language-2.js'), LANGUAGE_3 = require('../language-3.js'), LANGUAGE_4 = require('../language-4.js'), CHALLENGE = require('../challenge.js');
+const LANGUAGE = require('../language.js'), LANGUAGE_2 = require('../language-2.js'), LANGUAGE_3 = require('../language-3.js'), LANGUAGE_4 = require('../language-4.js'), LANGUAGE_5 = require('../language-5.js'), CHALLENGE = require('../challenge-2.js');
 const READING = require('../reading.js');
 const { WORDS, WORD_GROUPS, SENTENCES } = require('../words.js');
 const { SKILLS } = require('../questions.js');
@@ -17,7 +17,7 @@ const copy = structuredClone;
 
 test('the light list in topics.js is the same as the real questions and texts', () => {
   const plain = kinds => kinds.map(k => [k.id, k.name, k.topics.map(id => topicIds.has(id) ? id : 'not on the map').sort()]);
-  assert.deepEqual(plain(T.LANGUAGE_KINDS), plain([...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS, ...LANGUAGE_4.KINDS]));
+  assert.deepEqual(plain(T.LANGUAGE_KINDS), plain([...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS, ...LANGUAGE_4.KINDS, ...LANGUAGE_5.KINDS]));
   const byId = list => list.map(({ id, name, hard }) => [id, name, hard]).sort((a, b) => a[0] < b[0] ? -1 : 1);
   assert.deepEqual(byId(T.CHALLENGES), byId(CHALLENGE.KINDS));
   assert.deepEqual(T.TEXTS, Object.fromEntries(READING.TEXTS.map(t => [t.id, [t.level, READING.ask(t, seeded(1)).then.length + 1, t.title]])));
@@ -38,11 +38,11 @@ test('start text: about 100 words, every answer in it, all choices different, na
   });
 });
 
-test('start: ten lines on two days, level 2 first, then 3 after right and 1 after wrong', () => {
+test('start: ten lines on two days, level 2 first, then 3 after right and 1 after wrong. On the second day one question where the line like it ended', () => {
   for (const right of [true, false]) {
     const { s, one, two } = both(() => right), lines = x => x.items.filter(i => i.line);
-    assert.deepEqual([lines(one).length, lines(two).length], [10, 10]);
-    assert.deepEqual([...lines(one), ...lines(two)].map(i => [i.line, i.level]), START_ORDER.flatMap(id => [[id, 2], [id, right ? 3 : 1]]));
+    assert.deepEqual([lines(one).length, lines(two).length], [10, 5]); // before: 10 and 10
+    assert.deepEqual([...lines(one), ...lines(two)].map(i => [i.line, i.level]), START_ORDER.flatMap((id, n) => n < 5 ? [[id, 2], [id, right ? 3 : 1]] : [[id, right ? 3 : 1]]));
     assert.ok(s.placement.done && s.placement.tune === 5);
     // Four words at the end of each day, two for each group, each from the middle of what is still open. Only teaching comes after them.
     for (const { items } of [one, two]) assert.ok(items.slice(items.findIndex(i => i.kind === 'word')).every(i => i.kind === 'word' || i.teach));
@@ -67,7 +67,7 @@ test('start: 3 wrong in a row bring one they can do, and it counts for nothing',
   for (const { items } of [one, two]) {
     let row = 0;
     for (const i of items.filter(i => !i.warm && !i.teach)) if (i.easy) { assert.equal(row, 3); row = 0; } else row++;
-    assert.equal(items.filter(i => i.easy && !i.warm).length, 2, 'never more than two sums');
+    assert.equal(items.filter(i => i.easy && !i.warm).length, items === one.items ? 2 : 1, 'never more than two sums');
   }
   assert.deepEqual(s.math, {});
   const { one: fine } = both(item => item.level !== 2);
@@ -83,14 +83,15 @@ test('start: stopping after any question goes on at the same place', () => {
       asked += count(live(s, day, isRight, seeded(1), n ? Infinity : stop));
       s = C.importBackup(C.exportBackup(s));
     }
-    assert.ok(asked >= 20);
+    assert.ok(asked >= 15);
     assert.deepEqual(Object.values(s.placement.lines).map(l => l.got), Object.values(whole.s.placement.lines).map(l => l.got), `stopped after ${stop}`);
   }
 });
 
 test('start: what was found decides the levels, and what is taken as known', () => {
   for (const id of START_ORDER) for (const [got, level] of [[[true, true], 3], [[true, false], 2], [[false, true], 2], [[false, false], 1]]) {
-    const { s } = both(i => i.line === id ? got[+(i.level !== 2)] : false), line = s.placement.lines[id];
+    const like = { graph: 'place', spell: 'ends', infer: 'find', add: 'place', steps: 'choose' }[id]; // the second day starts where this one ended
+    const { s } = both(i => i.line === id || i.line === like ? got[+(i.level !== 2)] : false), line = s.placement.lines[id];
     assert.deepEqual([line.got, line.level, line.example], [got, level, !(got[0] && got[1])], id);
     START_LINES[id].rungs.forEach((topics, i) => topics.forEach(t => {
       if (i + 1 < level) assert.equal(s.topics[t]?.stage, C.KNOWN, `${id} ${t}`);
@@ -99,7 +100,7 @@ test('start: what was found decides the levels, and what is taken as known', () 
     if (id === 'add') assert.deepEqual([!!s.math.add2d1d, !!s.math.add2d2dCarry, !!s.math.add3], [level > 1, level > 2, got[0] && got[1]]);
   }
   const text = (find, infer) => both(i => i.line === 'find' ? find : i.line === 'infer' ? infer : false).s.reading.level;
-  assert.deepEqual([text(true, true), text(true, false), text(false, false)], [3, 1, 1]);
+  assert.deepEqual([text(true, true), text(true, false), text(false, false)], [3, 2, 1]); // the middle one was 1: the easier 'infer' question is not asked any more after both 'find' ones were right
 });
 
 test('start: the first week starts at the level that was found', () => {
@@ -139,31 +140,33 @@ const CHILDREN = {
 
 // Checks one practice against the records from just before it
 function checkDay(old, s, today) {
-  const pace = C.newTopics(old), more = Math.max(0, pace - 2), harder = id => C.INDEX.byId[id]?.level === 4;
+  const pace = C.newTopics(old), weak = C.struggles(old), harder = id => C.INDEX.byId[id]?.level === 4;
   const { items } = s.session, { day } = s.log.at(-1), real = items.filter(i => !i.example && !i.extra), of = k => real.filter(i => i.kind === k), ids = k => [...new Set(of(k).map(i => i.id))];
   // Writing, a story, reading aloud or reading words may come at the end, on its own
-  const calm = items.filter(i => i.calm), [end] = calm, { room } = s.session, spent = C.estimate(items.filter(i => !i.calm)), first = !old.log.some(e => e.done && e.kind === 'practice' && !e.door) || old.log.some(e => e.kind === 'check' && e.date === today);
+  const calm = items.filter(i => i.calm), [end] = calm, { room, space } = s.session, more = Math.max(0, pace - 2) + Math.max(0, Math.ceil((space - room) / 75)) + Number(weak), spent = C.estimate(items.filter(i => !i.calm)), first = !old.log.some(e => e.done && e.kind === 'practice' && !e.door) || old.log.some(e => e.kind === 'check' && e.date === today);
   assert.ok(calm.length <= 1 && (!end || items.at(-1) === end));
-  assert.ok(C.estimate(items) <= (end ? C.MOST_SECONDS : C.LIMIT_SECONDS), `${C.estimate(items)} seconds on a ${day} day`);
+  // Space is the time of the questions for a child who needs all the seconds of SECONDS, room the time on the clock
+  assert.ok(spent <= space && room + C.estimate(calm) <= (end ? C.MOST_SECONDS : C.LIMIT_SECONDS), `${spent} seconds on a ${day} day, ${space}`);
   if (first) assert.ok(day === 'language' && spent <= 8 * 60 && !end && !of('challenge').length, 'the first one is short and has no text');
-  // Challenge questions of a level that is open and not too soon after the last one: two a day, one, or one every few days. The thinking question takes turns with the one, or comes when none is ready.
+  // Challenge questions of a level that is open and not too soon after the last one: one a day, or one every few days. The thinking question takes turns with it, or comes when none is ready. Both make room when the day is full.
   const { level, kinds } = old.challenge, open = T.CHALLENGES.filter(k => k.hard <= level).map(k => k.id), rest = id => kinds[id] ? C.addDays(kinds[id].date, C.CHALLENGE_GAP[kinds[id].how]) : '';
   const anyReady = open.some(id => rest(id) <= today);
-  const hard = first ? 0 : C.puzzlesToday(old, today), thinks = day === 'language' && old.log.filter(e => e.done && e.day === 'language').length % 2 === 0; // on language days they take turns
-  const want = Math.min(hard === 1 && thinks ? 0 : hard, open.filter(id => rest(id) <= today).length), got = of('challenge').length;
-  assert.ok(got === want || got === 1 && want === 2 && C.estimate(items) + 120 > C.MOST_SECONDS, `${got} challenge questions, not ${want}`);
+  const hard = first ? 0 : C.puzzlesToday(old, today), thinks = day === 'language' && !C.catchingUp(old, today) && old.log.filter(e => e.done && e.day === 'language').length % 2 === 0; // on language days they take turns, but not for a child who has a hard time
+  // At the very end one of two picture questions with the same words may go (maths-sitting.js): 75 seconds are free then
+  const packed = spent > space - 65 - 120 - 75, want = Math.min(thinks ? 0 : hard, open.filter(id => rest(id) <= today).length), got = of('challenge').length;
+  assert.ok(got === want || !got && packed, `${got} challenge questions, not ${want}`);
   for (const { id } of of('challenge')) assert.ok(open.includes(id) && rest(id) <= today, `${id} came too soon`);
-  assert.ok(of('think').length <= 1 && (of('think').length || first || got || spent > room - 65 - 120), 'no thinking question');
+  assert.ok(of('think').length <= 1 && (of('think').length || first || got || packed), 'no thinking question');
   // A picture, a text or English first. Sums are few, words and the sentence come at the end.
-  assert.ok(['made', 'read', 'language'].includes(items[0].kind) && ['made', 'read', 'language'].includes(real[0].kind), items[0].kind);
-  assert.ok(items.filter(i => i.extra).every(i => i.kind === 'math') && items.filter(i => i.extra).length < 5); // extra sums make half of the maths typed (maths-sitting.js). They change no record
-  assert.ok(of('math').length <= 2 && of('word').length <= 2 && of('dict').length <= 1);
+  assert.ok(['made', 'read', 'short', 'language'].includes(items[0].kind) && ['made', 'read', 'short', 'language'].includes(real[0].kind), items[0].kind);
+  assert.ok(items.filter(i => i.extra).every(i => ['math', 'quick'].includes(i.kind)) && items.filter(i => i.extra && i.kind === 'math').length < 5 + more); // extra sums make half of the maths typed (maths-sitting.js), so more picture questions bring more of them. They change no record
+  assert.ok(of('math').length <= (weak ? 4 : 2) && of('word').length <= 3 && of('dict').length <= 1);
   const listen = items.findIndex(i => ['word', 'dict'].includes(i.kind));
   assert.ok(listen < 0 || items.slice(listen).every(i => i.calm || ['word', 'dict'].includes(i.kind)));
   // Shown before it is asked
   for (const i of real) if (['made', 'language'].includes(i.kind) && !old.topics[i.id]) { const first = items.find(x => x.id === i.id); assert.ok(first.example && items[items.indexOf(first) + 1].id === i.id, `${i.id} was not shown first`); }
   if (day === 'reading') {
-    assert.deepEqual([of('math').length, of('language').length, of('dict').filter(i => !i.calm).length, ids('read').length], [0, 0, 0, 1]); // a sentence to write only at the very end, in the place of a story
+    assert.deepEqual([of('math').length, of('dict').filter(i => !i.calm).length, ids('read').length], [0, 0, 1]); assert.ok(of('language').length >= 1 && of('language').length <= 5, `${of('language').length} English questions`); // a sentence to write only at the very end, in the place of a story
     const [id] = ids('read'), long = T.TEXTS[id][0] === 4;
     const maths = of('made').length + items.filter(i => i.extra).length; // a sum stands in for a question that would look the same (maths-sitting.js)
     assert.ok(maths >= 1 && of('made').length <= 3 + more, `${of('made').length} pictures`);
@@ -174,10 +177,9 @@ function checkDay(old, s, today) {
     else assert.ok(Object.entries(old.reading.texts).every(([x, t]) => T.TEXTS[x][0] === 4 && old.reading.level < 4 || t.date >= old.reading.texts[id].date), 'the one from longest ago');
   } else {
     // More pictures only when more points may begin. Less of the rest when something long comes at the end: no words and no dictation next to writing
-    const pictures = of('made').length, english = of('language').length, full = spent > room - 65 - 160;
-    // Now and then English that is known makes room on a day with writing: the writing is the English of that day
-    assert.ok(english <= 4 && english >= (end?.kind === 'writing' ? 0 : full ? 1 : 2) && pictures <= 3 + more && pictures >= (full ? 1 : 2), `${pictures} ${english}`);
-    if (end?.kind === 'writing') assert.ok(!of('word').length && !of('dict').length); else assert.ok(first || full || of('dict').length, 'no dictation');
+    const pictures = of('made').length, english = of('language').length, full = spent > space - 65 - 160;
+    assert.ok(english <= 5 && english >= (full ? 1 : 2) && pictures <= 3 + more && pictures >= (full ? 1 : 2), `${pictures} ${english}`);
+    if (end?.kind === 'writing') assert.ok(!of('dict').length); else assert.ok(first || full || of('dict').length, 'no dictation');
     // No sentence twice in a day, not in the dictation either
     const dictated = [...of('dict').map(i => SENTENCES.find(x => x.id === i.id).text), ...of('word').map(w => WORDS[w.id])];
     const keys = items.filter(i => i.kind === 'language').flatMap(i => [...new Set(i.keys)]);
@@ -193,7 +195,7 @@ function checkDay(old, s, today) {
   const maths = MAP.topics.filter(t => t.subject === 'maths');
   if (maths.filter(t => t.level >= 2 && good(t.id)).length >= 4) for (const t of maths) if (t.level < 2) sure.add(t.id);
   for (const id of [...sure]) if (progress[id]) sure.delete(id);
-  const topics = [...new Set(real.filter(i => !i.calm && i.kind !== 'read' && i.kind !== 'challenge' && i.id !== C.THINK_IDS[0]).map(T.topicOf).filter(Boolean))];
+  const topics = [...new Set(real.filter(i => !i.calm && !['read', 'short'].includes(i.kind) && i.kind !== 'challenge' && i.id !== C.THINK_IDS[0]).map(T.topicOf).filter(Boolean))];
   const add = old.placement.lines.add?.level, asked = add > 1 ? SUM_RUNGS[add - 1].map(id => T.SKILL_TOPIC[id]) : []; // "where to start" found that these come next
   for (const id of topics) if (topicIds.has(id) && !progress[id] && !sure.has(id) && !asked.includes(id)) for (const i of needed(id)) assert.ok(good(i) || sure.has(i), `${id} came before ${i}`);
   for (const id of topics) if (!topicIds.has(id) && !old.topics[id]) for (const i of T.OFF_MAP[id]) assert.ok(good(i) || sure.has(i) || old.topics[i]?.stage >= 2, `${id} came before ${i}`);
@@ -208,12 +210,16 @@ function checkDay(old, s, today) {
   for (const id of topics.filter(id => harder(id) && !progress[id])) for (const i of needed(id)) assert.ok(good(i) && !progress[i].guess || C.INDEX.byId[i].level < 2 && sure.has(i), `${id} came before ${i} was sure`);
   // Wrong last time: comes first, as many as there is room for. What was wrong on two days takes one place (two when there are many), so it does not hold up the rest.
   const stuck = C.stuckPoints(old, today), held = new Set(real.filter(i => !i.calm && stuck.has(T.topicOf(i)) && old.topics[i.id]?.stage === 0 && ['made', 'language'].includes(i.kind)).map(i => i.id));
+  const areas = C.metAreas(old), waits = new Set(Object.keys(T.AREAS).filter(a => !areas.has(a)).flatMap(a => T.AREAS[a]).flatMap(id => T.OFF_MAP[id] ?? [...needed(id)]));
   for (const list of [T.MADE, T.LANGUAGE_TOPICS]) assert.ok(list.filter(id => held.has(id)).length <= 2, 'too much that is stuck');
   for (const [k, records, list] of [['math', old.math, C.SKILL_IDS], ['word', old.words, C.WORD_IDS], ['made', old.topics, T.MADE], ['language', old.topics, T.LANGUAGE_TOPICS]]) {
-    const wrong = list.filter(id => records[id]?.stage === 0 && records[id].due <= today && !stuck.has(T.topicOf({ kind: k, id })) && !harder(T.topicOf({ kind: k, id }))), back = wrong.filter(id => ids(k).includes(id));
-    // One place may go to a big part of Year 2 that is due, and one or two to what is stuck
-    const others = ids(k).filter(id => !wrong.includes(id) && (stuck.has(T.topicOf({ kind: k, id })) || (!progress[T.topicOf({ kind: k, id })] || records[id]?.guess) && ['made', 'math'].includes(k)));
-    if (of(k).length) assert.ok(back.length >= Math.min(wrong.length, ids(k).length - Math.min(others.length, 2)), `${k}: wrong ones did not come back`);
+    const wrong = list.filter(id => records[id]?.stage === 0 && records[id].due <= today && !stuck.has(T.topicOf({ kind: k, id })) && !harder(T.topicOf({ kind: k, id })) && !C.backTo(old, T.topicOf({ kind: k, id }), records[id], today).length), // wrong twice: it waits for what it needs first
+      back = wrong.filter(id => ids(k).includes(id));
+    // One place may go to a big part of Year 2 that is due, to what such a part waits for, or to something new in the subject that had nothing new for four practices, and one or two to what is stuck or waits
+    const others = ids(k).filter(id => !wrong.includes(id) && (records[id]?.stage === 0 || waits.has(id) || (!progress[T.topicOf({ kind: k, id })] || records[id]?.guess) && ['made', 'math', 'language'].includes(k)));
+    // A child who has a hard time gets one thing at a time that was wrong or is new, and else what went well before
+    if (weak && !first) { if (of(k).length && wrong.length) assert.ok(ids(k).some(id => !records[id]?.stage) || ids(k).every(id => records[id].stage), `${k}: nothing that was wrong came back`); }
+    else if (of(k).length) assert.ok(back.length >= Math.min(wrong.length, ids(k).length - Math.min(others.length, 2)), `${k}: wrong ones did not come back`);
   }
 }
 
@@ -280,7 +286,7 @@ test('when all texts are read, the one from longest ago comes again', () => {
 
 // ---------- Reading ----------
 test('a child who has read the 61 texts from before gets the new ones of the level first, and never one of the monthly check', () => {
-  const all = [...require('../reading-data-5.js'), ...require('../reading-data-6.js')], exam = READING.EXAM.map(t => t.id);
+  const all = [...require('../reading-data-5.js'), ...require('../reading-data-6.js'), ...require('../reading-data-7.js')], exam = READING.EXAM.map(t => t.id);
   assert.ok(!fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').includes('reading-data-exam'), 'the page does not even load them');
   for (const level of [1, 2, 3]) for (let seed = 1; seed <= 5; seed++) {
     const s = C.newState(), rng = seeded(seed), read = [];

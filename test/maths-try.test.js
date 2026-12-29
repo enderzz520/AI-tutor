@@ -16,9 +16,9 @@ test('every hint is a sentence and never says the answer', () => {
     assert.ok(!T.tells(hint, q), `${q.text} (${given}): ${hint}`);
   }
 });
-test('a second try: not with two choices, not after an example, not for challenge questions', () => {
-  assert.ok(T.canTry({ kind: 'made', choices: [1, 2, 3] }) && T.canTry({ kind: 'math' }) && T.canTry({ kind: 'think' }));
-  assert.ok(!T.canTry({ kind: 'made', choices: [1, 2] }) && !T.canTry({ kind: 'made', example: true }) && !T.canTry({ kind: 'challenge' }) && !T.canTry({ kind: 'language' }));
+test('a second try: not with two choices, not after an example', () => {
+  assert.ok(T.canTry({ kind: 'made', choices: [1, 2, 3] }) && T.canTry({ kind: 'math' }) && T.canTry({ kind: 'think' }) && T.canTry({ kind: 'challenge' }));
+  assert.ok(!T.canTry({ kind: 'made', choices: [1, 2] }) && !T.canTry({ kind: 'made', example: true }) && !T.canTry({ kind: 'language' }));
   assert.ok(T.isDone({ ok: false }) && T.isDone({ ok: true }) && !T.isDone({}) && !T.isDone({ ok: false, trying: true }));
 });
 test('the hardest level hides the drawing of the story. Right with the drawing counts, but not towards another level', () => {

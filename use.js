@@ -3,9 +3,10 @@
 
 // Language kinds whose whole sentence was checked and does not give the answer away.
 // A kind that is not in this list, including any kind added later, is read as the instruction only.
-const ALOUD = new Set(['verb', 'class', 'pron', 'prep', 'conj', 'art', 'comp', 'plural', 'same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc']);
+const ALOUD = new Set(['verb', 'class', 'pron', 'prep', 'conj', 'art', 'comp', 'plural', 'same', 'opposite', 'parts', 'compound', 'meanings', 'context', 'shades', 'abc', 'both', 'exact']);
 const LEAVES = new Set(['next', 'right', 'wrong', 'marked', 'step', 'toOrder', 'choose', 'checked', 'redo', 'lesson',
-  'forward', 'mend', 'found', 'added', 'leaveOut', 'toOld', 'chosen', 'wroteBetter', 'swap', 'againDone', 'pause', 'swapped']); // the second line: step 4 of a text (writing-better.js)
+  'forward', 'mend', 'found', 'added', 'leaveOut', 'toOld', 'chosen', 'wroteBetter', 'swap', 'againDone', 'pause', 'swapped',
+  'copied', 'copyAgain', 'copyLeave', 'copyGreen', 'stopsDone', 'putStops', 'greenPen', 'burstDone']); // from the second line on: step 4 of a text (writing-better.js), and the end of ten minutes in one go (writing-burst.js)
 const SUM_SAY = {
   within10: 'add and take away small numbers',
   add20: 'add by making 10',
@@ -53,7 +54,8 @@ function formSay(q) {
 }
 function hearLine(q) {
   if (!q) return '';
-  if (['pick', 'aloud', 'decode'].includes(q.kind) || q.tell) return aloudSay(q); // read-aloud-page.js
+  if (['pick', 'aloud', 'decode', 'lines'].includes(q.kind) || q.tell) return aloudSay(q); // read-aloud-page.js
+  if (q.kind === 'quick') return QUICK_SUMS.says(q);
   if (q.form) return formSay(q);
   if (q.fix) return tidy(q.text);
   if (q.kind === 'math' || q.kind === 'word' || q.kind === 'dict' || q.kind === 'read' || q.kind === 'sound' || q.kind === 'which' || q.kind === 'build' || q.kind === 'hear') return '';
@@ -117,11 +119,12 @@ const ABOUT_THINK = { gainLose: 'adding and taking away', moreThan: 'more and le
   beforeGift: 'a hidden start number', moneyBefore: 'money', giveSame: 'making two groups equal', saveUp: 'saving up', repack: 'packing bags', packsSpare: 'packs and spares', recipe: 'a recipe', halfBack: 'a hidden start number', restOfThree: 'a missing part',
   snail: 'a climbing snail', cuts: 'cutting a plank', busesCome: 'a timetable', growTotal: 'number patterns', ageLater: 'ages', fencePieces: 'the outside of a square', basket: 'weight' };
 const ABOUT_CHALLENGE = { backwards: 'a hidden number', ways: 'coins', both: 'two clues', spare: 'a two-step story', enough: 'things in order', crossout: 'clues', cheapest: 'the lowest price', cycle: 'patterns', twice: 'two groups', gaps: 'gaps', view: 'cubes', hidden: 'hidden cubes',
-  jigsaw: 'a puzzle piece', halves: 'halves of a shape', spin: 'a turning tile', space: 'squares in a shape', around: 'the outside of a shape', punch: 'folded paper', latin: 'a picture puzzle', overlay: 'a picture puzzle', odd: 'the odd one out', changes: 'patterns', pairs: 'shapes that change', walkers: 'patterns' };
+  jigsaw: 'a puzzle piece', halves: 'halves of a shape', spin: 'a turning tile', space: 'squares in a shape', around: 'the outside of a shape', punch: 'folded paper', latin: 'a picture puzzle', overlay: 'a picture puzzle', odd: 'the odd one out', changes: 'patterns', pairs: 'shapes that change', walkers: 'patterns',
+  shoptable: 'prices', holes: 'a table with gaps', secret: 'a secret number', threesteps: 'a three-step story', slipstep: 'finding a mistake', moneytime: 'money and time', timetable: 'a timetable', budget: 'time and money', stall: 'money in a table', packtrip: 'a place for everyone', clockback: 'planning the time', threedigits: 'a secret number' };
 
 // The question in the text, when it also makes sense away from the page: "how many muffins are left". Otherwise nothing.
 // Left out: words that point at the page (this, these, it, the shape), and word order that is only right in a question (does, is the, are the).
-const ONLY_THERE = /\b(this|that|these|those|it|its|I|you|they|both|ones?|now|here|next|missing|first|second|third|other|same|match(es)?|fits?|shows?|finds?|called|coloured|numbers?|sum|sums|words|line|lines|shape|shapes|clocks?|picture|pictures|piece|pieces|part|parts|cuts?|square|squares|arrow|graph|table|plant|dots|jar|altogether|angle|blocks|column|lists?|sentence|unit|likely|best|of the four)\b/i;
+const ONLY_THERE = /\b(row|this|that|these|those|it|its|I|you|they|both|ones?|now|here|next|missing|first|second|third|other|same|match(es)?|fits?|shows?|finds?|called|coloured|numbers?|sum|sums|words|line|lines|shape|shapes|clocks?|picture|pictures|piece|pieces|part|parts|cuts?|square|squares|arrow|graph|table|plant|dots|jar|altogether|angle|blocks|column|lists?|sentence|unit|likely|best|of the four)\b/i;
 const ONLY_ASKED = /\b(do|does|did|can|could|will|would|should|has|have|had)\b|^what (is|are)\b|^(where|when) |^how (much|many) [a-z ]*\b(is|are) (the|a|an|[A-Z])|^how (far|long|big|high|old|tall|heavy|wide|likely)\b|closest to$|^how many \w+ (is|of)\b|^what day\b/;
 function askedIn(text) {
   const last = tidy(text).split(/(?<=[.?!])\s+/).filter(s => /^(How|Which|What|Where|Who|When)\b.*\?$/.test(s)).at(-1);

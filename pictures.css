@@ -81,7 +81,7 @@
 .work.work:has(.slip.again) .show .pad.pad { min-height: 72px; }
 .work.work:has(.slip.again) .show .picture { min-height: 96px; }
 .work.work:has(.slip.again) .tools:has(+ .pad) { margin-bottom: 14px; } /* 24 px between the writing area and any button */
-.work.work:has(.slip.again) .pad + [data-do=check] { margin-top: 14px; }
+.work.work:has(.slip.again) .pad + :is([data-do=check], .both) { margin-top: 15px; }
 .work.work:has(.slip.again) .do { padding-top: 14px; padding-bottom: 14px; gap: 10px; }
 .work.work:has(.slip.again) .options { gap: 8px; }
 .work.work:has(.slip.again) .options button { min-height: 58px; padding: 4px 8px; font-size: 22px; line-height: 1.2; }
@@ -178,3 +178,26 @@
   .made .keys button { min-height: 62px; }
   .made .keys .go { min-height: 0; }
 }
+/* The scratch paper behind a button, when the drawing needs its place (picture-size.js). It opens over the keys. */
+.get-paper { min-height: 44px; padding: 4px 22px; font-size: 19px; }
+.work .do { position: relative; }
+.work .scratch { position: absolute; inset: 0; z-index: 2; padding: 16px 24px; display: flex; flex-direction: column; background: var(--panel); }
+.work .scratch[hidden] { display: none; }
+.work .scratch .pad.pad { flex: 1 1 0; min-height: 90px; margin-bottom: 24px; }
+.work .scratch .tools.tools { margin: 0 0 24px; flex-wrap: wrap; }
+.work.made.paperless.choose .do { min-height: 0; }
+.work.work.work.made.tight .show { gap: 3px; padding-top: 4px; padding-bottom: 4px; }
+.work.work.work.made.tight .do { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+.work.made.tight .show .tools.tools:has(+ .pad) { margin-bottom: 21px; }
+.work.made.tight .do > .tools.tools:has(+ .pad) { margin-bottom: 16px; }
+.work.made.tight .do > .pad.pad + * { margin-top: 16px; }
+.work.made.tight .show:has(> .pad) { padding-bottom: 14px; }
+.work.made.tight .show .askline, .work.made.tight .show .askline .hear { min-height: 44px; }
+.work.made.tight .tiles { gap: 6px; }
+.work.made.paperless .sum.small { font-size: 32px; }
+@media (orientation: portrait) { .work.made.paperless .keys button:not(.go) { min-height: 54px; } }
+.work.made.tight .show .picture.side.side { flex-grow: 0; height: 76px; min-height: 76px; }
+.work.made.tight .tiles:not(.strip) button > svg { inset: 1px 4px 1px 30px; width: calc(100% - 34px); height: calc(100% - 2px); }
+.work.made.tight .mf { gap: 6px; }
+.work.made.tight .mf .mf-box.mf-box { min-height: 48px; }
+.work.made.tight .mf-table th, .work.made.tight .mf-table td { padding: 3px 5px; }

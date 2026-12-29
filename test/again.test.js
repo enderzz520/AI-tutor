@@ -289,7 +289,7 @@ test('the child map hides topics with no questions, and the check-up says what i
     today: () => DAY, addDays: C.addDays, KNOWN: C.KNOWN, freshNote: C.freshNote, mathsYear: C.mathsYear, SKILL_IDS: C.SKILL_IDS, WORD_IDS: C.WORD_IDS, SENTENCE_IDS: C.SENTENCE_IDS,
     CHALLENGE_GAP: C.CHALLENGE_GAP, progressOf: C.progressOf, summary: C.summary, savedCopies: () => [], scene: () => '', art: () => '', hero: 'marble',
     broken: false, saveFailed: false, inkFailed: false, lessonsParent: () => '', examParent: () => '', examNote: () => '', LESSONS: [{ id: 'one', zh: '小课甲', helps: [] }, { id: 'two', zh: '小课乙', helps: [], subject: 'english' }], subjectOfLesson: l => l.subject ?? 'maths', writingParent: () => '', WRITE_BETTER: require('../writing-better.js'), WRITING_UNITS: require('../writing-data.js').WRITING_UNITS, exportBackup: C.exportBackup, voiceNews: () => '', voiceParent: () => '', listenCheck: () => '',
-    INDEX: C.INDEX, REPORT: require('../report.js'), BACKUP: { questions: () => ({}), reminder: () => '', lostSays: () => '', lastSays: () => '', parent: () => '' }, TEXTS: T.TEXTS,
+    INDEX: C.INDEX, REPORT: require('../report.js'), QUESTION_WORDS: require('../parent-asks.js'), BACKUP: { questions: () => ({}), reminder: () => '', lostSays: () => '', lastSays: () => '', parent: () => '' }, TEXTS: T.TEXTS,
     MAKERS: T.MAKERS, LANGUAGE_KINDS: T.LANGUAGE_KINDS, CHALLENGES: T.CHALLENGES, ON_MAP: T.ON_MAP, makersOf: T.makersOf,
   });
   for (const f of ['parent.js', 'parent-more.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), { filename: f });
@@ -332,5 +332,5 @@ test('the child map hides topics with no questions, and the check-up says what i
   const row = name => page.match(new RegExp(`<li class="([^"]*)"><span>(?:<span lang="en">)?${name.replace(/[?.()]/g, '.')}(?:</span>)?</span><span>([^<]*)</span>`)).slice(1);
   assert.deepEqual([row('小课甲'), row('小课乙')], [['', '还没做'], ['done', `${dayOf(DAY)}，3 / 4 题`]]);
   assert.equal(row('A Snail for Our Class')[0], 'done'); assert.equal(row('The Missing Boot')[0], ''); assert.equal(row(LISTENING[2].title)[1], `${dayOf(DAY)}，2 / 3 题`);
-  assert.match(page, /Year 1<\/b>：共 8 组，教过 1 组/); assert.match(page, /30 类/); assert.match(page, /最近 4 篇里有 3 篇读得好才会开/);
+  assert.match(page, /Year 1<\/b>：共 8 组，教过 1 组/); assert.match(page, /34 类/); assert.match(page, /最近 4 篇里有 3 篇读得好才会开/);
 });

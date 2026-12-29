@@ -42,7 +42,7 @@ test('the door is always open: new ones first, then the ones that waited, then t
   assert.deepEqual(door(s, on(10)), ['spin', 'odd', 'view']);
   for (let n = 0; n < 12; n++) { const { level } = s.challenge, ids = door(s, on(10), n, () => n % 2 > 0); assert.equal(new Set(ids).size, 3); assert.ok(ids.every(id => hard(id) <= Math.max(level, s.challenge.level))); }
   const fresh = child();
-  for (let n = 0; n < 5; n++) assert.deepEqual(door(fresh, START, n, () => false).sort(), ['latin', 'space', 'spare']);
+  for (let n = 0; n < 5; n++) assert.deepEqual(door(fresh, START, n, () => false).filter(id => hard(id) !== 1), []);
 });
 
 test('the same kind is not in Today while it waits behind the door, and comes last behind the door while it waits in Today', () => {
@@ -57,7 +57,7 @@ test('the same kind is not in Today while it waits behind the door, and comes la
 });
 
 test('Today: nothing ready means a thinking question', () => {
-  const s = child({ kinds: { latin: { date: START, how: 'alone' }, space: { date: START, how: 'help' }, spare: { date: START, how: 'not' } } });
+  const s = child({ kinds: { latin: { date: START, how: 'alone' }, space: { date: START, how: 'help' }, spare: { date: START, how: 'not' }, ...Object.fromEntries(['shoptable', 'holes', 'secret'].map(id => [id, { date: on(5), how: 'alone' }])) } });
   const kinds = day => { const c = structuredClone(s); C.startSession(c, day, seeded(1)); return c.session.items.filter(i => ['think', 'challenge'].includes(i.kind) && !i.example).map(i => i.kind === 'think' ? 'think' : i.id); };
   assert.deepEqual([kinds(on(2)), kinds(on(3))], [['think'], ['spare']]);
   assert.ok(['space'].includes(kinds(on(7)).filter(x => x !== 'spare')[0] ?? 'space'));

@@ -4,19 +4,16 @@ const C = require('../core.js'), S = require('../spelling.js'), B = require('../
 globalThis.WRITE_BETTER = B; // Today asks it for the step of a text
 
 const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const SPENT = { math: 24, language: 30, made: 55, think: 80, word: 45, dict: 110, read: 38, challenge: 80, sound: 20, which: 15, build: 25, hear: 90, aloud: 240, decode: 100 }; // seconds for one question
+const SPENT = { math: 24, language: 30, made: 55, think: 80, word: 45, dict: 110, read: 38, short: 60, challenge: 80, sound: 20, which: 15, build: 25, hear: 90, quick: 90, aloud: 240, decode: 100, lines: 60 }; // seconds for one question
 
-// The next step of a text, as the Writing door does it
+// The next step of a text, as the Writing door does it. Ten minutes in one go draws nothing from rng, so the answers of the child stay the same
 function write(state, day, rng) {
-  const p = W.openPiece(state.writing), old = !p && B.dueAgain(state.writing, day);
-  if (old) { old.more = { ...old.more, again: { n: state.writing.filter(x => x.date).length, what: B.againWhat(old), date: day } }; C.writingEntry(state, day).done = true; return; }
-  W.finishStep(W.beginPiece(state.writing, Date.parse(day), true, rng), state, day);
-}
-// The whole text like in a test, behind the Writing door
-function writeTest(state, day, rng) {
-  const p = W.beginPiece(state.writing, Date.parse(day), false, rng);
-  p.more.clock = { think: 0, write: 900, fix: 120 };
-  while (!p.date) W.finishStep(p, state, day);
+  if (WRITE_BURST.due(state.writing, day)) { const b = WRITE_BURST.begin(state.writing, Date.parse(day), () => 0); b.more = { spent: 600 }; WRITE_BURST.finish(b, state, day); return; }
+  const old = B.dueAgain(state.writing);
+  if (old) old.more = { ...old.more, again: { n: state.writing.filter(x => x.date).length, what: B.againWhat(old), date: day } };
+  const p = W.beginPiece(state.writing, Date.parse(day), true, rng);
+  if (p.more?.spent === 0 && p.step === 1) { p.step = 3; p.more.spent = 900; } // like in a test, but short
+  W.finishStep(p, state, day);
 }
 // One session from beginning to end. isRight(item) answers. stopAfter: the time runs out during that question. door: 'today' or one of DOORS.
 function live(state, day, isRight, rng, stopAfter = Infinity, door = 'today', spelling = false) {
@@ -27,6 +24,7 @@ function live(state, day, isRight, rng, stopAfter = Infinity, door = 'today', sp
     const item = items[state.session.pos];
     if (item.kind === 'writing') { write(state, day, rng); C.wroteForToday(state, day); continue; }
     if (item.kind === 'lesson') { state.lessons.push({ id: item.id, date: day, right: 2, of: 3 }); C.next(state, day, rng); continue; }
+    if (item.kind === 'quick') { while (!QUICK_SUMS.over(item)) QUICK_SUMS.give(item, QUICK_SUMS.answer(QUICK_SUMS.now(item)), 3000), item.wrong = null; QUICK_SUMS.finish(state, item, day); }
     if (item.ok === undefined) {
       // The question after a mistake has its own draw. Its right or wrong must not move the questions already chosen.
       const ok = item.again ? false : isRight(item);
@@ -35,11 +33,11 @@ function live(state, day, isRight, rng, stopAfter = Infinity, door = 'today', sp
       if (item.kind === 'decode') item.got = item.words.map(() => ok);
       if (S.KINDS.includes(item.kind)) { S.record(state, item, ok, day); entry.seconds += SPENT[item.kind]; C.next(state, day, rng); continue; }
       if (item.kind === 'dict') item.marks = [true, ok, true];
-      if (item.kind === 'read' && !ok) item.missed = 0;
+      if (['read', 'short'].includes(item.kind) && !ok) item.missed = 0;
       C.record(state, ok, day);
       if (item.kind === 'word' && kind === 'practice') S.note(state, item, first, day);
     }
-    if (item.kind === 'read' && !item.ok && kind === 'practice') C.readAgain(state, item);
+    if (['read', 'short'].includes(item.kind) && !item.ok && kind === 'practice') C.readAgain(state, item);
     entry.seconds += item.example ? 15 : SPENT[item.kind];
     if (n === stopAfter) entry.seconds = C.LIMIT_SECONDS;
     C.next(state, day, rng);
@@ -57,4 +55,13 @@ function loadLessons() {
   Object.assign(globalThis, require('../lessons.js'));
   for (const [, f] of require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8').matchAll(/src="(lesson[-\w]*\.js)"/g)) if (f !== 'lessons.js') Object.assign(globalThis, require('../' + f));
 }
-module.exports = { pretendChild, live, writeTest, seeded, loadLessons };
+// A child who has a hard time and learns: harder years and levels are right less often, and every time a point was asked and explained the next time goes better, more so after its lesson
+const LEVELS = require('../data/map.js').topics.reduce((all, t) => ({ ...all, [t.id]: t.level }), {});
+const SEEN = new WeakMap();
+function learner(item, rng, state) {
+  const topic = (item.kind === 'quick' || S.KINDS.includes(item.kind) ? null : topicOf(item)) ?? item.id, seen = SEEN.get(state) ?? SEEN.set(state, new Map()).get(state), n = seen.get(topic) ?? 0;
+  seen.set(topic, n + 1);
+  const start = [.65, .5, .35, .15, .05][item.kind === 'read' ? 1 : LEVELS[topic] ?? 2] - .1 * ((item.level ?? 1) - 1), taught = state.lessons.some(l => LESSONS.find(x => x.id === l.id)?.helps.some(h => h === topic || h === item.id));
+  return rng() < Math.min(.92, Math.max(.05, start + .07 * n + (taught ? .15 : 0)));
+}
+module.exports = { learner, pretendChild, live, seeded, loadLessons };

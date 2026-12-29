@@ -1,4 +1,4 @@
-// Challenge questions: 24 kinds, and each one needs an idea of its own. The numbers stay small. For the daily practice (the rules are in core.js) and challenge.html.
+// Challenge questions: 24 kinds (12 more are in challenge-2.js), and each one needs an idea of its own. The numbers stay small. For the daily practice (the rules are in core.js) and challenge.html.
 //
 // CHALLENGE.KINDS[i] says { id, name, group, hard, topics, missing, make }. hard: 1, 2 or 3. missing: what the knowledge map has no point for, or ''.
 // make(rng) gives one question:
@@ -370,7 +370,7 @@ const CHALLENGE = (() => {
     const path1 = times === 2 ? [0, 1, 2] : [0, times];
     return { topic: 'mt_Y9XKzLrUAZ', key: [name(start), dot, times].join(), text: `Turn this tile ${TURNS[times][0]}. How does it look now?`, picture: svg(show(start), 'A tile with a dot'), ...c,
       hints: ['Turn the page, or your head, in the same way. Watch the dot.', `Pick the ${start.find(x => x[2])[1] === 0 ? 'top' : 'bottom'} edge of the tile. Where does it go after ${TURNS[times][1]}?`],
-      steps: [times === 2 ? 'A half turn is two quarter turns. What was at the top is now at the bottom.' : times === 1 ? 'A quarter turn to the right moves the top edge to the right side.' : 'A quarter turn to the left moves the top edge to the left side.', 'Everything turns together, so the dot stays on the same square of the tile.', 'A flipped tile looks like the picture in a mirror. No turn can make that.'],
+      steps: [times === 2 ? 'Do two quarter turns. The top is now at the bottom.' : times === 1 ? 'A quarter turn to the right moves the top edge to the right side.' : 'A quarter turn to the left moves the top edge to the left side.', 'Everything turns together, so the dot stays on the same square of the tile.', 'A flipped tile is a mirror picture. No turn can make it.'],
       explain: svg(beside(path1.flatMap((t, i) => i ? [arrowPic(times === 3 ? 'left' : 'right'), show(turned(start, t))] : [show(turned(start, t))]), 14), 'The tile, turned step by step') };
   });
 
@@ -477,7 +477,7 @@ const CHALLENGE = (() => {
       const parts = shuffle(rng, [4, 6, 8, 10]), on = parts.map((p, i) => p / 2 + (i === bad ? oneOf(rng, [-2, 2]) : 0)); if (on[bad] < 1 || new Set(on).size < 4) return;
       const pick = parts.map((p, i) => some(rng, range(p), on[i]));
       draw = i => { const cols = parts[i] / 2, w = 60 / cols, h = Math.min(w, 26); return range(parts[i], k => rect(-30 + k % cols * w, (Math.floor(k / cols) - 1) * h, w, h, [pick[i].includes(k) ? '#33566f' : '#fff', INK], `stroke-width="2.5" class="${pick[i].includes(k) ? 'dark' : 'light'}"`)).join(''); }; why = i => `${on[i]} of its ${parts[i]} boxes are dark. That is one half, so it fits the rule.`; tell = i => `${on[i]} of ${parts[i]}`; key = [parts, pick.map(p => p.sort((a, b) => a - b).join(' '))];
-      rule = ['In three of them, exactly one half is dark.', `${'ABCD'[bad]} has ${on[bad]} dark boxes out of ${parts[bad]}. That is not one half.`]; first = 'Count the dark boxes in each one. Then count the white boxes.';
+      rule = ['In three of them, exactly one half is dark.', `${'ABCD'[bad]} has ${on[bad]} dark ${on[bad] === 1 ? 'box' : 'boxes'} out of ${parts[bad]}. That is not one half.`]; first = 'Count the dark boxes in each one. Then count the white boxes.';
     }
     return { topic: 'mt_ylXdiVRAYv', key: [kind, bad, ...key].join('|'), text: 'Three pictures follow the same rule. Which one does not?', picture: '', answer: bad, choices: range(4, i => ({ pic: svg(cell(draw(i)), 'A picture'), ...(i === bad ? {} : { why: why(i) }) })),
       hints: ['All four look different, so the colour or the size is not the rule. Look for something that happens inside each picture.', first],
@@ -560,7 +560,7 @@ const CHALLENGE = (() => {
   ];
   // What to say about a wrong answer. given: the number, or the place of the choice
   const why = (q, given) => q.choices ? q.choices[given].why : q.traps.find(([n]) => n === given)?.[1];
-  return { KINDS, why };
+  return { KINDS, why, TOOLS: { until, choose, typed, table } }; // TOOLS: for challenge-2.js
 })();
 
 if (typeof module !== 'undefined') module.exports = CHALLENGE;

@@ -1,5 +1,5 @@
 // Working without a network, and changing to a new version, with the real sw.js below /AI-tutor/ as on GitHub Pages. Silent, no screenshots.
-//   NODE_PATH=<folder>/node_modules node tools/offline-check.js webkit     or chromium. A number after it runs that part only, 1 to 5
+//   NODE_PATH=<folder>/node_modules node tools/offline-check.js webkit     or chromium. A number after it runs that part only, 1 to 6
 const assert = require('node:assert/strict'), http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const engine = process.argv[2] ?? 'webkit', browserType = require('./quiet.js')[engine], root = path.join(__dirname, '..'), part = n => !process.argv[3] || process.argv[3] === String(n);
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.m4a': 'audio/mp4', '.webmanifest': 'application/manifest+json' };
@@ -30,6 +30,7 @@ const server = http.createServer((q, r) => {
   const visit = async () => {
     Object.assign(site, { version: 1, down: false, left: Infinity, wait: 0, off: false, broken: false, late: null, age: 600 });
     const context = await browserType.disk(fs.mkdtempSync(path.join(home, 'p-')), { viewport: { width: 1024, height: 690 }, hasTouch: true, serviceWorkers: 'allow' }), page = context.pages()[0] ?? await context.newPage();
+    await context.addInitScript(() => { try { localStorage.getItem('ai-tutor-hero') ?? localStorage.setItem('ai-tutor-hero', 'smarthog'); } catch {} }); // a friend was picked long ago
     const t = { context, page, go: (p = '') => page.goto(base + p, { waitUntil: 'load' }),
       seen: () => page.evaluate(() => [Number(document.body.dataset.v), window.FIRST, window.LAST]),
       book: () => page.evaluate(async () => { const box = await caches.open('ai-tutor-book'), last = (await box.keys()).map(r => r.url).sort().at(-1), r = last && await box.match(last); return r ? r.json() : {}; }),
@@ -61,6 +62,15 @@ const server = http.createServer((q, r) => {
     await t.go('?something'); await t.same(1); assert.equal(await page.evaluate(() => localStorage.getItem('kept')), 'yes');
     note('no network: opens, a question comes up, pictures and a heard recording are there, the map, the test and the clock open');
     await t.context.close();
+  }
+  if (part(6)) { // All recordings at once, from the parent page. The network goes in the middle, then the rest
+    const t = await visit(), { page } = t, count = () => page.evaluate(async () => (await (await caches.open('ai-tutor-used')).keys()).filter(r => r.url.endsWith('.m4a')).length);
+    await first(t); await page.evaluate(() => { screen = 'parent'; openBlocks.add('sounds'); render(); });
+    site.left = 60; await page.locator('[data-sounds]').tap(); await page.waitForFunction(() => /没有存完/.test(document.getElementById('sounds-said').textContent), null, { timeout: 60000 }); const half = await count(); assert.ok(half > 0 && half < 100, half);
+    site.left = Infinity; site.asked = 0; await page.locator('[data-sounds]').tap(); await page.waitForFunction(() => /都存好了/.test(document.getElementById('sounds-said').textContent), null, { timeout: 60000 });
+    const all = fs.readdirSync(path.join(root, 'audio')).filter(f => f.endsWith('.m4a')); assert.equal(await count(), all.length); assert.ok(site.asked <= all.length - half + 5, 'what was there is not fetched again');
+    site.down = true; assert.equal(await page.evaluate(async files => { let n = 0; for (const f of files) if ((await (await fetch('audio/' + f)).arrayBuffer()).byteLength > 10000) n++; return n; }, all), all.length);
+    note(`all ${all.length} recordings kept from the parent page, also after the network was lost half way (${half} by then), and all play without it`); await t.context.close();
   }
   if (part(2)) { // A new version while the old one is open
     const t = await visit(), { page } = t;

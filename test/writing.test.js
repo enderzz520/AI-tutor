@@ -144,34 +144,38 @@ test('the practice of the next text: the one of the unit, other questions the se
 });
 
 test('a few lines are not a text, but whoever wrote is never stopped', () => {
-  assert.ok(W.fewLines(4, 'plan') && !W.fewLines(4 * 2, 'plan'));
   // One word in joined letters: up and down along the line
   const word = (row, x, wide = 90) => ({ pts: Array.from({ length: 13 }, (_, i) => [x + i * wide / 12, row * 90 + (i % 2 ? 30 : 60)]) }), lines = (...pages) => W.writtenLines(pages);
+  // The plan and the own sentence: where the ink is, no longer how many strokes. Before, any eight or four strokes were enough
+  const flat = Array.from({ length: 9 }, (_, i) => ({ pts: [[10, 20 + i * 8], [400, 22 + i * 8]] })), dots = Array.from({ length: 9 }, () => ({ pts: [[50, 50], [51, 51]] })), boxes = b => W.fewInBoxes(b);
+  assert.ok(boxes([flat, flat, flat, flat]) && boxes([dots, dots, dots, dots]) && boxes([[word(0, 20)], [word(0, 20)], [word(0, 20)], []])); assert.ok(!boxes(Array.from({ length: 4 }, () => [word(0, 20, 60)])), 'one word in every box');
+  assert.ok(W.noSentence(flat) && W.noSentence(dots) && W.noSentence([word(0, 10, 600)]), 'one long scribble'); assert.ok(!W.noSentence([word(0, 20), word(0, 130)]));
   assert.equal(lines([]), 0); assert.equal(lines([0, 1, 2].flatMap(r => [word(r, 20), word(r, 130), word(r, 240)])), W.LEAST_LINES, 'three short sentences in joined letters');
   assert.equal(lines([word(0, 20), word(0, 130)], [word(5, 20), word(5, 130)]), 2, 'two pages');
   assert.equal(lines([0, 1, 2, 3, 4, 5].flatMap(r => [20, 40].map(y => ({ pts: [[10, r * 90 + y], [700, r * 90 + y + 4]] })))), 0, '12 strokes across the page are not writing');
   assert.equal(lines(Array.from({ length: 12 }, () => word(2, 300, 60))), 0, 'a scribble in one place'); assert.equal(lines([{ pts: [[5, 5]] }]), 0);
 });
 
-test('the next unit: in order, every fourth one like the test, then the one done longest ago', () => {
+// Round four: the third and the sixth like the test, then every second one. Before: every fourth, so the fifth of them was text 20
+test('the next unit: in order, the third and the sixth like the test, then every second one, then the one done longest ago', () => {
   const run = (n, more = {}) => { const pieces = [], order = []; for (let i = 0; i < n; i++) { const unit = W.nextUnit(pieces); order.push(unit); pieces.push(piece(unit, { more: { ...more } })); assert.equal(W.openPiece(pieces), pieces.at(-1)); pieces.at(-1).date = DAY; assert.equal(W.openPiece(pieces), null); } return order; };
   const tests = WRITING_UNITS.filter(u => u.stage === 3).map(u => u.id), others = WRITING_UNITS.filter(u => u.stage !== 3).map(u => u.id), order = run(28);
-  assert.deepEqual(order.slice(0, 24), others.flatMap((u, i) => i % 3 === 2 ? [u, tests[(i - 2) / 3]] : [u]), 'all 24, once each'); assert.deepEqual(order.slice(24), ['snail', 'boot', 'cushions', 'film']);
-  assert.deepEqual(run(6, { count: { stop: 8 } }), ['snail', 'boot', 'film', 'cushions', 'cake', 'door'], 'who writes a lot gets there sooner');
-  assert.deepEqual(run(3, { mode: 'type', text: 'I ran. '.repeat(8) }).at(-1), 'film'); assert.equal(run(4, { count: { stop: 7 } })[2], 'cushions');
+  assert.deepEqual(order.slice(0, 14), ['snail', 'boot', tests[0], 'cushions', 'cake', tests[1], 'tree', tests[2], 'goat', tests[3], 'pyjamas', tests[4], 'kite', tests[5]]); assert.deepEqual(new Set(run(40)).size, 24, 'all of them come'); assert.equal(order[15], 'film', 'then the whole test, again and again');
+  assert.deepEqual(run(6, { count: { stop: 8 } }), ['snail', 'film', 'boot', 'door', 'cushions', 'zoo'], 'who writes a lot gets there sooner');
+  assert.deepEqual(run(3, { mode: 'type', text: 'I ran. '.repeat(8) })[1], 'film'); assert.equal(run(4, { count: { stop: 7 } })[1], 'boot');
   const half = WRITING_UNITS.slice(0, 10).map(u => piece(u.id, { date: DAY })); assert.equal(W.nextUnit(half), 'film', 'a child who began before this');
   assert.ok(W.isQuick([], 'film') && !W.isQuick([], 'snail') && !W.isQuick([piece('film', { date: DAY })], 'film'), 'the second time it is the whole test');
   assert.deepEqual([W.limitOf(piece('film', { more: { quick: true } }), 'write'), W.limitOf(piece('film'), 'write')], [1200, 1800]);
   assert.equal(W.openPiece([piece('gone')]), null, 'a unit that is no longer there');
 });
 
-test('a text like in a test: the door gives the short test, Today the same text in four steps, and what is begun stays as it is', () => {
+test('a text like in a test: the door gives the short test, Today a shorter one that is checked on another day, and what is begun stays as it is', () => {
   const old = () => ['snail', 'boot', 'cushions'].map(u => piece(u, { date: DAY })), begin = (pieces, steps) => W.beginPiece(pieces, 1.8e12, steps, seeded(3));
   const door = old(), p = begin(door, false); assert.deepEqual([p.unit, p.more, door.length, W.testNext(door)], ['film', { quick: true }, 4, true]);
-  assert.equal(begin(door, true), p); assert.ok(!p.more.quick && p.more.drill && door.length === 4, 'only looked at behind the door: Today still has it in four steps');
-  assert.equal(begin(door, false).more.quick, true, 'and the other way round'); assert.equal(p.more.drill, undefined);
+  assert.equal(begin(door, true), p); assert.deepEqual([p.more, door.length], [{ quick: true, spent: 0 }, 4], 'only looked at behind the door: Today has the short clock'); assert.equal(W.limitOf(p, 'write'), 900);
+  assert.deepEqual(begin(door, false).more, { quick: true }, 'and the other way round');
   p.more.clock = { think: 0, write: 5, fix: 0 }; p.step = 3; begin(door, true); assert.ok(p.more.quick && p.step === 3 && !W.testNext(door), 'half written');
-  const today = old(), q = begin(today, true); q.more.drill.got.push(true); begin(today, false); assert.ok(!q.more.quick && q.more.drill.got.length === 1, 'the practice before it is begun');
+  const today = old(), q = piece('film', { more: { drill: { id: 'marks', from: 0, got: [true], slips: 0, own: false, done: false } } }); today.push(q); begin(today, false); begin(today, true); assert.ok(!q.more.quick && q.more.drill.got.length === 1, 'begun in four steps before this: it stays so');
   const first = []; assert.deepEqual([begin(first, false).unit, first[0].more.quick, first[0].more.drill.id], ['snail', undefined, WRITING_UNITS[0].drill]);
 });
 

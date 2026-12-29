@@ -1,8 +1,15 @@
-// Short texts with questions. The texts and answers are in reading-data.js and -2 to -6, the drawings in reading-art.js and reading-art-2.js.
+// Short texts with questions. The texts and answers are in reading-data.js and -2 to -7, the drawings in reading-art.js and reading-art-2.js.
 // reading-more.js has questions that came later. They stand after the old ones, so the number of an old question never changes. A text can have more questions than one sitting has room for: sitting() picks.
-// The drawings for reading-data-3.js to -6.js and reading-data-exam.js are files, art/read-<id>.svg, and a page gets one only when it shows it.
+// The drawings for reading-data-3.js to -7.js and reading-data-exam.js are files, art/read-<id>.svg, and a page gets one only when it shows it.
 // EXAM has the texts for the monthly check. make() and TEXTS leave them out; ask() and one() know them.
 // The daily practice uses one(), reading.html uses ask().
+// SHORT has the short reads of reading-short.js. They have no drawing. make() and TEXTS leave them out, too.
+//
+// FOR THE PAGE THAT PLANS THE DAY (Today), on a day without a long text:
+//   const item = READING.shortItem(state, rng);
+//   → null: every short read up to the child's level is read. Otherwise a whole question for session.items.push(item), kind 'short'.
+//   It has 2 questions inside. next() in core.js goes from the first to the second, so it is one item and one place on the road. estimate() counts 2 minutes for it.
+//   The first tries go to the same reading points as those of a long text. Which ones are read is in state.reading.short. The reading level does not change by them.
 //
 // READING.make(rng, level) picks a text and gives its first question. level: 1 = 60 to 100 words, 2 = 100 to 180, 3 = 180 to 280, 4 = 280 to 380.
 // READING.ask(passage, rng) does the same for one text.
@@ -19,11 +26,12 @@
 //   topic     the knowledge point (mt_…) in github.com/withmarbleapp/os-taxonomy, commit d0e6832, data/topics.json
 const READING = (() => {
   const MORE = typeof module !== 'undefined' ? require('./reading-more.js') : typeof READING_MORE === 'undefined' ? {} : READING_MORE;
-  const data = (typeof module !== 'undefined' ? [...require('./reading-data.js'), ...require('./reading-data-2.js'), ...require('./reading-data-3.js'), ...require('./reading-data-4.js'), ...require('./reading-data-5.js'), ...require('./reading-data-6.js')] : [...READING_TEXTS, ...(typeof READING_TEXTS_2 === 'undefined' ? [] : READING_TEXTS_2), ...(typeof READING_TEXTS_3 === 'undefined' ? [] : READING_TEXTS_3), ...(typeof READING_TEXTS_4 === 'undefined' ? [] : READING_TEXTS_4), ...(typeof READING_TEXTS_5 === 'undefined' ? [] : READING_TEXTS_5), ...(typeof READING_TEXTS_6 === 'undefined' ? [] : READING_TEXTS_6)]).map(t => MORE[t.id] ? { ...t, ask: [...t.ask, ...MORE[t.id]] } : t);
+  const data = (typeof module !== 'undefined' ? [...require('./reading-data.js'), ...require('./reading-data-2.js'), ...require('./reading-data-3.js'), ...require('./reading-data-4.js'), ...require('./reading-data-5.js'), ...require('./reading-data-6.js'), ...require('./reading-data-7.js')] : [...READING_TEXTS, ...(typeof READING_TEXTS_2 === 'undefined' ? [] : READING_TEXTS_2), ...(typeof READING_TEXTS_3 === 'undefined' ? [] : READING_TEXTS_3), ...(typeof READING_TEXTS_4 === 'undefined' ? [] : READING_TEXTS_4), ...(typeof READING_TEXTS_5 === 'undefined' ? [] : READING_TEXTS_5), ...(typeof READING_TEXTS_6 === 'undefined' ? [] : READING_TEXTS_6), ...(typeof READING_TEXTS_7 === 'undefined' ? [] : READING_TEXTS_7)]).map(t => MORE[t.id] ? { ...t, ask: [...t.ask, ...MORE[t.id]] } : t);
   const WORDS = typeof module !== 'undefined' ? require('./reading-words.js') : typeof READING_WORDS === 'undefined' ? {} : READING_WORDS;
   const METHODS = typeof module !== 'undefined' ? require('./reading-methods.js') : typeof READING_METHODS === 'undefined' ? {} : READING_METHODS;
   const { READING_NUDGES: NUDGES, READING_NUDGES_ANY: ANY, READING_LOOK: LOOK } = typeof module !== 'undefined' ? require('./reading-nudges.js') : typeof READING_NUDGES === 'undefined' ? { READING_NUDGES: {}, READING_NUDGES_ANY: { tap: {} }, READING_LOOK: {} } : { READING_NUDGES, READING_NUDGES_ANY, READING_LOOK };
   const exam = typeof module !== 'undefined' ? require('./reading-data-exam.js') : typeof READING_TEXTS_EXAM === 'undefined' ? [] : READING_TEXTS_EXAM;
+  const short = typeof module !== 'undefined' ? require('./reading-short.js') : typeof READING_SHORT === 'undefined' ? [] : READING_SHORT;
   const art = typeof module !== 'undefined' ? { ...require('./reading-art.js'), ...require('./reading-art-2.js') } : { ...READING_ART, ...(typeof READING_ART_2 === 'undefined' ? {} : READING_ART_2) };
   const range = n => Array.from({ length: n }, (_, i) => i);
   function shuffle(rng, list) {
@@ -33,8 +41,8 @@ const READING = (() => {
   }
 
   const TOPICS = { find: 'mt_E5KC4AnRLW', infer: 'mt_E5KC4AnRLW', feel: 'mt_ukLvUD8DFA', word: 'mt_WZnwITSWr8', order: 'mt_zlSoIKPyId', orderFacts: 'mt_w4wKFP3jud', struct: 'mt_ZhUuT__i2H', craft: 'mt_QB4qIGJIIj', compare: 'mt_JcLwbDGGvJ' };
-  const passages = list => list.map(({ ask, ...t }) => ({ ...t, title: t.body.find(([as]) => as === 'title')[1], picture: art[t.id] ?? `<img src="art/read-${t.id}.svg" alt="${t.alt}" width="600" height="300" loading="lazy" draggable="false">` }));
-  const TEXTS = passages(data), EXAM = passages(exam), source = id => [...data, ...exam].find(t => t.id === id);
+  const passages = list => list.map(({ ask, ...t }) => ({ ...t, title: t.body.find(([as]) => as === 'title')[1], picture: t.short ? '' : art[t.id] ?? `<img src="art/read-${t.id}.svg" alt="${t.alt}" width="600" height="300" loading="lazy" draggable="false">` }));
+  const TEXTS = passages(data), EXAM = passages(exam), SHORT = passages(short), source = id => [...data, ...exam, ...short].find(t => t.id === id);
   const sentences = passage => passage.body.flatMap(([, ...s]) => s);
 
   function question(passage, q, rng) {
@@ -57,12 +65,21 @@ const READING = (() => {
   // One question about one text, for the daily practice. n: which one.
   function one(id, n, rng) {
     const { ask, ...passage } = id === 'start' ? { ...START_TEXT, title: START_TEXT.body[0][1], picture: START_ART } : source(id);
-    return question(id === 'start' ? passage : [...TEXTS, ...EXAM].find(t => t.id === id), ask[n], rng);
+    return question(id === 'start' ? passage : [...TEXTS, ...EXAM, ...SHORT].find(t => t.id === id), ask[n], rng);
+  }
+  // The next short read: one of the child's level that is not read yet, then one that is easier. Never a harder one. How to use it: at the top.
+  function shortItem({ reading: { level, short: read = {} } }, rng = Math.random) {
+    const left = SHORT.filter(t => t.level <= level && !read[t.id]), top = Math.max(...left.map(t => t.level)), some = left.filter(t => t.level === top);
+    if (!some.length) return null;
+    const { id } = some[Math.floor(rng() * some.length)], seed = Math.floor(rng() * 1e9), { topic, kind } = one(id, 0, rng);
+    return { kind: 'short', id, n: 0, at: 0, of: source(id).ask.length, seed, topic, about: kind, got: [] };
   }
   // Which questions one sitting has: size of them, in the order of the data. Always one about a word and one to find, and at the first two levels one to put in order when there is one.
+  // Three times out of four there is only one question to tap a sentence, and more only when nothing else is left. The fourth time gives every question its turn.
   function sitting(id, size, rng) {
-    const { level, ask } = source(id), all = shuffle(rng, range(ask.length)), some = new Set();
+    const { level, ask } = source(id), all = shuffle(rng, range(ask.length)), some = new Set(), one = all.at(-1) % 4 > 0; // the last one is as good as a new number, and the rest of the day stays as it was
     for (const kind of level < 3 ? ['word', 'find', 'order'] : ['word', 'find']) { const n = all.find(i => ask[i].kind === kind); if (n !== undefined) some.add(n); }
+    for (const n of all) if (one && some.size < size && !(ask[n].tap && [...some].some(i => ask[i].tap))) some.add(n);
     for (const n of all) if (some.size < size) some.add(n);
     return [...some].sort((a, b) => a - b);
   }
@@ -98,7 +115,7 @@ const READING = (() => {
     const at = lookFor(q, n, missed);
     if (/[.?]$/.test(at)) return at;
     const says = /\?(?!”)/.test(own) ? own : NUDGES[q.passage.id]?.[n] ?? (q.tap ? ANY.tap[q.kind] : q.order ? ANY.order : ANY.choose);
-    if (q.passage.level < 3 && !q.passage.exam) return q.order ? NUDGES[q.passage.id]?.[n] ?? `${look(q, at).slice(0, -1)}, and read on from there. Which of these things comes first?` : q.tap && q.kind === 'find' ? `${look(q, at)} Which sentence there answers the question?` : `${says === ANY.choose ? own : says} ${look(q, at)}`;
+    if (q.passage.level < 3 && !q.passage.exam && !q.passage.short) return q.order ? NUDGES[q.passage.id]?.[n] ?? `${look(q, at).slice(0, -1)}, and read on from there. Which of these things comes first?` : q.tap && q.kind === 'find' ? `${look(q, at)} Which sentence there answers the question?` : `${says === ANY.choose ? own : says} ${look(q, at)}`;
     return /\b(Look|Read|Find)\b/.test(says) ? says : `Look back at the text. ${says}`;
   }
   // What is said about a wrong choice when the answer is out. It tells, and asks nothing: a reason that is a question is left out, and so is what sends the child back to the text.
@@ -123,7 +140,7 @@ const READING = (() => {
   const LISTS = { li: 'ul', step: 'ol' }, TAGS = { title: 'h1', h: 'h2', board: 'h2', li: 'li', step: 'li' };
   // words: true makes the hard words of reading-words.js something to tap, each one the first time it comes. The texts for the monthly check have none.
   // At levels 3 and 4 the words that a question asks about are there, too, in the sentence that the question is about, but not the ones in held: their question is not answered yet.
-  const asked = ({ id, level }) => level < 3 ? [] : source(id).ask.filter(q => q.word);
+  const asked = ({ id, level, short }) => level < 3 || short ? [] : source(id).ask.filter(q => q.word);
   const meaning = (id, word) => WORDS[id][word] ?? source(id).ask.find(q => q.word === word).right;
   const wordIn = w => new RegExp(`(?<![\\w’-])${w.replaceAll('·', '')}(?![\\w’-])`, 'i');
   function page(passage, words, held = []) {
@@ -136,7 +153,7 @@ const READING = (() => {
       if (as === 'board') html += `${boards++ ? '</section>' : ''}<section>`;
       const tag = TAGS[as] ?? 'p', words = s.map(t => `<span class="s" data-s="${n++}">${as === 'when' || as === 'timed' ? t.replace(/^(\w+:\d*)/, '<b>$1</b>') : TAGS[as] === 'h1' || TAGS[as] === 'h2' ? t : mark(t)}</span>`).join(' ');
       html += `<${tag}${TAGS[as] || as === 'p' ? '' : ` class="${as}"`}>${words}</${tag}>`;
-      if (as === 'title') html += `<div class="art">${passage.picture}</div>`;
+      if (as === 'title' && passage.picture) html += `<div class="art">${passage.picture}</div>`;
     }
     return `<article class="text ${passage.type} t-${passage.id}" lang="en-AU">${html}${open ? `</${open}>` : ''}${boards ? '</section>' : ''}</article>`;
   }
@@ -171,11 +188,16 @@ const READING = (() => {
     say();
     box.onscroll = say;
   }
+  // How much of the text is still to come: pages, as many as the bar needs to get to the end.
+  function pages(pane) {
+    const step = pane.clientHeight * .8, of = 1 + Math.max(0, Math.ceil((pane.scrollHeight - pane.clientHeight - 24) / step)), end = pane.scrollTop + pane.clientHeight > pane.scrollHeight - 24, now = end ? of : Math.min(of - 1, 1 + Math.floor((pane.scrollTop + 4) / step));
+    return { now, of, says: `Page ${now} of ${of}. ${end ? 'Back to the top ↑' : 'More ↓'}` };
+  }
   const turnPage = box => box.scrollTo({ top: atEnd(box) ? 0 : box.scrollTop + box.clientHeight * .8, behavior: 'smooth' });
 
   // One kind, in the same shape as the kinds in the maths files. codes: the Australian Curriculum (version 9).
   const KINDS = [{ id: 'reading', name: '阅读', codes: ['AC9E2LY05', 'AC9E3LY05', 'AC9E2LY03', 'AC9E3LY03', 'AC9E2LE03', 'AC9E3LA10', 'AC9E2LA03', 'AC9E3LA04', 'AC9E3LE04', 'AC9E2LY01'], topics: [...new Set([...Object.values(TOPICS), ...data.flatMap(t => t.ask.map(q => q.topic).filter(Boolean))])], make }];
-  return { TEXTS, EXAM, KINDS, make, ask, one, sitting, meaning, right, hint, nudge, told, page, parts, sentences, toTeach, fit, turnPage, WORDS, METHODS };
+  return { TEXTS, EXAM, SHORT, KINDS, make, ask, one, shortItem, sitting, meaning, right, hint, nudge, told, page, parts, sentences, toTeach, fit, pages, turnPage, WORDS, METHODS };
 })();
 
 if (typeof module !== 'undefined') module.exports = READING;

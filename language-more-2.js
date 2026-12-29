@@ -469,7 +469,25 @@ const LANGUAGE_MORE_2 = {
       The wind was so strong that it [blew|blue|blow] our blue tent into the lake. :: “Blew” is what the wind did. Blue is a colour.
       The twins could not decide [which|witch|with] hat to wear, so they each wore two. :: “Which” is for choosing. A witch has a broom.
       We had to [wait|weight|white] an hour before the scales could show the weight of the whale. :: To wait is to stay until something happens. Weight is how heavy it is.
-      The king could not [buy|by|bye] the painting because it was made by a mouse who would not sell it. :: You buy things with money.`)],
+      The king could not [buy|by|bye] the painting because it was made by a mouse who would not sell it. :: You buy things with money.
+      The neighbours painted [their|there|they’re] fence orange while we were away. :: The fence belongs to the neighbours, so we use “their”.
+      If [they’re|their|there] still asleep at ten, we will ring the big bell. :: x they are
+      Is [there|their|they’re] a reason why your bike is up in the tree? :: “Is there” asks if something is so.
+      The snake left [its|it’s|is] old skin beside the path and slid away. :: The skin belongs to the snake. “Its” has no apostrophe, just like “his”.
+      Take a jumper with you, because [it’s|its|is] much colder at the top. :: x it is
+      I am sure that [you’re|your|yours] the only person who saw the comet. :: x you are
+      You left [your|you’re|yours] glasses in the fridge, right behind the milk. :: The glasses belong to you, so we use “your”.
+      They must [have|of|off] walked for hours, because their boots were full of sand. :: “Must have” can sound like “must of”, but it is always “have”.
+      The boy [whose|who’s|who] boat sank swam back to the beach with his hat still on. :: The boat belongs to the boy, so we use “whose”.
+      The guide asked [who’s|whose|who] afraid of the dark before we went into the cave. :: x who is
+      My brother is taller [than|then|that] our front door, so he always has to bend down. :: We use “than” to compare two things.
+      Stir the paint slowly, and [then|than|when] add one drop of water. :: “Then” tells us what comes next.
+      A train [passed|past|pest] us, and every window had a dog looking out of it. :: “Passed” is what the train did.
+      We ran [past|passed|pest] the lion’s cage without looking back. :: “Past the cage” tells us where we ran.
+      Nobody wanted to [lose|loose|loss] the last game before the holidays. :: To lose is the opposite of to win.
+      The river goes [through|threw|though] the middle of the town and out to the sea. :: “Through” means in at one side and out at the other.
+      Tell me [which|witch|with] road goes to the lighthouse. :: “Which” is for choosing. A witch has a broom.
+      The bag of potatoes was [too|to|two] heavy, so we rolled it down the hill. :: “Too heavy” means more than we want.`)],
 };
 for (const [id, more] of Object.entries(LANGUAGE_MORE_2)) {
   if (typeof more[0] === 'string') (LANGUAGE_DATA_2[id] ??= []).push(...more);

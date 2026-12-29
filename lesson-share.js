@@ -468,7 +468,7 @@ if (typeof module !== 'undefined') {
       const show = `${progress}${prompt}${basket}${plates}${hint}${warn}`;
       const act = l.doneStep
         ? lessonGo
-        : `<p class="do-note">Drag onto a plate, or tap a plate to add one.</p>
+        : `<p class="do-note">Tap a plate to add one.</p>
            <button class="go" data-do="check">Check</button>`;
       return lessonPage(l.moves, show, act, 'lesson-share phase-together step-fill');
     }

@@ -341,7 +341,7 @@ const MATHS_2 = (() => {
     while (level === 3 && lead(values) < 6) values = draw(); // the highest column has to stand out without reading a number
     const i = int(rng, 0, n - 1), c = cats[i], v = values[i], theme2 = { fruit: 'fruit', pet: 'pet', sport: 'sport', day: 'day' }[theme.noun];
     if (level === 1 && roll < .5) { // one column does not match
-      const wrong = v + (v > 2 && rng() < .5 ? -1 : 1), drawn = values.map((x, k) => k === i ? wrong : x), tallied = rng() < .5, first = tell => (tallied ? tallyTable(theme, cats, values, tell) : pictograph(theme, cats, values, 1, tell));
+      const wrong = v + (v > 2 && rng() < .5 ? -1 : 1), drawn = values.map((x, k) => k === i ? wrong : x), tallied = rng() < .5 || Math.max(...values) > 6 /* a longer row of pictures makes the words too small next to the columns */, first = tell => (tallied ? tallyTable(theme, cats, values, tell) : pictograph(theme, cats, values, 1, tell));
       return { ...base, text: `Both displays should show the same numbers. Which column is wrong?`, picture: two(first([]), columns(theme, cats, drawn, 1)), ...pick(rng, cap(c), [...cats.filter(x => x !== c).map(x => [cap(x), `${cap(x)}: both displays show ${values[cats.indexOf(x)]}. That one is right.`]), ['No column is wrong', `Check ${cap(c)} again. One display shows ${v} and the other shows ${wrong}.`]]),
         steps: [`Read the same ${theme2} in both displays, one after the other.`, `${cap(c)}: the first one shows ${v}, but the column shows ${wrong}.`], explain: two(first([c]), columns(theme, cats, drawn, 1, [c])) };
     }

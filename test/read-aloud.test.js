@@ -144,7 +144,7 @@ test('reading words: 8, half of them silly, only sounds that were met or come fi
 
 test('how many are to go: every word that is still to read counts, everything else counts once', () => {
   const it = R.item('decode', child(5), seeded(3)), session = { pos: 0, items: [{ kind: 'math' }, it, { kind: 'aloud' }] };
-  assert.equal(session.items.length + R.extra(session), 10); session.pos = 1; it.got.push(true, true); assert.equal(session.items.length - session.pos + R.extra(session), 7);
+  assert.equal(session.items.length + R.extra(session), 11); it.ladder.done = true; assert.equal(session.items.length + R.extra(session), 10); session.pos = 1; it.got.push(true, true); // one more than before: the word that grows comes first assert.equal(session.items.length - session.pos + R.extra(session), 7);
   it.ok = true; assert.equal(R.extra(session), 0);
 });
 
