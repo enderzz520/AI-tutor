@@ -365,15 +365,15 @@ async function findStart(browser, engine, size, base) {
 async function readingHelp(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press, saved, layout, shot } = t;
   const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
-  const listen = () => page.evaluate(() => { window.spoken = []; window.said = []; speechSynthesis.speak = u => { spoken.push(u.text); said.push(u); }; }); // starts and ends when the check says so
-  const begin = () => page.evaluate(() => said[0].onstart()), end = () => page.evaluate(() => { const u = said.shift(); u.onend(); said[0]?.onstart(); });
+  const listen = () => page.evaluate(() => { window.spoken = []; window.said = []; speechSynthesis.speak = u => { spoken.push(u.text); said.push(u); }; Object.defineProperty(speechSynthesis, 'speaking', { get: () => said.length > 0, configurable: true }); }); // starts and ends when the check says so
+  const begin = () => page.evaluate(() => said[0].onstart()), end = async () => { if (await page.evaluate(() => { said.shift().onend(); return speaking.length > spoken.length; })) { await page.waitForFunction(() => said.length); await begin(); } }; // the next sentence comes after a short stop
   const bar = () => page.innerText('.listen'), now = () => page.evaluate(() => [...document.querySelectorAll('.pane .now')].map(s => +s.dataset.s));
   await t.edit("s.placement.done = true; s.reading.level = 3; s.reading.now = { id: 'emu', seed: 5, got: [] };");
   await press('[data-door=reading]'); await listen();
   const all = await page.evaluate(() => READING.sentences(readQuestion(current()).passage)), parts = await page.evaluate(() => READING.parts(readQuestion(current()).passage));
   assert.match(await bar(), /Hear it[^]*Read with me/);
   await press('[data-hear=hear]'); await begin();
-  assert.equal(await page.evaluate(() => spoken.length), parts[0].length); assert.deepEqual(await now(), [0]);
+  assert.deepEqual(await page.evaluate(() => [speaking.length, spoken.length]), [parts[0].length, 1]); assert.deepEqual(await now(), [0]);
   await layout('hearing the text'); await shot('reading-5-hear');
   for (const _ of parts[0]) await end();
   assert.match(await bar(), /Hear the next part/); assert.deepEqual(await now(), []);

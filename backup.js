@@ -69,7 +69,8 @@ const BACKUP = (() => {
   }
 
   // ---------- Out ----------
-  const text = ink => JSON.stringify({ ...JSON.parse(exportBackup(state)), missed: REPORT.bare(questions()), ...(ink?.length && { ink }) });
+  const text = ink => JSON.stringify({ ...JSON.parse(exportBackup(state)), missed: REPORT.bare(questions()), ...(ink?.length && { ink }), ...(typeof hero === 'string' && { hero }) });
+  const restoreHero = h => { if (typeof isHero === 'function' && isHero(h)) { hero = h; try { localStorage.setItem(HERO_KEY, h); } catch {} } };
   async function inkNow() {
     await saveInk();
     const keys = await inkStore('readonly', store => store.getAllKeys());
@@ -118,6 +119,7 @@ const BACKUP = (() => {
     state.parked = Object.fromEntries(Object.entries(old.parked).filter(([, s]) => stayed.includes(s)));
     saveNow();
     if (saveFailed) { state = old; tell('没能保存。现有记录没有改动。'); return; }
+    if (more.hero !== undefined) restoreHero(more.hero);
     if (more.missed) write('-missed', JSON.stringify(REPORT.take(questions(), more.missed)));
     broken = false;
     try { localStorage.removeItem(KEY + '-lost'); } catch {}
