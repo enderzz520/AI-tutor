@@ -134,7 +134,7 @@ test('NAPLAN: most to do first, and the speed is only told when there is enough 
   const few = { ...child, log: child.log.filter(e => e.date <= day(-28) || e.date > day(-9)) }; assert.equal(R.pace(few, DAY).why, 'few');
   assert.equal(R.pace(C.newState(), DAY).why, 'short');
   // By area: what is left over by the test is what the speed does not reach, no more and no less
-  const slow = structuredClone(child); let kept = 0; for (const e of slow.log) if (e.opened) e.opened = e.date > day(-28) ? e.opened.filter(() => kept++ < 2) : e.opened;
+  const slow = structuredClone(child); let kept = 0; for (const e of slow.log) if (e.opened) e.opened = e.date > day(-28) ? e.opened.filter(() => kept++ < 1) : e.opened; // one new point in four weeks. It was two: after twelve weeks this child has begun more now, and two are enough
   for (const q of [p, R.pace(slow, DAY)]) { const left = q.parts.reduce((n, a) => n + a.short, 0); assert.ok(Math.abs(left - Math.max(0, q.all - q.begun - q.fresh * q.months)) <= 5, `${left} left`); assert.ok(q.parts.every(a => a.short >= 0 && a.short <= a.none)); assert.ok(q.soon >= q.begun && q.soon <= q.all); }
   assert.ok(R.pace(slow, DAY).parts.some(a => a.short), 'a slow one does not get through');
   assert.equal(R.pace(child, '2028-03-01').then, R.pace(child, '2028-03-01').now ?? R.pace(child, '2028-03-01').then);

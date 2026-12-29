@@ -100,7 +100,7 @@ test('old records and old backups open with nothing lost, and count on the map',
   s.challenge.kinds.latin = { date: '2027-02-07', how: 'alone' }; // a thinking question and a hard one take turns: now it is the thinking question's
   C.startSession(s, '2027-02-08', seeded(1)); // the language day after it
   assert.ok(has('add20') && has('a2') && has('groupsPlus'), 'wrong comes first');
-  // Round five, two minutes less a day: a word that was right once can come a few days late. Two new words go first, for a child who spells well: that is worth more than the day it comes back on
+  // Round five: next to a text there are two pictures, two sums and the quick sums, so a word that was right once can come a few days late
   let back = home || has('home');
   for (const day of ['2027-02-08', '2027-02-09', '2027-02-10']) back ||= live(s, day, () => true, seeded(1)).items.some(i => i.id === 'home');
   assert.ok(back, 'the word that is due comes within four days');

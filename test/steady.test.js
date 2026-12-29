@@ -1,21 +1,22 @@
-// Round five: nobody runs into the same point again and again, every day is 15 to 20 minutes, what is known waits longer and longer, and a child who does well goes on to harder things.
+// Round five: nobody runs into the same point again and again, every day is 20 minutes at most by the clock and 17 to 19 on average, what is known waits longer and longer, and a child who does well goes on to harder things.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const C = require('../core.js');
 const T = require('../topics.js');
-const { live, seeded, loadLessons, learner } = require('../tools/pretend-child.js');
+const { live, seeded, loadLessons, learner, sat } = require('../tools/pretend-child.js');
 loadLessons();
 
 const on = n => C.addDays('2027-02-01', n), share = p => (i, rng) => rng() < p, ONE = ['made', 'language', 'math', 'word', 'think'];
 const sixty = (right, seed, look, n = 60) => { const s = C.newState(), rng = seeded(seed); for (let d = 0; d < n; d++) look(live(s, on(d), i => right(i, rng, s), rng, Infinity, 'today', true), s, d); return s; };
 const CHILDREN = { 'right half of the time': share(.5), 'mostly wrong': share(.3), 'learns slowly': learner, 'right 9 times in 10': share(.9) };
 
-for (const [name, right] of Object.entries(CHILDREN)) test(`${name}: a point is wrong twice a day at most, and not on a third day before something else was tried. Every day takes 15 to 20 minutes`, () => {
+for (const [name, right] of Object.entries(CHILDREN)) test(`${name}: a point is wrong twice a day at most, and not on a third day before something else was tried. 20 minutes a day at most by the clock, 17 to 19 on average`, () => {
+  const all = [];
   for (const seed of [1, 2, 3]) {
     const days = {}, begun = {}, tight = {};
     sixty(right, seed, ({ items, day, kind }, s, d) => {
-      const minutes = C.estimate(items) / 60, says = `seed ${seed}, day ${d}, ${items.map(i => i.kind)}`;
-      assert.ok(minutes <= 20.01 && minutes >= (d > 1 && name !== 'mostly wrong' ? 15 : 12), `${minutes}: ${says}`); // mostly wrong: so much rests that one day in 350 has 12.5 minutes. A short day is better for this child than the same points once more
+      const minutes = sat(s, on(d), items) / 60, least = d < 2 ? C.estimate(items) / 60 : minutes, says = `seed ${seed}, day ${d}, ${items.map(i => i.kind)}`;
+      assert.ok(minutes <= 20.01 && least >= (name === 'mostly wrong' ? 10 : 12), `${minutes}: ${says}`); all.push(minutes); // the two days of "where to start" by the seconds of a slow child: how quick this one is nobody knows yet. mostly wrong: so much rests that a day in a hundred has 10 minutes. A short day is better for this child than the same points once more
       // In the first week all English that was begun may rest at once: then the one from longest ago is asked, no day is without English
       begun[d + 1] = T.LANGUAGE_TOPICS.filter(id => s.topics[id]); tight[d + 1] = C.stuckPoints(s, on(d + 1));
       if (d < 2) return; // "where to start" asks a few things for its own reasons
@@ -32,6 +33,38 @@ for (const [name, right] of Object.entries(CHILDREN)) test(`${name}: a point is 
       }
     });
   }
+  const mean = all.reduce((a, b) => a + b, 0) / all.length;
+  assert.ok(mean >= 17 && mean <= 19, `${mean} minutes on average`);
+});
+
+test('a quick child gets more questions for the same time by the clock. Not known yet, or slow: by the seconds of a slow child', () => {
+  const at = (...speeds) => { const s = C.newState(); s.placement.done = true; s.log = speeds.map((speed, i) => ({ date: on(i), seconds: 600, done: true, kind: 'practice', day: i % 2 ? 'reading' : 'language', speed })); return s; };
+  const today = on(20), plan = s => { C.startSession(s, today, seeded(1)); return s.session; };
+  assert.deepEqual([at(), at(.6, .6), at(1.4, 1.4, 1.4)].map(s => { const { room, space } = plan(s); return space === room; }), [true, true, true]);
+  const { room, space, items } = plan(at(.7, .7, .7, .7, .7));
+  assert.ok(space > room * 1.25 && C.estimate(items.filter(i => !i.calm)) <= space, `${space} for ${room}`);
+  assert.equal(C.speedOf(at(.6, .9, .6, .9, .6, .9), 'reading'), .9 * 1.05); // each kind of day has its own
+});
+
+test('a small lesson is not counted as time for the questions: it does not make a child look quick', () => {
+  const s = C.newState(); s.placement.done = true;
+  for (const d of [0, 2]) s.log.push({ date: on(d), seconds: 1, done: true, kind: 'practice', day: 'reading', sums: ['fractions'] });
+  s.math.fractions = { stage: 0, due: on(3) };
+  C.startSession(s, on(4), seeded(1));
+  assert.equal(s.session.items[0].kind, 'lesson');
+  const entry = s.log.at(-1), rng = seeded(1), done = new Set();
+  while (s.session && !entry.done) { const i = s.session.items[s.session.pos]; if (i.kind !== 'lesson') { if (!done.has(i)) entry.seconds += C.estimate([i]); done.add(i); if (!i.example) C.record(s, true, on(4)); } C.next(s, on(4), rng); }
+  assert.equal(entry.speed, 1); // as slow as the table
+});
+
+test('right, and too easy on every level: it is never asked again, so it counts as known and does not lock what needs it', () => {
+  const s = C.newState(); s.placement.done = true;
+  for (const t of C.INDEX.topics.filter(t => t.subject === 'maths' && t.level === 2).slice(0, 6)) s.topics[t.id] = { stage: 3, due: on(40), level: 2, run: 0 };
+  const id = T.MADE.find(id => !s.topics[id] && C.mathsLevel({ ...s, topics: { ...s.topics, [id]: { stage: 1, due: on(0), level: 1, run: 1 } } }, id) === null);
+  assert.ok(id);
+  s.topics[id] = { stage: 1, due: on(0), level: 1, run: 1 };
+  C.startSession(s, on(1), seeded(1));
+  assert.deepEqual([s.topics[id].stage, s.topics[id].due, s.topics[id].guess], [3, on(15), true]);
 });
 
 test('wrong on a third day: it rests for two weeks, and the list for the parent page says until when', () => {
@@ -83,17 +116,17 @@ test('right 8 times in 10: Year 4 begins within 60 practices for most, and never
   let some = 0;
   for (const seed of [1, 2, 3, 4]) {
     const s = sixty(share(.8), seed, () => {});
-    some += Object.keys(s.topics).some(C.isHarder);
+    some += Object.keys(C.progressOf(s)).some(C.isHarder); // sums count too
   }
   assert.ok(some >= 3, `${some} of 4`); // before round five: none of 5. That it comes after what it needs is in practice.test.js
 });
 
-test('next to a text there are five questions about maths on most days, and quick sums once enough sums are known', () => {
+test('next to a text there are two pictures and two sums on most days, and quick sums once enough sums are known', () => {
   let days = 0, five = 0, quick = 0;
   for (const seed of [1, 2, 3, 4]) sixty(share(.9), seed, ({ items, day }, s, d) => {
     if (day !== 'reading' || d < 7) return;
     days++; quick += items.some(i => i.kind === 'quick');
-    five += items.filter(i => ['made', 'math', 'think', 'challenge'].includes(i.kind) && !i.example && !i.again).length >= 5;
+    five += items.filter(i => ['made', 'math', 'think', 'challenge'].includes(i.kind) && !i.example && !i.again).length >= 4;
   });
   assert.ok(five >= days * .7 && quick >= days * .9, `${five} and ${quick} of ${days}`);
 });

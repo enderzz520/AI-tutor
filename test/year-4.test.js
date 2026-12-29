@@ -58,9 +58,9 @@ test('always right: Year 2 has begun by day 60, Year 4 begins by day 62 and all 
   for (const { left, last } of longer) { assert.ok(last[4] > 14 && last[4] <= 62, `day ${last[4]}`); assert.deepEqual([left[2], left[3]], [0, 0], 'all open on day 90'); }
   for (const r of runs['常错']) assert.ok(!r.last[4] && !YEAR_4.some(id => r.state.topics[id]) && !r.state.math.times6to9);
 });
-test('60 days, 80 % right: the ten Year 2 points that the most others build on have begun, 7 at least for every child', () => {
+test('60 days, 80 % right: the ten Year 2 points that the most others build on have begun, 8 at least for every child', () => {
   const after = id => Object.keys(M.chain(C.INDEX, id, 'after')).length, ten = [...T.COVERED].filter(id => level(id) === 2).sort((a, b) => after(b) - after(a)).slice(0, 10);
-  for (const { state } of runs['八成对']) { const p = C.progressOf(state), known = M.assumed(C.INDEX, p); assert.ok(ten.filter(id => p[id] || known.has(id)).length >= 7); } // it was 8. Round five: days are two minutes shorter, and splitting shapes comes last
+  for (const { state } of runs['八成对']) { const p = C.progressOf(state), known = M.assumed(C.INDEX, p); assert.ok(ten.filter(id => p[id] || known.has(id)).length >= 8); }
 });
 test('no new Year 4 point before all of Year 2 in maths has begun, and one that has begun stays. English does not matter', () => {
   const early = [...T.COVERED].filter(id => level(id) === 2 && T.MADE.includes(id) && !C.SKILL_IDS.some(k => T.SKILL_TOPIC[k] === id) && !Object.keys(M.chain(C.INDEX, id, 'after')).length);

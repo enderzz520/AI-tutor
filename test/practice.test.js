@@ -153,17 +153,17 @@ function checkDay(old, s, today) {
   const pace = C.newTopics(old), weak = C.struggles(old), harder = id => C.INDEX.byId[id]?.level === 4;
   const { items } = s.session, { day } = s.log.at(-1), real = items.filter(i => !i.example && !i.extra), of = k => real.filter(i => i.kind === k), ids = k => [...new Set(of(k).map(i => i.id))];
   // Writing, a story, reading aloud or reading words may come at the end, on its own
-  const calm = items.filter(i => i.calm), [end] = calm, { room } = s.session, more = Math.max(0, pace - 2) + Number(weak), spent = C.estimate(items.filter(i => !i.calm)), first = old.log.some(e => e.kind === 'check' && e.date === today);
+  const calm = items.filter(i => i.calm), [end] = calm, { room, space } = s.session, more = Math.max(0, pace - 2) + Math.max(0, Math.ceil((space - room) / 75)) + Number(weak), spent = C.estimate(items.filter(i => !i.calm)), first = old.log.some(e => e.kind === 'check' && e.date === today);
   assert.ok(calm.length <= 1 && (!end || items.at(-1) === end));
-  // Round five: a day is planned by the seconds of a slow child, for every child, and is 20 minutes at most with what comes at its end
-  assert.ok(spent <= room && room + C.estimate(calm) <= C.TODAY_SECONDS && C.TODAY_SECONDS < C.MOST_SECONDS, `${spent} seconds on a ${day} day, ${room}`);
+  // Space is the time of the questions for a child who needs all the seconds of SECONDS, room the time on the clock
+  assert.ok(spent <= space && room + C.estimate(calm) <= C.TODAY_SECONDS && C.TODAY_SECONDS < C.MOST_SECONDS, `${spent} seconds on a ${day} day, ${space}`);
   if (first) assert.ok(day === 'language' && spent <= 8 * 60 && !end && !of('challenge').length, 'the first one is short and has no text');
   // Challenge questions of a level that is open and not too soon after the last one: one a day, and none while the basics are still wrong. The thinking question takes turns with it, or comes when none is ready. Both make room when the day is full.
   const { level, kinds } = old.challenge, open = T.CHALLENGES.filter(k => k.hard <= level).map(k => k.id), rest = id => kinds[id] ? C.addDays(kinds[id].date, C.CHALLENGE_GAP[kinds[id].how]) : '';
   const anyReady = open.some(id => rest(id) <= today);
   const hard = first ? 0 : C.puzzlesToday(old, today), thinks = day === 'language' && C.thinkTurn(old, today); // on language days they take turns, but not for a child who has a hard time
   // At the very end one of two picture questions with the same words may go (maths-sitting.js): 75 seconds are free then
-  const packed = spent > room - 65 - 120 - 75, want = Math.min(thinks ? 0 : hard, open.filter(id => rest(id) <= today).length), got = of('challenge').length;
+  const packed = spent > space - 65 - 120 - 75, want = Math.min(thinks ? 0 : hard, open.filter(id => rest(id) <= today).length), got = of('challenge').length;
   assert.ok(got === want || !got && packed, `${got} challenge questions, not ${want}`);
   for (const { id } of of('challenge')) assert.ok(open.includes(id) && rest(id) <= today, `${id} came too soon`);
   assert.ok(of('think').length <= 1 && (of('think').length || first || got || packed || C.THINK_IDS.some(id => C.stuckPoints(old, today).has(T.THINK_TOPIC[id]))), 'no thinking question'); // round five: a kind that was wrong on two days rests
@@ -187,7 +187,7 @@ function checkDay(old, s, today) {
     else assert.ok(Object.entries(old.reading.texts).every(([x, t]) => T.TEXTS[x][0] === 4 && old.reading.level < 4 || t.date >= old.reading.texts[id].date), 'the one from longest ago');
   } else {
     // More pictures only when more points may begin. Less of the rest when something long comes at the end: no words and no dictation next to writing
-    const pictures = of('made').length + items.filter(i => i.reason).length, english = of('language').length, full = spent > room - 65 - 160 || C.stuckPoints(old, today).size > 9; // round five: much of it rests for a child who gets everything wrong
+    const pictures = of('made').length + items.filter(i => i.reason).length, english = of('language').length, full = spent > space - 65 - 160 || C.stuckPoints(old, today).size > 9; // round five: much of it rests for a child who gets everything wrong
     assert.ok(english <= 5 && english >= (full ? 1 : 2) && of('made').length <= 3 + more && pictures >= (full ? 1 : 2), `${pictures} ${english}`);
     if (end?.kind === 'writing') assert.ok(!of('dict').length); else assert.ok(first || full || of('dict').length, 'no dictation');
     // No sentence twice in a day, not in the dictation either
