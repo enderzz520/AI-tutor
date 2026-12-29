@@ -1,7 +1,7 @@
 // The monthly test on the screen. The child comes here from the card on the home page (exam-book.js), a grown-up from the parent page to see old questions again.
 // exam.html?sample is for looking only: it does the papers with a sheet of its own, shows the score, and shows two made-up tests next to each other.
 const app = document.getElementById('app');
-const HERO = '<img class="hero" src="art/hero-smarthog.webp" alt="" draggable="false">';
+const HERO = `<img class="hero" src="art/hero-${['rosebud', 'lucy', 'marble'].find(h => { try { return localStorage.getItem('ai-tutor-hero') === h; } catch {} }) ?? 'smarthog'}.webp" alt="" draggable="false">`; // the friend that was picked on the home page
 const NAMED = { maths: ['Day 1', 'Maths', '数学'], language: ['Day 2', 'Language', '语言'], reading: ['Day 3', 'Reading', '阅读'] };
 const SAMPLE = location.search === '?sample', SAMPLE_KEY = 'ai-tutor-exam-sample', KEY = 'ai-tutor';
 const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };

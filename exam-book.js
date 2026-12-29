@@ -56,7 +56,10 @@ const EXAM_BOOK = (() => {
 const EXAM_NAMES = { maths: ['Maths', '数学'], language: ['Language', '语言'], reading: ['Reading', '阅读'] };
 function examCard() {
   if (!EXAM_BOOK.isOn(state, today())) return '';
-  const test = EXAM.open(state.exam), did = p => test?.parts[p].done, count = EXAM.PARTS.filter(did).length, enough = EXAM.PARTS.some(p => test?.parts[p].date === today());
+  // Before Today it waits, out of sight. Not when a grown-up said now, and not a paper that is half done
+  const test = EXAM.open(state.exam), begun = test ? EXAM.PARTS.some(p => !test.parts[p].done && test.parts[p].given.some(g => g !== null)) : state.exam.open;
+  if (homePlan().first && !begun) return '';
+  const did = p => test?.parts[p].done, count = EXAM.PARTS.filter(did).length, enough = EXAM.PARTS.some(p => test?.parts[p].date === today());
   return `<button class="exam-card" data-do="exam"><span><b>Three short tests</b><small>${enough ? 'One is done today. The next one is for tomorrow.' : count ? `${count} of 3 done. ${homePlan().first ? 'After Today, do the next one.' : 'Now do the next one.'}` : `${homePlan().first ? 'After Today, do one.' : 'Now do one.'} Take your time.`}</small></span>
     <span class="papers">${EXAM.PARTS.map(p => `<span class="${did(p) ? 'did' : ''}">${did(p) ? '<i role="img" aria-label="done">✓</i> ' : ''}${EXAM_NAMES[p][0]}</span>`).join('')}</span></button>`;
 }
@@ -66,7 +69,7 @@ const examEscape = text => text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&l
 const examSay = c => !c ? '题型改过，不能比' : !c.parts.length ? '' : { up: '进步', down: '比上次少', same: '差不多' }[c.total.say];
 function examParent() {
   const { exam } = state, now = today(), test = EXAM.open(exam), on = EXAM_BOOK.isOn(state, now), day = EXAM_BOOK.due(state);
-  const when = on ? `首页上已经有小考的卡片，三张卷做完了 ${test ? EXAM.PARTS.filter(p => test.parts[p].done).length : 0} 张。`
+  const when = on ? `首页上${homePlan().first ? '做完 Today 就会有' : '已经有'}小考的卡片，三张卷做完了 ${test ? EXAM.PARTS.filter(p => test.parts[p].done).length : 0} 张。`
     : exam.later > now ? `推迟了，${exam.later} 再出现。` : day ? `下一次 ${day} 出现在首页。` : '第一次在找起点做完、又练过 3 天以后出现。';
   const scores = exam.tests.map(t => ({ t, score: EXAM.score(t) })).filter(x => x.score.of);
   return `<p>${when}</p><p>每次三张小卷：数学、语言、阅读，一天最多做一张，每张大约 ${EXAM.MINUTES} 分钟。不强迫，Today 照常能做。</p>
