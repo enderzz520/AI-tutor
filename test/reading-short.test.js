@@ -131,11 +131,24 @@ test('the names in the short reads are from the list, and nothing on the page of
   for (const t of READING.SHORT) assert.ok(!/level|Year \d/i.test(plain(READING.page(t))), t.id);
 });
 
-test('the bar under the text says how much is still to come', () => {
-  const pane = (scrollTop, scrollHeight = 2000, clientHeight = 500) => READING.pages({ scrollTop, scrollHeight, clientHeight });
-  assert.deepEqual([0, 400, 800, 1200, 1500].map(y => pane(y).now), [1, 2, 3, 4, 5]);
-  assert.ok(pane(0).says === 'Page 1 of 5. More ↓' && pane(1500).says === 'Page 5 of 5. Back to the top ↑');
-  assert.deepEqual([pane(0, 500).now, pane(0, 500).of], [1, 1]);
+test('the bar under the text counts the pages, a page begins at a line that was not whole before, and a hint changes nothing', () => {
+  const pane = (scrollTop, lines = 50, clientHeight = 500) => ({ scrollTop, scrollHeight: lines * 40, clientHeight, getBoundingClientRect: () => ({ top: 0 }), querySelectorAll: () => Array.from({ length: lines }, (_, i) => ({ getClientRects: () => [{ top: i * 40 + 6 - scrollTop, bottom: i * 40 + 36 - scrollTop }] })) });
+  const says = y => READING.pages(pane(y)).says;
+  assert.ok(says(0) === 'Page 1 of 5. More ↓' && says(1500) === 'Page 5 of 5. Back to the top ↑');
+  assert.deepEqual([READING.pages(pane(0, 10)).now, READING.pages(pane(0, 10)).of], [1, 1]);
+  for (const y of [0, 480, 960]) assert.equal(READING.lineAt(pane(y), y + 10), y, 'a line begins there');
+});
+
+test('two wrong answers: one question of the same kind about another short read, and it leaves the records alone', () => {
+  for (const t of READING.TEXTS) for (const [n, q] of LONG.find(x => x.id === t.id).ask.entries()) { const more = READING.like({ id: t.id, n }, [], seeded(n)); assert.ok(more && more.about === q.kind && more.of === 1 && C.readQuestion(more).kind === q.kind, `${t.id} ${n}`); }
+  const s = child(2), item = { ...begin(s), kind: 'read', id: 'boats', n: 0, ok: false, missed: 1, missedAgain: 2, done: true };
+  s.session.items = [item]; C.next(s, START, seeded(1));
+  const more = s.session.items[1], was = structuredClone(s.reading), topics = structuredClone(s.topics);
+  assert.ok(more.again && more.kind === 'short');
+  C.record(s, true, START);
+  assert.deepEqual([s.reading, s.topics], [was, topics]);
+  assert.deepEqual(C.importBackup(C.exportBackup(s)).log, s.log);
+  C.next(s, START, seeded(1)); assert.ok(!s.session);
 });
 
 test('“How to answer”: a step only says what its text says', () => {

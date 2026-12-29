@@ -31,7 +31,8 @@ const READING = (() => {
   const METHODS = typeof module !== 'undefined' ? require('./reading-methods.js') : typeof READING_METHODS === 'undefined' ? {} : READING_METHODS;
   const { READING_NUDGES: NUDGES, READING_NUDGES_ANY: ANY, READING_LOOK: LOOK } = typeof module !== 'undefined' ? require('./reading-nudges.js') : typeof READING_NUDGES === 'undefined' ? { READING_NUDGES: {}, READING_NUDGES_ANY: { tap: {} }, READING_LOOK: {} } : { READING_NUDGES, READING_NUDGES_ANY, READING_LOOK };
   const exam = typeof module !== 'undefined' ? require('./reading-data-exam.js') : typeof READING_TEXTS_EXAM === 'undefined' ? [] : READING_TEXTS_EXAM;
-  const short = typeof module !== 'undefined' ? require('./reading-short.js') : typeof READING_SHORT === 'undefined' ? [] : READING_SHORT;
+  const AGAIN = typeof module !== 'undefined' ? require('./reading-again.js') : typeof READING_AGAIN === 'undefined' ? {} : READING_AGAIN;
+  const short = (typeof module !== 'undefined' ? require('./reading-short.js') : typeof READING_SHORT === 'undefined' ? [] : READING_SHORT).map(t => ({ ...t, ask: [...t.ask, ...(AGAIN[t.id] ?? [])] })), SHORT_ASKS = 2; // the others are only for like()
   const art = typeof module !== 'undefined' ? { ...require('./reading-art.js'), ...require('./reading-art-2.js') } : { ...READING_ART, ...(typeof READING_ART_2 === 'undefined' ? {} : READING_ART_2) };
   const range = n => Array.from({ length: n }, (_, i) => i);
   function shuffle(rng, list) {
@@ -72,7 +73,14 @@ const READING = (() => {
     const left = SHORT.filter(t => t.level <= level && !read[t.id]), top = Math.max(...left.map(t => t.level)), some = left.filter(t => t.level === top);
     if (!some.length) return null;
     const { id } = some[Math.floor(rng() * some.length)], seed = Math.floor(rng() * 1e9), { topic, kind } = one(id, 0, rng);
-    return { kind: 'short', id, n: 0, at: 0, of: source(id).ask.length, seed, topic, about: kind, got: [] };
+    return { kind: 'short', id, n: 0, at: 0, of: SHORT_ASKS, seed, topic, about: kind, got: [] };
+  }
+  // After two wrong answers: one question of the same kind about a short read, as near to the level of the text as there is. Not about a text of this sitting (items). It says what an item of kind 'short' says, with one question.
+  function like({ id, n }, items, rng = Math.random) {
+    const { level, ask } = source(id), kind = ask[n].kind, some = short.flatMap(t => t.level > level || items.some(i => i.id === t.id) ? [] : t.ask.flatMap((q, n) => q.kind === kind ? [{ id: t.id, n, level: t.level }] : []));
+    if (!some.length) return null;
+    const near = shuffle(rng, some).sort((a, b) => b.level - a.level).slice(0, 6), one = near[Math.floor(rng() * near.length)], seed = Math.floor(rng() * 1e9);
+    return { kind: 'short', id: one.id, n: one.n, at: 0, of: 1, seed, topic: question(SHORT.find(t => t.id === one.id), source(one.id).ask[one.n], rng).topic, about: kind, got: [], again: true };
   }
   // Which questions one sitting has: size of them, in the order of the data. Always one about a word and one to find, and at the first two levels one to put in order when there is one.
   // Three times out of four there is only one question to tap a sentence, and more only when nothing else is left. The fourth time gives every question its turn.
@@ -203,16 +211,47 @@ const READING = (() => {
     say();
     box.onscroll = say;
   }
-  // How much of the text is still to come: pages, as many as the bar needs to get to the end.
+  // The lines of the text, and its pictures: [top, bottom] in the scrolled box. What stands side by side is one.
+  function rows(pane) {
+    const off = pane.scrollTop - pane.getBoundingClientRect().top, out = [];
+    for (const [top, bottom] of [...pane.querySelectorAll('.s, .art')].flatMap(e => [...e.getClientRects()]).map(r => [r.top + off, r.bottom + off]).sort((a, b) => a[0] - b[0])) {
+      const last = out.at(-1);
+      if (last && top < last[1] - (bottom - top) * .35) last[1] = Math.max(last[1], bottom); else out.push([top, bottom]);
+    }
+    return out;
+  }
+  // Where every page of the text begins: at the first line that was not whole on the page before. The last page is full, so it can begin with lines that were there already.
+  function starts(pane, all = rows(pane)) {
+    const height = pane.clientHeight, lines = all.map(r => r[0] - 6), most = pane.scrollHeight - height, out = [0];
+    while (all.length && all.at(-1)[1] > out.at(-1) + height) {
+      const at = out.at(-1), cut = all.findIndex(r => r[1] > at + height), next = lines[cut] > at + height * .3 ? lines[cut] : at + height * .8;
+      out.push(next < most ? next : lines.findLast(top => top <= most && top > at) ?? most);
+      if (next >= most) break;
+    }
+    return out;
+  }
+  const textEnds = pane => { const last = rows(pane).at(-1); return !last || last[1] <= pane.scrollTop + pane.clientHeight; };
   function pages(pane) {
-    const step = pane.clientHeight * .8, of = 1 + Math.max(0, Math.ceil((pane.scrollHeight - pane.clientHeight - 24) / step)), end = pane.scrollTop + pane.clientHeight > pane.scrollHeight - 24, now = end ? of : Math.min(of - 1, 1 + Math.floor((pane.scrollTop + 4) / step));
+    const list = starts(pane), of = list.length, end = textEnds(pane), now = end ? of : Math.min(Math.max(1, of - 1), list.filter(top => top <= pane.scrollTop + 4).length);
     return { now, of, says: `Page ${now} of ${of}. ${end ? 'Back to the top ↑' : 'More ↓'}` };
   }
-  const turnPage = box => box.scrollTo({ top: atEnd(box) ? 0 : box.scrollTop + box.clientHeight * .8, behavior: 'smooth' });
+  const turnPage = box => box.scrollTo({ top: !box.matches('.pane') ? atEnd(box) ? 0 : box.scrollTop + box.clientHeight * .8 : textEnds(box) ? 0 : starts(box).find(top => top > box.scrollTop + 4) ?? box.scrollHeight, behavior: 'smooth' });
+  // The top of the line at this height, so that a page never begins in the middle of one
+  const lineAt = (pane, top) => rows(pane).findLast(r => r[0] - 6 <= top)?.[0] - 6 || 0;
+  // A line that is only half on the page is not shown until it is whole. Called after every scroll; it waits until the text stands still.
+  let still = 0;
+  function whole(pane) {
+    clearTimeout(still);
+    pane.style.clipPath = '';
+    still = setTimeout(() => {
+      const end = pane.scrollTop + pane.clientHeight, cut = rows(pane).find(r => r[0] < end && r[1] > end);
+      if (cut && end - cut[0] < pane.clientHeight * .3) pane.style.clipPath = `inset(0 0 ${Math.ceil(end - cut[0])}px 0)`;
+    }, 120);
+  }
 
   // One kind, in the same shape as the kinds in the maths files. codes: the Australian Curriculum (version 9).
   const KINDS = [{ id: 'reading', name: '阅读', codes: ['AC9E2LY05', 'AC9E3LY05', 'AC9E2LY03', 'AC9E3LY03', 'AC9E2LE03', 'AC9E3LA10', 'AC9E2LA03', 'AC9E3LA04', 'AC9E3LE04', 'AC9E2LY01'], topics: [...new Set([...Object.values(TOPICS), ...data.flatMap(t => t.ask.map(q => q.topic).filter(Boolean))])], make }];
-  return { TEXTS, EXAM, SHORT, KINDS, make, ask, one, shortItem, sitting, meaning, right, places, turn, turns, hint, nudge, told, page, parts, sentences, toTeach, fit, pages, turnPage, WORDS, METHODS };
+  return { TEXTS, EXAM, SHORT, KINDS, make, ask, one, shortItem, like, sitting, meaning, right, places, turn, turns, hint, nudge, told, page, parts, sentences, toTeach, fit, pages, turnPage, lineAt, whole, WORDS, METHODS };
 })();
 
 if (typeof module !== 'undefined') module.exports = READING;
