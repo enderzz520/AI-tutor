@@ -121,7 +121,7 @@ function retellView(item) {
     <div class="paper"><div class="pane" tabindex="0" role="region" aria-label="The text" data-text="${item.id}">${READING.page(passage)}</div><button class="more" data-more>More ↓</button></div>
     <div class="side"><section class="ask"><p class="question">Tell a grown-up about this text. Use your own words.</p><p class="how">Tap what you have told.</p>
       <div class="options">${TELL[tellKind(passage.type)].map((t, i) => `<button data-told="${i}" aria-pressed="false"><span class="turn"></span>${cap(t)}</button>`).join('')}</div></section><button class="more" data-more="ask" hidden></button>
-      <div class="foot"><button class="go" data-do="next">Next</button></div></div></div>`;
+      <div class="foot">${readNext(item)}</div></div></div>`;
 }
 
 document.addEventListener('click', e => {

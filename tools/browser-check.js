@@ -258,7 +258,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
       if (order) { await tap(`[data-pick="${order.findIndex((w, i) => (w === 0) === right && !(q.trying && i === q.given))}"]`); return tap('[data-do=check]'); }
       if (q.read) {
         const { answer, order, choices, all } = q.read, other = [0, 1, 2, 3, 4].find(i => i !== answer && i !== q.missed && i !== q.missedAgain && i < (choices ?? all));
-        if (order) for (const i of right ? answer : [...answer].reverse()) await tap(`[data-turn="${i}"]`);
+        if (order) for (const i of right ? answer : [...answer].reverse()) { if (await page.locator(`[data-turn="${i}"]`).isEnabled()) await tap(`[data-turn="${i}"]`); } // what was right last time stays
         else await tap(choices ? `[data-choice="${right ? answer : other}"]` : `.pane .s[data-s="${right ? answer : other}"]`);
       } else if (q.type) for (const key of q.choices[right ? q.answer : (q.answer + 1) % q.choices.length].text) await tap(`[data-press="${key === ' ' ? 'space' : key.toLowerCase()}"]`); // an English question that is typed: the keys are small letters
       else if (q.choices) await tap(`[data-pick="${right ? q.answer : (q.answer + (q.trying ? 2 : 1)) % q.choices.length}"]`);
@@ -438,7 +438,14 @@ async function readingHelp(browser, engine, size, base) {
   await more.page.evaluate(() => { document.querySelector('.pane').scrollTop = 0; }); await more.step(false); assert.ok(await seen(), 'a wrong answer goes there, too'); assert.equal(await more.page.locator('.pane .lit').count(), 0);
   for (let i = 0; i < 4 && !await more.page.locator('[data-told]').count(); i++) await more.step(true);
   assert.equal(await more.page.locator('[data-told]').count(), 3); await more.page.tap('[data-told="1"]'); assert.equal(await more.page.getAttribute('[data-told="1"]', 'aria-pressed'), 'true'); await more.shot('reading-11-tell'); await more.layout('tell a grown-up');
-  const told = (await more.saved()).reading; assert.equal(Object.keys(told.texts).length, 4); await more.press('[data-do=next]'); assert.equal(await more.page.locator('[data-told]').count(), 0); assert.deepEqual((await more.saved()).reading, told);
+  const told = (await more.saved()).reading; assert.equal(Object.keys(told.texts).length, 4);
+  // The next text comes from here, not by way of the home page. Then an order that is wrong: the wrong ones are marked, the right one stays
+  await more.press('[data-do=another]'); assert.equal(await more.page.locator('[data-told]').count(), 0); assert.match(await more.page.innerText('.part'), /Question 1 of/);
+  const on = await more.saved(); assert.deepEqual(on.reading.texts, told.texts); assert.ok(on.reading.now.id !== 'flydoc'); assert.deepEqual(on.log.slice(-2).map(e => [e.door, e.done]), [['reading', true], ['reading', false]]);
+  await more.edit("s.session = null; s.reading.now = { id: 'wombat', seed: 5, got: [], asks: [5] };"); await more.press('[data-door=reading]'); await more.step(false);
+  assert.deepEqual([await more.page.locator('.turns .moved').count(), await more.page.locator('.turns .right:disabled').count(), await more.page.locator('.pane .lit').count()], [2, 1, 0]);
+  assert.match(await more.page.innerText('.look'), /^The orange ones are in the wrong place\./); await more.layout('an order, the wrong ones marked'); await more.shot('reading-12-order');
+  await more.step(false); assert.ok(await more.page.locator('.pane .lit').count()); await more.step(true); assert.match(await more.page.innerText('.verdict'), /^Yes/); await more.layout('read another'); assert.equal(await more.page.locator('[data-do=another]').count(), 1);
   // A short read: two questions in one place on the road
   await more.page.evaluate(() => { state.session = { date: today(), door: 'today', at: 0, kind: 'practice', pos: 0, items: [READING.shortItem(state, () => .5)] }; state.log.push({ date: today(), seconds: 0, done: false, kind: 'practice' }); screen = 'work'; freshPick(current()); render(); });
   assert.match(await more.page.innerText('.part'), /Question 1 of 2/); await more.layout('short read'); await more.step(true); await more.step(true);
@@ -477,7 +484,7 @@ async function readingDay(browser, engine, size, base) {
     assert.equal(await page.innerText('.verdict'), 'Not yet.'); assert.equal(await page.locator('.pane .lit').count(), 0, 'a hint, and nothing is lit yet'); await layout(`reading ${n} hint`);
     if (!looked) await shot('reading-2-hint');
     if (n === 3) { await t.step(true); assert.match(await page.innerText('.verdict'), /^Yes, that is right/); await t.step(true); continue; } // right at the second try
-    await t.step(false); assert.equal(await page.innerText('.verdict'), 'Not yet.'); assert.ok(await page.locator('.pane .lit').count(), 'the proof is lit'); assert.match(await page.innerText('.look'), /yellow part/);
+    await t.step(false); assert.equal(await page.innerText('.verdict'), 'Not yet.'); assert.ok(await page.locator('.pane .lit').count(), 'the proof is lit'); assert.match(await page.textContent('.look'), /yellow part/); // what is wrong with the choice comes first, so this can be behind Show me more
     assert.equal(await page.locator('[data-do=next]').count(), 0);
     await page.waitForFunction(() => { const p = document.querySelector('.pane').getBoundingClientRect(), l = document.querySelector('.lit').getBoundingClientRect(); return l.bottom > p.top && l.top < p.bottom; }, null, { timeout: 4000 }).catch(async () => assert.fail('the lit part cannot be seen: ' + await page.evaluate(() => JSON.stringify([current().id, current().n, document.querySelector('.pane').scrollTop, [...document.querySelectorAll('.lit')].map(l => [l.getBoundingClientRect().top, l.textContent])]))));
     await layout(`reading ${n} not yet`);

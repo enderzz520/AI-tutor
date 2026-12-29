@@ -319,7 +319,7 @@ const READING_TEXTS_EXAM = [
       wrong: [['what cats look for at night', 'The text does not tell us what the cat was doing there.'], ['which cats have green eyes', 'It only tells us about green lights.'], ['why cars have bright lights', 'A car comes around the corner, but the text does not tell us about its lights.']],
       why: 'The mirror sends the light back, and that is what we see.' },
     { kind: 'word', late: true, word: 'hits', ask: '“Light goes in, hits the mirror and comes out again.” What does “hits” mean here?', right: 'gets to', proof: ['Light goes in, hits the mirror'],
-      wrong: [['breaks', 'Is the mirror still there afterwards? What does the light do next?'], ['is angry with', 'A person may hit somebody in anger. But can light be angry?'], ['sings to', 'A song can be a hit. But can light sing?']],
+      wrong: [['breaks', 'Is the mirror still there afterwards? What does the light do next?'], ['is angry with', 'A person may hit somebody in anger. But can light be angry?'], ['is liked by many', 'A song can be a hit. But what does the light do at the mirror?']],
       why: 'The light goes into the eye until it gets to the mirror. Then it turns back.' },
   ] },
 
@@ -577,7 +577,7 @@ const READING_TEXTS_EXAM = [
     { kind: 'word', ask: '“That was music to his teacher’s ears.” What does this mean here?', right: 'She was happy to hear it.', proof: ['music to his teacher’s ears', 'She had tried all day to cheer him up'],
       wrong: [['She heard a song.', 'Nobody sang. What did the boy say?'], ['She found it too loud.', 'What had she tried to do all day?'], ['She did not hear it well.', 'What had she tried to do all day?']],
       why: 'The boy had not said a word all day. Now he spoke and smiled, and that made her happy.' },
-    { kind: 'struct', ask: 'What does “Was it broken?” make us think?', right: 'The robot may be finished.', proof: ['Its eyes went dark', 'Was it broken'],
+    { kind: 'struct', ask: 'What does “Was it broken?” make us think?', right: 'The robot may never move again.', proof: ['Its eyes went dark', 'Was it broken'],
       wrong: [['The table may fall over.', 'What is “it” in this part?'], ['The boy may be hurt.', 'We have not met the boy yet. What is “it” in this part?'], ['The juice may be gone.', 'The cup is still there. What is “it” in this part?']],
       why: 'It bumped into a table, and its eyes went dark. We wonder if it will ever move again.' },
     { kind: 'craft', ask: 'What does the writer show us with the words “as if it were late for a train”?', right: 'The robot was very fast.', proof: ['as if it were late for a train', 'Sam ran after it'],

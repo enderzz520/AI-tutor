@@ -195,7 +195,7 @@ test('after a first wrong answer there is always one question to think about, an
       const says = READING.nudge(q, i);
       assert.match(says, /\?/, `${t.id}: ${q.text}`);
       assert.ok(!/yellow (part|sentence)/.test(says), `${t.id}: nothing is yellow yet: ${says}`);
-      assert.match(READING.nudge(q, i, true), /yellow part/);
+      assert.match(READING.nudge(q, i, i), /yellow part/);
       if (q.choices) { const right = q.choices[q.answer].text.toLowerCase().replace(/\.$/, ''); assert.ok(!new RegExp(`(?<![\\w’])${right.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w’])`).test(says.toLowerCase()) || t.exam, `${t.id}: ${says} = ${right}`); }
     }
   });
@@ -238,4 +238,54 @@ test('which kind is taught: wrong in 2 of the last 5 texts, not again before new
 
 test('no other page links to the sample page', () => {
   for (const f of ['index.html', 'app.js']) assert.ok(!fs.readFileSync(path.join(__dirname, '..', f), 'utf8').includes('reading.html'), f);
+});
+
+test('an order that was wrong: what stands in its right place stays, the others are marked and put again', () => {
+  const q = READING.one('king', 1, seeded(5)), [a, b, ...rest] = q.answer, last = [b, a, ...rest], kept = READING.places(q, last), none = q.answer.map(() => null);
+  assert.deepEqual(READING.places(q), none);
+  assert.deepEqual(kept, [null, null, ...rest]);
+  const html = READING.turns(q, kept, last);
+  assert.deepEqual(['moved', 'right', 'disabled'].map(x => html.split(x).length - 1), [2, 3, 3]);
+  assert.match(READING.nudge(q, last), /^The orange ones are in the wrong place\. Start at /);
+  assert.match(READING.nudge(q, last, last), /^The orange ones are in the wrong place\. Which yellow part comes first\?$/);
+  assert.match(READING.nudge(q, [...q.answer.slice(1), a]), /^They are all in the wrong place\./);
+  let list = READING.turn(kept, a, kept);
+  assert.deepEqual(list, [a, null, ...rest]);
+  list = READING.turn(list, b, kept);
+  assert.ok(READING.right(q, list));
+  assert.deepEqual(READING.turn(list, a, kept), kept, 'tapped again: it and the one after it are out, the fixed ones are not');
+  assert.deepEqual(READING.turn(READING.turn(none, b, none), b, none), none);
+});
+
+test('after a second wrong choice: what is wrong with that one, not with the first', () => {
+  each(q => q.choices?.forEach((c, i) => {
+    if (i === q.answer) return;
+    const says = READING.nudge(q, (q.answer + 1) % 4, i), about = READING.told(q, i, true) || c.why;
+    assert.ok(about.length > 5 && says.startsWith(about), says);
+  }));
+});
+
+test('a sentence to tap: from level 3 on, too, the first hint names the part and the words to look for', () => {
+  for (const t of [...READING.TEXTS, ...READING.SHORT]) {
+    const first = READING.ask(t, seeded(3));
+    for (const q of [first, ...first.then]) if (q.tap) assert.match(READING.nudge(q, 0), /Go back to|Look at|Read the steps/, `${t.id}: ${q.text}`);
+  }
+});
+
+test('the right choice is not the one that stands out by its length: in no text more than half of the time', () => {
+  for (const t of ALL) {
+    const own = READING.ask(t, seeded(3)), some = [own, ...own.then].filter(q => q.choices), off = longest => some.filter(q => {
+      const right = q.choices[q.answer].text.length, others = q.choices.filter((_, i) => i !== q.answer).map(c => c.text.length);
+      return longest ? right > Math.max(...others) + 3 : right < Math.min(...others) - 3;
+    }).length;
+    if (some.length > 3) assert.ok(Math.max(off(true), off(false)) <= some.length / 2, t.id);
+  }
+});
+
+test('a small picture stands beside the title, a picture to read under it, and no text shouts', () => {
+  for (const t of ALL) {
+    const html = READING.page(t), about = READING.ask(t, seeded(3)), asked = [about, ...about.then].some(q => /\b(Look at|Use) the (picture|map|table)\b/.test(q.text));
+    if (asked) assert.ok(!html.includes('class="top"'), `${t.id}: its picture has to be read`);
+  }
+  for (const t of READING.TEXTS) assert.ok(READING.sentences(t).join(' ').split('!').length - 1 <= 4, t.id);
 });
