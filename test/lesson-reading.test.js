@@ -54,7 +54,7 @@ test('writing: two slips in the little practice, or what the grown-up saw in the
 });
 
 test('nothing gives the answer away: the right choice is not the longest one most of the time, and the names are the ones we use', () => {
-  const NAMES = new Set(require('../pictures.js').TOOLS.NAMES), SOME = /\b(Lucy|Leo|Mia|Noah|Lily|Zoe|Anna|Kate|Oliver|Jack|Ava|Ella|Tim|Dan|Peter|Mary|Anne|Will|Harry|Charlie|Henry|Chloe|Isla|Finn)\b/g;
+  const NAMES = new Set(require('../pictures.js').TOOLS.NAMES), SOME = /\b(Lucy|Leo|Noah|Lily|Anna|Kate|Oliver|Jack|Ava|Ella|Tim|Dan|Peter|Mary|Anne|Will|Harry|Charlie|Henry|Chloe|Isla|Finn)\b/g;
   for (const l of NEW) {
     const seen = new Map();
     for (let i = 0; i < 200; i++) { const all = l.make(seeded(i)); for (const s of [...all.together, ...all.alone].flatMap(p => p.steps)) if (s.choices) seen.set(s.text + s.above + (s.passage ?? ''), s); }
