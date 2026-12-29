@@ -286,6 +286,7 @@ function render() {
   if (!showGrowth() && note) note.before(Object.assign(document.createElement('p'), { textContent: won })); // above what to do next
   FEEDBACK.tidyUp(); // feedback.js
   helpOnPage(); // child-help.js
+  PICTURE_SIZE.fit(); // picture-size.js
   setUpPad();
   setUpText(before);
   BACKUP.saveSign();
@@ -335,7 +336,7 @@ function mathView(q) {
   const box = pad(0, answered), help = answered ? '' : tools(q.kind === 'think' ? 'Scratch paper. Not the answer.' : '');
   const show = tryLike(q) + help + (q.kind === 'math'
     ? `<p class="sum ${q.text.length > 12 ? 'long' : ''}">${q.text.replace('?', slot)}</p>`
-    : `<p class="story">${q.text}</p><p class="sum small">${q.unit === '$' ? '$ ' : ''}${slot}${q.unit === '$' ? '' : ` <span class="unit">${answered ? PICTURES.unitOf(q.unit, q.answer) : q.unit}</span>`}</p>`) + tryAgain(q) + box;
+    : `<p class="story">${q.text}</p><p class="sum small">${q.unit === '$' ? '$ ' : ''}${slot}${q.unit === '$' ? '' : ` <span class="unit">${PICTURES.unitOf(q.unit, Number(shown))}</span>`}</p>`) + tryAgain(q) + box;
   if (answered) return work(show, `<div role="status">
       ${q.example ? exampleSays : `<p class="verdict ${right ? '' : 'again'}">${right ? 'Yes, that is right.' : `You wrote ${q.given}. The answer is ${q.answer}.`}</p>`}${slip ? `<p class="slip">${slip}</p>` : ''}
       ${right && !q.example ? '' : q.steps ? `<ol class="steps">${q.steps.map(s => `<li>${keepSums(s)}</li>`).join('')}</ol>` : `<p class="hint">${keepSums(q.hint)}</p>`}</div>
@@ -353,7 +354,7 @@ function madeView(q) {
   const done = MATHS_TRY.isDone(q), dial = q.dial !== undefined, pics = q.choices && q.choices[0].pic, given = done ? q.given : typed === '' ? null : Number(typed), right = q.ok || given === q.answer;
   const out = i => q.trying && i === q.given; // the choice that was wrong the first time
   const button = (c, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${done || out(i) ? 'disabled' : ''} class="${done && i === q.answer ? 'right' : done && i === given || out(i) ? 'wrong' : ''}">${c.pic ? `<b>${PICTURES.letter(i)}</b>${c.pic}` : c.text}</button>`;
-  const slot = q.choices || dial ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot blank"${done || typed ? '' : ' aria-label="Your answer"'}>${done ? q.given ?? '' : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${done ? PICTURES.unitOf(q.unit, q.answer) : q.unit}</span>` : ''}</p>`;
+  const slot = q.choices || dial ? '' : `<p class="sum small">${q.unit === '$' ? '$ ' : ''}<span class="slot blank"${done || typed ? '' : ' aria-label="Your answer"'}>${done ? q.given ?? '' : typed}</span>${q.unit && q.unit !== '$' ? ` <span class="unit">${PICTURES.unitOf(q.unit, Number(done ? q.given : typed))}</span>` : ''}</p>`;
   const puzzle = q.kind === 'challenge', told = q.told ?? 0, slip = done && !right && (puzzle ? told < 3 && CHALLENGE.why(q, given) : MATHS_3.why(q, given));
   const hints = told && !done ? `<ol class="hints" role="status">${q.hints.slice(0, told).map(h => `<li>${keepSums(h)}</li>`).join('')}</ol>` : '', hint = puzzle ? `<button class="tip" data-do="hint">${['Hint', 'One more hint', 'Show me how'][told]}</button>` : '';
   const kind = `sheet made ${puzzle ? 'puzzle' : ''} ${pics ? 'choose' : ''} ${done ? 'done' : ''}`, scratch = done ? '' : tools('Scratch paper. Not the answer.') + pad(0);
@@ -361,11 +362,11 @@ function madeView(q) {
   const key = done ? '' : PICTURES.blockKey(q.picture, ...(q.choices || []).map(c => c.pic));
   const show = `${tryLike(q)}<p class="story">${q.text}</p>${key}
     ${tucked ? '<button class="bring" data-do="drawing">Hint: show me a drawing</button>' : ''}${drawing ? `<div class="picture ${pics && !done && !q.strip && !puzzle ? 'side' : ''}">${drawing}</div>` : ''}
-    ${pics ? `<div class="tiles ${q.strip || puzzle && q.picture ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}${slot}${q.choices || dial ? '' : tryAgain(q)}${pics || dial ? '' : scratch}`;
+    ${pics ? `<div class="tiles ${q.strip || puzzle && q.picture ? 'strip' : ''}">${q.choices.map(button).join('')}</div>` : ''}${slot}${pics || dial ? '' : scratch}`;
   if (done) return work(show, `<div role="status">${q.example ? exampleSays : `<p class="verdict ${right ? '' : 'again'}">${told > 2 ? PICTURES.answerIs(q) : PICTURES.verdict(q, given)}</p>`}${slip ? `<p class="slip">${slip}</p>` : ''}
       <ol class="steps">${stepsOf(q, right)}</ol>${q.example ? `<p class="answer">${keepSums(PICTURES.answerIs(q))}</p>` : ''}</div>${nextOrRedo(q)}`, kind);
   if (dial) return work(show, tryAgain(q) + MATHS_3.keys(checkButton(typed)) + dontKnow(), kind);
-  if (!q.choices) return work(show, hints + keypad(hint) + dontKnow(), kind);
+  if (!q.choices) return work(show, tryAgain(q) + hints + keypad(hint) + dontKnow(), kind); // the hint after a mistake has room beside the keys
   return work(show, `${hints}${tryAgain(q)}${pics ? `<p class="tap">Tap a picture.</p>${scratch}` : `<div class="options">${q.choices.map(button).join('')}</div>`}
       ${puzzle ? `<div class="both">${hint}${checkButton(typed)}</div>` : checkButton(typed)}${dontKnow()}`, kind);
 }

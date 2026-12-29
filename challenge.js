@@ -477,7 +477,7 @@ const CHALLENGE = (() => {
       const parts = shuffle(rng, [4, 6, 8, 10]), on = parts.map((p, i) => p / 2 + (i === bad ? oneOf(rng, [-2, 2]) : 0)); if (on[bad] < 1 || new Set(on).size < 4) return;
       const pick = parts.map((p, i) => some(rng, range(p), on[i]));
       draw = i => { const cols = parts[i] / 2, w = 60 / cols, h = Math.min(w, 26); return range(parts[i], k => rect(-30 + k % cols * w, (Math.floor(k / cols) - 1) * h, w, h, [pick[i].includes(k) ? '#33566f' : '#fff', INK], `stroke-width="2.5" class="${pick[i].includes(k) ? 'dark' : 'light'}"`)).join(''); }; why = i => `${on[i]} of its ${parts[i]} boxes are dark. That is one half, so it fits the rule.`; tell = i => `${on[i]} of ${parts[i]}`; key = [parts, pick.map(p => p.sort((a, b) => a - b).join(' '))];
-      rule = ['In three of them, exactly one half is dark.', `${'ABCD'[bad]} has ${on[bad]} dark boxes out of ${parts[bad]}. That is not one half.`]; first = 'Count the dark boxes in each one. Then count the white boxes.';
+      rule = ['In three of them, exactly one half is dark.', `${'ABCD'[bad]} has ${on[bad]} dark ${on[bad] === 1 ? 'box' : 'boxes'} out of ${parts[bad]}. That is not one half.`]; first = 'Count the dark boxes in each one. Then count the white boxes.';
     }
     return { topic: 'mt_ylXdiVRAYv', key: [kind, bad, ...key].join('|'), text: 'Three pictures follow the same rule. Which one does not?', picture: '', answer: bad, choices: range(4, i => ({ pic: svg(cell(draw(i)), 'A picture'), ...(i === bad ? {} : { why: why(i) }) })),
       hints: ['All four look different, so the colour or the size is not the rule. Look for something that happens inside each picture.', first],
