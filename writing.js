@@ -516,7 +516,7 @@ const writingActions = {
   },
 };
 // The Writing door on the home page
-const writingDoor = () => { const p = openPiece(state.writing), burst = WRITE_BURST.due(state.writing, today()); return !p && doneToday('write') ? '<i role="img" aria-label="done today">✓</i>' : burst ? '<small>10 minutes</small>' : testNext(state.writing) ? '<small>About 25 minutes</small>' : `<small>Step ${p?.step ?? 1} of 4</small>`; };
+const writingDoor = () => { const p = openPiece(state.writing), burst = WRITE_BURST.due(state.writing, today()); return !p && doneToday('write') ? '<i role="img" aria-label="done today">✓</i>' : burst ? '<small>10 minutes</small>' : testNext(state.writing) ? '<small>About 25 minutes</small>' : p ? `<small>Step ${p.step} of 4</small>` : ''; }; // nothing begun: no step
 
 // ---------- The desk: the table for grown-ups, and the first text next to the newest ----------
 // Its own screen, so a grown-up who reads here adds no practice time. id: the text. at: which of its aspects. from: the screen before

@@ -32,7 +32,7 @@ const SHORT_REST = 4; // a few lines to read with two questions: on three of fou
 // The doors of the home page: always open, one kind of thing each. Reading: one short text.
 const DOORS = { maths: { made: 5 }, challenge: { challenge: 3 }, reading: {}, language: { language: 5 }, listen: { word: 5, dict: 1 } };
 // A guess at the seconds a slow child needs. Change them here when real times are known. What goes first when a day comes out too long is in startSession.
-const SECONDS = { math: 30, language: 40, write: 80, fix: 150, made: 75, think: 120, challenge: 120, word: 55, dict: 160, short: 120, example: 25 }; // write: find the wrong word and write it. fix: put 3 or 4 mistakes in a text right. write, word, dict: by hand first, then typed
+const SECONDS = { math: 30, language: 40, write: 80, fix: 150, made: 75, think: 120, challenge: 120, word: 55, dict: 160, short: 120, example: 25 }; // write: find the wrong word and write it. fix: put 3 or 4 mistakes in a text right. word, dict: as long as by hand first, then typed. SPELLING.extend knows that one hand is quicker
 const SOUND_SECONDS = 65; // kept free on language days: SPELLING.extend teaches a new sound in it
 const READ_SECONDS = { 1: { text: 110, ask: 32 }, 2: { text: 150, ask: 38 }, 3: { text: 220, ask: 40 }, 4: { text: 300, ask: 42 }, 5: { text: 280, ask: 44 } }; // by level: 60 to 100, 100 to 180, 180 to 280 and 280 to 380 words. 5: up to 350, and more to think about
 const CHALLENGE_GAP = { not: 3, help: 7, alone: 7 }; // days until the same kind of challenge question comes again in Today
@@ -125,6 +125,16 @@ function placementItem(state, rng) {
   const again = asked.at(-1)?.first && asked.at(-1).ok, group = again ? asked.at(-1).group : Math.floor(low < high ? state.session.low ? low : (low + high) / 2 : rng() * low); // low: the easiest group that is open
   const list = WORD_GROUPS[group][1].map(([word]) => word), left = list.filter(word => !asked.some(i => i.id === word));
   return { kind: 'word', id: (left.length ? left : list)[Math.floor(rng() * (left.length || list.length))], group, ...(!again && low < high ? { first: true } : {}) };
+}
+
+// About how many questions are left today, with the one on the page. From the lines and words that are still open, so it fits both days: the first asks two questions for every line, the second mostly one.
+// A line that may take two counts as two. It never goes up. An easy sum in between and the one that is taught at the end are not counted: they would tell that something was wrong.
+function checkLeft(state) {
+  const p = state.placement, { items, half, low } = state.session, words = items.filter(i => i.kind === 'word' && i.ok !== undefined).length, teach = items.filter(i => i.teach && i.ok === undefined).length;
+  const lines = START_ORDER.slice(0, half ? 5 : 10).filter(id => !lineDone(p, id)).reduce((n, id) => n + (p.lines[id]?.got.length || low || [1, 3].includes(expected(p, id)) ? 1 : 2), 0);
+  const warm = half && !Object.keys(p.lines).length ? WARM_UP - items.filter(i => i.warm && i.ok !== undefined).length : 0;
+  const left = items.some(i => i.teach) ? teach : warm + lines + (known(p)[1] ? START_WORDS - words : 0);
+  return state.session.left = Math.min(state.session.left ?? left, left);
 }
 
 // Nothing is explained while the start is looked for. At the end of the sitting one question that was wrong is shown with its steps, and then one like it, with an answer. Neither counts.
@@ -943,9 +953,10 @@ function record(state, ok, today) {
 }
 
 function recordReview(state, records, item, before, today, clean) {
-  if (records[item.id]?.guess && (!item.ok || item.last && !item.fill)) settle(records, item.id, item.ok, item.kind === 'math' ? SUM_RUNGS : [WORD_GROUPS.find(([, list]) => list.some(([word]) => word === item.id))?.[1].map(([word]) => word) ?? SOUNDS[GROUP_OF[item.id]].words], today);
+  if (records[item.id]?.guess && (!item.ok || item.last && !item.fill && !item.self)) settle(records, item.id, item.ok, item.kind === 'math' ? SUM_RUNGS : [WORD_GROUPS.find(([, list]) => list.some(([word]) => word === item.id))?.[1].map(([word]) => word) ?? SOUNDS[GROUP_OF[item.id]].words], today);
   if (!item.ok) { records[item.id] = item.kind === 'math' ? slip(state, records[item.id], today) : { stage: 0, due: today }; return; }
   if (item.fill || !item.last || (item.kind === 'math' && !item.one && !before.ok)) return;
+  if (item.self) { const r = records[item.id]; records[item.id] = r?.stage > 1 ? { ...r, due: addDays(today, GAPS[r.stage] - 1) } : { stage: 1, due: addDays(today, 1) }; return; } // written with the pen and looked at by the child: soon again, then with the letters. Not on the day that a step up would give, or growth.js takes it for one
   records[item.id] = item.kind === 'math' && clean && records[item.id]?.stage !== 0 ? quickly(records[item.id], today) : after(records[item.id], today);
 }
 
@@ -1262,6 +1273,7 @@ function importBackup(text, lost = null) {
     echo: rows('echo', raw.echo ?? [], x => { need(typeof x === 'string' && x.length < 200 && !/[<>&]/.test(x)); return x; }), // newer: sentences of the question after a mistake
     lessons: rows('lessons', raw.lessons ?? [], l => ({ id: match(obj(l).id, /^[a-z0-9-]{1,20}$/), date: date(l.date), right: place(l.right), of: place(l.of), ...(l.passed === true && { passed: true }) })), // newer. passed: the last two alone were right at once
     writing: rows('writing', raw.writing ?? [], piece), // newer
+    ...(Number.isInteger(raw.trip) && raw.trip >= 0 && raw.trip < 100 ? { trip: raw.trip } : {}), // newer, see trip.js. Without it the stars say where the friend is
     ...helper('quick', QUICK_SUMS.clean), ...helper('ways', MATHS_SITTING.clean), // newer
     spell: SPELLING.clean(raw.spell), // newer. What it does not know is left out, the rest still comes back
     exam: raw.exam === undefined ? newState().exam : !lost ? exam(raw.exam) : (x => ({ tests: rows('exam', x.tests, oneTest), open: field('exam', () => bool(x.open), false), later: field('exam', () => x.later === null ? null : date(x.later), null) }))(part('exam')), // newer
@@ -1299,5 +1311,5 @@ function importBackup(text, lost = null) {
 
 if (typeof module !== 'undefined') {
   Object.assign(globalThis, { levelOf, estimate, LIMIT_SECONDS, SKILL_IDS, repeatable, entryOf, backTo, isHarder }); // maths-sitting.js needs them
-  module.exports = { openTexts, steadyReader, pickChallenges, catchingUp, backTo, lessonForTwo, firstLesson, struggles, speedOf, examDay, MOST_SECONDS, writingToday, wroteForToday, puzzlesToday, canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
+  module.exports = { checkLeft, openTexts, steadyReader, pickChallenges, catchingUp, backTo, lessonForTwo, firstLesson, struggles, speedOf, examDay, MOST_SECONDS, writingToday, wroteForToday, puzzlesToday, canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
 }

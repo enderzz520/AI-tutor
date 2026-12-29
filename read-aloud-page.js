@@ -176,7 +176,7 @@ function aloudSay(q) {
   const [id, list] = q.step === 'warm' ? [q.from, q.warm] : [q.id, q.hard];
   return ['word', 'warm'].includes(q.step) ? `${tidy(list[q.n])}. ${tidy(lineWith(id, list[q.n]))}` : '';
 }
-const ASK_FIRST = ['This iPad can record you. Then you can hear yourself read.', 'The recording stays on this iPad. It is not sent to anybody.'];
+const ASK_FIRST = ['The iPad can record you. Then you can hear yourself read.', 'The recording stays on this iPad.'];
 const lineWith = (id, word) => READ_OUT.PIECES[id].lines.find(l => READ_OUT.wordsIn(l).some(w => READ_OUT.lower(w) === word));
 const noVoiceHere = () => noVoice ? '<p class="warn">This iPad cannot read aloud. Ask a grown-up to read it to you.</p>' : '';
 // A recording that cannot be a reading of all of it (takeWrong in read-aloud.js): asked for once more, kindly. After the second one it goes on, and the parent page says so

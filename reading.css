@@ -65,7 +65,7 @@
 .read .tight .note { padding: 8px 12px; font-size: 19px; line-height: 1.3; }
 .read .tight .note p + p { margin-top: 4px; }
 .read .tight .ask .verdict { font-size: 21px; }
-.read .tight .head { padding: 4px 18px 0; }
+.read .tight .head { padding: 6px 18px 0; }
 .read .tight .part { padding: 1px 12px; font-size: 18px; }
 .read .tight .yours, .read .tight .note ~ .how { display: none; } /* the button of the choice is still there, in red */
 .read .tight .again:has(+ .look), .read .tight .look { display: inline; }

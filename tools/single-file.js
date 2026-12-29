@@ -20,10 +20,10 @@ const [out, page = 'pictures.html'] = process.argv.slice(2);
 if (!out) throw new Error('Say where the file goes: node tools/single-file.js <file.html> [page]');
 const sample = !['pictures.html', 'clock.html', 'maths-2.html', 'maths-4.html', 'maths-more.html', 'challenge.html'].includes(page);
 let first = '';
-if (['index.html', 'exam.html'].includes(page)) first = `const ART = ${JSON.stringify(Object.fromEntries(fs.readdirSync(path.join(root, 'art')).filter(f => /\.(webp|svg)$/.test(f)).map(f => [path.parse(f).name, data(`art/${f}`)])))};\n`;
+if (['index.html', 'exam.html', 'map.html'].includes(page)) first = `const ART = ${JSON.stringify(Object.fromEntries(fs.readdirSync(path.join(root, 'art')).filter(f => /\.(webp|svg)$/.test(f) && (page !== 'map.html' || /^(hero|trip)-/.test(f))).map(f => [path.parse(f).name, data(`art/${f}`)])))};\n`;
 if (sample) first += `if (!localStorage.getItem('ai-tutor')) { ${Object.entries(records(pretendChild())).map(([k, v]) => `localStorage.setItem('${k}', ${JSON.stringify(v)});`).join(' ')} }\n`; // with the questions that went wrong
 const inline = text => (sample ? text.replaceAll("'ai-tutor", "'ai-tutor-sample") : text)
-  .replaceAll('art/${name}.webp', '${ART[name]}').replaceAll('art/bg-${island()}.webp', "${ART['bg-' + island()]}").replaceAll('art/read-${t.id}.svg', "${ART['read-' + t.id]}")
+  .replaceAll('art/${name}.webp', '${ART[name]}').replaceAll('art/bg-${island()}.webp', "${ART['bg-' + island()]}").replaceAll('art/read-${t.id}.svg', "${ART['read-' + t.id]}").replaceAll('art/trip-${PLACES[n][0]}.svg', "${ART['trip-' + PLACES[n][0]]}").replaceAll('art/hero-${hero}.webp', "${ART['hero-' + hero]}")
   .replace(/(?:fonts|art)\/[\w-]+\.(?:ttf|webp)/g, data);
 const html = read(page).toString()
   .replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>/g, '') // only for the home screen

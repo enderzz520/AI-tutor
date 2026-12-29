@@ -59,12 +59,12 @@ document.addEventListener('click', e => { if (lights.length && e.target.closest(
 // q: { kind: 'lines', id, lines, step: look, ask, live or heard }. The recording is only for now, like the one of a story that is told
 function linesView(q) {
   const mic = VOICES.state(), head = `<h1>${TEXTS[q.id][2]}</h1><div class="piece big three">${READ_OUT.textLines(q).map(l => `<p>${l}</p>`).join('')}</div>`, page = act => spellWork('aloud lines', head, act);
-  if (q.step === 'ask') return spellWork('aloud ask-first', `<h1>${TEXTS[q.id][2]}</h1>${ASK_FIRST.map(s => `<p class="ask">${s}</p>`).join('')}`, `<p class="tip">The iPad will ask you, too. Tap Allow.</p>${onward('threeYes', 'Yes, record me')}<button data-do="threeNo">No. I read to a grown-up.</button>`);
+  if (q.step === 'ask') return spellWork('aloud ask-first', `<h1>${TEXTS[q.id][2]}</h1>${ASK_FIRST.map(s => `<p class="ask">${s}</p>`).join('')}`, `<p class="tip">When the iPad asks, tap Allow.</p>${onward('threeYes', 'Yes, record me')}<button data-do="threeNo">No. I read to a grown-up.</button>`);
   if (mic === 'on') return page(`<p class="rec" role="status">Recording. Read now!</p>${onward('threeStop', 'I have finished')}`);
   if (mic) return page(`<p class="tip" role="status">${mic === 'ask' ? 'One moment. The iPad asks for the microphone.' : 'One moment …'}</p>${mic === 'ask' ? '<button data-do="threeNo">Read without it</button>' : ''}`);
   if (q.step === 'heard') return page(`${tellings.get(q) ? '<button data-do="tellHear">Hear yourself</button>' : ''}<p class="tip">Did it sound like people talking?</p>${onward('threeDone', 'Finish')}`);
-  if (q.step === 'live') return page(`<p class="tip" role="status">${q.live ? `${WHY_LIVE[q.live]} ` : ''}Read the three lines to a grown-up. Read them the way people really talk.</p>${onward('threeDone', 'I have finished')}`);
-  return page(`<p class="tip" role="status">${q.quiet ? TAKE_ASKS[q.quiet] : 'These three lines are from the text. Read them out loud, the way people really talk.'}</p>${onward('threeGo', 'Start reading')}${q.quiet ? '<button data-do="threeNo">Read without recording</button>' : ''}`);
+  if (q.step === 'live') return page(`<p class="tip" role="status">${q.live ? `${WHY_LIVE[q.live]} ` : ''}Read the lines to a grown-up, the way people talk.</p>${onward('threeDone', 'I have finished')}`);
+  return page(`<p class="tip" role="status">${q.quiet ? TAKE_ASKS[q.quiet] : 'Read these lines out loud, the way people talk.'}</p>${onward('threeGo', 'Start reading')}${q.quiet ? '<button data-do="threeNo">Read without recording</button>' : ''}`);
 }
 function threeRecord(q) {
   q.step = 'look'; delete q.quiet;

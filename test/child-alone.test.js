@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const C = require('../core.js');
 const { seeded } = require('../tools/pretend-child.js');
-const W = require('../week.js'), { GROWTH } = require('../growth.js');
+const W = require('../week.js'), { GROWTH } = require('../growth.js'), { TRIP } = require('../trip.js');
 const DAY = '2027-02-10', on = n => C.addDays(DAY, n), CLOCK = 'mt_0XxyaQLRhn'; // a Wednesday
 
 // One day of "where to start". knows(item): right, or "I don't know yet"
@@ -58,14 +58,14 @@ test('what Today was: at most three lines, nothing about mistakes, and nothing m
   const ok = { kind: 'made', id: CLOCK, ok: true, text: 'x' }, more = (n, good) => Array.from({ length: n }, () => ({ kind: 'dict', id: 'a1', ok: good }));
   globalThis.wonLine = require('../use.js').wonLine;
   const says = items => GROWTH.news(s, items, DAY).says;
-  assert.deepEqual(says([ok, sum(8, 5), ...more(7, true), ...more(2, false)]), [`<b>${GROWTH.NAME(CLOCK)}.</b> It was hard before!`, 'Today you worked out 8 + 5.', '11 questions done. 9 right the first time.']);
+  assert.deepEqual(says([ok, sum(8, 5), ...more(7, true), ...more(2, false)]), [`<b>${GROWTH.NAME(CLOCK)}.</b> It was hard before!`, 'Today you worked out 8 + 5.', '11 questions done.']);
   assert.deepEqual(says([sum(8, 5), ...more(9, false)]).at(-1), '10 questions done.', 'a hard day: only how much');
   assert.deepEqual(says([]), []); assert.deepEqual(says([{ ...ok, ok: false }]), []);
 });
 
 // home.js as it is, with stand-ins for the rest of the page
 function home(more = {}) {
-  const box = vm.createContext({ today: () => DAY, addDays: C.addDays, EXAM: { PARTS: [], open: () => null }, EXAM_BOOK: { isOn: () => true }, WRITE_BETTER: { nextWriting: () => ({ minutes: 9 }) }, nextDoor: () => 'reading', toCheck: () => false, HEROES: { a: 'A', b: 'B' }, hero: 'a', needHero: false, starting: null, broken: false, saveFailed: false, inkFailed: false,
+  const box = vm.createContext({ today: () => DAY, addDays: C.addDays, EXAM: { PARTS: [], open: () => null }, EXAM_BOOK: { isOn: () => true }, WRITE_BETTER: { nextWriting: () => ({ minutes: 9 }) }, nextDoor: () => 'reading', toCheck: () => false, TRIP: { spot: () => '', at: () => 0 }, HEROES: { a: 'A', b: 'B' }, hero: 'a', needHero: false, starting: null, broken: false, saveFailed: false, inkFailed: false,
     scene: () => '', art: () => '', grownups: '<button data-hold>', showLine: () => '', leftIn: () => 9, writingDoor: () => '<small>Step 3 of 4</small>', BACKUP: { homeLine: () => '' }, examCard: () => '',
     state: { log: [], lessons: [], session: null, parked: {}, exam: { tests: [] } }, ...more });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'home.js'), 'utf8'), box);
@@ -85,6 +85,13 @@ test('the home page: the title and the Today button agree while Today is half do
   const page = h.view();
   assert.match(page, /Keep going\. 9 to go/); assert.match(page, /You can keep going with Today/); assert.doesNotMatch(page, /That is all/);
 });
+test('the Writing door says no step before a text is begun', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'writing.js'), 'utf8').match(/const writingDoor = .*/)[0], { openPiece } = require('../writing.js');
+  const says = writing => new Function('openPiece', 'state', 'WRITE_BURST', 'today', 'doneToday', 'testNext', src + '\nreturn writingDoor();')(openPiece, { writing }, { due: () => false }, () => DAY, () => false, () => false);
+  assert.equal(says([]), ''); assert.match(says([require('../writing.js').newPiece(require('../writing.js').nextUnit([]), 0, () => 0)]), /Step 1 of 4/);
+  const h = home({ writingDoor: () => '', EXAM_BOOK: { isOn: () => false }, nextDoor: () => 'write' }); h.set("cheer = 'today'; state.log = [{ date: today(), day: 'reading', kind: 'practice', done: true }]");
+  assert.doesNotMatch(h.view(), /Step \d of 4/); assert.match(h.view(), /data-door="write">[\s\S]*?Try this\?/);
+});
 test('the first time a friend is picked, and a late backup is one line at the foot, before and after Today, with all eight doors open', () => {
   assert.match(home({ needHero: true }).view(), /Pick a friend[\s\S]*data-hero="a"[\s\S]*data-hero="b"/);
   const h = home({ BACKUP: { homeLine: () => '<p>LATE</p>' } });
@@ -96,4 +103,46 @@ test('a question after a mistake does not make the road longer', () => {
   const items = [{ ok: true }, { ok: false }, {}, {}, {}], before = box.leftIn({ pos: 1, items });
   items.splice(2, 0, { again: true });
   assert.deepEqual([before, box.leftIn({ pos: 1, items }), box.leftIn({ pos: 2, items }), box.leftIn({ pos: 3, items })], [3, 3, 3, 3]);
+});
+
+// One sitting of "where to start": what the page says is left before every question, and the questions
+function sitting(s, day, right, seed) {
+  const rng = seeded(seed), said = [];
+  C.startSession(s, day, rng); const { items } = s.session;
+  while (s.session) { const i = s.session.items[s.session.pos]; said.push(C.checkLeft(s)); if (!i.example) C.record(s, i.warm || right(rng, i), day); C.next(s, day, rng); }
+  return { said, items };
+}
+test('where to start: the number of questions left is right on both days, and never goes up', () => {
+  for (const [rate, most] of [[1, 0], [.9, 4], [.7, 4], [.4, 4], [0, 4]]) for (let seed = 1; seed <= 30; seed++) {
+    const s = C.newState();
+    for (const day of [DAY, on(1)]) {
+      const { said, items } = sitting(s, day, rng => rng() < rate, seed), where = `${rate} ${seed} ${day}: ${said} of ${items.length}`;
+      assert.ok(said.every((n, i) => !i || n <= said[i - 1]), where); assert.equal(said.at(-1), 1, where);
+      if (day !== DAY) assert.ok(Math.abs(said[0] - items.length) <= most, where); // the second day said 17 for 9 to 16 questions
+    }
+  }
+});
+test('where to start: the good news is about what was right, and says nothing about what was wrong', () => {
+  for (const rate of [1, .7, .4, 0]) for (let seed = 1; seed <= 20; seed++) {
+    const s = C.newState();
+    for (const day of [DAY, on(1)]) {
+      const { items } = sitting(s, day, rng => rng() < rate, seed), { says } = GROWTH.news(s, items, day), done = items.filter(q => !q.example && typeof q.ok === 'boolean');
+      assert.equal(says.at(-1), `${done.length} questions done.`); assert.doesNotMatch(says.join(' '), /wrong|mistakes|undefined/);
+      for (const line of GROWTH.did(items)) assert.ok(done.some(q => q.ok && GROWTH.did([q])[0] === line), line);
+      assert.deepEqual(GROWTH.did(items.filter(q => !q.ok)), []);
+      if (says[0].startsWith('<b>')) { const name = says[0].slice(3, says[0].indexOf('</b>') - 1), id = Object.keys(C.progressOf(s)).find(id => GROWTH.NAME(id) === name); assert.ok(id && C.progressOf(s)[id].stage >= 2, says[0]); }
+      if (done.some(q => q.ok)) assert.ok(says.length > 1, 'something to be glad about');
+    }
+  }
+});
+test('the friend goes to new places with the stars that were earned, one at a time and never back', () => {
+  assert.deepEqual([0, 1, 2, 5, 6, 11, 12, 20, 999].map(TRIP.placeOf), [0, 0, 1, 1, 2, 2, 3, 4, TRIP.PLACES.length - 1]);
+  for (const [id] of TRIP.PLACES) assert.ok(fs.existsSync(path.join(__dirname, '..', 'art', `trip-${id}.svg`)), id);
+  const ids = Object.keys(C.INDEX.byId).filter(id => id.startsWith('mt_')), stars = (n, more = {}) => ({ ...C.newState(), topics: Object.fromEntries(ids.slice(0, n).map(id => [id, { stage: 2, due: DAY, level: 1, run: 2 }])), ...more });
+  const s = stars(6); assert.equal(TRIP.stars(s), 6); assert.equal(TRIP.at(s), 2, 'older records start where their stars are'); assert.equal(TRIP.go(s), false);
+  const far = stars(20, { trip: 2 }); assert.deepEqual([TRIP.go(far), far.trip, TRIP.go(far), far.trip, TRIP.go(far), far.trip], [true, 3, true, 4, false, 4]);
+  far.topics = {}; assert.equal(TRIP.go(far), false); assert.equal(far.trip, 4, 'a star that goes out takes nothing away');
+  const guessed = C.newState(); sitting(guessed, DAY, () => true, 1); sitting(guessed, on(1), () => true, 1); assert.equal(TRIP.stars(guessed), 0, 'a guess from the start is no star that was earned');
+  assert.equal(C.importBackup(C.exportBackup(far)).trip, 4); assert.ok(!('trip' in C.importBackup(C.exportBackup(C.newState()))));
+  for (const bad of [-1, 1.5, '3', 1e9]) assert.ok(!('trip' in C.importBackup(C.exportBackup({ ...far, trip: bad }))), String(bad));
 });

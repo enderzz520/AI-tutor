@@ -122,7 +122,7 @@ const READ_OUT = (() => {
     const q = items[pos];
     if (q.kind === 'pick') return 'Pick one';
     if (pos < items.length - 1 || !['aloud', 'hear', 'dict'].includes(q.kind)) return null;
-    const [n, of] = q.kind === 'aloud' ? aloudPart(q) : q.kind === 'dict' ? [q.wrote || q.shown ? 2 + (q.step ?? 0) : 1, 4 + (q.hard?.length ?? 2)] : [q.tell ? 3 : q.ready ? 2 : 1, 3];
+    const [n, of] = q.kind === 'aloud' ? aloudPart(q) : q.kind === 'dict' ? q.by === 'keys' ? [1 + (q.step ?? 0), 3 + q.hard.length] : [q.wrote || q.shown ? 2 + (q.step ?? 0) : 1, 4 + (q.by ? 0 : q.hard?.length ?? 2)] : [q.tell ? 3 : q.ready ? 2 : 1, 3];
     return `Part ${n} of ${of}`;
   }
   // How a word comes apart: { parts, how }. how: sounds, ed, beats, or odd (look at it as a whole). parts joined are the word again

@@ -3,7 +3,7 @@
 
 // ---------- Questions about English ----------
 // ask, then for spelling: write, type and fix (see spelling-page.js), then done
-const languageStage = q => q.example || !q.write && MATHS_TRY.isDone(q) ? 'done' : !q.write || q.tap && q.given === undefined ? 'ask' : q.wrote || q.shown ? { type: 'type', fix: 'fix', ok: 'done' }[spellStage(q)] : 'write';
+const languageStage = q => q.example || !q.write && MATHS_TRY.isDone(q) ? 'done' : !q.write || q.tap && q.given === undefined ? 'ask' : q.wrote || q.shown || q.by === 'keys' ? { type: 'type', fix: 'fix', ok: 'done' }[spellStage(q)] : 'write';
 const exampleSays = '<p class="verdict">Look how this one is done.</p>';
 const nextButton = q => `<button class="go" data-do="next">${q.example ? 'My turn' : 'Next'}</button>`;
 const checkButton = ready => `<button class="go" data-do="check" ${ready ? '' : 'disabled'}>${checking() ? 'Next question' : 'Check'}</button>`;
@@ -28,7 +28,7 @@ function languageView(q) {
   const pick = (c, i) => `<button data-pick="${i}" aria-pressed="${given === i}" ${asking && !out(i) ? '' : 'disabled'} class="${asking ? out(i) ? 'wrong' : '' : i === q.answer ? 'right' : i === given ? 'wrong' : ''}">${c.text}${c.name ? `<small>${c.name}</small>` : ''}</button>`;
   const why = `<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul>`, says = (good, text) => `<p class="verdict ${good ? '' : 'again'}">${text}</p>`;
   const named = c => c.name ? `the ${c.name}` : `“${c.text}”`;
-  if (stage === 'type') return lettersView(q, 'Now type the right word.', LANGUAGE_TRY.say(q) + languageSentence(q, 'write', given), false);
+  if (stage === 'type') return lettersView(q, q.tap ? 'Now type the right word.' : 'Type the underlined word the right way.', LANGUAGE_TRY.say(q) + languageSentence(q, 'write', given), false);
   if (stage === 'fix') return fixView(q).replace('</div><button class="go"', `${q.steps.map(s => `<p class="tip">${s}</p>`).join('')}</div><button class="go"`); // the rule, too
   let ask = q.text, act, more = '';
   if (asking) act = `${LANGUAGE_TRY.say(q)}${q.tap || q.inside || lines ? q.trying ? '' : `<div class="tip">${art('hero-' + hero, 'class="hero"')}<p>${q.inside?.tip ?? (q.tap ? 'Tap a word.' : 'Tap a sentence.')}</p></div>` : `<div class="options">${q.choices.map(pick).join('')}</div>`}${checkButton(typed)}${dontKnow()}`;
@@ -75,6 +75,7 @@ function checkLanguage(q) {
   const second = q.trying;
   delete q.trying;
   q.given = given;
+  if (finding) typed = ''; // the letters come next
   if (!second && !(right && finding)) finish(right); // finding the wrong word comes first, writing it counts
 }
 // The same for a word that was written and typed, see spellCheck
