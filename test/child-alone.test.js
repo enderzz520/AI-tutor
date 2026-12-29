@@ -110,7 +110,8 @@ test('a question after a mistake does not make the road longer', () => {
 function sitting(s, day, right, seed) {
   const rng = seeded(seed), said = [];
   C.startSession(s, day, rng); const { items } = s.session;
-  while (s.session) { const i = s.session.items[s.session.pos]; said.push(C.checkLeft(s)); if (!i.example) C.record(s, i.warm || right(rng, i), day); C.next(s, day, rng); }
+  while (s.session?.kind === 'check') { const i = s.session.items[s.session.pos]; said.push(C.checkLeft(s)); if (!i.example) C.record(s, i.warm || right(rng, i), day); C.next(s, day, rng); }
+  s.session = null; // the few easy questions that follow a short one are not part of it
   return { said, items };
 }
 test('where to start: the number of questions left is right on both days, and never goes up', () => {

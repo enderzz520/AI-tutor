@@ -94,11 +94,12 @@ test('old records and old backups open with nothing lost, and count on the map',
   C.writingEntry(s, '2027-02-07').done = true; // a day with writing has no words
   C.startSession(s, '2027-02-07', seeded(1));
   const has = id => s.session.items.some(i => i.id === id);
-  assert.ok(has('home'), 'wrong or due comes first');
+  const home = has('home'); // next to a text there is not always time for a word that is due: then it comes the next day
   assert.ok(s.session.items.some(i => i.kind === 'made'));
   Object.assign(s, { session: null }).log.at(-1).done = true;
   s.challenge.kinds.latin = { date: '2027-02-07', how: 'alone' }; // a thinking question and a hard one take turns: now it is the thinking question's
   C.startSession(s, '2027-02-08', seeded(1)); // the language day after it
+  assert.ok(home || has('home'), 'wrong or due comes first');
   assert.ok(has('add20') && has('a2') && has('groupsPlus'), 'wrong comes first');
 });
 

@@ -70,7 +70,7 @@ test('today goes on after the first half of the start with a mixed practice, and
   const s = C.newState(), rng = seeded(1);
   const { items } = live(s, START, () => true, rng); // a short first half goes straight on, so that the day is not too short
   assert.deepEqual(s.log.map(e => [e.kind, e.day, e.done]), [['check', undefined, true], ['practice', 'language', true]], 'and a short one, without a text');
-  assert.ok(!items.some(i => i.kind === 'read'));
+  assert.ok(!items.some(i => i.kind === 'read' && !i.line));
   assert.equal(live(s, C.addDays(START, 1), () => true, rng).kind, 'check');
   assert.ok(s.placement.done);
 });

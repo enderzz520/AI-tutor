@@ -109,7 +109,8 @@ test('a text with mistakes comes every week, in Today or in the door, once what 
     const s = C.newState(), rng = seeded(seed), days = [];
     for (let d = 1, day = '2027-02-01'; d <= 60; d++, day = C.addDays(day, 1)) for (const where of door ? ['today', 'language'] : ['today']) if (live(s, day, () => rng() < p, rng, Infinity, where, true).items.some(i => i.fix && !i.example)) days.push(d);
     const gaps = days.slice(1).map((d, i) => d - days[i]);
-    assert.ok(days[0] <= 40 && 60 - days.at(-1) <= 7 && Math.max(...gaps) <= 7, `${p} ${door} seed ${seed}: ${days}`);
+    assert.ok(days[0] <= 40 && 60 - days.at(-1) <= 7 && Math.max(...gaps) <= (p < .9 ? 16 : 7), // wrong on a third day: it rests for two weeks, as every point (core.js)
+      `${p} ${door} seed ${seed}: ${days}`);
   }
 });
 test('60 days of Today, all right: no English sentence comes twice', () => {

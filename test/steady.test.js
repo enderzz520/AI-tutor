@@ -90,7 +90,7 @@ test('right 8 times in 10: Year 4 begins within 60 practices for most, and never
 
 test('next to a text there are five questions about maths on most days, and quick sums once enough sums are known', () => {
   let days = 0, five = 0, quick = 0;
-  for (const seed of [1, 2]) sixty(share(.9), seed, ({ items, day }, s, d) => {
+  for (const seed of [1, 2, 3, 4]) sixty(share(.9), seed, ({ items, day }, s, d) => {
     if (day !== 'reading' || d < 7) return;
     days++; quick += items.some(i => i.kind === 'quick');
     five += items.filter(i => ['made', 'math', 'think', 'challenge'].includes(i.kind) && !i.example && !i.again).length >= 5;
