@@ -78,7 +78,7 @@ const cap = s => s[0].toUpperCase() + s.slice(1), stop = s => /[.!?]$/.test(s) ?
 function readView(q) {
   const method = methodNow(q);
   if (method) return methodView(method);
-  if (telling) return tellView(q);
+  if (telling) return retellView(q);
   const held = state.session.items.filter(i => i.kind === 'read' && i.id === q.id && !readDone(i)).map(i => readQuestion(i).word).filter(Boolean); // no meaning yet for a word that a question still asks about
   return `<div class="work read">${roadView()}
     <div class="paper"><div class="listen" role="group" aria-label="Reading aloud"></div><div class="pane" tabindex="0" role="region" aria-label="The text" data-text="${q.id}">${READING.page(readQuestion(q).passage, !checking(), held)}</div><div class="meaning" role="status" hidden></div><button class="more" data-more>More ↓</button></div>

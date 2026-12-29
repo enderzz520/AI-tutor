@@ -77,7 +77,7 @@ const READING = (() => {
   // Which questions one sitting has: size of them, in the order of the data. Always one about a word and one to find, and at the first two levels one to put in order when there is one.
   // Three times out of four there is only one question to tap a sentence, and more only when nothing else is left. The fourth time gives every question its turn.
   function sitting(id, size, rng) {
-    const { level, ask } = source(id), all = shuffle(rng, range(ask.length)), some = new Set(), one = rng() < .75;
+    const { level, ask } = source(id), all = shuffle(rng, range(ask.length)), some = new Set(), one = all.at(-1) % 4 > 0; // the last one is as good as a new number, and the rest of the day stays as it was
     for (const kind of level < 3 ? ['word', 'find', 'order'] : ['word', 'find']) { const n = all.find(i => ask[i].kind === kind); if (n !== undefined) some.add(n); }
     for (const n of all) if (one && some.size < size && !(ask[n].tap && [...some].some(i => ask[i].tap))) some.add(n);
     for (const n of all) if (some.size < size) some.add(n);

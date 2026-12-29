@@ -115,7 +115,7 @@ function tellFirst(item) {
   telling = !was && item.kind === 'read' && !checking() && item.at === item.of - 1 && (left ? Object.keys(texts).length : item.seed) % 4 === 0;
   return telling;
 }
-function tellView(item) {
+function retellView(item) {
   const { passage } = readQuestion(item);
   return `<div class="work read tell">${roadView()}
     <div class="paper"><div class="pane" tabindex="0" role="region" aria-label="The text" data-text="${item.id}">${READING.page(passage)}</div><button class="more" data-more>More ↓</button></div>
