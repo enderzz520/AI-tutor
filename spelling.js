@@ -53,10 +53,10 @@ const SPELLING = (() => {
     for (const i of items) if (i.kind === 'dict') harder(state, i, items);
     const pay = n => left >= n && (left -= n, true);
     if (words.length || s.door === 'listen' || sentence >= 0) { // core.js gives none when enough new things have begun today, but this door is about words
-      const wrong = words.filter(i => state.words[i.id]?.stage === 0).length, next = nextWords(state), sure = sureOfWords(state);
+      const wrong = words.filter(i => state.words[i.id]?.stage === 0).length, rests = w => s.rest?.includes(WORD_TOPIC[w]), next = nextWords(state).filter(w => !rests(w)), sure = sureOfWords(state);
       // A word that is only there to fill the time makes room for a new one
       for (const i of words) if (!OLD.has(i.id) && !state.words[i.id] || i.fill && wrong < 2) { if (next.length) { i.id = next.shift(); delete i.fill; } }
-      const has = () => new Set(items.map(i => i.id)), due = Object.keys(state.words).filter(w => WORDS[w] && state.words[w].stage < 3 && state.words[w].due <= today && !has().has(w));
+      const has = () => new Set(items.map(i => i.id)), due = Object.keys(state.words).filter(w => WORDS[w] && state.words[w].stage < 3 && state.words[w].due <= today && !rests(w) && !has().has(w));
       const teach = SECONDS.sound + 2 * SECONDS.which, owed = words.some(i => state.words[i.id]?.stage === 0 && needsTeaching(state, i.id)) ? teach : 0; // a word that was wrong needs the time for its sound before another word comes
       while (items.filter(i => i.kind === 'word').length < WORDS_A_DAY[s.door]) {
         const begun = items.filter(i => i.kind === 'word' && !state.words[i.id]).length, id = sure && begun < PROBE && !wrong ? next.shift() ?? due.shift() : due.shift() ?? (wrong < 2 ? next.shift() : null);
