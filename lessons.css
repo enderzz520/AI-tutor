@@ -397,8 +397,8 @@
 /* ---------- Between two parts, and the smaller question ---------- */
 .lesson-halves { display: flex; justify-content: center; gap: 12px; }
 .lesson-halves i { width: 46px; height: 46px; display: grid; place-items: center; border: 3px solid #cdb98f; border-radius: 50%; background: #fffdf6; font: 700 22px/1 system-ui, sans-serif; color: var(--soft); }
-.lesson-halves i.full { background: #1b6b4f; border-color: #1b6b4f; color: #fff; }
-.lesson-halves i.now { border-color: #b4501a; color: #b4501a; }
+.lesson-halves i.half-done { background: #1b6b4f; border-color: #1b6b4f; color: #fff; }
+.lesson-halves i.half-now { border-color: #b4501a; color: #b4501a; }
 
 /* Things to put in their place, and boxes to colour (placeStep and paintStep in lesson-steps.js) */
 .lesson-teach .put-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; }
@@ -430,3 +430,7 @@
 .lesson-teach .paint.tower b { width: 56px; text-align: right; font-size: 22px; line-height: 1; transform: translateY(-50%); height: 22px; }
 .lesson-teach .paint.tower button, .lesson-teach .paint.tower i { width: 110px; }
 .lesson-teach .paint.tower { padding: 12px 64px 0 0; border-bottom: 0; }
+.lesson-teach .kit-units { display: grid; gap: 12px; }
+.lesson-teach .kit-units p { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 18px; font: 700 32px/1.2 "Edu SA Beginner"; }
+.lesson-teach .kit-units b { color: #b4501a; }
+.lesson-teach .kit-gap { display: inline-block; min-width: 56px; padding: 0 8px; text-align: center; border: 3px dashed #b4501a; border-radius: 12px; background: #fffdf8; }

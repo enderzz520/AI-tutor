@@ -1,6 +1,6 @@
 # 还没有录音的句子：19 节数学小课
 
-一共 766 句。现在由 iPad 自带的声音读。家长同意录音以后，用左边的名字存文件。这一页由 `node tools/lesson-lines.js` 写出，不要手改。
+一共 776 句。现在由 iPad 自带的声音读。家长同意录音以后，用左边的名字存文件。这一页由 `node tools/lesson-lines.js` 写出，不要手改。
 
 ## 看钟：半点、一刻、几分 · What time is it?
 
@@ -152,7 +152,7 @@
 | bigtake-err-old-hundred | One hundred was opened, so there is one hundred less at the top. |
 | bigtake-err-added | You added. The sign says take away. |
 | bigtake-err-close | You are very close. Check every place again. |
-| bigtake-err-all | Go one place at a time, and look at the small numbers at the top. |
+| bigtake-err-all | Go one place at a time. Start with the ones. |
 | bigtake-help-all | Look at the small numbers at the top. They show what is left after we opened something. |
 | bigtake-told-all | Here is the whole answer, one place at a time. |
 | bigtake-alone | Now try one by yourself. Look at the ones first. Are there enough? |
@@ -218,6 +218,11 @@
 | parts-err-equal | Look at the parts. Would you be happy with any one of them? |
 | parts-help-equal | Look for the picture where every part is just as big as the next one. |
 | parts-told-equal | Here all the parts are the same size. |
+| parts-step-colour | This long cake has equal parts. Colour this much of it. |
+| parts-err-colour | Look at the top number again. It says how many parts to colour. |
+| parts-err-colour-all | That is the whole cake. Look at the top number again. |
+| parts-help-colour | The top number says how many parts to colour. Count them as you go. |
+| parts-told-colour | Now it is the same as the top number. |
 | parts-step-bottom | How many equal parts are there altogether? That is the bottom number. |
 | parts-err-white | Those are the white parts. Count the coloured ones as well. |
 | parts-err-coloured | Those are the coloured parts. For the bottom number, count all of them. |
@@ -312,11 +317,11 @@
 | around-err-opposite | Which side has the same length as this one? |
 | around-help-opposite | The two orange sides are across from each other. They are the same length. |
 | around-told-opposite | It is as long as the side across from it. |
-| around-step-square | This is a square. How many sides have this length? |
-| around-err-only-shown | Only one side has a number, but the other sides are just as long. |
-| around-err-square | Go around the square with your finger. Count the sides. |
-| around-help-square | All the orange sides are the same length. How many are there? |
-| around-told-square | A square has this many sides, and they are all the same. |
+| around-step-square | Draw this square. Every box is one centimetre. |
+| around-err-square | A square has four sides that are all the same. Are yours all the same? |
+| around-err-size | You drew a square, but it is not the right size. Count the boxes along one side. |
+| around-help-square | Start in the top corner. Go just as many boxes down as you go across. |
+| around-told-square | This is the square. All four sides are the same. |
 | around-alone | Now try one by yourself. Add all the sides. |
 | around-alone-next | Here is another one. Not every side has a number. Think of how long the others are. |
 | around-alone-last | Here is the last one. Only one side has a number. |
@@ -411,6 +416,11 @@
 | graphs-watch-3 | This graph has pictures. The key at the bottom says that one picture means two shells. |
 | graphs-watch-4 | Monday has three pictures. Count in twos. Two, four, six. So it is six shells. |
 | graphs-watch-5 | How many more on Tuesday than on Monday? Ten take away six is four. Next, we will do some together. |
+| graphs-step-bar | Here is one more day. Draw the bar for it. |
+| graphs-err-bar | Read the numbers at the side. The top of the bar must be at the right number. |
+| graphs-err-bar-ones | One box is more than one here. Read the numbers at the side. |
+| graphs-help-bar | Find the number at the side. Go up until the top of the bar is there. |
+| graphs-told-bar | The top of the bar is at the right number now. |
 | graphs-step-scale | Look at the numbers at the side. How much do they go up from one line to the next? |
 | graphs-err-ones | They do not go up in ones. Read the first two numbers at the side. |
 | graphs-err-scale | Read two numbers next to each other. How far is it from one to the other? |
