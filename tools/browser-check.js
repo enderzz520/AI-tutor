@@ -484,7 +484,7 @@ async function readingDay(browser, engine, size, base) {
     assert.equal(await page.innerText('.verdict'), 'Not yet.'); assert.equal(await page.locator('.pane .lit').count(), 0, 'a hint, and nothing is lit yet'); await layout(`reading ${n} hint`);
     if (!looked) await shot('reading-2-hint');
     if (n === 3) { await t.step(true); assert.match(await page.innerText('.verdict'), /^Yes, that is right/); await t.step(true); continue; } // right at the second try
-    await t.step(false); assert.equal(await page.innerText('.verdict'), 'Not yet.'); assert.ok(await page.locator('.pane .lit').count(), 'the proof is lit'); assert.match(await page.innerText('.look'), /yellow part/);
+    await t.step(false); assert.equal(await page.innerText('.verdict'), 'Not yet.'); assert.ok(await page.locator('.pane .lit').count(), 'the proof is lit'); assert.match(await page.textContent('.look'), /yellow part/); // what is wrong with the choice comes first, so this can be behind Show me more
     assert.equal(await page.locator('[data-do=next]').count(), 0);
     await page.waitForFunction(() => { const p = document.querySelector('.pane').getBoundingClientRect(), l = document.querySelector('.lit').getBoundingClientRect(); return l.bottom > p.top && l.top < p.bottom; }, null, { timeout: 4000 }).catch(async () => assert.fail('the lit part cannot be seen: ' + await page.evaluate(() => JSON.stringify([current().id, current().n, document.querySelector('.pane').scrollTop, [...document.querySelectorAll('.lit')].map(l => [l.getBoundingClientRect().top, l.textContent])]))));
     await layout(`reading ${n} not yet`);
