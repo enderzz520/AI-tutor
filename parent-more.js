@@ -47,8 +47,8 @@ const naplanNote = () => { const all = REPORT.areas(state, today()); return `${n
 // ---------- A text that no grown-up has looked at ----------
 // Only the newest one: what was found in it is what the next text begins with
 function waitingText() {
-  const p = state.writing.findLast(p => p.date);
-  return p && !p.more?.marks && !WRITE_BETTER.threeDone(p) ? `<button class="text-waits" data-do="marks" data-id="${p.id}">有一篇作文等您看 2 分钟</button>` : '';
+  const p = state.writing.findLast(p => p.date && !WRITE_BURST.is(p));
+  return p && !WRITE_BETTER.seen(p) ? `<button class="text-waits" data-do="marks" data-id="${p.id}">有一篇作文等您看 2 分钟</button>` : '';
 }
 
 // ---------- The sounds to look at this week ----------
