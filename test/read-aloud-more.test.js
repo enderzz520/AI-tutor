@@ -116,6 +116,12 @@ test('a word that a grown-up crossed out: first in the next reading aloud, then 
   const next = R.item('decode', s, seeded(4)); next.got = next.words.map(() => true); next.quiz.got = [true]; S.record(s, next, true, day(3)); assert.deepEqual(s.spell.tricky, {}); assert.equal(R.item('decode', s, seeded(5)).step, undefined);
 });
 
+test('a question answered right only after hearing the story a third time is with help, not first right', () => {
+  const s = C.newState(); s.placement.done = true;
+  const it = { kind: 'hear', id: LISTENING[0].id, got: [true, true, false], helpedAt: [0] };
+  S.record(s, it, false, DAY); assert.deepEqual(s.spell.heard[LISTENING[0].id], { date: DAY, right: 1, of: 3, helped: 1 });
+  assert.deepEqual(C.importBackup(C.exportBackup(s)).spell.heard, s.spell.heard);
+});
 test('for the parent page: weak in listening, and sounds that were wrong two times in a row', () => {
   const s = child(), hear = (n, right, day) => { s.spell.heard[LISTENING[n].id] = { date: day, right, of: 3 }; };
   assert.deepEqual(R.weak(s), { listening: null, sounds: [], words: [] });

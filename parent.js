@@ -168,7 +168,7 @@ function soundText() {
   return `<h3>教音</h3><p>写新单词之前，先教这组词里的音怎么写。</p>${soundsNow()}<details class="weak-point"><summary><b>全部 ${all.length} 组音</b><span>教过 ${all.filter(([id]) => taught[id]).length} 组</span></summary><div><ul class="sounds">${[1, 2, 3, 4].map(y => row(`Year ${y}`, all.filter(([, g]) => g.year === y))).join('')}${row('最早的 100 个词，写错了才教', all.filter(([, g]) => !g.year))}</ul></div></details>
       <h3>把音放进格子</h3><p>共 ${SOUND_WORDS.length} 个词，做过 ${tried} 个。${wrong.length ? `上次没拼对：<span lang="en">${wrong.map(w => w.word).join(', ')}</span>。` : ''}</p>`;
 }
-const listenText = () => { const { heard } = state.spell; return `<h3>听力：共 ${LISTENING.length} 段，听过 ${LISTENING.filter(t => heard[t.id]).length} 段</h3>${doneList(LISTENING.map(t => [`<span lang="en">${t.title}</span>`, heard[t.id] && score(heard[t.id])]))}`; };
+const listenText = () => { const { heard } = state.spell; return `<h3>听力：共 ${LISTENING.length} 段，听过 ${LISTENING.filter(t => heard[t.id]).length} 段</h3>${doneList(LISTENING.map(t => [`<span lang="en">${t.title}</span>`, heard[t.id] && `${score(heard[t.id])}${heard[t.id].helped ? `（${heard[t.id].helped} 题听了第 3 次才会）` : ''}`]))}`; };
 
 const openBlocks = new Set(); // stays open when the page is drawn again. A block with an open one in it is open too
 const block = (id, title, note, text) => `<details class="block ${id}" data-block="${id}" ${openBlocks.has(id) || [...openBlocks].some(x => text.includes(`data-block="${x}"`)) ? 'open' : ''}><summary><h2>${title}</h2><span>${note}</span></summary><div>${text}</div></details>`;

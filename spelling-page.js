@@ -140,7 +140,7 @@ function hearView(q) {
   if (q.tell) return tellView(q); // read-aloud-page.js
   const t = LISTENING.find(t => t.id === q.id), n = q.given === undefined ? q.got.length : q.got.length - 1, hear = q.trying ? '<button class="hear" data-do="hearPart" aria-label="Hear that part">Hear that part</button>' : `<button class="hear" data-do="again" aria-label="Hear it" ${(q.plays ?? 0) >= PLAYS ? 'disabled' : ''}>Hear it (${Math.max(0, PLAYS - (q.plays ?? 0))} left)</button>`, note = voiceNote(q, q.trying ? listenPart(q.id, n) : t.text);
   const ear = `<svg class="ear" viewBox="0 0 100 100" aria-hidden="true"><path d="M30 42a22 22 0 1 1 42 9c-5 9-14 11-16 21c-2 12-18 14-23 4M42 43a10 10 0 1 1 18 6c-4 4-8 5-9 11" fill="none" stroke="#17624f" stroke-width="7" stroke-linecap="round"/></svg>`;
-  if (q.told) return spellWork('hear', `<h1>${nice(t.title)}</h1><p class="heard ${t.long || t.step > 1 ? 'long' : ''}">${t.text}</p>`, `<div role="status"><p class="verdict ${q.got.every(Boolean) ? '' : 'again'}">${q.got.filter(Boolean).length} of ${q.got.length} right the first time</p><p class="tip">This is what you heard.${t.long || t.step > 2 ? ' Swipe up to read the rest.' : ''}</p></div>${onward('hearDone', 'Next')}`);
+  if (q.told) return spellWork('hear', `<h1>${nice(t.title)}</h1><p class="heard ${t.long || t.step > 1 ? 'long' : ''}">${t.text}</p>`, `<div role="status"><p class="verdict ${q.got.some((ok, i) => ok && !(q.helpedAt ?? []).includes(i)) ? '' : 'again'}">${q.got.filter((ok, i) => ok && !(q.helpedAt ?? []).includes(i)).length} of ${q.got.length} right the first time${q.helpedAt?.length ? `（${q.helpedAt.length} 题听了第 3 次才会）` : ''}</p><p class="tip">This is what you heard.${t.long || t.step > 2 ? ' Swipe up to read the rest.' : ''}</p></div>${onward('hearDone', 'Next')}`);
   if (!q.ready) return spellWork('hear', `<h1>${nice(t.title)}</h1>${ear}<p class="ask">Listen well. Then there are ${q.orders.length} questions.</p>${note}`, `${hear}${onward('ready', 'I am ready')}`);
   const [ask, right, wrong, why, form] = t.ask[n], good = q.got[n] || q.second; // second: right on the second try
   const more = q.trying ? `<div class="hinted" role="status"><p class="verdict again">Not yet.</p><p class="tip">${form ? `You wrote ${nice(q.missed)}. ` : ''}Listen to this part again. Then answer once more.</p></div>` : '';
@@ -221,7 +221,7 @@ function checkSpelling(q) {
   else if (q.kind === 'hear') { const n = q.got.length, [, right, , , form] = LISTENING.find(t => t.id === q.id).ask[n]; const given = form ? typed : Number(typed), ok = form === 'number' ? Number(typed) === Number(right) : form ? SPELLING.same(typed, right) : q.orders[n][given] === 0;
     hush();
     if (!ok && !q.trying) { q.trying = true; q.missed = given; typed = ''; delete q.peek; sayPart(q); } // only the part that answers it, and one more try
-    else { q.given = given; (q.picks ??= []).push(q.trying ? q.missed : given); q.got.push(!q.trying); if (q.trying) { q.second = ok; delete q.trying; } } // the records only know the first try
+    else { q.given = given; (q.picks ??= []).push(q.trying ? q.missed : given); if (!q.trying && ok && (q.plays ?? 0) >= PLAYS) (q.helpedAt ??= []).push(n); q.got.push(!q.trying); if (q.trying) { q.second = ok; delete q.trying; } } // the records only know the first try
   }
   else return false;
   return true;

@@ -96,7 +96,7 @@ const SPELLING = (() => {
     if (item.kind === 'sound') spell.taught[item.id] = today;
     if (item.kind === 'build') spell.built[item.id] = { date: today, right: Number(ok), of: 1 };
     if (['aloud', 'decode', 'lines'].includes(item.kind)) READ_OUT.record(state, item, today);
-    if (item.kind === 'hear') spell.heard[item.id] = { date: today, right: item.got.filter(Boolean).length, of: item.got.length };
+    if (item.kind === 'hear') { const helped = item.helpedAt?.length ?? 0; spell.heard[item.id] = { date: today, right: item.got.filter(Boolean).length - helped, of: item.got.length, ...(helped && { helped }) }; }
   }
   // After core.js has written down a word. first: there was no record of it before.
   function note(state, { id, ok, probe, self }, first, today) {
@@ -120,7 +120,7 @@ const SPELLING = (() => {
   function clean(raw) {
     const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x) ? x : {}, day = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && plusDays(d, 0) === d, whole = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
     const keep = (table, known, good, copy = x => x) => Object.fromEntries(Object.entries(obj(table)).filter(([k, v]) => known(k) && good(v)).map(([k, v]) => [k, copy(v)]));
-    const own = (o, k) => Object.hasOwn(o, k), result = r => day(obj(r).date) && whole(r.of, 1, 9) && whole(r.right, 0, r.of), copy = ({ date, right, of }) => ({ date, right, of }), r = obj(raw);
+    const own = (o, k) => Object.hasOwn(o, k), result = r => day(obj(r).date) && whole(r.of, 1, 9) && whole(r.right, 0, r.of), copy = r => ({ date: r.date, right: r.right, of: r.of, ...(whole(r.helped, 1, 9) && { helped: r.helped }) }), r = obj(raw);
     return { taught: keep(r.taught, k => own(SOUNDS, k), day), missed: keep(r.missed, k => own(WORDS, k), n => whole(n, 1, 9)),
       built: keep(r.built, k => SOUND_WORDS.some(w => w.word === k), result, copy), heard: keep(r.heard, k => LISTENING.some(t => t.id === k), result, copy),
       left: keep(r.left, k => SENTENCES.some(s => wordsOf(s.id).some(w => plain(w) === k)), n => whole(n, 1, 9)), ...READ_OUT.clean(r, { day, whole, keep, result, copy }) };
