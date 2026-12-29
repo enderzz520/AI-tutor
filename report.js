@@ -85,7 +85,7 @@ const REPORT = (() => {
   function sample(state, topic, today) {
     const rng = repeatable([...topic + today].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 0x5bd1e995), 7)), level = state.topics[topic]?.level ?? 1, ids = table => Object.keys(table).filter(id => table[id] === topic);
     const wrong = SKILL_IDS.filter(id => SKILL_TOPIC[id] === topic).sort((a, b) => (state.math[a]?.stage ?? 9) - (state.math[b]?.stage ?? 9))[0], word = ids(WORD_TOPIC).find(w => state.words[w]?.stage === 0), think = ids(THINK_TOPIC)[0];
-    const item = wrong ? { kind: 'math', id: wrong, ...SKILLS.find(s => s.id === wrong).make(rng) } : word ? { kind: 'word', id: word } : makersOf(topic).length ? { kind: 'made', ...makeQuestion(topic, level, rng, false) }
+    const item = wrong ? { kind: 'math', id: wrong, ...SKILLS.find(s => s.id === wrong).make(rng) } : word ? { kind: 'word', id: word } : makersOf(topic).length ? { kind: 'made', ...makeQuestion(topic, level, rng) }
       : LANGUAGE_TOPICS.includes(topic) ? { kind: 'language', ...makeLanguage(topic, level, rng, new Set()) } : think ? { kind: 'think', id: think, ...THINK.find(t => t.id === think).make(rng) } : null;
     return item && { ...miss({ ...item, given: undefined }, today), sample: true };
   }
@@ -213,7 +213,7 @@ const REPORT = (() => {
       }
       const said = new Set(), kind = english ? 'language' : 'made', had = items.length;
       for (let i = 0; !make && other && items.length < SIZE && i < 30; i++) {
-        const q = english ? makeLanguage(topic, level(kind), rng, new Set([...said, ...(i < 15 ? state.said : [])])) : makeQuestion(topic, level(kind), rng, false);
+        const q = english ? makeLanguage(topic, level(kind), rng, new Set([...said, ...(i < 15 ? state.said : [])])) : makeQuestion(topic, level(kind), rng);
         if (!q || !english && i < 25 && items.some(x => x.text === q.text && x.picture === q.picture)) continue;
         for (const k of q.keys ?? []) said.add(k);
         items.push({ kind, id: topic, fill: items.length > had || early(state.topics[topic]), ...q });

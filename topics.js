@@ -324,15 +324,19 @@ const COVERED = new Set([PLANNING, ...MADE, ...LANGUAGE_TOPICS, ...READING_TOPIC
 const topicOf = ({ kind, id, topic }) => kind === 'challenge' || kind === 'lesson' ? null : kind === 'made' || kind === 'language' ? id : kind === 'read' || kind === 'short' ? topic : { math: SKILL_TOPIC, think: THINK_TOPIC, word: WORD_TOPIC, dict: SENTENCE_TOPIC }[kind]?.[id];
 
 // A question about this point, at this level or the nearest one that has any. Says which level it really is.
-const noSuch = new Set(); // levels where 100 tries found nothing. The rarest kind there is comes up once in 10
-function makeQuestion(topic, level, rng, noteMiss = true) {
+// Does this level have any? Looked up once, with its own numbers: then the same day gives the same questions, whatever was asked before it
+const levelsWith = {};
+const hasLevel = (topic, l) => levelsWith[topic + l] ??= (() => {
+  const makers = makersOf(topic); let n = l;
+  const own = () => { n = n + 0x6D2B79F5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  for (let i = 0; i < 100 * makers.length; i++) if (makers[i % makers.length].make(own, l, topic).topic === topic) return true; // the rarest kind there is comes up once in 10
+  return false;
+})();
+function makeQuestion(topic, level, rng) {
   const makers = makersOf(topic);
-  for (const l of [level, level - 1, level + 1, level - 2, level + 2].filter(l => l >= 1 && l <= 3 && !noSuch.has(topic + l))) {
-    for (let i = 0; i < 100 * makers.length; i++) {
-      const { then, ...q } = makers[i % makers.length].make(rng, l, topic);
-      if (q.topic === topic) return { ...q, level: l, ...(MATHS_GRADES.isStretch(topic, l) && { stretch: true }) };
-    }
-    if (noteMiss) noSuch.add(topic + l); // a search for one more question must not hide a level from later days
+  for (const l of [level, level - 1, level + 1, level - 2, level + 2].filter(l => l >= 1 && l <= 3 && hasLevel(topic, l))) for (let i = 0; i < 100 * makers.length; i++) {
+    const { then, ...q } = makers[i % makers.length].make(rng, l, topic);
+    if (q.topic === topic) return { ...q, level: l, ...(MATHS_GRADES.isStretch(topic, l) && { stretch: true }) };
   }
 }
 

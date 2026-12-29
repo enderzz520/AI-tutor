@@ -16,7 +16,7 @@ const MATHS_AGAIN = (() => {
   const make = (item, rng) => item.kind === 'math' ? SKILLS.find(k => k.id === item.id).make(rng)
     : item.kind === 'think' ? THINK.find(k => k.id === item.id).make(rng)
     : item.set ? MATHS_SITTING.another(item, rng)
-    : item.kind === 'made' ? makeQuestion(item.id, item.level, rng, false)
+    : item.kind === 'made' ? makeQuestion(item.id, item.level, rng)
     : CHALLENGE.KINDS.find(k => k.id === item.id).make(rng);
   // items: every question of this sitting, so that none comes twice
   function next(item, items, rng = Math.random) {
