@@ -11,9 +11,12 @@
 //   Call it once a day. By the dates in the records it gives a child who is not sure of the sounds yet: each of the three in turn, so every one at least twice in 7 days.
 //   Everybody else: 3 stories, 3 times reading aloud, and once reading words. Days without practice do not break it.
 //   Today does this: quietPart() in core.js. In there the item also has calm: true.
-if (typeof module !== 'undefined') { Object.assign(globalThis, require('./words.js')); Object.assign(globalThis, require('./words-2.js'), require('./listening.js'), require('./read-aloud-data.js')); }
+if (typeof module !== 'undefined') { Object.assign(globalThis, require('./words.js')); Object.assign(globalThis, require('./words-2.js'), require('./listening.js'), require('./read-aloud-data.js'), require('./read-aloud-ask.js')); }
+//
+// AFTER A SHORT TEXT (Today): three of its lines, read aloud, about a minute.
+//   const l = READ_OUT.linesAfter(textId, state);   → null: not yet, done before, or no three lines are worth it. Otherwise { part: 'lines', minutes, seconds, item }. Put l.item into the practice, as above.
 const READ_OUT = (() => {
-  const SECONDS = { hear: 110, aloud: 300, decode: 120 };
+  const SECONDS = { hear: 110, aloud: 300, decode: 150, lines: 60 }; // decode: the child also listens to three words after each silly one, and builds one word sound by sound
   const days = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
   const shuffled = (rng, list) => list.map(x => [rng(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   const latest = records => Object.values(records).reduce((d, r) => r.date > d ? r.date : d, '');
@@ -55,6 +58,7 @@ const READ_OUT = (() => {
     if (part === 'write' && !kept.write) return false;
     session.more = true;
     items.splice(pos, 1, ...(kept[part] ?? [make()]));
+    session.from = pos;
     delete kept[part];
     return true;
   }
@@ -117,8 +121,8 @@ const READ_OUT = (() => {
   function says({ items, pos, door }) {
     const q = items[pos];
     if (q.kind === 'pick') return 'Pick one';
-    if (pos < items.length - 1 || !['aloud', 'hear'].includes(q.kind)) return null;
-    const [n, of] = q.kind === 'aloud' ? aloudPart(q) : [q.tell ? 3 : q.ready ? 2 : 1, 3];
+    if (pos < items.length - 1 || !['aloud', 'hear', 'dict'].includes(q.kind)) return null;
+    const [n, of] = q.kind === 'aloud' ? aloudPart(q) : q.kind === 'dict' ? [q.wrote || q.shown ? 2 + (q.step ?? 0) : 1, 4 + (q.hard?.length ?? 2)] : [q.tell ? 3 : q.ready ? 2 : 1, 3];
     return `Part ${n} of ${of}`;
   }
   // How a word comes apart: { parts, how }. how: sounds, ed, beats, or odd (look at it as a whole). parts joined are the word again
@@ -135,6 +139,17 @@ const READ_OUT = (() => {
   }
   // About how many words a minute, to the nearest five. It says nothing about how well it was read
   const pace = (id, seconds) => seconds ? Math.max(5, Math.round(countWords(id) / seconds * 12) * 5) : null;
+
+  // Can this recording be a reading of these words at all? null: yes. Nobody listens to the words: it only sees how loud and how long it is.
+  // quiet: hardly any voice. short: a small part of it at most. fast: faster than anybody reads aloud (a quick grown-up reads about 200 words a minute)
+  const TAKE_WRONG = ['quiet', 'short', 'fast'], FASTEST = 260;
+  function takeWrong(words, seconds, voiced) {
+    if (voiced !== undefined && voiced < seconds * .2 && voiced < words * .1) return 'quiet';
+    const speed = words / seconds * 60;
+    return speed > FASTEST * 2.5 ? 'short' : speed > FASTEST ? 'fast' : null;
+  }
+  // How many seconds somebody is heard. loud and frame as in cut
+  function voicedIn(loud, frame) { const top = [...loud].sort((a, b) => a - b)[Math.floor(loud.length * .98)] ?? 0; return top < .004 ? 0 : loud.filter(x => x > top * .15).length * frame; }
 
   // Where each line of the piece begins in a recording. loud: how loud each frame is, frame: seconds of one, lines: the texts. Gives the beginnings and the end, or null when nothing was heard.
   // Nobody listens to the words. It looks for pauses near the places where a line should end, so it can be wrong, and the child can move it.
@@ -159,8 +174,34 @@ const READ_OUT = (() => {
     return [from, ...path, to].map(i => i * frame);
   }
 
+  // How long each word of a line takes when it is read slowly, in seconds: for the light on the words when the voice does not say where it is
+  const wordTimes = (line, rate) => wordsIn(line).map(w => (.16 + w.length * .055) / rate);
+
+  // ---------- Three lines of a short text ----------
+  const FEELS = /\b(cried|yelled|shouted|whispered|laughed|gasped|screamed|roared|sobbed|giggled|grinned|smiled|sighed|happy|sad|angry|scared|proud|lonely|excited|worried|afraid|brave|love[ds]?|hate[ds]?|wow|oh|hooray)\b/i;
+  function linesAfter(id, state) {
+    if (!state.placement.done || state.spell.lines[id]) return null;
+    const t = READING.TEXTS.find(t => t.id === id);
+    if (!t) return null;
+    const hard = Object.keys(READING.WORDS[id] ?? {}).map(w => lower(w.replaceAll('·', '')));
+    let at = 0;
+    const lines = t.body.flatMap(([as, ...list]) => list.map(s => ({ as, s, n: at++ }))).filter(({ as, s }) => ['p', 'verse', 'a', 'q'].includes(as) && wordsIn(s).length >= 4 && wordsIn(s).length <= 18 && !/\d/.test(s))
+      .map(l => { const talk = /[,.?!…]”/.test(l.s), // not a single word in marks
+        feel = /[!?]/.test(l.s) || FEELS.test(l.s), tricky = hard.some(w => lower(l.s).includes(w)); return { ...l, why: [talk && 'talk', feel && 'feel', tricky && 'hard'].filter(Boolean), good: talk * 3 + feel * 2 + tricky * 2 }; });
+    const chosen = [];
+    while (chosen.length < 3) { // the best one each time, and one that has something new before one that has not
+      const had = new Set(chosen.flatMap(l => l.why)), worth = l => l.good + l.why.filter(w => !had.has(w)).length * 3, rest = lines.filter(l => l.good && !chosen.includes(l));
+      if (!rest.length) return null;
+      chosen.push(rest.reduce((a, b) => worth(b) > worth(a) ? b : a));
+    }
+    return { part: 'lines', minutes: 1, seconds: SECONDS.lines, item: { kind: 'lines', id, lines: chosen.map(l => l.n).sort((a, b) => a - b), step: 'look' } };
+  }
+  const textLines = q => { const all = READING.sentences(READING.TEXTS.find(t => t.id === q.id)); return q.lines.map(n => all[n]); };
+
   // ---------- Reading words ----------
   const WORDS_EACH = 8, TEACH = 2; // so many words, and at most so many sounds taught again at the end
+  // Which of three words sounds like it: { how: 'ends' or 'starts', words }. The right one is the first
+  const askOf = word => { const a = SILLY_ASKS[word]; return a && (a.how === 'ends' ? { how: a.how, words: [rhymeOf(word), ...a.words] } : a); };
   const isSilly = word => Object.values(SILLY).some(l => l.some(([w]) => w === word));
   const rhymeOf = word => Object.values(SILLY).flat().find(([w]) => w === word)?.[1];
   // Sounds that were taught or practised here. Too few: the easiest ones that come first
@@ -174,41 +215,61 @@ const READ_OUT = (() => {
   // Each of four sounds twice: a real word, then one that does not exist
   function decodeItem(state, rng) {
     const words = soundsFor(state).slice(0, WORDS_EACH / 2).flatMap(g => [[shuffled(rng, realWords(g))[0], g], [shuffled(rng, SILLY[g])[0][0], g]]);
-    return { kind: 'decode', words: [...words.filter(([w]) => !isSilly(w)), ...words.filter(([w]) => isSilly(w))], got: [] };
+    return { kind: 'decode', words: [...words.filter(([w]) => !isSilly(w)), ...words.filter(([w]) => isSilly(w))], got: [], ladder: { group: words[0][1], step: 0 } };
   }
   // After the eight: every sound that was wrong is shown again, and then one more word with it
   function teachAgain(it, rng) {
     if (it.taught) return;
     it.taught = true;
-    const wrong = [...new Set(it.words.filter((_, i) => !it.got[i]).map(w => w[1]))].slice(0, TEACH), used = it.words.map(w => w[0]);
+    // What the page heard to be wrong comes before what the child said, and all of it is taught
+    const heard = it.words.filter((_, i) => it.chose?.[i] !== undefined && !it.got[i]).map(w => w[1]), missed = new Set([...heard, ...it.words.filter((_, i) => !it.got[i]).map(w => w[1])]);
+    const wrong = [...missed].slice(0, Math.max(TEACH, new Set(heard).size)), used = it.words.map(w => w[0]);
     for (const g of wrong) it.words.push([shuffled(rng, SILLY[g].map(x => x[0]).filter(w => !used.includes(w)))[0], g, 'teach']);
   }
 
+  const onLadder = q => Number(!!q.ladder && !q.ladder.done); // before the words: one that is built from its sounds
+  // The dots at the top belong to what is on the screen: the parts of a story or a piece, or the words of this part, not everything that was done behind the Listen door today. { done, left }, or null: as usual
+  function along({ items, pos, door, from = 0 }) {
+    const part = says({ items, pos, door })?.match(/^Part (\d+) of (\d+)$/);
+    const q = items[pos], read = door === 'listen' && q.kind === 'decode' ? q.got.length + Number(!!q.ladder?.done) : 0; // the words of Read words are one question
+    return part ? { done: part[1] - 1, left: part[2] - part[1] + 1 } : door === 'listen' && (from || read) && q.kind !== 'pick' ? { done: pos - from + read, left: items.length - pos + extra({ items, pos }) } : null;
+  }
+
   // Reading words is one item with many words. So many more are to go than there are items: for the number at the top (roadView) and on the button of Today
-  const extra = ({ items, pos }) => items.slice(pos).reduce((n, q) => n + (q.kind === 'decode' && q.ok === undefined ? q.words.length - q.got.length - 1 : 0), 0);
+  const extra = ({ items, pos }) => items.slice(pos).reduce((n, q) => n + (q.kind === 'decode' && q.ok === undefined ? q.words.length - q.got.length - 1 + onLadder(q) : 0), 0);
 
   // ---------- Records ----------
-  const fresh = () => ({ read: {}, decode: {}, check: {} }); // check: date: { id, wrong: words, marks: [exact, stops, voice], done: the words were practised }. read: piece: { date, times, stuck, words, seconds: first and last time }. decode: sound: { date, right, of }
+  const fresh = () => ({ read: {}, decode: {}, check: {}, lines: {} }); // check: date: { id, wrong: words, marks: [exact, stops, voice], done: the words were practised }. read: piece: { date, times, stuck, words, seconds: first and last time }. redo: a recording was not right and was asked for again: [why, whether the second one was]. decode: sound: { date, right, of, seen, slip }. lines: text: { date, redo }
   function record({ spell }, it, today) {
     if (it.kind === 'aloud') {
       if (it.warm) for (const c of Object.values(spell.check)) if (c.id === it.from) c.done = true;
       const old = spell.read[it.id], seconds = (it.took ?? []).filter(Boolean).map(s => Math.min(Math.max(Math.round(s), 1), 900));
-      spell.read[it.id] = { date: today, times: Math.min((old?.times ?? 0) + 1, 999), stuck: (it.hard ?? []).length, words: (it.hard ?? []).slice(0, 20), seconds: old?.seconds.length ? [old.seconds[0], ...seconds.slice(-1)] : seconds.slice(0, 2) };
+      spell.read[it.id] = { date: today, times: Math.min((old?.times ?? 0) + 1, 999), stuck: (it.hard ?? []).length, words: (it.hard ?? []).slice(0, 20), seconds: old?.seconds.length ? [old.seconds[0], ...seconds.slice(-1)] : seconds.slice(0, 2), ...redone((it.redo ?? []).filter(Boolean).at(-1)) };
     }
     if (it.kind === 'decode') for (const g of new Set(it.words.map(w => w[1]))) {
       const own = it.words.flatMap(([, x, again], i) => x === g && !again && it.got[i] !== undefined ? [it.got[i]] : []);
-      if (own.length) spell.decode[g] = { date: today, right: own.filter(Boolean).length, of: own.length };
+      if (it.ladder?.group === g && it.ladder.right !== undefined) own.push(it.ladder.right);
+      if (own.length) spell.decode[g] = { date: today, right: own.filter(Boolean).length, of: own.length, ...slipOf(it, g) };
     }
+    if (it.kind === 'lines') spell.lines[it.id] = { date: today, ...redone(it.redo?.[0]) };
   }
+  // The silly word that was heard wrong, and the word that the child took for it: for the parent page. seen: how many were heard at all
+  function slipOf(it, g) {
+    const own = it.words.flatMap(([w, x], i) => x === g && it.chose?.[i] !== undefined ? [[w, it.chose[i], it.got[i]]] : []), bad = own.find(([, , ok]) => !ok);
+    return own.length ? { seen: Math.min(own.length, 9), ...(bad && { slip: bad.slice(0, 2) }) } : {};
+  }
+  const redone = r => r ? { redo: [r.why, !!r.fixed] } : {};
   const isIn = (id, word) => PIECES[id].lines.some(l => wordsIn(l).some(x => lower(x) === word));
   // From a backup. day, whole and keep are the ones of spelling.js
   function clean(r, { day, whole, keep, result, copy }) {
     const good = (r, id) => day(r?.date) && whole(r.times, 1, 999) && Array.isArray(r.words) && r.words.length <= 20 && r.words.every(w => isIn(id, w)) && whole(r.stuck, r.words.length, 200)
       && Array.isArray(r.seconds) && r.seconds.length <= 2 && r.seconds.every(s => whole(s, 1, 900));
-    const read = Object.fromEntries(Object.entries(keep(r.read, k => Object.hasOwn(PIECES, k), () => true)).filter(([id, x]) => good(x, id)).map(([id, { date, times, stuck, words, seconds }]) => [id, { date, times, stuck, words: [...words], seconds: [...seconds] }]));
+    const redo = x => Array.isArray(x?.redo) && x.redo.length === 2 && TAKE_WRONG.includes(x.redo[0]) && typeof x.redo[1] === 'boolean' ? { redo: [...x.redo] } : {};
+    const slip = x => ({ ...(whole(x.seen, 1, 9) && { seen: x.seen }), ...(Array.isArray(x.slip) && x.slip.length === 2 && isSilly(x.slip[0]) && (x.slip[1] === '' || askOf(x.slip[0])?.words.slice(1).includes(x.slip[1])) && { slip: [...x.slip] }) });
+    const read = Object.fromEntries(Object.entries(keep(r.read, k => Object.hasOwn(PIECES, k), () => true)).filter(([id, x]) => good(x, id)).map(([id, x]) => [id, { date: x.date, times: x.times, stuck: x.stuck, words: [...x.words], seconds: [...x.seconds], ...redo(x) }]));
     const check = keep(r.check, day, c => Object.hasOwn(PIECES, c?.id) && Array.isArray(c.wrong) && c.wrong.length <= 3 && c.wrong.every(w => isIn(c.id, w)) && Array.isArray(c.marks) && c.marks.length === 3 && c.marks.every(m => typeof m === 'boolean'), ({ id, wrong, marks, done }) => ({ id, wrong: [...wrong], marks: [...marks], ...(done === true && { done }) }));
-    return { read, decode: keep(r.decode, k => Object.hasOwn(SILLY, k), result, copy), check };
+    return { read, decode: keep(r.decode, k => Object.hasOwn(SILLY, k), result, x => ({ ...copy(x), ...slip(x) })), check, lines: keep(r.lines, k => /^[a-z]\w{0,30}$/.test(k), x => day(x?.date), x => ({ date: x.date, ...redo(x) })) };
   }
-  return { SECONDS, PIECES, HARD_LINES, forToday, item, place, leave, choose, waiting, another, says, aloudPart, unsure, hearLevel, aloudLevel, wordsIn, lower, countWords, apart, pace, cut, isSilly, rhymeOf, soundsFor, realWords, teachAgain, extra, fresh, record, clean };
+  return { SECONDS, PIECES, HARD_LINES, forToday, linesAfter, textLines, item, place, leave, choose, waiting, another, says, aloudPart, unsure, hearLevel, aloudLevel, wordsIn, lower, countWords, apart, pace, takeWrong, voicedIn, wordTimes, along, onLadder, cut, isSilly, rhymeOf, askOf, soundsFor, realWords, teachAgain, extra, fresh, record, clean };
 })();
 if (typeof module !== 'undefined') module.exports = READ_OUT;

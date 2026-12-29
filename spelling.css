@@ -91,8 +91,6 @@
 .spell .lines { align-self: stretch; display: grid; gap: 14px; }
 .spell .lines button { min-height: 80px; padding: 10px 20px; font: 500 32px/1.3 "Edu SA Beginner"; text-align: left; }
 .spell .lines button:disabled { color: var(--ink); }
-.spell .ticks { margin: 0; padding: 0; list-style: none; font-size: 26px; font-weight: 600; }
-.spell .ticks li + li { margin-top: 8px; }
 .spell .yes { color: var(--go); } .spell .no { color: var(--again); }
 .spell .ear { width: 150px; height: 150px; }
 .spell .heard { font: 500 30px/1.45 "Edu SA Beginner"; text-align: left; }
