@@ -131,7 +131,7 @@ function planHelp(p) {
   const t = topicOfPiece(p), [one, two] = p.picks.map(i => choicesOf(p)[i].text), who = t.who?.[p.who];
   return story(p) ? [`${who[0].toUpperCase()}${who.slice(1)}, ${t.where[p.where]}.`, one ?? 'What goes wrong?', 'What do they do about it?', 'How does it end?'] : [t.sides[p.side].idea, one ?? 'What is your best reason?', two ?? 'What is another reason? Think of your own.', 'What do you ask people to do?'];
 }
-const leastOf = p => stageOf(p) === 3 ? 6 : [3, 6, 8][unitOf(p).level - 1], MOST_FIXED = 10; // places in one text that the page talks about. The rest is on the parent page
+const leastOf = p => [3, 6, 6][unitOf(p).level - 1], MOST_FIXED = 10; // places in one text that the page talks about. The rest is on the parent page
 // What the page says about a typed text now: one good thing or null, and one thing to mend or null. rest: there is more, but this is enough for one text
 function lookAt(p) {
   const { text = '', skip = [], looks = 0, fixed = 0 } = p.more, good = praisesOf(text), all = fixesOf(text, { least: leastOf(p), ask: unitOf(p).ask }).filter(f => !skip.includes(f.key));
