@@ -814,6 +814,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   drop(i => i.example && i.kind === 'think');
   drop(i => i.kind === 'math' && i.fill && i.id !== chosen.must);
   if (day) { few('language', 3); if (!weak) few('word', 2); }
+  const english = real('language').sort((a, b) => again(a) - again(b)).slice(0, 1).flatMap(i => items[items.indexOf(i) - 1]?.example ? [items[items.indexOf(i) - 1], i] : [i]);
   if (day) {
     for (const [kind, n] of [['made', 4], ['word', 2], ['word', 1]]) few(kind, n);
     for (const x of real('made').slice(1).filter(i => i.fill).reverse()) drop(i => i === x); // one more about something known goes before the thinking question
@@ -826,6 +827,8 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   if (day) for (const [kind, n] of [['math', 0], ...(weak ? [['dict', 0], ['challenge', 0]] : [['challenge', 0], ['made', 1], ['dict', 0]]), ['word', 0], ['language', 1], ['quick', 0], ['lines', 0], ['think', 0], ['language', 0]]) few(kind, n);
   // What went after the thinking question may have made room for it
   if (day && thought && !items.includes(thought) && !long([...items, thought])) { const at = items.findIndex(i => ['word', 'dict'].includes(i.kind)); items.splice(at < 0 ? items.length : at, 0, thought); }
+  // Next to one of the longest texts, reading aloud leaves no time for any English question: then the question stays and a story ends this day. Reading aloud comes the next day
+  if (day === 'reading' && quiet?.item.kind === 'aloud' && english.length && !real('language').length) { const at = items.findIndex(i => ['word', 'dict'].includes(i.kind)); items.splice(at < 0 ? items.length : at, 0, ...english); quiet.item = { ...READ_OUT.item('hear', state, rng), calm: true }; const now = roomFor(READ_OUT.secondsOf(quiet.item)); state.session.space = space += now - room; state.session.room = now; }
   if (quiet) items.push(quiet.item);
   LANGUAGE_TYPE.writeSome(items); // two English questions with something to write, not only to choose
   // There are only three of them now. When two cannot be written: other sentences about the same points
