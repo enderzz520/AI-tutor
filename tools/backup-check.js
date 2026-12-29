@@ -13,12 +13,13 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
   const ipad = async (records, before, size = { width: 1024, height: 690 }) => {
     const context = await browser.newContext({ viewport: size, hasTouch: true, acceptDownloads: true }), page = await context.newPage(), bad = [];
     page.on('pageerror', e => bad.push(e.message)); page.on('dialog', d => { page.asked = d.message(); d.accept(); });
+    await page.addInitScript(() => { try { localStorage.getItem('ai-tutor-hero') ?? localStorage.setItem('ai-tutor-hero', 'smarthog'); } catch {} }); // a friend was picked long ago
     if (before) await page.addInitScript(before);
     await page.goto(base); if (records) { await page.evaluate(r => { for (const k in r) localStorage.setItem(k, r[k]); }, records); await page.reload(); }
     await page.waitForTimeout(400);
     return { page, saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('ai-tutor'))), missed: () => page.evaluate(() => localStorage.getItem('ai-tutor-missed')),
       ink: () => page.evaluate(async () => { const keys = await inkStore('readonly', s => s.getAllKeys()), rows = await inkStore('readonly', s => s.getAll()); return rows.map((r, i) => [keys[i], r.unit, r.lines.map(l => [[...l.p].map(n => Math.round(n * 10)), l.fix])]); }),
-      parent: async () => { const b = await page.locator('[data-hold]').boundingBox(); await page.mouse.move(b.x + 20, b.y + 20); await page.mouse.down(); await page.waitForSelector('.parent', { timeout: 10000 }); await page.mouse.up(); await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; })); },
+      parent: async () => { const b = await page.locator('.grownups[data-hold]').boundingBox(); await page.mouse.move(b.x + 20, b.y + 20); await page.mouse.down(); await page.waitForSelector('.parent', { timeout: 10000 }); await page.mouse.up(); await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; })); },
       shot: async name => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${engine}-${name}.png`) }); },
       close: async () => { assert.deepEqual(bad, []); await context.close(); } };
   };
