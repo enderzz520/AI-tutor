@@ -167,7 +167,7 @@ function checkDay(old, s, today) {
   for (const i of real) if (['made', 'language'].includes(i.kind) && !old.topics[i.id]) { const first = items.find(x => x.id === i.id); assert.ok(first.example && items[items.indexOf(first) + 1].id === i.id, `${i.id} was not shown first`); }
   if (day === 'reading') {
     assert.deepEqual([of('math').length, of('dict').filter(i => !i.calm).length, ids('read').length], [0, 0, 1]); assert.ok(of('language').length >= 1 && of('language').length <= 5, `${of('language').length} English questions`); // a sentence to write only at the very end, in the place of a story
-    const [id] = ids('read'), long = T.TEXTS[id][0] === 4;
+    const [id] = ids('read'), long = T.TEXTS[id][0] >= 4;
     const maths = of('made').length + items.filter(i => i.extra).length; // a sum stands in for a question that would look the same (maths-sitting.js)
     assert.ok(maths >= 1 && of('made').length <= 3 + more, `${of('made').length} pictures`);
     assert.ok(end?.kind !== 'writing', 'a text to read and one to write on the same day');
