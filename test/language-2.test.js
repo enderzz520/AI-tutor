@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { KINDS } = require('../language-2.js');
 const D = require('../language-data-2.js');
 require('../language-more-2.js'); // adds to the lists
+require('../language-more-4.js'); // and D.first: level 1 of apos and speech, so that it is not level 2 again
 const FIRST = require('../language-data.js');
 
 function seeded(a) {
@@ -18,10 +19,10 @@ const listed = l => {
   return `${before.replace(/ an?$/, '')} ${t.slice(0, -1).join(', ')} and ${t.at(-1)}${after === '.' ? '.' : ` ${after}`}`;
 };
 const RIGHT = {
-  apos: { 2: [...D.short, ...D.owner].map(plain), 3: [...D.owners, ...D.marked, ...D.unmarked].map(plain), 4: D.apos.map(plain) },
+  apos: { 1: [...D.first.short, ...D.first.owner].map(plain), 2: [...D.short, ...D.owner].map(plain), 3: [...D.owners, ...D.marked, ...D.unmarked].map(plain), 4: D.apos.map(plain) },
   sent: { 1: D.whole, 2: D.two.map(l => l.replace(' | ', ' ')), 3: D.three.map(l => l.replace(' | ', ' ').replace(' | ', ' ')), 4: D.four.map(l => l.replaceAll(' | ', ' ')) },
   list: { 1: D.list[0].map(listed), 2: D.list[1].map(listed), 3: D.list[2].map(listed) },
-  speech: { 2: D.speech.map(l => `“${l.replace(' | ', '” ')}`), 3: [...D.speechFirst.map(l => `${l.replace(' | ', ' “')}”`), ...D.speechTwo.map(l => { const [a, b, c] = l.split(' | '); return `“${a}” ${b} “${c}”`; }), ...D.told.map(l => l.replace(' | ', ' '))], 4: D.speechNew.map(l => { const [a, b, c] = l.split(' | '); return `“${a}” ${b} “${c}”`; }) },
+  speech: { 1: D.first.speech.map(l => `“${l.replace(' | ', '” ')}`), 2: D.speech.map(l => `“${l.replace(' | ', '” ')}`), 3: [...D.speechFirst.map(l => `${l.replace(' | ', ' “')}”`), ...D.speechTwo.map(l => { const [a, b, c] = l.split(' | '); return `“${a}” ${b} “${c}”`; }), ...D.told.map(l => l.replace(' | ', ' '))], 4: D.speechNew.map(l => { const [a, b, c] = l.split(' | '); return `“${a}” ${b} “${c}”`; }) },
   ...Object.fromEntries(['conj', 'art', 'homo', 'comp', 'plural'].map(id => [id, { 1: D[id][0].map(plain), 2: D[id][1].map(plain), 3: D[id][2].map(plain), ...(D[id][3] && { 4: D[id][3].map(plain) }) }])),
 };
 const everyRight = Object.values(RIGHT).flatMap(l => Object.values(l).flat());

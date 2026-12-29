@@ -6,6 +6,7 @@
 //   wrongs  what they were, for the parent page
 //   missed  wrong tries since the last mistake was found or put right
 //   note    [good, text]: what to say about the last tap
+// uncounted: the child is not told how many mistakes there are, and says when all are found (the button “That is all”)
 const LANGUAGE_FIX = (() => {
   // By code of the mistake: where to look, and how to choose
   const LOOK = { s: 'Look for a word that is spelt wrong.', p: 'Look for a mark that is missing or wrong.', c: 'Look for a name without its capital letter.', v: 'Look for a word that does not fit its sentence.' };
@@ -14,18 +15,26 @@ const LANGUAGE_FIX = (() => {
   const start = q => { q.found ??= []; q.open ??= null; q.slips ??= 0; q.missed ??= 0; return q; };
   const done = q => Boolean(q.example) || q.ok !== undefined;
 
-  // typed: "w5" is word 5 of the text, "c2" is choice 2. True when the last mistake is right now: then slips says how it went.
+  // typed: "w5" is word 5 of the text, "c2" is choice 2, "all" is “That is all”. True when the last mistake is right now: then slips says how it went.
   function tap(q, typed) {
     start(q);
-    const n = Number(typed.slice(1));
+    const n = Number(typed.slice(1)), left = q.fix.findIndex((_, i) => !q.found.includes(i)); // left: the next one to find
+    if (typed === 'all') {
+      if (q.open !== null || left < 0) return q.open === null;
+      q.slips++; q.missed++; (q.wrongs ??= []).push('That is all');
+      if (q.missed < 3) q.note = [false, `Not yet. Something is still wrong. ${LOOK[q.fix[left].code]}`];
+      else { q.open = left; q.missed = 0; q.note = [false, 'Not yet. Here is one that is wrong. How do we put it right?']; }
+      return false;
+    }
     if (typed[0] === 'w') {
       const at = q.fix.findIndex(f => n >= f.at && n < f.at + f.words);
       if (q.open !== null || q.found.includes(at)) return false;
       if (at >= 0) { q.open = at; q.missed = 0; q.note = [true, 'Yes, that is wrong. How do we put it right?']; return false; }
       q.slips++; q.missed++; (q.wrongs ??= []).push(bare(q.sentence.split(' ')[n]));
-      const next = q.fix.findIndex((_, i) => !q.found.includes(i)), word = `“${bare(q.sentence.split(' ')[n])}” is right.`;
-      if (q.missed < 3) q.note = [false, `${word} ${q.missed === 1 ? 'Look again.' : LOOK[q.fix[next].code]}`];
-      else { q.open = next; q.missed = 0; q.note = [false, `${word} Here is one that is wrong. How do we put it right?`]; }
+      const word = `“${bare(q.sentence.split(' ')[n])}” is right.`;
+      if (left < 0) q.note = [false, word];
+      else if (q.missed < 3) q.note = [false, `${word} ${q.missed === 1 ? 'Look again.' : LOOK[q.fix[left].code]}`];
+      else { q.open = left; q.missed = 0; q.note = [false, `${word} Here is one that is wrong. How do we put it right?`]; }
       return false;
     }
     const f = q.fix[q.open];
@@ -36,7 +45,7 @@ const LANGUAGE_FIX = (() => {
     }
     q.note = n === f.answer ? [true, `Yes. ${f.why}`] : [false, `It is “${rightOf(f)}”. ${f.why}`];
     q.found.push(q.open); q.open = null; q.missed = 0;
-    return q.found.length === q.fix.length;
+    return !q.uncounted && q.found.length === q.fix.length;
   }
 
   // The text. A mistake of two words is two buttons, so it looks like the rest.
@@ -56,8 +65,8 @@ const LANGUAGE_FIX = (() => {
     start(q);
     if (done(q)) return `<div role="status">${says}<ul class="why">${q.fix.map(f => `<li><s>${f.shown}</s> <b>${rightOf(f)}</b> ${f.why}</li>`).join('')}</ul></div>`;
     const f = q.fix[q.open];
-    return `<p class="count">${q.found.length} of ${q.fix.length} put right</p><div role="status">${q.note ? say(q.note) : ''}</div>
-      ${f ? `<div class="options">${f.choices.map((c, i) => `<button data-fix="c${i}">${c.text}</button>`).join('')}</div>` : ''}`;
+    return `<p class="count">${q.found.length} ${q.uncounted ? '' : `of ${q.fix.length} `}put right</p><div role="status">${q.note ? say(q.note) : ''}</div>
+      ${f ? `<div class="options">${f.choices.map((c, i) => `<button data-fix="c${i}">${c.text}</button>`).join('')}</div>` : q.uncounted ? '<button class="go" data-fix="all">That is all</button>' : ''}`;
   }
   const good = q => q.slips <= 1;
   const result = q => good(q) ? say([true, 'Yes, the text is right now.']) : say([false, 'The text is right now. Here is why.']);

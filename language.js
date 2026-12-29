@@ -217,7 +217,7 @@ const LANGUAGE = (() => {
   const MARKS = { '.': 'full stop', '?': 'question mark', '!': 'exclamation mark', ',': 'comma' };
   const NO_CAPITAL = 'It needs a capital letter at the start.', NO_MARK = 'It has no mark at the end.';
   function sentenceEnds(rng, level) {
-    const { tells, calm, asks, asksCalmly, feels, reports } = D.end, ends = 'mt_QEr24lqzvH', which = 'Which sentence is written correctly?';
+    const { tells, calm, asks, asksCalmly, feels, reports, third } = D.end, ends = 'mt_QEr24lqzvH', which = 'Which sentence is written correctly?';
     const lower = s => ({ text: low(s), slip: NO_CAPITAL }), open = s => ({ text: s.slice(0, -1), slip: NO_MARK });
     const reported = '“Asked” tells us about a question. The sentence is not asking, so it ends with a full stop.';
     if (level === 1) {
@@ -239,8 +239,8 @@ const LANGUAGE = (() => {
     const asked = s => ({ text: s.slice(0, -1) + '?', slip: 'It is not asking, so it needs a full stop.' });
     if (rng() < .5) { const s = oneOf(rng, reports); return { topic: 'mt_u1-UfD0rTH', text: which, keys: [s], picture: '', sentence: '', ...choose(rng, [{ text: s }, asked(s), lower(s), open(s)]), steps: [reported] }; }
     // Four different sentences, and three of them have one mistake.
-    const questions = [...asks, ...asksCalmly], marked = oneOf(rng, rng() < .5 ? questions : reports);
-    const [right, a, b] = shuffle(rng, [oneOf(rng, tells), oneOf(rng, questions.filter(s => s !== marked)), oneOf(rng, reports.filter(s => s !== marked))]);
+    const questions = third?.asks ?? [...asks, ...asksCalmly], marked = oneOf(rng, rng() < .5 ? questions : reports);
+    const [right, a, b] = shuffle(rng, [oneOf(rng, third?.tells ?? tells), oneOf(rng, questions.filter(s => s !== marked)), oneOf(rng, reports.filter(s => s !== marked))]);
     const wrong = marked.endsWith('?') ? { text: marked.slice(0, -1) + '.', slip: 'It is asking, so it needs a question mark.' } : asked(marked);
     return { topic: ends, text: which, keys: [right, marked, a, b], picture: '', sentence: '', ...choose(rng, [{ text: right }, wrong, lower(a), open(b)]),
       steps: [`“${right.split(' ')[0]}” starts with a capital letter.`, right.endsWith('?') ? 'The sentence asks something, so it ends with a question mark.' : right.includes('asked') ? reported : 'The sentence tells us something, so it ends with a full stop.'] };

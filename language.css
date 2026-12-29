@@ -89,7 +89,7 @@
 .lang .ask .mark { display: inline-block; min-width: 1.4em; text-align: center; }
 .lang .two p + p { margin-top: 14px; padding-top: 14px; border-top: 2px dashed var(--line); }
 .lang .paper.story { padding: 18px 24px; font-size: 32px; line-height: 1.45; } /* two or three sentences */
-.lang.typing.ask .paper { padding: 14px 24px; font-size: 36px; }
+.lang.typing.ask .paper { padding: 10px 24px; font-size: 36px; }
 .lang.typing.ask .paper.story { font-size: 28px; }
 .lang .story .slot { white-space: normal; }
 /* A text with mistakes. Every word is a button that looks like plain text. */
@@ -100,7 +100,7 @@
 .lang.kind-fix.done .fixing { font-size: 30px; line-height: 1.5; }
 .lang.kind-fix .count { font-size: 24px; font-weight: 600; }
 .lang.kind-fix .verdict { font-size: 26px; }
-.lang.kind-fix .why { font-size: 21px; line-height: 1.3; }
+.lang.kind-fix .why { font-size: 21px; line-height: 1.2; }
 .lang.kind-fix .why b { color: var(--go); }
 .lang.kind-fix .why s { text-decoration: line-through 2px var(--again); }
 

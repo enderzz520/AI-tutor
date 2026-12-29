@@ -56,14 +56,15 @@ function faults(tablet) {
         };
         if (kind.id === 'fix') { // odd rounds without a slip, even ones with three
           await look('1');
-          const spots = await page.evaluate(() => q.fix.map(f => [f.at, f.answer]));
-          if (round % 2 === 0) { await page.locator('.fixing button').first().tap(); await look('2'); }
+          const spots = await page.evaluate(() => q.fix.map(f => [f.at, f.answer])), fine = await page.evaluate(() => q.sentence.split(' ').findIndex((_, i) => !q.fix.some(f => i >= f.at && i < f.at + f.words)));
+          if (round % 2 === 0) { await page.locator(`[data-fix="w${fine}"]`).tap(); await look('2'); }
           for (const [n, [w, a]] of spots.entries()) {
             await page.locator(`[data-fix="w${w}"]`).first().tap();
             if (!n) await look('3');
             if (!n && round % 2 === 0) { await page.locator(`.options [data-fix="c${(a + 1) % 4}"]`).tap(); await look('4'); }
             await page.locator(`.options [data-fix="c${a}"]`).tap();
           }
+          if (level === 4) { await look('all found'); await page.locator('[data-fix="all"]').tap(); } // nobody says that this was the last one
           await look('5');
           assert.equal(/^Yes, /.test(await page.locator('.verdict').textContent()), round % 2 === 1);
           assert.equal(await page.locator('.paper b').count(), spots.length);
@@ -75,7 +76,7 @@ function faults(tablet) {
         if (at.tap || !at.write) {
           assert.ok(await page.locator('[data-do=check]').isDisabled());
           const n = correct ? at.answer : (at.answer + 1) % at.choices;
-          if (at.typed) for (const key of at.typed[n]) await page.locator(`[data-press="${key === ' ' ? 'space' : key}"]`).tap();
+          if (at.typed) for (const key of at.typed[n].toLowerCase()) await page.locator(`[data-press="${key === ' ' ? 'space' : key}"]`).tap();
           else await page.locator(`[data-pick="${n}"]`).tap();
           await page.locator('[data-do=check]').tap();
           assert.equal(/^Yes, /.test(await page.locator('.verdict').textContent()), correct);

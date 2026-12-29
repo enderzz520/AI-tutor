@@ -80,8 +80,8 @@ function verdict() {
 const why = () => `<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul>`;
 function question() {
   if (q.type) return `<div class="work lang kind-${q.id} typing ${stage}"><nav><button data-do="menu">返回</button>${levels()}<button data-do="another">换一题</button></nav>
-    <section class="show" lang="en-AU"><p class="ask">${q.text}</p>${LANGUAGE_TYPE.sentence(q, stage === 'ask' ? q.given : `<b>${q.choices[q.answer].text}</b>`)}${stage === 'ask' ? LANGUAGE_TYPE.keys() : ''}</section>
-    <section class="do" lang="en-AU">${stage === 'ask' ? `<button class="go" data-do="check" ${q.given.trim() ? '' : 'disabled'}>Check</button>` : `<div role="status">${right() ? say(true, 'Yes, that is right.') : LANGUAGE_TYPE.result(q)}${why()}</div><button class="go" data-do="next">Next</button>`}</section></div>`;
+    <section class="show" lang="en-AU"><p class="ask">${q.text}</p>${LANGUAGE_TYPE.sentence(q, stage === 'ask' ? q.given : `<b>${LANGUAGE_TYPE.shown(q)}</b>`)}${stage === 'ask' ? LANGUAGE_TYPE.keys() : ''}</section>
+    <section class="do" lang="en-AU">${stage === 'ask' ? `${LANGUAGE_TYPE.note(q)}<button class="go" data-do="check" ${q.given.trim() ? '' : 'disabled'}>Check</button>` : `<div role="status">${right() ? say(true, 'Yes, that is right.') : LANGUAGE_TYPE.result(q)}${why()}</div><button class="go" data-do="next">Next</button>`}</section></div>`;
   if (q.fix) return `<div class="work lang kind-fix ${q.ok === undefined ? 'ask' : 'done'}"><nav><button data-do="menu">返回</button>${levels()}<button data-do="another">换一题</button></nav>
     <section class="show" lang="en-AU"><p class="ask">${q.text}</p>${LANGUAGE_FIX.text(q)}</section>
     <section class="do" lang="en-AU">${LANGUAGE_FIX.side(q, LANGUAGE_FIX.result(q))}${q.ok === undefined ? '' : '<button class="go" data-do="next">Next</button>'}</section></div>`;
@@ -119,6 +119,7 @@ app.addEventListener('click', e => {
   else if (press) q.given = LANGUAGE_TYPE.press(q.given, press);
   else if (pick) picked = Number(pick);
   else if (fix) { if (LANGUAGE_FIX.tap(q, fix)) q.ok = LANGUAGE_FIX.good(q); }
+  else if (action === 'check' && q.type && LANGUAGE_TYPE.unsure(q, q.given)) q.given = '';
   else if (action === 'check') stage = q.write ? 'write' : 'done';
   else if (action === 'show') stage = 'compare';
   else if (action === 'another' || action === 'next') another();

@@ -210,9 +210,9 @@ const LANGUAGE_WHY = (() => {
     if (/^mostly/.test(w)) return '“Mostly” means nearly always. It does not compare.';
     if (/^as /.test(w)) return '“As” needs another “as” after it. With “than”, we use “more”.';
     if (/^mo(re|st) /.test(w) && /^mo(re|st) /.test(right)) return right.startsWith('more') ? `${Q(w)} is for three or more. “Than” compares just two.` : `${Q(w)} compares just two. Here there are more than two.`;
-    if (/^more /.test(w)) return `“More” and “er” do the same job. We need only one of them: ${q(right)}.`;
-    if (/^most /.test(w)) return `“Most” and “est” do the same job. We need only one of them: ${q(right)}.`;
-    if (BADLY_MADE[w]) return `${Q(BADLY_MADE[w])} breaks the rule. We say ${q(THREE[BADLY_MADE[w]])}.`;
+    if (/^more /.test(w)) return `${Q(w)} says it twice: “more” and “er” do the same job. We need only one of them: ${q(right)}.`;
+    if (/^most /.test(w)) return `${Q(w)} says it twice: “most” and “est” do the same job. We need only one of them: ${q(right)}.`;
+    if (BADLY_MADE[w]) return `We do not say ${q(w)}. ${Q(BADLY_MADE[w])} breaks the rule. We say ${q(THREE[BADLY_MADE[w]])}.`;
     if (/^how /.test(note) || /^The word tells us how/.test(note)) {
       const does = note.match(/^how (\w+)/)?.[1] ?? 'plays';
       return /ness$|^(peace|care|patience)$/.test(w) ? `${Q(w)} is a naming word. We need the word that goes with “${does}”.` : /^(better|best|worse|worst)$/.test(w) ? `${Q(w)} compares. Here we do not compare anybody.` : `${Q(w)} tells us what somebody is like. We need how it is done.`;
@@ -230,15 +230,15 @@ const LANGUAGE_WHY = (() => {
     const [one, many] = ODD.find(pair => pair.includes(right)), needsMany = right === many;
     if (w === 'ship') return 'A ship is a big boat. It is not an animal.';
     if (w === 'dear') return '“Dear” means that we love it. The animal is a “deer”.';
-    if (w === 'peeple') return 'It sounds right, but the long e sound in “people” is written eo.';
+    if (w === 'peeple') return '“Peeple” sounds right, but the long e sound in “people” is written eo.';
     if (/’s$/.test(w)) return `${Q(w)} shows that something belongs to the ${one}. Here nothing does.`;
-    if (one === many) return `${Q(one)} does not change. One ${one}, two ${one}: no s.`;
+    if (one === many) return `We do not say ${q(w)}. ${Q(one)} does not change. One ${one}, two ${one}: no s.`;
     if (w === one) return `${Q(w)} is just one. Here we need more than one.`;
     if (w === many) return `${Q(w)} means more than one. Here we need just one.`;
     if (!needsMany && one !== many && (w === `${many}s` || w === `${one}s` || w === `${one}es` || w === 'mices')) return `${Q(w)} is not how we write it, and here we need just one: ${q(one)}.`;
-    if (w === many + 's' || w === 'mices') return `${Q(many)} already means more than one. It does not need an s.`;
-    if (w === `${one}s` || w === `${one}es`) return `Most words just add s. But ${q(one)} is special: one ${one}, two ${many}.`;
-    if (w === many.replace('ves', 'vs')) return `The f does change to v, but then we add es: ${q(many)}.`;
+    if (w === many + 's' || w === 'mices') return `${Q(w)} has an s too many. ${Q(many)} already means more than one.`;
+    if (w === `${one}s` || w === `${one}es`) return `We do not say ${q(w)}. Most words just add s, but ${q(one)} is special: one ${one}, two ${many}.`;
+    if (w === many.replace('ves', 'vs')) return `${Q(w)} is nearly right. The f does change to v, but then we add es: ${q(many)}.`;
     return null;
   }
 
@@ -249,23 +249,24 @@ const LANGUAGE_WHY = (() => {
     if (right === 'cousins') return '“Cousins” just means more than one here. An owner needs a thing after it, like “my cousins’ tent”.';
     if (!right.includes('’')) return `${Q(w)} would show that something belongs to somebody. Here nothing belongs to the ${low(right)}. ${Q(right)} just means more than one.`;
     if (!w.includes('’')) return `${Q(w)} has no apostrophe. We cannot see that something belongs to somebody.`;
-    if (/s’s$/.test(w)) return /s’$/.test(right) ? `After s’ we do not add one more s: ${q(right)}.` : !w.startsWith(right.replace(/’s$/, '')) ? `${Q(w)} starts with the word for more than one. Here there is just one: ${q(right)}.` : `${Q(w)} has one s too many. For one owner we write the owner and then ’s: ${q(right)}.`;
+    if (/s’s$/.test(w)) return /s’$/.test(right) ? `${Q(w)} has one s too many. After s’ we do not add one more s: ${q(right)}.` : !w.startsWith(right.replace(/’s$/, '')) ? `${Q(w)} starts with the word for more than one. Here there is just one: ${q(right)}.` : `${Q(w)} has one s too many. For one owner we write the owner and then ’s: ${q(right)}.`;
     if (/^(child|m[ei]n|wom[ea]n|mice|people|geese|firemen|oxen|deer)/.test(right)) { const stem = right.replace(/’s$/, ''); return `The word is ${q(stem)}, and we add ’s to it: ${q(right)}.`; }
     return w.endsWith('’') ? /^(babys|buss|ladys|puppys)’$/i.test(w) ? `${Q(w)} is not a word. There is just one owner: ${q(right)}.` : `${Q(w)} is for more than one owner. Here there is just one.` : /men’s$/i.test(w) ? `${Q(w)} is for more than one owner. Here there is just one.` : `${Q(w)} is for just one owner. Here there is more than one.`;
   }
 
   // ---------- Short words ----------
   // What children write for the short words. The first one has no apostrophe
-  const SHORT = { 'it’s': 'its its’ it’is', 'she’s': 'shes shes’ she’is', 'he’s': 'hes hes’ he’is', 'that’s': 'thats thats’ that’is', 'you’re': 'youre your you’r', 'they’re': 'theyre their they’r', 'we’re': 'were where we’r', 'i’ll': 'Ill Il’l I’l', 'we’ll': 'well wel’l we’l', 'they’ll': 'theyll their they’l' };
+  const SHORT = { 'it’s': 'its its’ it’is', 'she’s': 'shes shes’ she’is', 'he’s': 'hes hes’ he’is', 'that’s': 'thats thats’ that’is', 'you’re': 'youre your you’r', 'they’re': 'theyre their they’r', 'we’re': 'were where we’r', 'i’m': 'Im Im’ I’am', 'i’ll': 'Ill Il’l I’l', 'you’ll': 'youll youl’l you’l', 'we’ll': 'well wel’l we’l', 'they’ll': 'theyll their they’l' };
   function shorts(w, right, long) {
     if (/^its$/i.test(w)) return '“Its” shows an owner, as in “The dog wagged its tail”. Here we need “it is”.';
     if (/^ill$/i.test(w)) return '“Ill” means sick. Here we need “I will”.';
     if (/^(your|their)$/i.test(w)) return `${Q(w)} means that it belongs to ${low(w) === 'your' ? 'you' : 'them'}. Here we need “${long}”.`;
     if (/^(were|where|well)$/i.test(w)) return `${Q(w)} is a different word: it ${{ were: 'is the past of “are”', where: 'is about a place', well: 'means in a good way' }[low(w)]}. Here we need “${long}”.`;
     if (!w.includes('’')) return `${Q(w)} has no apostrophe. Letters fell out, so something has to stand in their place.`;
-    if (/’is$/.test(w)) return `The apostrophe stands where the i was. So the i has to go: ${q(right)}.`;
+    if (/’is$/.test(w)) return `${Q(w)} still has its i. The apostrophe stands where the i was. So the i has to go: ${q(right)}.`;
+    if (/’am$/.test(w)) return `${Q(w)} still has its a. The apostrophe stands where the a was. So the a has to go: ${q(right)}.`;
     if (/’r$|’l$/.test(w) && !/^.*l’l$/.test(w)) return `${Q(w)} lost a letter too many. ${/r$/.test(w) ? '“Are” ends with re' : '“Will” ends with ll'}: ${q(right)}.`;
-    return `The apostrophe is in the wrong spot. It stands where the ${long === 'cannot' ? 'n and the o' : long.endsWith('not') ? 'o' : /are$/.test(long) ? 'a' : /will$/.test(long) ? 'wi' : 'i'} fell out: ${q(right)}.`;
+    return `In ${q(w)}, the apostrophe is in the wrong spot. It stands where the ${long === 'cannot' ? 'n and the o' : long.endsWith('not') ? 'o' : /a(re|m)$/.test(long) ? 'a' : /will$/.test(long) ? 'wi' : 'i'} fell out: ${q(right)}.`;
   }
   // The wrong ways to write a short word, each with its slip
   const short = (right, long) => (SHORT[low(right)] ?? `${right.replace('’', '')} ${right.replace('n’t', '’nt')} ${right.replace('’', '')}’`).split(' ').map(w => right === low(right) ? w : cap(w)).map(text => ({ text, slip: shorts(text, right, long) }));
@@ -281,7 +282,7 @@ const LANGUAGE_WHY = (() => {
   const NEVER_CHANGES = /^(put|hit|shut|cut)$/;
   const HOW_SPELT = { slowly: 'slowley', quietly: 'quietley', peacefully: 'peacefuly', carefully: 'carefuly', happily: 'happyly', sadly: 'sadley', kindly: 'kindely', patiently: 'patientley', heavily: 'heavyly', politely: 'politly' };
   function fourth(id, right, wrong, note, sentence) {
-    if (id === 'homo') return MISSPELT[low(right)] && (([w, slip]) => [right === low(right) ? w : cap(w), slip])(MISSPELT[low(right)]);
+    if (id === 'homo') return MISSPELT[low(right)] && (([w, slip]) => [right === low(right) ? w : cap(w), /^(It|There|The|In) /.test(slip) ? `${Q(w)} sounds right, but look at the letters. ${slip}` : slip])(MISSPELT[low(right)]);
     if (id === 'comp') return HOW_SPELT[right] && [HOW_SPELT[right], `It sounds right, but we write ${q(right)}. ${/ily$/.test(right) ? 'The y changes to i before “ly”.' : /fully$/.test(right) ? '“Ful” and “ly” together have a double l.' : right === 'politely' ? 'The word “polite” keeps its e.' : 'We just add “ly”.'}`];
     if (id === 'owner' && /[^s]s(’|’s)?$/.test(right) || id === 'owner' && /[a-z]’s$/.test(right)) { const s = wrong.find(w => /s’$/.test(w)) ?? (/s’$/.test(right) ? right : null); return s && !/^(child|m|wom|people|geese|firemen|oxen|deer|it|her|our|your|their)/.test(right) && right.includes('’') ? [`${s}s`, owners(`${s}s`, right)] : null; }
     if (id !== 'tense' && !(id === 'verb' && NEVER_CHANGES.test(right)) || right.includes(' ') || isPast(right) && /beside us|very cross duck|top window/.test(sentence)) return null;
@@ -292,13 +293,18 @@ const LANGUAGE_WHY = (() => {
   }
   const KINDS = { apos: [LANGUAGE_DATA_2], verb: [LANGUAGE_DATA, verbs], class: [LANGUAGE_DATA], pron: [LANGUAGE_DATA, pronouns], prep: [LANGUAGE_DATA, prepositions], conj: [LANGUAGE_DATA_2, joins], art: [LANGUAGE_DATA_2, articles], homo: [LANGUAGE_DATA_2, sounds], comp: [LANGUAGE_DATA_2, comparisons], plural: [LANGUAGE_DATA_2, plurals], tense: [LANGUAGE_DATA_4, tenses], complex: [LANGUAGE_DATA_4, joins], owner: [LANGUAGE_DATA_4, owners] };
   // Wrong words that no child writes there: “I am” is learnt early, and “Emma winning a goldfish” only shows that a word is missing. They go when two others are left
-  const ODD_THERE = { verb: /^(am|be)$|(?<!^(br|s|r|spr))ing$/, tense: /^(am|be)$|(?<!^(br|s|r|spr))ing$/, pron: /^(my|when|where)$/i, art: /^every$/i, comp: /^mostly / };
+  const ODD_THERE = { verb: /^(am|be)$|(?<!^(br|s|r|spr))ing$/, tense: /^(am|be)$|(?<!^(br|s|r|spr))ing$/, pron: /^(my|when|where)$/i, art: /^(every|many|these)$/i, comp: /^mostly / };
+  // Words that only look a little like the right one: “soon” for “sun”
+  const ODD_SOUND = /^(soon|say|on|eat|far|white|door|tall|sell|pan|neat|or|floor|inland|west|peas|bricks|pest|bore|bar|still|thorn|oil|loud|wetter|with|while) |^hair for he(ar|re)$|^hear for ha(ir|re)$|^rode for re[ad]d?$|^read for ro(ad|de)$/i;
   // For “is” and “has” and their family: what children mix up
   const MIXED_UP = { is: 'are were', are: 'is was', was: 'were are', were: 'was is', am: 'is are', has: 'have haves', have: 'has haves' };
   function natural(id, x, note) {
     const right = x.choices[x.answer].text, mixed = id === 'verb' && !/^t /.test(note) && !/ (will|to|can|should|must|might|could|would|not|n’t) ___/.test(x.sentence) && MIXED_UP[low(right)];
+    const odd = w => id === 'homo' ? ODD_SOUND.test(`${w} for ${right}`) : id === 'art' && !/^an?$/i.test(right) ? /^every$/i.test(w) : ODD_THERE[id]?.test(w);
     const wrong = mixed ? mixed.split(' ').map(w => ({ text: right === low(right) ? w : cap(w), slip: w === 'haves' ? `We never say “haves”. With just one we say “has”, and with more than one we say “have”.` : verbs(w, right, note) }))
-      : x.choices.filter((c, i) => i !== x.answer && !ODD_THERE[id]?.test(c.text));
+      : x.choices.filter((c, i) => i !== x.answer && !odd(c.text));
+    // “I need umbrella”: children leave the little word out
+    if (id === 'art' && /^an?$/i.test(right)) wrong.push({ text: '(nothing)', slip: '“(Nothing)” is not enough. It is just one, so a little word goes in front: “a” or “an”.' });
     if (wrong.length < 2 || !mixed && wrong.length === x.choices.length - 1) return x;
     const kept = x.choices.filter((c, i) => i === x.answer || wrong.some(w => w.text === c.text)).map(c => wrong.find(w => w.text === c.text) ?? c), fresh = wrong.filter(w => !kept.some(c => c.text === w.text));
     const choices = [...kept, ...fresh]; // a new one goes in front of the answer, or behind it
@@ -317,7 +323,7 @@ const LANGUAGE_WHY = (() => {
     return natural(id, { ...question, choices: all, answer: all.findIndex(c => c.text === right) }, note);
   }
   for (const kind of [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_4.KINDS]) if (KINDS[kind.id]) {
-    const [data, slip] = KINDS[kind.id], make = kind.make, lines = new Map((kind.id === 'apos' ? [...data.short, ...data.owner, ...data.owners] : data[kind.id].flat()).map(l => [plain(l), l]));
+    const [data, slip] = KINDS[kind.id], make = kind.make, lines = new Map((kind.id === 'apos' ? [...data.short, ...data.owner, ...data.owners, ...data.first?.short ?? [], ...data.first?.owner ?? []] : data[kind.id].flat()).map(l => [plain(l), l]));
     kind.make = kind.id === 'apos' ? (rng, level) => apostrophes(make(rng, level), lines, rng) : (rng, level) => explain(kind.id, make(rng, level), lines, slip, rng);
   }
   return { PAST, MADE_UP, owners, short };
