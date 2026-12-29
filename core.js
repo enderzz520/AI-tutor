@@ -713,6 +713,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   const few = (kind, n) => { for (const x of real(kind).sort((a, b) => again(a) - again(b)).slice(n).reverse()) if (kind !== 'challenge' || over()) drop(i => i === x || i.example && items[items.indexOf(i) + 1] === x); };
   // Two challenge questions: then English makes room before the sums or the thinking question, or neither of them would ever come
   if (two) { few('language', 2); few('word', 1); few('language', 1); if (size.math) few('dict', 0); }
+  const [thought] = real('think');
   drop(i => i.example && i.kind === 'think');
   drop(i => i.kind === 'math' && i.fill && i.id !== chosen.must);
   drop(i => i.kind === 'math' && state.math[i.id]?.stage !== 0 && i.id !== chosen.must); // a sum that was wrong, or one of a part of Year 2 that is due, stays longest
@@ -721,6 +722,8 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   drop(i => i.kind === 'math');
   // Only with a long quiet part, or two challenge questions. The second of these stays as long as the whole of Today is not too long
   if (day) { few('language', 2); few('word', 1); few('made', 2); few('language', 1); few('word', 0); few('dict', 0); few('made', 1); few('challenge', 1); if (over()) few('language', 0); } // a text full of mistakes next to a long step of writing: another day
+  // The thinking question went early, and what went after it may have made room for it
+  if (day && thought && !items.includes(thought) && !long([...items, thought])) { const at = items.findIndex(i => ['word', 'dict'].includes(i.kind)); items.splice(at < 0 ? items.length : at, 0, thought); }
   if (quiet) items.push(quiet.item);
   const opened = [...new Set(items.filter(i => !['read', 'challenge', 'lesson'].includes(i.kind) && (!i.calm || i.kind === 'dict')).map(topicOf).filter(chosen.isNew))];
   if (opened.length) entryOf(state).opened = opened;
@@ -900,6 +903,8 @@ function likeIt(state) {
   const { items, pos, door, kind } = state.session, item = items[pos];
   if (kind !== 'practice' || !LIKE_DOORS.has(door) || !LIKE_KINDS.has(item.kind) || item.ok !== false || item.example || item.again || item.fix) return; // a second text would take too long
   if (items.filter(i => i.again).length >= 3) return;
+  const all = items.filter(i => !i.example && (LIKE_KINDS.has(i.kind) || ['read', 'challenge'].includes(i.kind))), hard = all.filter(i => isHarder(topicOf(i))).length;
+  if (door === 'today' && isHarder(topicOf(item)) && hard + 1 > (all.length + 1) * HARDER) return; // two wrong ones of Year 4 must not fill the day with it
   const level = Number.isInteger(item.level) ? item.level : levelOf(state, item), text = item.text || '';
   let s = pos * 13 + level;
   for (let i = 0; i < text.length; i++) s = Math.imul(s ^ text.charCodeAt(i), 0x5bd1e995);
