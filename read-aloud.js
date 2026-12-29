@@ -266,7 +266,7 @@ const READ_OUT = (() => {
   const extra = ({ items, pos }) => items.slice(pos).reduce((n, q) => n + (q.kind === 'decode' && q.ok === undefined ? q.words.length - q.got.length - 1 + onLadder(q) + quizLeft(q) : 0), 0);
 
   // ---------- Records ----------
-  const fresh = () => ({ read: {}, decode: {}, check: {}, lines: {}, tricky: {} }); // check: date: { id, wrong: words, marks: [exact, stops, voice], done: the words were practised }. read: piece: { date, times, stuck, words, seconds: first and last time }. redo: a recording was not right and was asked for again: [why, whether the second one was]. decode: sound: { date, right, of, seen, slip }. lines: text: { date, redo }. read has ear: [right, of] of the words that the page checked. tricky: word: since when it is wrong. decode has low: how many times in a row it was not all right, from 2 on
+  const fresh = () => ({ read: {}, decode: {}, check: {}, tricky: {}, lines: {} }); // check: date: { id, wrong: words, marks: [exact, stops, voice], done: the words were practised }. read: piece: { date, times, stuck, words, seconds: first and last time }. redo: a recording was not right and was asked for again: [why, whether the second one was]. decode: sound: { date, right, of, seen, slip }. lines: text: { date, redo }. read has ear: [right, of] of the words that the page checked. tricky: word: since when it is wrong. decode has low: how many times in a row it was not all right, from 2 on
   function record({ spell }, it, today) {
     if (it.kind === 'aloud') {
       if (it.warm) for (const c of Object.values(spell.check)) if (c.id === it.from) c.done = true;

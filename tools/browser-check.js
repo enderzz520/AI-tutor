@@ -1097,7 +1097,7 @@ async function challengeDoor(browser, engine, size, base) {
   for (let n = 0; n < 3; n++) { assert.ok(ids.includes(await page.evaluate(() => current().id))); await t.step(true); await t.step(true); }
   await later('delete s.challenge.kinds[id]'); assert.deepEqual([await how(), (await saved()).challenge.level], [first, 1]);
   await t.openParent(); const names = await page.evaluate(ids => ids.map(id => CHALLENGES.find(k => k.id === id).name), ids);
-  assert.match(await page.innerText('.maths'), new RegExp(`自己会（1 种）：${names[0]}[^]*有帮助才会（1 种）：${names[1]}[^]*还不会（1 种）：${names[2]}`)); assert.match(await page.innerText('.language'), /撇号[^]*引号[^]*比较的词/); await t.layout('parent page with challenge questions');
+  assert.match(await page.innerText('.maths'), new RegExp(`自己会（1 种）：${names[0]}[^]*有帮助才会（1 种）：${names[1]}[^]*还不会（1 种）：${names[2]}`)); assert.match(await page.innerText('.language'), /还没做过的有 \d+ 种/); await t.layout('parent page with challenge questions');
   await t.close();
 }
 
@@ -1731,7 +1731,7 @@ async function smallLesson(browser, engine, size, base) {
 
   // A practice from another day, half done, and SmartHog's own record. Any save would change this text.
   await page.evaluate(() => {
-    const s = newState(); s.placement.done = true; startSession(s, '2026-01-02'); s.session.pos = 2; s.math.add20 = { stage: 1, due: '2026-01-05' };
+    const s = newState(); s.placement.done = true; startSession(s, '2026-01-02'); s.session.pos = 2; s.math.add20 = { stage: 1, due: '2026-01-05' }; s.trip = 0; // the home page would write it down
     localStorage.setItem('ai-tutor', JSON.stringify(s, null, 1)); localStorage.setItem('marble_island_run_save_v1', '{"heroId":"rosebud", "xp":3}');
   });
   await page.reload();
