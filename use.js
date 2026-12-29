@@ -32,6 +32,17 @@ function tidy(text) {
   return String(text ?? '').replace(/<[^>]+>/g, ' ').replace(/[“”]/g, '').replace(/[‘’]/g, "'").replace(/\*/g, '').replace(/___+/g, ' blank ').replace(/\s+/g, ' ').trim();
 }
 
+// Pick the best voice of an accent: Premium, Enhanced or Siri first, then any ordinary one. Never a joke voice
+const FUNNY_VOICE = /\b(bells?|zarvox|whisper|bahh|boing|bubbles|cellos|good news|bad news|jester|organ|superstar|trinoids|wobble|albert|junior|ralph|fred|kathy|princess)\b/i;
+function chooseVoice(voices) {
+  const good = (voices || []).filter(v => v && v.lang && !FUNNY_VOICE.test(v.name || ''));
+  for (const lang of ['en-AU', 'en-GB', 'en']) {
+    const same = good.filter(v => v.lang.replace('_', '-').startsWith(lang));
+    if (same.length) return same.map((v, i) => ({ v, i, good: /premium|enhanced|siri/i.test(v.name || '') })).sort((a, b) => (b.good - a.good) || (a.i - b.i))[0].v;
+  }
+  return null;
+}
+
 // The words for the speaker. A sum is silent. Spelling and listening already have their own button, and it says the word, not a choice.
 // A language kind that is not on the checked list speaks only the instruction, until it is wrong.
 // A new way of answering (pick, order, table, the wrong step, a passage to fix) never reads the answer.
@@ -503,4 +514,4 @@ function childName(topic) {
   return CHILD[name] || name || '';
 }
 
-if (typeof module !== 'undefined') module.exports = { spoken: hearLine, hearHtml, hearRow, clickCounts, wonLine, sumShown, gotRight, childName, ALOUD, tidy, SUM_SAY };
+if (typeof module !== 'undefined') module.exports = { spoken: hearLine, hearHtml, hearRow, clickCounts, wonLine, sumShown, gotRight, childName, ALOUD, tidy, SUM_SAY, chooseVoice };

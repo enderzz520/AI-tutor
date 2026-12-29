@@ -57,11 +57,7 @@ function save() {
 
 // ---------- Reading aloud ----------
 // In a browser that a test drives (navigator.webdriver, never true on the iPad) nothing is spoken or played.
-const voice = () => {
-  const all = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-  const find = lang => all.find(v => v.lang.replace('_', '-').startsWith(lang));
-  return find('en-AU') || find('en-GB') || find('en');
-};
+const voice = () => chooseVoice(window.speechSynthesis ? speechSynthesis.getVoices() : []);
 let speaking = []; // keeps the utterances alive while Safari reads them
 function hush() {
   clearTimeout(waiting);

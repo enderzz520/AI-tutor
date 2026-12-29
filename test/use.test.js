@@ -3,7 +3,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spoken, hearHtml, hearRow, clickCounts, wonLine, childName, ALOUD, tidy, SUM_SAY } = require('../use.js');
+const { spoken, hearHtml, hearRow, clickCounts, wonLine, childName, ALOUD, tidy, SUM_SAY, chooseVoice } = require('../use.js');
+
+test('the best English voice: Premium, Enhanced or Siri first, the accent that fits, never a joke voice', () => {
+  const v = (name, lang = 'en-AU') => ({ name, lang });
+  assert.equal(chooseVoice([v('Bells'), v('Karen')]).name, 'Karen');
+  assert.equal(chooseVoice([v('Karen'), v('Karen (Enhanced)')]).name, 'Karen (Enhanced)');
+  assert.equal(chooseVoice([v('Karen (Enhanced)'), v('Siri')]).name, 'Karen (Enhanced)');
+  assert.equal(chooseVoice([v('Karen'), v('Siri')]).name, 'Siri');
+  assert.equal(chooseVoice([v('Siri', 'en-GB'), v('Karen', 'en-AU')]).name, 'Karen');
+  assert.equal(chooseVoice([v('Daniel', 'en-GB'), v('Alice', 'en-US')]).lang, 'en-GB');
+  assert.equal(chooseVoice([v('Whisper', 'en-AU'), v('Zarvox', 'en-US')]), null);
+});
 Object.assign(globalThis, require('../core.js'), require('../topics.js')); // use.js finds them on the page
 const { SKILLS, THINK } = require('../questions.js');
 const { MAKERS } = require('../topics.js');
