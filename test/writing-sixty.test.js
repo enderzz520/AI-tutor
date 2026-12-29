@@ -21,8 +21,11 @@ const WRONG = [ // [the text, the rule that has to find it]
   ['It was the most biggest dog in the park.', 'most'], ['This is the most scariest ride of all.', 'most'], ['My brother is more taller than me.', 'more'], ['The red car was more faster.', 'more'],
   // Me at the beginning
   ['My sister and me went to the park.', 'me'], ['Me and Tom built a cubby.', 'me'], ['Yesterday my dad and me made pancakes.', 'me'],
+  // Added after the third reader of round five: both were missed before
+  ['They would of liked the zoo.', 'haveof'], ['We might of been too late.', 'of:might of been'], ['me and sam went to the park.', 'me'], ['It was hot, so me and Ruby jumped in the pool.', 'me'],
 ];
 const RIGHT = [
+  'I could, of course, help you.', 'It must, of course, be blue.', 'He gave the ball to me and Sam.', 'Dad drove me and Ruby home.',
   'Our Trip\n\nWe went to the beach. I saw a crab.', 'The dog ate my homework\n\nIt was a wet day. I ran home from school.', 'Dear Tom\n\nThank you for the book. I love it.\n\nLove from Ben',
   'You need these things:\n\nTwo eggs\n\nSome milk\n\nMix them all in a bowl.', 'I went to the shop with Mum and\nDad. We got some bread.', '“Who is there?” asked Max.\n\n“It is only me,” said Ruby.',
   'I saw a lizard on a rock.', 'The pool is cool and deep.', 'The witch had a coal black cat.', 'We could hear the quick little mouse.',
@@ -35,7 +38,7 @@ const missed = () => WRONG.filter(([t, want]) => !sureOf(t).some(f => fits(f.key
 const blamed = list => list.flatMap(t => fixesOf(t, { least: 0 }).filter(f => !COULD_BE.test(f.key)).map(f => `${f.key} in: ${t}`));
 
 test('sixty texts, half of them right: every mistake is found, and nothing right is called wrong', () => {
-  assert.deepEqual([WRONG.length, RIGHT.length], [30, 30]);
+  assert.deepEqual([WRONG.length, RIGHT.length], [34, 34]);
   assert.deepEqual(missed(), []); assert.deepEqual(blamed(RIGHT), []);
 });
 module.exports = { WRONG, RIGHT };

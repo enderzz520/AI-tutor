@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { WRITING_UNITS } = require('../writing-data.js');
 const { DRILLS } = require('../writing-drills.js');
-const { WRITING_PAIRS } = require('../writing-pairs.js');
+const { WRITING_PAIRS, WRITING_MOVES } = require('../writing-pairs.js');
 const K = require('../writing-check.js');
 const W = require('../writing.js');
 const B = require('../writing-better.js');
@@ -16,7 +16,8 @@ globalThis.WRITE_BETTER = B; // as on the page
 const DAY = '2026-10-05', root = path.join(__dirname, '..');
 const piece = (unit, more) => ({ ...W.newPiece(unit, 1.8e12, seeded(3)), ...more }), done = (unit, date, more) => piece(unit, { step: 4, date, ...more });
 const wrong = text => K.fixesOf(text, { least: 0 }).filter(f => !K.COULD_BE.test(f.key));
-const samples = Object.values(WRITING_PAIRS).flat().flatMap(p => [p.weak, p.strong.replaceAll('*', '')]);
+const movePairs = Object.values(WRITING_MOVES).flatMap(m => Object.values(m.pairs).flat());
+const samples = [...Object.values(WRITING_PAIRS).flat(), ...movePairs].flatMap(p => [p.weak, p.strong.replaceAll('*', '')]);
 
 test('mistakes that the page did not see before', () => {
   for (const [text, want] of WRONG) assert.ok(wrong(text).some(f => f.key === want || f.key.startsWith(want + ':')), `${want} not found: ${text}`);
@@ -47,6 +48,20 @@ test('a pair for every topic of every unit: one thing better, and both without m
   for (const u of WRITING_UNITS) for (const like of [0, 1]) for (const what of ['why', 'detail', 'end', 'stop']) assert.match(B.nextStep(piece(u.id), what, like), /[.?]$/);
 });
 
+test('the four moves: a practice, two samples, one question for grown-ups, and what to say', () => {
+  assert.deepEqual(Object.keys(WRITING_MOVES), ['why', 'detail', 'open', 'verb']);
+  for (const [id, m] of Object.entries(WRITING_MOVES)) {
+    assert.ok(DRILLS.some(d => d.id === m.drill) && (['why', 'detail'].includes(id) || /[?]$/.test(m.ask)) && (['why', 'detail'].includes(id) || m.next.length === 2) && m.grown.length === 3 && m.say.flat().length === 4, id); assert.deepEqual(wrong(m.grown[1]).map(f => f.key), [], id);
+    for (const [kind, list] of Object.entries(m.pairs)) { assert.equal(list.length, 3); for (const p of list) { const [a, b] = [p.weak, p.strong].map(t => K.wordsOf(t).length); assert.ok(p.strong.split('*').length % 2 && p.strong.includes('*') && !p.weak.includes('*') && a >= 9 && b >= 9 && b <= 40 && b < a * 2.4, `${kind} ${p.strong}`); } }
+  }
+  const p = piece('snail', { topic: 0, more: { move: { id: 'why' } } }); assert.equal(B.pairOf(p), WRITING_PAIRS.snail[0], 'the samples of the unit when they are about the same'); p.more.move.id = 'verb'; assert.equal(B.pairOf(p).what, 'verb');
+  assert.deepEqual(B.stationsOf({ ...p, more: { ...p.more, mode: 'type' } }), ['look', 'part0', 'part1', 'part2', 'topic', 'pair']); assert.deepEqual(B.stationsOf(piece('boot', { more: { move: { id: 'open' } } })), ['stop', 'part0', 'part1', 'part2', 'cap', 'copy', 'pair']);
+  assert.deepEqual(['snail', 'cake', 'tree', 'film'].map(u => B.plannedOf(piece(u, { more: { move: { id: 'open' } } }))), [4, 8, 9, 6]);
+  for (const u of WRITING_UNITS) for (const like of [0, 1]) for (const what of ['open', 'verb']) assert.match(B.nextStep(piece(u.id), what, like), /[.?]$/);
+  const seen = n => ({ ...p, step: 4, date: DAY, more: { move: { id: 'verb', ...(n !== undefined && { seen: n }) } } }); assert.ok(!B.threeDone(seen()) && B.threeDone(seen(0)) && B.seen(seen(2)));
+  assert.deepEqual([0, 1, 2].map(n => { const r = B.threeResult(seen(n)); return [r.next === null, r.drill]; }), [[false, 'words'], [false, null], [true, null]]);
+  const s = C.newState(), put = move => C.importBackup(C.exportBackup({ ...s, writing: [piece('snail', { more: { move } })] })).writing[0].more; assert.deepEqual(put({ id: 'open', seen: 0 }), { move: { id: 'open', seen: 0 } }); assert.deepEqual([put({ id: 'open', seen: 7 }), put({ id: '<b>' }), put(3)], [{ move: { id: 'open' } }, {}, {}]);
+});
 test('step 4: the marks one after the other, for the pen and the keyboard', () => {
   const drill = { drill: { id: 'join', from: 0, got: [], slips: 0, own: true, done: true } };
   assert.deepEqual(B.stationsOf(piece('snail', { more: drill })), ['stop', 'part0', 'part1', 'cap', 'drill', 'pair', 'word']);
@@ -88,14 +103,14 @@ test('a sentence that says why already is not asked for “because” again, als
 });
 test('for Today: the next small step, and how long it takes', () => {
   const s = C.newState(), next = () => B.nextWriting(s, DAY), p = piece('boot', { more: { drill: { id: 'detail', from: 0, got: [], slips: 0, own: false, done: false } } });
-  assert.deepEqual(next(), { id: 'look', say: 'Start a new text', minutes: 7, doneToday: false });
-  s.writing.push(p); assert.deepEqual([next().id, next().minutes], ['look', 7]); p.more.drill.done = true; assert.equal(next().minutes, 4);
+  assert.deepEqual(next(), { id: 'look', say: 'Get ready to write 4 sentences', minutes: 14, doneToday: false }); // to look and to plan is one sitting now
+  s.writing.push(p); assert.deepEqual([next().id, next().minutes], ['look', 14]); p.more.drill.done = true; assert.equal(next().minutes, 11);
   const seen = []; while (!p.date) { seen.push(next().id); W.finishStep(p, s, DAY); } assert.deepEqual(seen, ['look', 'plan', 'write', 'check']); assert.equal(next().doneToday, true); assert.equal(B.nextWriting(s, C.addDays(DAY, 1)).doneToday, false);
-  s.writing = [done('snail', '2026-09-01')]; assert.equal(next().id, 'burst'); s.writing.unshift(done('umbrella', C.addDays(DAY, -1))); assert.deepEqual([next().id, next().minutes], ['again', 10], 'one old sentence first');
+  s.writing = [done('snail', '2026-09-01')]; assert.equal(next().id, 'burst'); s.writing.unshift(done('umbrella', C.addDays(DAY, -1))); assert.deepEqual([next().id, next().minutes], ['again', 14], 'one old sentence first');
   s.writing.push(done('boot', '2026-09-05')); assert.deepEqual([next().id, next().minutes, next().test], ['test', 15, undefined], 'like in a test, short enough for Today'); s.writing = [];
   // Left in the middle of a text against the clock: only the time that is left, so Today can end with it
   const half = piece('film', { step: 3, more: { quick: true, clock: { think: 0, write: 0, fix: 0 } } }); s.writing = [half];
-  assert.deepEqual([next().id, next().minutes], ['write', 25]); half.more.clock.write = 600; assert.equal(next().minutes, 15); half.more.clock.write = 1500; assert.equal(next().minutes, 10);
+  assert.deepEqual([next().id, next().minutes], ['write', 23]); half.more.clock.write = 600; assert.equal(next().minutes, 13); half.more.clock.write = 1500; assert.equal(next().minutes, 8); // 20 minutes to write and 3 to check
   s.writing = [piece('film', { step: 3, more: { quick: true, spent: 0 } })]; assert.deepEqual([next().id, next().minutes], ['write', 15]); s.writing[0].more.spent = 500; assert.equal(next().minutes, 7); s.writing[0].more.spent = 950; assert.equal(next().minutes, 3);
 });
 test('three places for grown-ups: every way to tap gives something to praise, and one thing at most', () => {
@@ -146,12 +161,12 @@ test('a weak text: first what the child really did, and nothing that is not ther
   assert.deepEqual(did('boot', 'One day a boy went. He was sad'), ['You began with “One day”. That is a good way to start a story.', 'You wrote 8 words.'], 'one stop is not two sentences');
   assert.deepEqual(did('snail', 'i like it it is good'), ['You wrote 6 words.']); assert.deepEqual(did('snail', 'asdf qwer zxcv sdfg wert xcvb dfgh'), []); assert.deepEqual(did('snail', ''), []);
 });
-test('the door: two things to pick from when something new would begin, the best one first', () => {
+test('the door: two things to pick from when something new would begin, the best one first. Only one before the first text is finished', () => {
   const s = C.newState(), pick = () => B.doorChoices(s, DAY)?.map(x => [x.what, x.minutes]) ?? null, old = C.addDays(DAY, -9);
-  assert.equal(pick(), null, 'the very first text'); s.writing = [done('snail', old)]; assert.deepEqual(pick(), [['burst', 10], ['text', 10]]); assert.match(B.doorChoices(s, DAY)[1].say, /one old sentence better/);
-  s.writing.push(piece('boot', { step: 2 })); assert.deepEqual(pick(), [['burst', 10], ['text', 7]], 'a plan can wait or go on'); s.writing[1].step = 3; assert.equal(pick(), null, 'half of a text goes on');
-  s.writing = [done('snail', old), done('umbrella', C.addDays(DAY, -1))]; assert.deepEqual(pick(), [['text', 10], ['burst', 10]]); s.writing[1].date = DAY; assert.equal(pick(), null, 'one in a day');
-  s.writing = [done('snail', old), done('umbrella', C.addDays(DAY, -1)), done('boot', old)]; assert.deepEqual(pick(), [['text', 25], ['burst', 10]], 'like in a test');
+  assert.deepEqual(pick(), [['text', 14]], 'the very first text'); s.writing = [done('snail', old)]; assert.deepEqual(pick(), [['burst', 10], ['text', 14]]); assert.match(B.doorChoices(s, DAY)[1].say, /one old sentence better/);
+  s.writing.push(piece('boot', { step: 2 })); assert.equal(pick(), null, 'a text that was begun goes on'); s.writing.splice(1, 0, { ...W.newPiece('umbrella', 1), step: 3 }); assert.deepEqual(pick()?.map(x => x[0]), ['text', 'burst'], 'both were begun: the child picks');
+  s.writing = [done('snail', old), done('umbrella', C.addDays(DAY, -1))]; assert.deepEqual(pick(), [['text', 14], ['burst', 10]]); s.writing[1].date = DAY; assert.deepEqual(pick(), [['text', 14]], 'one in a day');
+  s.writing = [done('snail', old), done('umbrella', C.addDays(DAY, -1)), done('boot', old)]; assert.deepEqual(pick(), [['text', 26], ['burst', 10]], 'like in a test');
   s.writing = [done('snail', old), { ...W.newPiece('umbrella', 1), step: 3 }]; assert.equal(pick(), null, 'the ten minutes that were begun');
 });
 test('backup: the marks come back, broken ones are left out', () => {
