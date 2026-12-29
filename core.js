@@ -1098,8 +1098,8 @@ function next(state, today, rng = Math.random) {
     }
   } else likeIt(state);
   const at = ++state.session.pos, up = entry.seconds >= (state.session.room ?? LIMIT_SECONDS), now = items[at];
-  if (up && now && now.kind !== 'read' && !now.again && !now.teach && !now.calm) { const quiet = items.findIndex(i => i.calm); items.splice(at, quiet < 0 ? items.length : quiet - at);
-    if (entry.opened) { entry.opened = entry.opened.filter(id => items.some(i => topicOf(i) === id)); if (!entry.opened.length) delete entry.opened; } } // what was not reached has not begun
+  if (up && now && now.kind !== 'read' && !now.again && !now.teach && !now.calm) { const quiet = items.findIndex(i => i.calm); items.splice(at, quiet < 0 ? items.length : quiet - at); }
+  if (entry.opened) { entry.opened = entry.opened.filter(id => items.some(i => topicOf(i) === id)); if (!entry.opened.length) delete entry.opened; } // what was not reached has not begun, nor a word that spelling.js changed for another one
   if (items[at] && !items[at].calm) return;
   if (entry.day && p.tune && !entry.done) p.tune--;
   if (entry.day && !entry.done && entry.seconds > 0) entry.speed = Math.round(Math.min(3, Math.max(.1, entry.seconds / estimate(items.slice(0, at)))) * 100) / 100;
