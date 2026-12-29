@@ -126,6 +126,7 @@ function teachMissed({ items }, rng) {
 
 function recordPlacement(state, item, today) {
   const p = state.placement;
+  if (item.kind === 'language') state.said = [...state.said, ...item.keys].slice(-REMEMBER); // or the first practice asks the same sentence again
   if (item.line) {
     const line = p.lines[item.line] ??= { got: [], level: 1, run: 0, example: false };
     line.got.push(item.ok);
