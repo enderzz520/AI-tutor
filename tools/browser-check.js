@@ -1151,7 +1151,7 @@ async function writing(browser, engine, size, base) {
   await t.ticks('“Come and look at this,” said Emma.', 4);
 
   // Only the usual records are stored
-  const stored = await page.evaluate(async () => [Object.keys(localStorage), sessionStorage.length, (await indexedDB.databases()).length, localStorage.getItem('ai-tutor')]);
+  const stored = await page.evaluate(async () => [Object.keys(localStorage).filter(k => k !== 'ai-tutor-hero'), sessionStorage.length, (await indexedDB.databases()).length, localStorage.getItem('ai-tutor')]);
   assert.deepEqual(stored.slice(0, 3), [['ai-tutor'], 0, 0]);
   assert.deepEqual(Object.keys(JSON.parse(stored[3]).session.items[0]).sort(), ['caps', 'given', 'hard', 'id', 'kind', 'marks', 'order', 'step', 'ticks', 'wrote']);
   assert.ok(stored[3].length < 1500);
@@ -1303,7 +1303,7 @@ async function doorToDoor(browser, engine, size, base) {
     for (let i = 0; await page.evaluate(([i, d]) => screen === 'work' && (i < 3 || !halfDone(d)), [i, door]); i++) await t.step(n % 3 > 0); // three steps, or until something is answered
     if (await page.evaluate(() => screen === 'work')) {
       if (n % 4 === 1) { const at = await where(); await page.reload(); if (door === 'today') assert.match(await page.innerText('[data-door=today]'), /Keep going/); await press(`[data-door=${door}]`); assert.equal(await where(), at); }
-      left[door] = await where(); await press('[data-do=home]'); last = null; if (door === 'today') { assert.match(await page.innerText('[data-door=today]'), /Keep going/); assert.match(await page.innerText('.home header'), /Today is not finished yet/); } const calls = await page.locator('.door small').count(); assert.ok(calls <= 1 && !(calls && await page.evaluate(() => homePlan().first)), 'one label at most, and none before Today is done');
+      left[door] = await where(); await press('[data-do=home]'); last = null; if (door === 'today') { assert.match(await page.innerText('[data-door=today]'), /Keep going/); assert.match(await page.innerText('.home header'), /You can keep going with Today/); } const calls = await page.locator('.door small').count(); assert.ok(calls <= 1 && !(calls && await page.evaluate(() => homePlan().first)), 'one label at most, and none before Today is done');
       if (left[door].includes('"read"')) for (const d of ['today', 'reading']) delete left[d]; // one text, wherever it is read
     } else { open_.delete(door); last = door; assert.ok(await page.locator('.home').count()); }
   }
@@ -1366,7 +1366,8 @@ async function monthlyTest(browser, engine, size, base) {
     assert.equal(now.log.at(-1).door, 'exam'); assert.ok(now.log.at(-1).wrong.length >= 4); for (const id of now.log.at(-1).wrong) assert.equal(now.topics[id].stage, 0);
     await press('[data-door=today]'); assert.ok(await page.evaluate(() => !!current())); await press('[data-do=home]');
     if (many) {
-      // The other two papers, on two other days. Then a second test, four weeks later
+      // The other two papers, on two other days, after Today: before that there is no card. Then a second test, four weeks later
+      await t.edit("s.log.push({ date: arg, seconds: 600, done: true, kind: 'practice', day: 'reading' });", day(0));
       const rest = async () => { for (const p of ['language', 'reading']) {
         await t.edit("for (const p of Object.values(s.exam.tests.at(-1).parts)) if (p.date) p.date = arg;", day(-1));
         await toTest(); await tap(`[data-part=${p}]`); await page.evaluate(p => { paper().forEach(({ q }, n) => { if (n % 4) EXAM.answer(sheet, p, n, q.write ? q.tap ? { at: q.answer, word: q.write } : q.write : q.answer); }); save(); }, p);
@@ -2069,7 +2070,7 @@ async function writingDoor(browser, engine, size, base) {
     await press('[data-do=step]'); await t.home('Your writing is finished!', ['write']);
     assert.equal(await others(page), before, 'nothing else in the records has changed');
     const { log, writing } = await t.saved(); assert.equal(writing[0].date, C.dateStr(new Date())); assert.deepEqual(log.filter(e => e.door === 'write').map(e => e.done), [true, true, true, true, true]);
-    assert.ok(!JSON.stringify(await t.saved()).includes('pts'), 'no handwriting in localStorage'); assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), ['ai-tutor']);
+    assert.ok(!JSON.stringify(await t.saved()).includes('pts'), 'no handwriting in localStorage'); assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'ai-tutor-hero')), ['ai-tutor']);
 
     // The parent page, and the picture
     await page.evaluate(() => { screen = 'parent'; openBlocks.add('writing'); render(); });

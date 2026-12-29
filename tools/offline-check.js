@@ -30,6 +30,7 @@ const server = http.createServer((q, r) => {
   const visit = async () => {
     Object.assign(site, { version: 1, down: false, left: Infinity, wait: 0, off: false, broken: false, late: null, age: 600 });
     const context = await browserType.disk(fs.mkdtempSync(path.join(home, 'p-')), { viewport: { width: 1024, height: 690 }, hasTouch: true, serviceWorkers: 'allow' }), page = context.pages()[0] ?? await context.newPage();
+    await context.addInitScript(() => { try { localStorage.getItem('ai-tutor-hero') ?? localStorage.setItem('ai-tutor-hero', 'smarthog'); } catch {} }); // a friend was picked long ago
     const t = { context, page, go: (p = '') => page.goto(base + p, { waitUntil: 'load' }),
       seen: () => page.evaluate(() => [Number(document.body.dataset.v), window.FIRST, window.LAST]),
       book: () => page.evaluate(async () => { const box = await caches.open('ai-tutor-book'), last = (await box.keys()).map(r => r.url).sort().at(-1), r = last && await box.match(last); return r ? r.json() : {}; }),
