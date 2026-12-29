@@ -54,6 +54,7 @@ const MATHS_SITTING = (() => {
       if (!lead && door) { const id = about(1).find(id => state.topics[id]?.stage > 0), level = id && levelOf(state, { kind: 'made', id }); if (id && about(level).includes(id)) lead = { id, level }; }
       if (!lead) continue;
       const { then, ...first } = make(rng, lead.level), set = [first, ...then], out = [];
+      if (set.some((q, n) => set.slice(0, n).some(o => sameTemplate(q, o)))) continue; // two plants of the same diagram
       const own = set.map(q => { const i = made.find(i => i.id === q.topic && i.level === lead.level && !out.includes(i)); if (i) out.push(i); return i; });
       const extra = made.filter(i => !out.includes(i) && maySwap(state, i)).sort((a, b) => !a.fill - !b.fill).slice(0, 3 - out.length), asked = set.map((q, n) => ({ kind: 'made', id: state.topics[q.topic] ? q.topic : lead.id, ...((!own[n] || own[n].fill) && { fill: true }), ...q }));
       const rest = items.filter(i => !out.includes(i) && !extra.includes(i));
@@ -72,15 +73,15 @@ const MATHS_SITTING = (() => {
 
   // Sums that the child can do, one by one, until half of the maths is typed. They are practice only and change no record (extra, see record in core.js).
   // Behind the door Picture maths they also stand in when there is not enough to ask yet: it always has five or six questions.
-  const canDo = (state, items) => ['within10', 'within10', 'within10', ...SKILL_IDS.filter(id => id !== 'within10' && state.math[id]?.stage > 0 && !items.some(i => i.kind === 'math' && i.id === id)).slice(-4)]; // the first sums: anyone can do them
+  const canDo = (state, items) => ['within10', 'within10', 'within10', 'within10', 'within10', ...SKILL_IDS.filter(id => id !== 'within10' && state.math[id]?.stage > 0 && !items.some(i => i.kind === 'math' && i.id === id)).slice(-4)]; // the first sums: anyone can do them
   const extraSum = (id, rng) => ({ kind: 'math', id, extra: true, ...SKILLS.find(s => s.id === id).make(rng) });
   function addSums(state, items, rng) {
     const door = state.session.door === 'maths', maths = () => items.filter(i => real(i) || i.kind === 'math' && !i.example), made = () => items.filter(i => i.kind === 'made' && !i.example);
     const known = canDo(state, items);
-    // No room for one more: an extra choice goes, or behind the door one that can wait or is new, or a word on a reading day
+    // No room for one more: an extra choice goes, or behind the door one that can wait or is new, then any other (Today asks it), or a word on a reading day
     const give = () => {
       const out = i => !typed(i) && i.kind === 'made' && !i.example && !i.set, spare = door || made().length > 2;
-      const x = spare && (items.findLast(i => out(i) && i.fill) ?? (door && items.findLast(i => out(i) && (canWait(state, i) || !state.topics[i.id])))) || !door && entryOf(state).day === 'reading' && items.findLast(i => i.kind === 'word');
+      const x = spare && (items.findLast(i => out(i) && i.fill) ?? (door && (items.findLast(i => out(i) && (canWait(state, i) || !state.topics[i.id])) ?? items.findLast(out)))) || !door && entryOf(state).day === 'reading' && items.findLast(i => i.kind === 'word');
       const at = items.indexOf(x), n = Number(!!items[at - 1]?.example);
       if (x) items.splice(at - n, 1 + n);
       return x;
@@ -109,8 +110,8 @@ const MATHS_SITTING = (() => {
     const twice = x => items.some(i => real(i) && i !== x && sameTemplate(i, x)), free = () => items.filter(i => i.kind === 'made' && !i.example && !i.set).sort((a, b) => !a.fill - !b.fill);
     for (const x of free()) {
       if (!twice(x) || change(x, false)) continue;
-      if (maySwap(state, x)) items.splice(items.indexOf(x), 1, ...(free().length > 2 ? [] : [extraSum(canDo(state, items).pop(), rng)])); // in the first days there may be no other point: then a sum
-      else if (state.session.door !== 'today' ? !needed.has(x.id) : free().length > 2 && canWait(state, x)) { const at = items.indexOf(x), n = Number(!!items[at - 1]?.example); items.splice(at - n, 1 + n); } // Today brings it, or the Today of tomorrow
+      if (maySwap(state, x) || state.session.door === 'today' && canWait(state, x)) items.splice(items.indexOf(x), 1, ...(free().length > 2 ? [] : [extraSum(canDo(state, items).pop(), rng)])); // in the first days there may be no other point: then a sum
+      else if (state.session.door !== 'today' && !needed.has(x.id)) { const at = items.indexOf(x), n = Number(!!items[at - 1]?.example); items.splice(at - n, 1 + n); } // Today brings it
     }
     for (const x of free()) {
       const maths = items.filter(i => real(i) || i.kind === 'math' && !i.example);

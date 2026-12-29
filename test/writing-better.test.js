@@ -73,14 +73,13 @@ test('the same reason twice, and a new topic', () => {
   for (const u of WRITING_UNITS.filter(u => u.sample)) assert.equal(B.offTopic(text(u.id, u.sample.map(s => s[1]).join('\n\n'))), null, u.id);
 });
 
-test('an old text made better: after every four, two weeks old, once each', () => {
-  const ids = WRITING_UNITS.map(u => u.id), list = n => ids.slice(0, n).map((u, i) => done(u, C.addDays('2026-09-01', i * 5)));
-  assert.equal(B.dueAgain([], DAY), null); assert.equal(B.dueAgain(list(3), DAY), null);
-  assert.equal(B.dueAgain(list(4), '2026-09-14'), null, 'nothing is two weeks old');
-  const four = list(4), old = B.dueAgain(four, '2026-09-20'); assert.equal(old.unit, 'boot', 'the newest that is old enough');
-  assert.equal(B.dueAgain([...four, piece('tree')], '2026-09-20'), null, 'first the open one');
-  old.more = { again: { n: 4, what: 'stop', date: null } }; assert.equal(B.dueAgain(four, '2026-09-20'), old, 'half done'); old.more.again.date = '2026-09-20'; assert.equal(B.dueAgain(four, '2026-12-01'), null);
-  const eight = [...four, ...list(8).slice(4)]; assert.equal(B.dueAgain(eight.slice(0, 7), '2026-12-01'), null); assert.equal(B.dueAgain(eight, '2026-12-01').unit, ids[7]);
+// Round four: before every new text, no longer after every four and two weeks. That came once in 60 days
+test('one sentence of the last text made better: before every new one, once each, not before a text like in a test', () => {
+  const again = (p, date) => { p.more = { again: { n: 1, what: 'stop', date } }; return p; };
+  assert.equal(B.dueAgain([]), null); const one = done('snail', DAY); assert.equal(B.dueAgain([one]), one, 'also on the same day');
+  assert.equal(B.dueAgain([one, piece('boot')]), null, 'first the open one'); assert.equal(B.dueAgain([again(one, null)]), one, 'half done'); assert.equal(B.dueAgain([again(one, DAY)]), null);
+  const two = [one, done('boot', DAY)]; assert.ok(W.testNext(two)); assert.equal(B.dueAgain(two), null, 'the next one is long enough');
+  const three = [...two, done('film', DAY)]; assert.equal(B.dueAgain(three), three[2]); assert.equal(B.dueAgain([...three, done('umbrella', DAY)]), three[2], 'ten minutes in one go is not a text of the units');
   assert.equal(B.againWhat(done('boot', DAY, { more: { count: { stop: 2 } } })), 'stop'); assert.equal(B.againWhat(done('boot', DAY)), 'end'); assert.equal(B.againWhat(done('snail', DAY)), 'detail');
 });
 test('a sentence that says why already is not asked for “because” again, also when it is spelled wrong', () => {
@@ -92,10 +91,12 @@ test('for Today: the next small step, and how long it takes', () => {
   assert.deepEqual(next(), { id: 'look', say: 'Start a new text', minutes: 7, doneToday: false });
   s.writing.push(p); assert.deepEqual([next().id, next().minutes], ['look', 7]); p.more.drill.done = true; assert.equal(next().minutes, 4);
   const seen = []; while (!p.date) { seen.push(next().id); W.finishStep(p, s, DAY); } assert.deepEqual(seen, ['look', 'plan', 'write', 'check']); assert.equal(next().doneToday, true); assert.equal(B.nextWriting(s, C.addDays(DAY, 1)).doneToday, false);
-  s.writing = ['snail', 'boot', 'cushions', 'cake'].map(u => done(u, '2026-09-01')); assert.equal(next().id, 'again');
+  s.writing = [done('snail', '2026-09-01')]; assert.equal(next().id, 'burst'); s.writing.unshift(done('umbrella', C.addDays(DAY, -1))); assert.deepEqual([next().id, next().minutes], ['again', 10], 'one old sentence first');
+  s.writing.push(done('boot', '2026-09-05')); assert.deepEqual([next().id, next().minutes, next().test], ['test', 15, undefined], 'like in a test, short enough for Today'); s.writing = [];
   // Left in the middle of a text against the clock: only the time that is left, so Today can end with it
   const half = piece('film', { step: 3, more: { quick: true, clock: { think: 0, write: 0, fix: 0 } } }); s.writing = [half];
   assert.deepEqual([next().id, next().minutes], ['write', 25]); half.more.clock.write = 600; assert.equal(next().minutes, 15); half.more.clock.write = 1500; assert.equal(next().minutes, 10);
+  s.writing = [piece('film', { step: 3, more: { quick: true, spent: 0 } })]; assert.deepEqual([next().id, next().minutes], ['write', 15]); s.writing[0].more.spent = 500; assert.equal(next().minutes, 7); s.writing[0].more.spent = 950; assert.equal(next().minutes, 3);
 });
 test('three places for grown-ups: every way to tap gives something to praise, and one thing at most', () => {
   for (const unit of ['snail', 'boot']) for (let n = 0; n < 12; n++) {
@@ -104,6 +105,17 @@ test('three places for grown-ups: every way to tap gives something to praise, an
   }
   assert.ok(!B.threeDone(done('snail', DAY, { more: { three: { stops: 1 } } })));
   const q = piece('jobs'); assert.equal(W.chooseDrill([done('tree', DAY, { more: { three: { stops: 0, parts: 2, aloud: 1 } } }), q], q).id, 'marks', 'the next practice');
+});
+// ---------- By hand: what the page can and cannot say ----------
+test('every second text by hand: three sentences are typed, in the place of the swapped word. And no good word for stops that do not fit the paper', () => {
+  const pen = (u, copy) => done(u, DAY, { more: { mode: 'pen', ...(copy !== undefined && { copy }) } }), now = piece('cake', { step: 4 });
+  assert.ok(B.copyTurn([now], now)); assert.ok(!B.copyTurn([pen('snail', 'We ran.'), now], now)); assert.ok(B.copyTurn([pen('snail', 'We ran.'), pen('boot'), now], now));
+  assert.ok(!B.copyTurn([], piece('cake', { more: { mode: 'type' } }))); assert.ok(!B.copyTurn([pen('snail', ''), done('umbrella', DAY, { more: { spent: 600 } }), now], now), 'the one in one go does not count');
+  const has = more => B.stationsOf(piece('cake', { more })); assert.ok(has({ copy: '' }).includes('copy') && !has({ copy: '' }).includes('word') && has({}).includes('word') && !has({}).includes('copy')); assert.equal(has({ copy: '' }).length, has({}).length);
+  const p = piece('snail'), odd = (stop, lines) => B.oddText(p, { stop, lines });
+  assert.ok(odd(9, 3), 'nine stops in three lines'); assert.ok(odd(4, 2), 'two lines'); assert.ok(!odd(4, 3) && !odd(6, 5) && !odd(9, undefined));
+  assert.match(B.leftOver(piece('snail', { more: { count: { stop: 9, cap: 9, lines: 3 } } })), /read it with you/); assert.equal(B.leftOver(piece('snail', { more: { count: { stop: 5, cap: 5, lines: 5 } } })), null);
+  assert.ok(!B.seen(p) && B.seen(piece('snail', { more: { read: true } })));
 });
 test('backup: the marks come back, broken ones are left out', () => {
   const more = { count: { stop: 3, cap: 2 }, parts: [{ how: 'found', text: 'It is fun.' }, { how: 'none' }], pair: { like: 0, old: 'It is good.', now: 'It is good because it is ours.' }, again: { n: 4, what: 'stop', date: DAY, old: 'a', now: 'b' }, three: { stops: 1, parts: 2, aloud: 0 } };
@@ -117,9 +129,9 @@ test('no name in the new files is used twice on the page', () => {
   for (const f of files) for (const m of fs.readFileSync(path.join(root, f), 'utf8').matchAll(/^(?:const|let|(?:async )?function|class) +([A-Za-z_$][\w$]*)/gm)) { assert.ok(!seen[m[1]], `${m[1]}: ${seen[m[1]]} and ${f}`); seen[m[1]] = f; }
 });
 test('the list on the parent page: what was done after the writing, and how often', () => {
-  assert.deepEqual(B.doneRows([]).map(r => r[1]), ['', '', '', '', '']);
+  assert.deepEqual(B.doneRows([]).map(r => r[1]), ['', '', '', '', '', '', '']);
   const more = { count: { stop: 3 }, parts: [{ how: 'found' }], pair: { like: 0 }, again: { n: 4, what: 'stop', date: DAY }, three: { stops: 1 } };
-  assert.deepEqual(B.doneRows([done('snail', DAY, { more }), done('boot', DAY, { more: { count: { stop: 1 } } }), done('cake', DAY)]).map(r => r[1]), ['2 篇', '1 篇', '1 篇', '1 篇', '1 篇']);
+  assert.deepEqual(B.doneRows([done('snail', DAY, { more }), done('boot', DAY, { more: { count: { stop: 1 } } }), done('cake', DAY)]).map(r => r[1]), ['2 篇', '1 篇', '1 篇', '1 篇', '', '', '1 篇']);
 });
 
 test('too few stops are never all right: none, or not even half of the plan', () => {
