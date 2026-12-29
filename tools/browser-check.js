@@ -752,7 +752,7 @@ async function progress(browser, engine, size, base) {
   assert.match(await page.innerText('.first'), /这周练得怎样[^]*这周练了 4 天，够了[^]*做完 4 次[^]*现在最弱的一件事[^]*周末花 10 分钟这样帮/);
   assert.match(await page.innerText('.first'), /做错的原题[^]*孩子的答案[^]*对的答案/); // the child's own question and answer, not one of the same kind
   assert.ok(!/没有存下来/.test(text), 'every weak point has its question');
-  assert.equal(await page.locator('.first section').count(), 3); assert.ok(await page.evaluate(() => { scrollTo(0, 0); return document.querySelector('.first').getBoundingClientRect().bottom <= innerHeight; }), 'the three answers fit on the first screen');
+  assert.equal(await page.locator('.first section').count(), 3); assert.ok(await page.evaluate(() => { document.querySelectorAll('.first details').forEach(d => { d.open = false; }); scrollTo(0, 0); return document.querySelector('.first').getBoundingClientRect().bottom <= innerHeight; }), 'the three answers fit on the first screen'); // as a parent finds it: openParent opened the text of a reading question too
   assert.match(await page.innerText('.reading'), /短文\s*第一次就对\s*答错的问题/);
   // Round 5: only what was done has a line, the rest is one number (the list of everything was too long to read). Together they still make everything there is
   assert.deepEqual(await page.evaluate(() => ['lessons', 'spelling', 'writing'].map(b => document.querySelectorAll(`.block.${b} .all li`).length + [...document.querySelectorAll(`.block.${b} .not-yet`)].reduce((n, p) => n + Number(p.textContent.match(/\d+/)), 0))), await page.evaluate(() => [LESSONS.length, LISTENING.length, WRITING_UNITS.length + WRITE_BETTER.doneRows([]).length]), 'everything is listed or counted');
