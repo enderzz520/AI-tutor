@@ -19,9 +19,11 @@ const LANGUAGE_MIX = (() => {
       add({ id, fill: Boolean(topics[id]) && topics[id].due > today });
     }
     const last = topics[FIXING] && addDays(topics[FIXING].due, -GAPS[topics[FIXING].stage]), ready = () => OFF_MAP[FIXING].every(id => chosen.sure(id) || topics[id]?.stage > 1);
-    // The first one: never before what it needs, and not on a day with another new point. Later ones: not when two or more points were wrong, those come back first
-    const begins = () => ready() && ![...chosen.made, ...list].some(isNew) && chosen.math.every(x => state.math[x.id]), again = () => last <= addDays(today, -FIX_EVERY) && list.filter(isWrong).length < 2;
-    if (!list.some(x => x.id === FIXING) && (last ? again() : begins())) list.push({ id: FIXING });
+    // The first one: never before what it needs, and never one more new point on a day: it comes on a day without any. After three weeks it does not wait for such a day: it takes the place of another new one in English
+    const other = list.findIndex(isNew), calm = other < 0 && !chosen.made.some(isNew) && chosen.math.every(x => state.math[x.id]);
+    if (list.some(x => x.id === FIXING)) ; // it is due by itself
+    else if (!last) { if (ready() && other >= 0 && !groups.length && state.log.length > 21) list[other] = { id: FIXING }; else if (ready() && calm) list.push({ id: FIXING }); }
+    else if (last <= addDays(today, -FIX_EVERY) && list.filter(isWrong).length < 2) list.push({ id: FIXING }); // two or more that were wrong come back first
     const at = list.findIndex(x => x.id === FIXING);
     if (at < 0) return list;
     // A text takes long, and core.js lets the ones behind the first go when there is no time: so what was wrong stands first, then what is new, then what was right only once
