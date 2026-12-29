@@ -326,9 +326,9 @@ function pick(ids, records, { first = [], fresh = [], confirm = [], last = [], b
 }
 
 // For a child who has a hard time: one that is new or was wrong, by turns, and then ones that were right: what is due, then the easiest
-function pickEasy(ids, records, { first = [], fresh = [], stuck = () => false, size, mix }, today, turn) {
+function pickEasy(ids, records, { first = [], keep = [], fresh = [], stuck = () => false, size, mix }, today, turn) {
   const wrong = ids.filter(id => records[id]?.stage === 0 && isDue(records[id], today)).sort((a, b) => stuck(a) - stuck(b)), hard = first[0] ?? (turn && fresh[0] || (wrong[0] ?? fresh[0]));
-  const known = mix(ids.filter(id => id !== hard && records[id]?.stage > 0)).sort((a, b) => isDue(records[b], today) - isDue(records[a], today)), out = [hard, ...known, ...wrong.filter(id => !stuck(id))].filter((id, i, all) => id && all.indexOf(id) === i).slice(0, size);
+  const known = mix(ids.filter(id => id !== hard && records[id]?.stage > 0)).sort((a, b) => isDue(records[b], today) - isDue(records[a], today)), due = known.filter(id => isDue(records[id], today)), out = [hard, ...keep, ...due, ...wrong.filter(id => !stuck(id)), ...known].filter((id, i, all) => id && all.indexOf(id) === i).slice(0, size);
   return out.map(id => ({ id, fill: id !== hard && !isDue(records[id], today) }));
 }
 
@@ -387,6 +387,41 @@ function newTopics(state) {
   const right = last.reduce((n, e) => n + e.right, 0), of = last.reduce((n, e) => n + e.of - (e.wrong ?? []).filter(id => stuck.has(id)).length, 0);
   return last.length < PACE.days ? 2 : Math.min(PACE.steps.find(([share]) => right / Math.max(of, 1) >= share)[1], state.placement.tune ? 4 : PACE.most);
 }
+// Fewer than this right in the last two weeks: nothing new begins. What was begun gets steady first, and easier points stand in for what rests, see easierOnes
+const SHAKY = .6, SHAKY_DAYS = 14, SHAKY_LEAST = 4;
+function shaky(state, today) {
+  const last = state.log.filter(e => e.done && e.of && e.date > addDays(today, -SHAKY_DAYS)), sum = key => last.reduce((n, e) => n + e[key], 0);
+  return last.length >= SHAKY_LEAST && sum('right') < sum('of') * SHAKY;
+}
+// A step back: when fewer than so many of the begun points of a kind are awake, points of a lower year come in, the ones about the same thing first. They begin as if they were wrong, so they have to be right on two days like any other
+const AWAKE = 7;
+function easierOnes(state, today) {
+  if (!shaky(state, today)) return;
+  const stuck = stuckPoints(state, today), levelOf = id => INDEX.byId[id]?.level ?? 9;
+  for (const list of [MADE, LANGUAGE_TOPICS]) {
+    const held = list.filter(id => stuck.has(id)), awake = list.filter(id => state.topics[id]?.stage < MASTERED && !stuck.has(id)).length;
+    const near = id => held.some(h => INDEX.byId[h]?.domain === INDEX.byId[id].domain && levelOf(h) > levelOf(id));
+    const clock = id => AREAS.time.includes(id) && !metAreas(state).has('time'); // nothing about the clock is easier than these
+    const left = list.filter(id => !state.topics[id] && (levelOf(id) <= 1 || clock(id)) && (OFF_MAP[id] ?? []).length === 0).sort((a, b) => clock(b) - clock(a) || near(b) - near(a) || levelOf(b) - levelOf(a));
+    if (held.length) for (const id of left.slice(0, Math.max(0, AWAKE - awake))) state.topics[id] = { stage: 0, due: today, level: 1, run: 0 };
+  }
+}
+// ---------- Nothing is out of sight for long ----------
+// The day a point was last asked, from its record. Null: only a guess, it never was
+const lastAsked = r => !asked(r) ? null : addDays(r.due, -(r.far ? FAR[r.far] : GAPS[r.stage]));
+// Graphs, clocks and time, and measuring come back within two weeks, however well they are known. Three days early, because a day can be too short
+const SEEN_DAYS = 14, SEEN_EARLY = 3, SEEN = new Set(MADE.filter(id => ['Measurement', 'Data & Statistics'].includes(INDEX.byId[id]?.domain)));
+const outOfSight = (state, today) => [...SEEN].filter(id => lastAsked(state.topics[id]) && lastAsked(state.topics[id]) <= addDays(today, SEEN_EARLY - SEEN_DAYS)).sort((a, b) => lastAsked(state.topics[a]) < lastAsked(state.topics[b]) ? -1 : 1);
+// The parts that the parent page names first (REPORT.areas): something of each of them every third day, so on two days of every week
+const FIRST_PARTS = 3, PART_DAYS = 3;
+function partsNow(state, today) {
+  if (typeof REPORT === 'undefined' || !state.placement.done) return [];
+  const records = [...Object.entries(state.topics), ...SKILL_IDS.map(id => [SKILL_TOPIC[id], state.math[id]]), ...WORD_IDS.map(id => [WORD_TOPIC[id], state.words[id]])];
+  return REPORT.areas(state, today).slice(0, FIRST_PARTS).map(({ domains }) => {
+    const has = id => domains.includes(INDEX.byId[id]?.domain), last = records.reduce((d, [id, r]) => { const at = r && has(id) && lastAsked(r); return at > d ? at : d; }, '');
+    return { has, last };
+  }).filter(a => a.last <= addDays(today, -PART_DAYS)).sort((a, b) => a.last < b.last ? -1 : 1);
+}
 // Points that were wrong on two days or more of the last two weeks, and wrong last time too.
 function stuckPoints(state, today) {
   const days = {};
@@ -402,9 +437,13 @@ const lastWrong = (state, topic) => state.log.findLast(e => e.wrong?.includes(to
 // Wrong on a third day, after its lesson or the easier point: it is not asked for two weeks. { topic: the day it comes back }. The parent page names them
 const PAUSE_AFTER = 3, PAUSE = 14, PAUSE_WITHIN = 42;
 function pausedPoints(state, today) {
-  const wrong = wrongNow(state), days = {};
-  for (const { date, wrong: list = [] } of state.log) if (date > addDays(today, -PAUSE_WITHIN)) for (const id of list) if (wrong.has(id)) (days[id] ??= new Set()).add(date);
-  return new Map(Object.keys(days).filter(id => days[id].size >= PAUSE_AFTER).map(id => [id, addDays(lastWrong(state, id), PAUSE)]).filter(([, back]) => back > today));
+  const wrong = wrongNow(state), found = {};
+  for (const { date, wrong: list = [] } of state.log) if (date > addDays(today, -PAUSE_WITHIN)) for (const id of list) if (wrong.has(id)) {
+    const p = found[id] ??= { days: new Set(), back: '' };
+    if (p.days.size >= PAUSE_AFTER && p.back <= date) p.days.clear(); // it rested: now it has three tries again
+    if (p.days.add(date).size >= PAUSE_AFTER) p.back = addDays(date, PAUSE);
+  }
+  return new Map(Object.entries(found).map(([id, p]) => [id, p.back]).filter(([, back]) => back > today));
 }
 // Wrong on two days: before it is asked a third time its small lesson is done, or a point that it needs was right since then. Nothing like that there: it waits a week
 const REST = 7, easierPoints = topic => OFF_MAP[topic] ?? (DAILY_INDEX.byId[topic] ? needs(DAILY_INDEX, topic) : []);
@@ -470,10 +509,11 @@ function plan({ ...state }, today, rng, some) {
   };
   // The easiest kind of thinking question is always open, so there is always one. Change from a note needs groups first.
   const thinkOpen = ids => { const open = unseen('think', ids, think); return ids.filter(id => !think[id] && (id === THINK_IDS[0] || open.includes(id) && (id !== 'change' || think.groupsPlus?.stage >= MASTERED))); };
-  let longest; // see below
+  let longest, turnNow; // see below
+  const partsTurn = some.more ? partsNow(state, today) : [];
   const weak = !!some.weak; // then what is asked most in tests, and what most others need, goes first
   const later3 = id => DAILY_INDEX.byId[id] && yearFor(DAILY_INDEX, id) > 2 && !begun(subjectOf(id)) ? ORDER.length : 0; // Year 3 waits until most of Year 2 is learnt, as long as there is something of Year 2 to open
-  const rank = id => EARLY.includes(id) ? EARLY.indexOf(id) - EARLY.length : id === longest ? 0 : ((weak ? SHORT_ORDER : ORDER).indexOf(id) + 1 || ORDER.length + 1) + later3(id);
+  const rank = id => EARLY.includes(id) ? EARLY.indexOf(id) - EARLY.length : id === longest || id === turnNow ? 0 : ((weak ? SHORT_ORDER : ORDER).indexOf(id) + 1 || ORDER.length + 1) + later3(id);
   const sure = id => known.has(id) || isMastered(progress, id);
   const others = Object.entries(state.topics).filter(([id]) => ON_MAP.has(id) && MADE.includes(id)), past = others.filter(([, r]) => r.level > 1).length;
   const ready = i => sure(i) || state.topics[i] && state.topics[i].stage >= MASTERED;
@@ -517,11 +557,14 @@ function plan({ ...state }, today, rng, some) {
   const must = (some.more ? dueAreas(state) : []).flatMap(a => [...AREAS[a]].sort((x, y) => sure(x) - sure(y)).flatMap(id => open(id) ? [id] : (OFF_MAP[id] ?? needs(DAILY_INDEX, id)).filter(i => !sure(i) && !state.topics[i] && open(i)))).filter(id => !big(id) || id === teach?.topic).sort((a, b) => weak ? rank(a) - rank(b) : 0)
     .map(topic => MADE.includes(topic) ? { kind: 'made', topic, id: topic } : size.math ? { kind: 'math', topic, id: SKILL_IDS.find(id => SKILL_TOPIC[id] === topic) } : null).find(Boolean) ?? held ?? teach ?? next4;
   // Which points may start today: first for a kind of question that has nothing else to ask, then the longest wait, then in the order of useful().
-  const amount = some.easy ? 1 : newTopics(state);
+  const paused = pausedPoints(state, today);
+  const amount = some.easy ? 1 : shaky(state, today) ? 0 : newTopics(state);
   // The longest wait: the lower year first, then the one whose last needed point began earliest.
   const opened = state.log.flatMap(e => e.opened ?? []), since = id => Math.max(-1, ...needs(DAILY_INDEX, id).map(i => opened.indexOf(i)));
   if (!weak && opened.length % TURN + amount >= TURN) longest = Object.entries(lists).flatMap(([kind, ids]) => ids.map(id => topicOf({ kind, id }))).filter(id => isNew(id) && DAILY_INDEX.byId[id])
     .sort((a, b) => yearFor(DAILY_INDEX, a) - yearFor(DAILY_INDEX, b) || since(a) - since(b) || rank(a) - rank(b))[0];
+  // A part that needs most and has its turn: something new of it, when there is something
+  turnNow = partsTurn.map(({ has }) => [...lists.made, ...lists.language].filter(id => has(id) && isNew(id) && !isHarder(id)).sort((a, b) => rank(a) - rank(b))[0]).find(Boolean);
   lists.made.sort((a, b) => !progress[a] - !progress[b] || rank(a) - rank(b));
   lists.language.sort((a, b) => (words(b) === turn) - (words(a) === turn) || !progress[a] - !progress[b] || rank(a) - rank(b));
   lists.math.sort((a, b) => sumsNext.includes(b) - sumsNext.includes(a) || rank(SKILL_TOPIC[a]) - rank(SKILL_TOPIC[b]));
@@ -572,7 +615,7 @@ function plan({ ...state }, today, rng, some) {
   const justFound = r => some.easy && !!r?.guess; // found today in "where to start": not again on the same day
   const tired = topic => missesOn(state, topic, today) >= ENOUGH; // a door on the same day
   const wrongLately = new Set(state.log.filter(e => e.date > addDays(today, -2)).flatMap(e => e.wrong ?? []));
-  const paused = pausedPoints(state, today), resting = (id, record, topic = id) => tired(topic) || paused.has(topic) && !some.helps?.includes(id) || stuck.has(topic) && !some.helps?.includes(id) && (wrongLately.has(topic) || !easierFirst(state, topic, today));
+  const resting = (id, record, topic = id) => tired(topic) || paused.has(topic) && !some.helps?.includes(id) || stuck.has(topic) && !some.helps?.includes(id) && (wrongLately.has(topic) || !easierFirst(state, topic, today));
   // When all that was begun rests, the ones from longest ago are asked after all: no day without English or pictures
   const awakeOf = (ids, records) => {
     const awake = ids.filter(id => !resting(id, records[id]));
@@ -588,14 +631,18 @@ function plan({ ...state }, today, rng, some) {
   const checks = (n = 1) => awake.filter(id => state.math[id]?.guess && state.math[id].stage && (closing.includes(SKILL_TOPIC[id]) || isDue(state.math[id], today) && !shown.has(SKILL_TOPIC[id]))).slice(-n);
   const lowCheck = some.more && finishedDays(state.log) % LOW_EVERY === 0 ? made.filter(id => sure(id) && low(id)).slice(0, 1) : [];
   const taughtNow = list => (some.taught ?? []).filter(id => list.includes(id)).slice(0, 1); // the question that follows the lesson of today
+  // What was out of sight, and one of the parts that need most: what is not sure yet and due goes first, then what waited longest
+  const awakeMade = some.more ? awakeOf(MADE.filter(id => fits(id) && !isHarder(id) && ready4(id, state.topics[id]) && !justFound(state.topics[id])), state.topics).filter(id => asked(state.topics[id])) : [], sight = outOfSight(state, size.short ? addDays(today, -1) : today).filter(id => awakeMade.includes(id)).slice(0, 1);
+  const turnOf = ({ has }) => [...awakeMade, ...(some.more ? talk : [])].filter(id => has(id) && asked(state.topics[id])).sort((a, b) => { const [x, y] = [a, b].map(id => state.topics[id]); return isDue(y, today) - isDue(x, today) || (x.stage >= MASTERED) - (y.stage >= MASTERED) || (lastAsked(x) < lastAsked(y) ? -1 : 1); })[0];
+  const parts = some.more ? partsTurn.filter(({ has }) => ![...sight, ...start, must?.topic].some(has)).map(turnOf).filter(Boolean).slice(0, 1) : [], keep = new Set([...sight, ...parts]);
   const most = weak ? 1 : Infinity, easiest = list => mix(list).sort((a, b) => (INDEX.byId[SKILL_TOPIC[a] ?? a]?.level ?? 1) - (INDEX.byId[SKILL_TOPIC[b] ?? b]?.level ?? 1)), choose = weak ? (ids, records, rules, today) => pickEasy(ids, records, { ...rules, mix: easiest }, today, languageDays(state) % 2) : pick;
-  const math = choose(awake, state.math, { first: [...taughtNow(SKILL_IDS), ...(must?.kind === 'math' && !(weak && sumWrong) ? [must.id] : sumTurn ? newSum : [])], fresh: newSum, size: size.math, mix: hard,
+  const math = choose(awake, state.math, { first: [...taughtNow(SKILL_IDS), ...(must?.kind === 'math' && !(weak && sumWrong) && (!isNew(must.topic) || start.includes(must.topic)) ? [must.id] : sumTurn ? newSum : [])], fresh: newSum, size: size.math, mix: hard,
     back: SKILL_IDS.filter(id => back.includes(SKILL_TOPIC[id]) && state.math[id] && state.math[id] === ownRecord(state, SKILL_TOPIC[id])).concat(checks()), few: id => isHarder(SKILL_TOPIC[id]), max: Math.floor(harder / 2) }, today);
   return {
     // other: two guesses in one practice, one sum each
-    math, more, stuck, rest: [...new Set(WORD_IDS.map(id => WORD_TOPIC[id]))].filter(topic => resting(topic)), must: other && !start.includes(must?.topic) ? other : must?.id, skips, teach: teach?.topic, other: math.length === 1 && checks().includes(math[0].id) ? checks(2).find(id => id !== math[0].id) : null, isNew: topic => isNew(topic) && !state.topics[topic],
-    language: choose(talk, state.topics, { first: [...taughtNow(LANGUAGE_TOPICS), ...(LANGUAGE_TOPICS.includes(other) ? [other] : [])], fresh: few('language', lists.language.filter(may('language'))), confirm: language.filter(sure).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level), back: guess(LANGUAGE_TOPICS, state.topics), stuck: id => stuck.has(id), quick: noEnglish, size: size.language, mix }, today),
-    made: choose(awakeOf(MADE.filter(id => fits(id) && ready4(id, state.topics[id]) && !justFound(state.topics[id])), state.topics), state.topics, { first: [...taughtNow(MADE), ...(MADE.includes(other) ? [other] : must?.kind === 'made' && (!isNew(must.topic) || start.includes(must.topic)) ? [must.id] : lowCheck)], quick: amount >= PACE.most, stuck: id => stuck.has(id), back: [...MADE.filter(id => back.includes(id) && state.topics[id]), ...guess(MADE, state.topics)], few: isHarder, max: harder - 2 * math.filter(x => isHarder(SKILL_TOPIC[x.id])).length, fresh: [...Object.keys(skips), ...lists.made.filter(may('made'))].filter((id, i, all) => all.indexOf(id) === i).slice(0, Math.max(1, size.made - 3, amount - 1)), confirm: made.filter(id => sure(id) && !low(id)).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level).slice(0, 1), last: made.filter(id => sure(id) && low(id)), size: size.made + more, mix }, today),
+    math, more, stuck, keep, rest: [...new Set(WORD_IDS.map(id => WORD_TOPIC[id]))].filter(topic => resting(topic)), must: other && !start.includes(must?.topic) ? other : must?.id, skips, teach: teach?.topic, other: math.length === 1 && checks().includes(math[0].id) ? checks(2).find(id => id !== math[0].id) : null, isNew: topic => isNew(topic) && !state.topics[topic],
+    language: choose(talk, state.topics, { first: [...taughtNow(LANGUAGE_TOPICS), ...(LANGUAGE_TOPICS.includes(other) ? [other] : []), ...(weak ? [] : parts.filter(id => LANGUAGE_TOPICS.includes(id)))], keep: parts.filter(id => LANGUAGE_TOPICS.includes(id)), fresh: few('language', lists.language.filter(may('language'))), confirm: language.filter(sure).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level), back: guess(LANGUAGE_TOPICS, state.topics), stuck: id => stuck.has(id), quick: noEnglish, size: size.language, mix }, today),
+    made: choose(awakeOf(MADE.filter(id => fits(id) && ready4(id, state.topics[id]) && !justFound(state.topics[id])), state.topics), state.topics, { first: [...taughtNow(MADE), ...(MADE.includes(other) ? [other] : must?.kind === 'made' && (!isNew(must.topic) || start.includes(must.topic)) ? [must.id] : lowCheck), ...(weak ? [] : [...keep].filter(id => MADE.includes(id)))], keep: [...keep].filter(id => MADE.includes(id)), quick: amount >= PACE.most, stuck: id => stuck.has(id), back: [...MADE.filter(id => back.includes(id) && state.topics[id]), ...guess(MADE, state.topics)], few: isHarder, max: harder - 2 * math.filter(x => isHarder(SKILL_TOPIC[x.id])).length, fresh: [...Object.keys(skips), ...lists.made.filter(may('made'))].filter((id, i, all) => all.indexOf(id) === i).slice(0, Math.max(1, size.made - 3, amount - 1)), confirm: made.filter(id => sure(id) && !low(id)).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level).slice(0, 1), last: made.filter(id => sure(id) && low(id)), size: size.made + more + sight.length, mix }, today),
     word: pick(someWords, state.words, { fresh: lists.word.filter(may('word')).slice(0, Math.max(2, size.word)), back: WORD_IDS.filter(id => state.words[id]?.guess && isDue(state.words[id], today)).reverse().sort((a, b) => state.words[a].due < state.words[b].due ? -1 : 1).slice(0, weak ? Infinity : 1), quick: !weak, stuck: id => stuck.has(WORD_TOPIC[id]), size: size.word, most, mix: hard }, today),
     think: pick(THINK_IDS.filter(id => !resting(id, think[id], THINK_TOPIC[id])), think, { first: taughtNow(THINK_IDS), fresh: lists.think.filter(may('think')), size: size.think, mix: list => mix(list).sort((a, b) => !think[a].stage - !think[b].stage) }, today), // the ones that wait for a week come last
     dict: size.dict ? pickSentence(state, lists.dict.filter(may('dict')), today) : null,
@@ -696,7 +743,7 @@ const mathsLevel = (state, id, level = levelOf(state, { kind: 'made', id })) => 
 // How long the child really takes for a second of SECONDS: the middle one of the last 5 practices of this kind, or of any kind while there are few. Not known yet: as the table says
 const speedOf = (state, day) => {
   const known = state.log.filter(e => e.speed), own = known.filter(e => e.day === day), last = (own.length < 3 ? known : own).slice(-5).map(e => e.speed).sort((a, b) => a - b);
-  return last.length < 3 ? 1 : Math.min(1, Math.max(QUICKEST, last[Math.floor(last.length / 2)] * 1.05));
+  return last.length < 3 ? 1 : Math.min(1, Math.max(QUICKEST, last[Math.floor(last.length / 2)] * (day === 'reading' ? .9 : .94)));
 };
 // The next step of a text, when it is time for one
 function writingDue(state, today) {
@@ -802,7 +849,8 @@ function startSession(state, today, rng = Math.random, door = 'today', before = 
   state.log.push({ date: today, seconds: 0, done: false, kind: check ? 'check' : 'practice', ...(day && { day }), ...(exam && { brief: true }), ...(door !== 'today' && { door }) });
   state.session = { date: today, door, kind: check ? 'check' : 'practice', pos: 0, items, at: state.log.length - 1, ...(day && { room, space }) }; // room: seconds for the questions before the quiet part, by the clock. space: the same by the table SECONDS, for a child as quick as this one
   const plenty = day ? Math.floor((space - room) / 60) : 0; // minutes for more questions: four for maths, then one for English
-  if (plenty > 0) { size.made += Math.ceil(plenty * 4 / 5); size.language += Math.floor(plenty / 5); }
+  const top = plenty > 0 && (r => r.right >= r.of * .85)(lately(state));
+  if (plenty > 0) { size.made += Math.ceil(plenty * 4 / 5); size.language += Math.max(Number(top), Math.floor(plenty * .2)); }
   if (check) {
     if (!START_ORDER.slice(0, 5).every(id => lineDone(state.placement, id))) state.session.half = true;
     items.push(placementItem(state, rng));
@@ -812,7 +860,7 @@ function startSession(state, today, rng = Math.random, door = 'today', before = 
   if (turn) size.challenge = 0;
   const puzzles = size.challenge ? pickChallenges(state, today, size.challenge, door !== 'today', rng) : [];
   if (day === 'language' && !turn) size.think = 0;
-  if (day) dropGuesses(state, today);
+  if (day) { dropGuesses(state, today); easierOnes(state, today); }
   let lesson = day && !easy && !state.lessons.some(l => l.date === today) && lessonToday(state, today, day);
   const teach = !lesson && day === 'language' && !easy && !state.lessons.some(l => l.date === today) && !lessonRests(state, today) && (quiet?.seconds ?? 0) <= 5 * 60; // something big may begin, with its lesson
   const chosen = plan(state, today, rng, day ? { ...size, helps: lesson ? lesson.helps : [], taught: lesson ? stillWrong(state, lesson) : [], ...(!puzzles.length && !easy && { think: 1 }), more: !easy, easy, weak, teach, short: room < QUESTIONS_KEEP } : size), { more } = chosen;
@@ -857,13 +905,13 @@ function startSession(state, today, rng = Math.random, door = 'today', before = 
   addExamples(state, items, chosen, rng);
   if (lesson) addLesson(state, items, lesson, space);
   // Too long: what goes first and what stays longest is the order of the drops below, and in words in docs/plan.md.
-  const long = list => estimate(list) > (day ? space : LIMIT_SECONDS) - (day && list.some(i => i.kind === 'word') ? SOUND_SECONDS : 0);
+  const long = list => estimate(list) > (day ? space : LIMIT_SECONDS) - (day && list.some(i => i.kind === 'word') ? SOUND_SECONDS + (plenty > 0 ? 60 : 0) : 0);
   // With a lesson, addLesson has made it short enough.
   const drop = f => { if (!lesson && long(items)) for (const x of items.filter(f)) items.splice(items.indexOf(x), 1); };
   // When there are more picture questions than usual, sums that are not due make room, then a second English question about the same point, then the third word for one that is new, if that is enough. If not, one picture question less.
-  const real = kind => items.filter(i => i.kind === kind && !i.example), spare = real('math').filter(i => i.fill), twiceEnglish = real('language').slice(2).filter(i => i.fill);
+  const real = kind => items.filter(i => i.kind === kind && !i.example), spare = real('math').filter(i => i.fill), twiceEnglish = real('language').slice(top ? 4 : 2).filter(i => i.fill);
   // The picture question that goes: the last one that was not wrong, one that is not new before a new one. It is not due as a part of Year 2 and has nothing to do with the lesson of today. When there is none, one that is stuck
-  const spareMade = () => { const made = real('made').filter(i => i.id !== chosen.must && !lesson?.helps?.includes(i.id)); return made.findLast(i => state.topics[i.id]?.stage > 0) ?? made.findLast(i => state.topics[i.id]?.stage !== 0) ?? made.findLast(i => chosen.stuck.has(i.id)) ?? real('made').at(-1); };
+  const spareMade = () => { const made = real('made').filter(i => i.id !== chosen.must && !chosen.keep.has(i.id) && !lesson?.helps?.includes(i.id)); return made.findLast(i => state.topics[i.id]?.stage > 0) ?? made.findLast(i => state.topics[i.id]?.stage !== 0) ?? made.findLast(i => chosen.stuck.has(i.id)) ?? real('made').at(-1); };
   while (more && real('made').length > 2) {
     const fits = [[], spare, [...spare, ...twiceEnglish], [...spare, ...twiceEnglish, ...(real('made').some(i => !state.topics[i.id]) ? real('word').slice(2) : [])]].map(out => items.filter(i => !out.includes(i))).find(list => !long(list));
     if (fits) { items.splice(0, items.length, ...fits); break; }
@@ -871,20 +919,20 @@ function startSession(state, today, rng = Math.random, door = 'today', before = 
     items.splice(at - n, 1 + n);
   }
   // A text with mistakes takes as long as four questions: at most one other English question stays
-  if (items.some(i => i.fix && !i.example)) { const two = real('language').filter(i => !i.fix).slice(1); drop(i => two.includes(i) || i.example && two.includes(items[items.indexOf(i) + 1])); }
+  if (items.some(i => i.fix && !i.example)) { const two = real('language').filter(i => !i.fix).slice(top ? 2 : 1); drop(i => two.includes(i) || i.example && two.includes(items[items.indexOf(i) + 1])); }
   const third = real('made').length > 2 ? spareMade() : null;
   drop(i => i === third || i.example && items[items.indexOf(i) + 1] === third);
   // What was right before goes first, then what is new, then what was wrong
-  const kept = i => (i.kind === 'word' ? state.words : state.topics)[i.id], again = i => i.id === chosen.must ? 0 : kept(i)?.stage > 0 || i.fill ? 2 : kept(i) ? 0 : 1;
+  const kept = i => (i.kind === 'word' ? state.words : state.topics)[i.id], again = i => i.id === chosen.must || chosen.keep.has(i.id) && !i.fill ? 0 : kept(i)?.stage > 0 || i.fill ? 2 : kept(i) ? 0 : 1;
   // The text of the week (language-mix.js) is not counted: it stays next to them
   const few = (kind, n) => { for (const x of real(kind).filter(i => !i.weekly || !n).sort((a, b) => again(a) - again(b)).slice(n).reverse()) drop(i => i === x || i.example && items[items.indexOf(i) + 1] === x); };
   const [thought] = real('think');
   drop(i => i.example && i.kind === 'think');
   const wrongWord = Number(real('word').some(i => state.words[i.id]?.stage === 0)); // one word that was wrong keeps its place
   // Next to a text two pictures, two sums and the quick sums stay as long as they can
-  if (day === 'reading') for (const [kind, n] of [['challenge', 0], ['lines', 0], ['word', 2], ['language', 2], ['word', 1], ['think', 0], ['made', 2], ['word', wrongWord], ['language', 1]]) few(kind, n);
+  if (day === 'reading') for (const [kind, n] of [['challenge', 0], ['lines', 0], ...(plenty > 0 ? [['made', 4]] : []), ['word', 2], ['language', top ? 4 : 2], ['word', 1], ['think', 0], ['made', 2], ['word', wrongWord], ['language', 1]]) few(kind, n);
   drop(i => i.kind === 'math' && i.fill && i.id !== chosen.must);
-  if (day) { few('language', 3); if (!weak) few('word', 2); }
+  if (day) { few('language', top ? 4 : 3); if (!weak) few('word', 2); }
   const english = real('language').sort((a, b) => again(a) - again(b)).slice(0, 1).flatMap(i => items[items.indexOf(i) - 1]?.example ? [items[items.indexOf(i) - 1], i] : [i]);
   if (day) {
     for (const [kind, n] of [['made', 4], ['word', 2], ['word', 1]]) few(kind, n);
@@ -893,7 +941,7 @@ function startSession(state, today, rng = Math.random, door = 'today', before = 
   }
   drop(i => day && i.kind === 'word' && !(state.words[i.id] && isDue(state.words[i.id], today)));
   const { right, of } = lately(state), strong = day === 'language' && right >= of * STRONG; // then the hard question stays longer than a second picture and a second question about English
-  if (strong) { for (const [kind, n] of [['word', 1], ['made', 2], ['word', wrongWord], ['language', 2], ['think', 0]]) few(kind, n); drop(i => i.kind === 'math' && state.math[i.id]?.stage !== 0 && i.id !== chosen.must); few('made', 1); }
+  if (strong) { for (const [kind, n] of [['word', 1], ['made', 2], ['word', wrongWord], ['language', top ? 3 : 2], ['think', 0]]) few(kind, n); drop(i => i.kind === 'math' && state.math[i.id]?.stage !== 0 && i.id !== chosen.must); few('made', 1); }
   drop(i => i.kind === 'think' && thinkRecords(state)[i.id]?.stage !== 0);
   drop(i => i.kind === 'math' && state.math[i.id]?.stage !== 0 && i.id !== chosen.must); // what was wrong, or a sum of a part of Year 2 that is due, stays longest
   if (day) few('made', 2);
@@ -1242,7 +1290,7 @@ function next(state, today, rng = Math.random) {
       items.push(...teachMissed(state.session, rng));
     }
   } else { likeIt(state); keepShort(state); }
-  const at = ++state.session.pos, up = entry.seconds + lessonTime(items) >= (state.session.room ?? LIMIT_SECONDS), now = items[at];
+  const at = ++state.session.pos, { room = LIMIT_SECONDS, space = room } = state.session, now = items[at], used = entry.seconds + lessonTime(items), up = used >= room || !!now && used + estimate([now]) * Math.min(1, room / space) > room + 15; // or the next question would go over
   if (up && now && now.kind !== 'read' && !now.again && !now.teach && !now.calm) { const quiet = items.findIndex(i => i.calm); items.splice(at, quiet < 0 ? items.length : quiet - at); }
   if (entry.opened) { entry.opened = entry.opened.filter(id => items.some(i => topicOf(i) === id)); if (!entry.opened.length) delete entry.opened; } // what was not reached has not begun, nor a word that spelling.js changed for another one
   if (items[at] && !items[at].calm) return;
