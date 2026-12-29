@@ -652,7 +652,7 @@ const struggles = state => { const { right, of } = lately(state); return right <
 // Maths that fits, by the table in maths-grades.js. The easiest questions of all are for a child who cannot do them yet, and what is beyond Year 3 is for a child who gets nearly everything right.
 const TOP_SHARE = .92, pastEasy = state => !struggles(state) && (state.placement.lines.add?.level > 1 || MAP.topics.filter(t => t.subject === 'maths' && t.level >= 2 && state.topics[t.id]?.stage >= MASTERED).length >= SKIP_LOW);
 const doesTop = state => { const { right, of } = lately(state); return state.log.filter(e => e.done && e.of).length >= 6 && right >= of * TOP_SHARE; };
-const mathsLevel = (state, id, level = levelOf(state, { kind: 'made', id })) => MATHS_GRADES.fit(id, level, { easy: state.topics[id]?.stage === 0 || !pastEasy(state), stretch: doesTop(state) });
+const mathsLevel = (state, id, level = levelOf(state, { kind: 'made', id })) => { const r = state.topics[id], fit = easy => MATHS_GRADES.fit(id, level, { easy, stretch: doesTop(state) }); return fit(r?.stage === 0 && r.run !== -1 || !pastEasy(state)) ?? (r?.stage === 0 ? fit(true) : null); }; // wrong once: again at the same grade. Too easy only after two in a row, or when the point has nothing else
 // How long the child really takes for a second of SECONDS: the middle one of the last 5 practices. Not for a child who has a hard time: there the day stays short
 const speedOf = state => { const last = state.log.flatMap(e => e.speed ?? []).slice(-5).sort((a, b) => a - b); return last.length < 3 || struggles(state) ? 1 : Math.min(1, Math.max(QUICKEST, last[Math.floor(last.length / 2)] * 1.05)); };
 // The next step of a text, when it is time for one
