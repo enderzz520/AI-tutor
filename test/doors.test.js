@@ -7,7 +7,7 @@ const { live, pretendChild, seeded } = require('../tools/pretend-child.js');
 
 const START = '2027-02-01', copy = structuredClone, DOORS = Object.keys(C.DOORS), KINDS = { maths: ['made', 'math'], challenge: ['challenge'], reading: ['read'], language: ['language'], listen: ['word', 'dict'] };
 const CHILDREN = { new: () => C.newState(), older: () => pretendChild(START), 'older, one check-up': () => { const s = C.newState(); live(s, C.addDays(START, -1), () => true, seeded(1)); return s; } };
-const real = items => items.filter(i => !i.example);
+const real = items => items.filter(i => !i.example && i.kind !== 'quick'); // the ten quick sums come before the questions, once a day
 // Answers what is on the screen
 const step = (s, ok, rng) => { const i = s.session.items[s.session.pos]; if (i.calm) { C.next(s, START, rng); return; } if (i.ok === undefined) { if (i.kind === 'dict') i.marks = [ok, true, true]; if (i.kind === 'read' && !ok) i.missed = 0; C.record(s, ok, START); } if (i.kind === 'read' && i.ok === false && s.session.kind === 'practice') C.readAgain(s, i); C.next(s, START, rng); };
 
@@ -58,7 +58,7 @@ test('from door to door after every question: each goes on where it was, today t
 test('what was left yesterday does not go on: a new practice, and the answers stay', () => {
   const s = pretendChild(START), rng = seeded(1);
   C.openDoor(s, START, 'maths', rng);
-  while (s.session.items[s.session.pos].example) step(s, true, rng);
+  while (s.session.items[s.session.pos].example || s.session.items[s.session.pos].kind === 'quick') step(s, true, rng);
   const { id } = s.session.items[s.session.pos];
   step(s, false, rng);
   C.openDoor(s, START, 'today', rng);

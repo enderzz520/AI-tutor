@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const playwright = require('./quiet.js');
-const { KINDS } = require('../challenge.js');
+const { KINDS } = require('../challenge-2.js');
 
 const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 }, phone: { width: 390, height: 700 } };
 const [name = 'webkit', size = 'landscape', folder = path.join(os.tmpdir(), 'challenge-questions')] = process.argv.slice(2);

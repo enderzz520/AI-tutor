@@ -986,9 +986,9 @@ const PICTURES = (() => {
 
   // ---------- Grid maps ----------
   const MAPPED = [...Object.keys(TOYS), 'apple', 'star', 'shell', 'fish', 'flower', 'cat'];
-  // things: [{ name, c, r }] with r counted from the top. up: the row numbers start at the bottom. blank hides most names of rows and columns.
-  function gridMap(size, things, { up = false, blank = false, cell = null, cross = null, way = [], bright = null, compass = false } = {}) {
-    const S = 64, L = 40, X = c => L + c * S, Y = r => 6 + r * S, w = L + size * S + 6, h = size * S + 46, no = r => up ? size - r : r + 1, mid = ([c, r]) => [X(c) + S / 2, Y(r) + S / 2];
+  // things: [{ name, c, r }] with r counted from the top. blank hides most names of rows and columns.
+  function gridMap(size, things, { blank = false, cell = null, cross = null, way = [], bright = null, compass = false } = {}) {
+    const S = 64, L = 40, X = c => L + c * S, Y = r => 6 + r * S, w = L + size * S + 6, h = size * S + 46, no = r => size - r, mid = ([c, r]) => [X(c) + S / 2, Y(r) + S / 2];
     const seg = (a, b, colour, width) => line(...mid(a), ...mid(b), colour, width, 'stroke-linecap="round"');
     const body = range(size, r => range(size, c => rect(X(c), Y(r), S, S, [cell && cell[0] === c && cell[1] === r ? '#ffe27a' : cross && (cross[0] === c || cross[1] === r) ? '#fdf0c0' : '#eef6e4', '#9db38a'], 'stroke-width="2"')).join('')).join('')
       + range(size, i => (blank && i ? '' : label(X(i) + S / 2, h - 18, 'ABCDEF'[i], 25, 'class="col"')) + (blank && no(i) > 1 ? '' : label(20, Y(i) + S / 2, no(i), 25, 'class="side"'))).join('')
@@ -1000,14 +1000,17 @@ const PICTURES = (() => {
     if (!compass) return map;
     return beside([map, pic(96, 110, poly([[48, 24], [56, 55], [48, 86], [40, 55]], CORAL, 2.5) + poly([[17, 55], [48, 47], [79, 55], [48, 63]], SKY, 2.5) + label(48, 11, 'N', 21) + label(48, 99, 'S', 21) + label(88, 55, 'E', 21) + label(8, 55, 'W', 21))], 12);
   }
+  // The numbers go up from the bottom, next to the letters. NAPLAN maps with the letters along the bottom do the same: Year 3 2008 (question 5) and 2016 (22), Year 5 2010 (10) and 2016 (10),
+  // on acara.edu.au under "NAPLAN 2008–2011 test papers" and "2012–2016". Only maps with the letters along the top begin with 1 at the top (Year 7 2010, question 1).
   const MAP = 'A map with squares';
   const WAYS = [['right', 'east', 1, 0], ['left', 'west', -1, 0], ['up', 'north', 0, -1], ['down', 'south', 0, 1]];
 
   function map(rng, level) {
-    const size = level + 3, up = rng() < .5, kind = int(rng, 1, 3), spots = shuffle(rng, range(size * size)), names = shuffle(rng, MAPPED), things = names.map((name, i) => ({ name, c: spots[i] % size, r: Math.floor(spots[i] / size) })), get = (c, r) => things.find(t => t.c === c && t.r === r)?.name;
-    const sq = ([c, r]) => c < 0 || r < 0 || c >= size || r >= size ? '' : `${'ABCDEF'[c]}${up ? size - r : r + 1}`, swap = ([c, r]) => up ? [size - 1 - r, size - 1 - c] : [r, c], wrongEnd = ([c, r]) => [c, size - 1 - r];
+    rng(); // was the direction of the numbers. The draw stays, so the monthly test keeps its other questions
+    const size = level + 3, kind = int(rng, 1, 3), spots = shuffle(rng, range(size * size)), names = shuffle(rng, MAPPED), things = names.map((name, i) => ({ name, c: spots[i] % size, r: Math.floor(spots[i] / size) })), get = (c, r) => things.find(t => t.c === c && t.r === r)?.name;
+    const sq = ([c, r]) => c < 0 || r < 0 || c >= size || r >= size ? '' : `${'ABCDEF'[c]}${size - r}`, swap = ([c, r]) => [size - 1 - r, size - 1 - c], wrongEnd = ([c, r]) => [c, size - 1 - r];
     const inside = (c, r) => c >= 0 && r >= 0 && c < size && r < size, squares = (right, near) => texts(rng, sq(right), [...near, swap(right), wrongEnd(right), ...shuffle(rng, [[1, 0], [-1, 0], [0, 1], [0, -1]]).map(([x, y]) => [right[0] + x, right[1] + y])].map(sq).filter(Boolean)), rest = (right, near) => texts(rng, cap(right), [...near.filter(n => n && n !== right), ...shuffle(rng, names.filter(n => n !== right))].map(cap));
-    const t = oneOf(rng, things), here = [t.c, t.r], topic = 'mt_61Pa4Eksva', draw = more => svg(gridMap(size, things, { up, ...more }), MAP), find = [`Find ${sq(here)[0]} along the bottom. Then find ${sq(here)[1]} on the side.`];
+    const t = oneOf(rng, things), here = [t.c, t.r], topic = 'mt_61Pa4Eksva', draw = more => svg(gridMap(size, things, more), MAP), find = [`Find ${sq(here)[0]} along the bottom. Then find ${sq(here)[1]} on the side.`];
     if (level === 1) {
       if (kind === 1) return { topic, text: `What is in square ${sq(here)}?`, picture: draw(), ...rest(t.name, [get(...swap(here)), get(...wrongEnd(here))]), steps: [...find, `They meet at the ${t.name}.`], explain: draw({ cross: here, cell: here }) };
       if (kind === 2) return { topic, text: `Which square is the ${t.name} in?`, picture: draw(), ...squares(here, []), steps: [`Go down from the ${t.name} to the letter: ${sq(here)[0]}.`, `Go left from the ${t.name} to the number: ${sq(here)[1]}.`, `The letter comes first: ${sq(here)}.`], explain: draw({ cross: here, cell: here }) };
@@ -1018,7 +1021,7 @@ const PICTURES = (() => {
     if (level === 2 && kind === 3) { // the closest along the squares
       const far = o => Math.abs(o.c - t.c) + Math.abs(o.r - t.r), four = some(rng, things.filter(o => o !== t), 4).sort((a, b) => far(a) - far(b)), near = four[0];
       if (far(near) === far(four[1]) || far(near) < 2) return map(rng, level);
-      const shown = [t, ...four], way = walk(here, [[Math.abs(near.c - t.c), WAYS[near.c > t.c ? 0 : 1]], [Math.abs(near.r - t.r), WAYS[near.r > t.r ? 3 : 2]]]), show = more => svg(gridMap(size, shown, { up, ...more }), MAP);
+      const shown = [t, ...four], way = walk(here, [[Math.abs(near.c - t.c), WAYS[near.c > t.c ? 0 : 1]], [Math.abs(near.r - t.r), WAYS[near.r > t.r ? 3 : 2]]]), show = more => svg(gridMap(size, shown, more), MAP);
       return { topic: 'mt_w4cUnN_SsQ', text: `You can go across, up or down, but never corner to corner. What is the closest to the ${t.name}?`, picture: show(), ...texts(rng, cap(near.name), four.slice(1).map(o => cap(o.name))), steps: ['Count the squares you move to get to each one.', `${shuffle(rng, four).map(o => `${cap(o.name)}: ${far(o)}`).join('. ')}.`, `The ${near.name} is the closest.`], explain: show({ way, bright: way.slice(1).map(() => true) }) };
     }
     if (level === 2 || kind === 1) { // follow two moves
@@ -1029,11 +1032,11 @@ const PICTURES = (() => {
       const text = `Start in square ${sq(here)}. Go ${go[0]}, then ${go[1]}.`;
       return what ? { ...base, text: `${text} What do you find?`, ...rest(there, miss.map(p => get(...p))) } : { ...base, text: `${text} Which square are you in?`, ...squares(end, miss) };
     }
-    if (kind === 2) return { topic, text: `Some letters and numbers have rubbed off this map. Which square is the ${t.name} in?`, picture: draw({ blank: true }), ...squares(here, []), steps: [`Say the letters along the bottom until you are under the ${t.name}: ${sq(here)[0]}.`, `Count the rows from 1 at the ${up ? 'bottom' : 'top'}: ${sq(here)[1]}.`, `So it is in ${sq(here)}.`], explain: draw({ cross: here, cell: here }) };
+    if (kind === 2) return { topic, text: `Some letters and numbers have rubbed off this map. Which square is the ${t.name} in?`, picture: draw({ blank: true }), ...squares(here, []), steps: [`Say the letters along the bottom until you are under the ${t.name}: ${sq(here)[0]}.`, `Count the rows from 1 at the bottom: ${sq(here)[1]}.`, `So it is in ${sq(here)}.`], explain: draw({ cross: here, cell: here }) };
     // a walk where only one direction counts
     const [main, turnA, turnB] = rng() < .5 ? [oneOf(rng, WAYS.slice(0, 2)), WAYS[2], WAYS[3]] : [oneOf(rng, WAYS.slice(2)), WAYS[0], WAYS[1]], each = oneOf(rng, [2, 5, 10]), [a, b] = [int(rng, 1, 3), int(rng, 1, 2)], turns = shuffle(rng, [turnA, turnB]), way = walk([int(rng, 0, 5), int(rng, 0, 5)], [[a, main], [int(rng, 1, 3), turns[0]], [b, main], [int(rng, 1, 2), oneOf(rng, turns)]]), who = oneOf(rng, NAMES), on = way.slice(1).map(([c, r], i) => c - way[i][0] === main[2] && r - way[i][1] === main[3]);
     if (!way.every(p => inside(...p)) || new Set(way.map(String)).size < way.length) return map(rng, level);
-    const n = a + b, all = way.length - 1, show = more => svg(gridMap(size, [], { up, way, compass: true, ...more }), 'A map with a path');
+    const n = a + b, all = way.length - 1, show = more => svg(gridMap(size, [], { way, compass: true, ...more }), 'A map with a path');
     return { topic: 'mt_HX8VtJRt0Y', text: `Each square is ${each} metres long. ${who} walks along the path to the arrow. How many metres does ${who} walk ${main[1]}?`, picture: show(), ...asked(rng, n * each, [all * each, n, (all - n) * each, a * each].filter(x => x !== n * each), 'metres'), steps: [`Only count the steps that go ${main[1]}: ${a} + ${b} = ${n}.`, `Each step is ${each} metres: ${n} × ${each} = ${n * each}.`], explain: show({ bright: on }) };
   }
 
@@ -1249,7 +1252,7 @@ const PICTURES = (() => {
   const isRight = (q, given) => given === q.answer; // given: the number, or the place of the choice
   const say = (q, x) => q.choices ? q.choices[x].pic ? letter(x) : inside(q.choices[x].text) : q.dial !== undefined ? digital(x) : q.unit === '$' ? `$${x}` : x;
   const answerIs = q => `The answer is ${String(say(q, q.answer)).replace(/\.$/, '')}.`;
-  // What stands after the number: 1 egg, 2 eggs. The question keeps its own word until there is an answer.
+  // What stands after the number: 1 egg, 2 eggs. It goes with the number in the box, also while the child types.
   const SINGLE = { children: 'child', people: 'person', halves: 'half', shelves: 'shelf', boxes: 'box' };
   const unitOf = (unit, n) => n !== 1 || !/[a-z]{3}/.test(unit) ? unit : unit.replace(/[a-z]+(?= of |$)/, w => SINGLE[w] ?? w.replace(/ies$/, 'y').replace(/s$/, ''));
   const verdict = (q, given) => isRight(q, given) ? 'Yes, that is right.' : `You ${q.choices ? 'chose' : q.dial !== undefined ? 'made' : 'wrote'} ${say(q, given)}. ${answerIs(q)}`;

@@ -1,8 +1,8 @@
 // After the first wrong answer to a maths question: a hint, and one more try. After the second one: the answer and the steps.
-// A question that waits for its second try has trying: true. Its ok is false already, so the records only know the first try.
+// A question that waits for its second try has trying: true. Its ok is false already, so the records only know the first try. Only a challenge question has no ok yet: right the second time counts as right with help.
 if (typeof module !== 'undefined') Object.assign(globalThis, { PICTURES: require('./pictures.js'), MATHS_WHY: require('./maths-why.js'), MATHS_3: require('./maths-3.js'), MATHS_WAYS: require('./maths-ways.js'), MATHS_FORMS: require('./maths-forms.js') });
 const MATHS_TRY = (() => {
-  const KINDS = new Set(['math', 'think', 'made']); // challenge questions have their own hints
+  const KINDS = new Set(['math', 'think', 'made', 'challenge']);
   // With two choices the second try would only be the other one
   const canTry = q => KINDS.has(q.kind) && !q.example && !(q.choices?.length < 3);
   const isDone = q => q.ok !== undefined && !q.trying;
@@ -37,6 +37,7 @@ const MATHS_TRY = (() => {
     for (const [re, say] of ASKED) { const m = q.text.replace(/<[^>]*>/g, '').match(re); if (m) return say(m); }
   }
   function hint(q) {
+    if (q.kind === 'challenge') return 'Read the hint and try once more.'; // they have hints of their own, and the first one opens (check in app.js)
     const steps = q.steps ?? [], sum = q.kind === 'math' && q.text.match(/^(\d+) ([+−×÷]) (\d+) = \?$/);
     return [why(q, q.given), sum && SUMS[sum[2]](Number(sum[1]), Number(sum[3])), asked(q), q.kind === 'math' && OTHERS.find(([re]) => re.test(q.text))?.[1], steps.length > 1 && steps[0]].find(t => t && !tells(t, q))
       ?? (q.kind === 'think' ? 'Read the story again, one sentence at a time.' : 'Read the question again. What does it ask for?');

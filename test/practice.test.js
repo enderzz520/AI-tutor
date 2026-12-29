@@ -6,7 +6,7 @@ const path = require('node:path');
 const C = require('../core.js');
 const T = require('../topics.js');
 const { START_TEXT, START_LINES, START_ORDER, SUM_RUNGS } = require('../start.js');
-const LANGUAGE = require('../language.js'), LANGUAGE_2 = require('../language-2.js'), LANGUAGE_3 = require('../language-3.js'), LANGUAGE_4 = require('../language-4.js'), CHALLENGE = require('../challenge.js');
+const LANGUAGE = require('../language.js'), LANGUAGE_2 = require('../language-2.js'), LANGUAGE_3 = require('../language-3.js'), LANGUAGE_4 = require('../language-4.js'), CHALLENGE = require('../challenge-2.js');
 const READING = require('../reading.js');
 const { WORDS, WORD_GROUPS, SENTENCES } = require('../words.js');
 const { SKILLS } = require('../questions.js');

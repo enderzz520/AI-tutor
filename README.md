@@ -83,6 +83,9 @@ Listen and write 里先选一样：写词、听故事、Read aloud、Read words�
 - `maths-4.js`：接着往上的数学题 10 类，每类 3 档，多数是 Year 4，画图的工具来自 `pictures.js`。知识点清单、还没有题的点和模拟的数字见 [docs/year-4.md](docs/year-4.md)
 - `maths-4.html`：看这 10 类题样子的页面，没有从别处链接，也不保存记录
 - `tools/three-children.js`：让三个假孩子练 60 天，看新知识点开得多快、什么时候到 Year 4
+- `quick-sums.js`：快算，十道已经会的小算式，在 Picture maths 门的最前面，一天一次。页面上没有钟；最后把想得最久的两道再做一遍，只和自己上次比，少了就不提。Today 要用就叫 `QUICK_SUMS.item(state, rng)`
+- `picture-size.js`：图里的字不小于 14 px，地方不够先收草稿纸。`tools/picture-text-check.js` 量每一种题
+- `challenge-2.js`：挑战题又 12 种，像考试最后的难题：三步应用题、钱和时间一起算、看表再算、找错的一步、几个条件找一个数。每次出的挑战题，一半是这些
 - `challenge.js`：挑战题 24 种，每种的想法都不同：多步和推理 10 种、图形和空间 8 种、找图形规律 6 种。每种标着难度、知识点编号和星图上缺什么，每题有三级提示，每个错项写着错在哪种想法。Today 每天出 2 道或更少，Challenge 门一次 3 道。画图的工具来自 `pictures.js`
 - `challenge.html`、`challenge-page.js`、`challenge.css`：看这些题样子的页面，没有从别处链接，也不保存记录
 - `language.js`、`language-data.js`：语言题，8 类，每类 3 档：找错词再写对、写对错词、动词、句首和句末、名字的大写、词的种类、代词、介词。句子都是自己写的，错词由程序从对的词生成。每类写着澳洲课纲编号，每题写着 [os-taxonomy](https://github.com/withmarbleapp/os-taxonomy) 的知识点编号
