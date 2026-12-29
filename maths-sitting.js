@@ -41,7 +41,7 @@ const MATHS_SITTING = (() => {
   // Was right the last time, so it can come tomorrow. Not what is new, was wrong, has an example in front, or is needed for a harder point that waits for it
   let needed = new Set();
   const canWait = (state, x) => x.kind === 'made' && !x.example && !x.confirm && !x.set && !needed.has(x.id) && state.topics[x.id]?.stage > 0 && !state.session.items[state.session.items.indexOf(x) - 1]?.example;
-  const room = (state, items, more) => estimate([...items.filter(i => !i.calm), ...more]) <= (state.session.room ?? LIMIT_SECONDS); // the quiet part at the end of Today has its own time
+  const room = (state, items, more) => estimate([...items.filter(i => !i.calm), ...more]) <= (state.session.space ?? state.session.room ?? LIMIT_SECONDS); // the quiet part at the end of Today has its own time
 
   // ---------- One picture, three questions ----------
   // About a point that was begun (the lead), at its level. A point that is due and is in the set is asked by the set, so it counts as always.
@@ -77,11 +77,12 @@ const MATHS_SITTING = (() => {
   function addSums(state, items, rng) {
     const door = state.session.door === 'maths', maths = () => items.filter(i => real(i) || i.kind === 'math' && !i.example), made = () => items.filter(i => i.kind === 'made' && !i.example);
     const known = canDo(state, items);
-    // No room for one more: an extra choice goes, or behind the door one that can wait, or a word on a reading day
+    // No room for one more: an extra choice goes, or behind the door one that can wait or is new, or a word on a reading day
     const give = () => {
       const out = i => !typed(i) && i.kind === 'made' && !i.example && !i.set, spare = door || made().length > 2;
-      const x = spare && (items.findLast(i => out(i) && i.fill) ?? (door && items.findLast(i => out(i) && canWait(state, i)))) || !door && entryOf(state).day === 'reading' && items.findLast(i => i.kind === 'word');
-      if (x) items.splice(items.indexOf(x), 1);
+      const x = spare && (items.findLast(i => out(i) && i.fill) ?? (door && items.findLast(i => out(i) && (canWait(state, i) || !state.topics[i.id])))) || !door && entryOf(state).day === 'reading' && items.findLast(i => i.kind === 'word');
+      const at = items.indexOf(x), n = Number(!!items[at - 1]?.example);
+      if (x) items.splice(at - n, 1 + n);
       return x;
     };
     while (known.length && (maths().filter(typed).length * 2 < maths().length || door && maths().length < 5)) {
@@ -97,7 +98,7 @@ const MATHS_SITTING = (() => {
     let seed = items.length;
     for (const c of items.map(i => i.text ?? i.id).join() + state.session.date) seed = Math.imul(seed ^ c.charCodeAt(0), 0x5bd1e995);
     const rng = repeatable(seed);
-    needed = new Set(MADE.flatMap(id => backTo(state, id, state.topics[id], state.session.date)));
+    needed = new Set(MADE.filter(isHarder).flatMap(id => backTo(state, id, state.topics[id], state.session.date)));
     if (items.some(i => i.kind === 'made' && !i.example) && rng() < SETS_SHARE) addSet(state, items, rng);
     // The extra ones give way first
     const change = (x, number) => {
@@ -106,7 +107,11 @@ const MATHS_SITTING = (() => {
       return q;
     };
     const twice = x => items.some(i => real(i) && i !== x && sameTemplate(i, x)), free = () => items.filter(i => i.kind === 'made' && !i.example && !i.set).sort((a, b) => !a.fill - !b.fill);
-    for (const x of free()) if (twice(x) && !change(x, false) && maySwap(state, x)) items.splice(items.indexOf(x), 1, ...(free().length > 2 ? [] : [extraSum(canDo(state, items).pop(), rng)])); // in the first days there may be no other point: then a sum
+    for (const x of free()) {
+      if (!twice(x) || change(x, false)) continue;
+      if (maySwap(state, x)) items.splice(items.indexOf(x), 1, ...(free().length > 2 ? [] : [extraSum(canDo(state, items).pop(), rng)])); // in the first days there may be no other point: then a sum
+      else if (state.session.door !== 'today' ? !needed.has(x.id) : free().length > 2 && canWait(state, x)) { const at = items.indexOf(x), n = Number(!!items[at - 1]?.example); items.splice(at - n, 1 + n); } // Today brings it, or the Today of tomorrow
+    }
     for (const x of free()) {
       const maths = items.filter(i => real(i) || i.kind === 'math' && !i.example);
       if (maths.filter(typed).length * 2 >= maths.length) break;
