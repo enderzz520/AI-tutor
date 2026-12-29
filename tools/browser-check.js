@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium, webkit } = require('./quiet.js');
 const C = require('../core.js');
-const { pretendChild } = require('./pretend-child.js');
+const { pretendChild, records } = require('./pretend-child.js');
 const { setClock } = require('./set-clock.js');
 const TALL = require('./tall-steps.js');
 // What to tap in a question with cards or steps (maths-forms.js), right or wrong
@@ -727,12 +727,14 @@ async function progress(browser, engine, size, base) {
 
   // Five weeks of a pretend child
   const child = pretendChild();
-  await page.goto(base); await page.evaluate(s => localStorage.setItem('ai-tutor', JSON.stringify(s)), child); await page.reload();
+  await page.goto(base); await page.evaluate(r => { for (const k in r) localStorage.setItem(k, r[k]); }, records(child)); await page.reload();
   await t.openParent();
   const text = await page.innerText('.parent');
   for (const part of ['问孩子：', '要会说：', '怎样算懂了：', 'Today 会练什么', '例题', '最近 8 周', '这周和上周比', '下周重点：', '先补前三块：', '还没学到', '没有网也能用', '离 Year 3 的 NAPLAN 还差哪几块', '打开星图']) assert.ok(text.includes(part), part);
   assert.ok(!/undefined|null|NaN|mt_|因为已经会了/.test(text));
   assert.match(await page.innerText('.first'), /这周练得怎样[^]*这周练了 4 天，够了[^]*做完 4 次[^]*现在最弱的一件事[^]*周末花 10 分钟这样帮/);
+  assert.match(await page.innerText('.first'), /做错的原题[^]*孩子的答案[^]*对的答案/); // the child's own question and answer, not one of the same kind
+  assert.ok(!/没有存下来/.test(text), 'every weak point has its question');
   assert.equal(await page.locator('.first section').count(), 3); assert.ok(await page.evaluate(() => { scrollTo(0, 0); return document.querySelector('.first').getBoundingClientRect().bottom <= innerHeight; }), 'the three answers fit on the first screen');
   assert.match(await page.innerText('.reading'), /短文\s*第一次就对\s*答错的问题/);
   // Round 5: only what was done has a line, the rest is one number (the list of everything was too long to read). Together they still make everything there is
