@@ -43,10 +43,12 @@ const READING_ONLY = ['mt_WZnwITSWr8', 'mt_w4wKFP3jud', 'mt_QB4qIGJIIj'];
 const dayOf = date => `${Number(date.slice(5, 7))} 月 ${Number(date.slice(8))} 日`;
 const often = w => w.helped ? `网页先歇着，${dayOf(w.back)}再问` : w.back ? `几天都没做对，网页先歇两周，${dayOf(w.back)}再出` : w.days > 2 ? `两周里有 ${w.days} 天做错，卡住了` : w.times > 1 ? `这周错了 ${w.times} 次` : w.days > 1 ? `两周里有 ${w.days} 天做错` : `${dayOf(w.last)}做错过`;
 // m: the question on the screen. Then the thing to ask is about that very question
-// A word that was dictated: the ways to write its sound are those of its own group, so they fit the word on the screen
-const groupOfWord = m => /^听写：/.test(m?.ask) && WORD_GROUPS.find(([, list]) => list.some(([word]) => word === m.right))?.[0];
-const sayOf = (w, m) => { const g = groupOfWord(m); return g && !/^(adding|tricky)/.test(g) ? g : POINT(w.id).english; };
-const askLine = (w, m) => `<p class="say">问孩子：${m ? safe(QUESTION_WORDS.of(w.id, m.ask).ask) : POINT(w.id).ask}</p><p>孩子要会说：<b lang="en">${sayOf(w, m)}</b></p>`;
+// Only when it is this very question, and both the answer and what it means in Chinese are known. Never a guess
+const askLine = (w, m) => {
+  const said = m && QUESTION_WORDS.of(w.id, m.ask), right = m?.right == null ? '' : String(m.right).trim();
+  const line = said?.known && said.zh && right ? `<p class="say">孩子要会说：<b lang="en">${safe(right)}</b></p>` : '';
+  return `<p class="say">问孩子：${m ? safe(QUESTION_WORDS.of(w.id, m.ask).ask) : POINT(w.id).ask}</p>${line}`;
+};
 const doneLine = w => `<p><b>怎样算懂了：</b>${POINT(w.id).done ?? INDEX.byId[w.id].done}</p>`;
 const shownOf = w => w.asked[0] ?? (typeof LANGUAGE_3 === 'undefined' ? null : REPORT.sample(state, w.id, today()));
 const original = (w, m) => m ? `${m.sample ? '<p><small>上次做错的那道没有存下来，下面是同一种的一道：</small></p>' : `<p><small>做错的原题（${dayOf(m.date)}）：</small></p>`}${missed(m, w.id)}` : '<p><small>上次做错的那道没有存下来。下次再错，这里会写出来。</small></p>';
@@ -88,15 +90,24 @@ function firstScreen(r) {
 
 // ---------- Below it ----------
 const SHOWN = 2; // with the one on the first screen: three things. The others wait behind one line
+// One sentence of the question, for the folded line: the whole English text waits until it is opened
+const stemOf = ask => {
+  const t = String(ask ?? '').replace(/\s+/g, ' ').trim(), end = t.search(/[.!?](?=\s|$)/), s = end >= 0 ? t.slice(0, end + 1) : t;
+  return s.length > 100 ? s.slice(0, 97).trimEnd() + '…' : s;
+};
+const fold = (name, m, body) => `<details class="weak-point"><summary><b>${name}</b>${m ? `<span lang="en">${safe(stemOf(m.ask))}</span>` : ''}</summary><div>${body}</div></details>`;
 function stuckText({ weak, top: first }) {
   const rest = weak.filter(w => w !== first), more = first?.asked.slice(first.ear ? 0 : 1) ?? [], resting = weak.filter(w => w.back);
-  const row = w => w.ear ? `<details class="weak-point"><summary><b>${topicName(w.id)}</b><span>${earSays(w).slice(0, -1)}</span></summary><div>${earList(w)}${w.asked.map(m => missed(m)).join('')}<p>${POINT(w.id).help}</p>${askLine(w)}${doneLine(w)}${earButton(w)}</div></details>`
-    : `<details class="weak-point"><summary><b>${topicName(w.id)}</b><span>${often(w)}</span></summary><div>${(m => original(w, m) + askLine(w, m))(shownOf(w))}${doneLine(w)}${pauseButton(w)}</div></details>`;
+  const row = w => {
+    if (w.ear) return `<details class="weak-point"><summary><b>${topicName(w.id)}</b><span>${earSays(w).slice(0, -1)}</span></summary><div>${earList(w)}${w.asked.map(m => missed(m)).join('')}<p>${POINT(w.id).help}</p>${askLine(w)}${doneLine(w)}${earButton(w)}</div></details>`;
+    const m = shownOf(w);
+    return fold(topicName(w.id), m, `<p><small>${often(w)}</small></p>${(q => original(w, q) + askLine(w, q))(m)}${doneLine(w)}${pauseButton(w)}`);
+  };
   // Mistakes that belong to no knowledge point, from the last two weeks
   const store = BACKUP.questions(), own = Object.entries(REPORT.OTHERS).flatMap(([id, name]) => weak.some(w => w.id === id) ? [] : (store[id] ?? []).filter(m => m.date > addDays(today(), -14)).map(m => ({ ...m, name }))).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
-  const others = own.length ? `<details class="weak-point"><summary><b>另外做错的题</b><span>${[...new Set(own.map(m => m.name))].join('、')}，${own.length} 道</span></summary><div>${own.map(m => `<p><small>${m.name}，${dayOf(m.date)}</small></p>${missed(m)}`).join('')}</div></details>` : '';
+  const others = own.length ? `<details class="weak-point"><summary><b>另外做错的题</b><span>${[...new Set(own.map(m => m.name))].join('、')}，${own.length} 道</span></summary><div>${own.map(m => fold(m.name, m, `<p><small>${m.name}，${dayOf(m.date)}</small></p>${missed(m)}`)).join('')}</div></details>` : '';
   if (!rest.length && !more.length && !own.length) return '';
-  return `${resting.length ? `<p class="resting"><b>网页先歇两周的：</b>${resting.map(w => `「${topicName(w.id)}」到 ${dayOf(w.back)}`).join('，')}。这几天 Today 不出这些题${resting.some(w => !w.helped) ? '，请您照下面写的陪一次' : '，到时再问'}。</p>` : ''}${more.length ? `<details class="weak-point"><summary><b>${topicName(first.id)}</b><span>再看 ${more.length} 道最近做错的</span></summary><div>${more.map(m => `<p><small>${dayOf(m.date)}</small></p>${missed(m, first.id)}`).join('')}</div></details>` : ''}
+  return `${resting.length ? `<p class="resting"><b>网页先歇两周的：</b>${resting.map(w => `「${topicName(w.id)}」到 ${dayOf(w.back)}`).join('，')}。这几天 Today 不出这些题${resting.some(w => !w.helped) ? '，请您照下面写的陪一次' : '，到时再问'}。</p>` : ''}${more.length ? `<details class="weak-point"><summary><b>${topicName(first.id)}</b><span>再看 ${more.length} 道最近做错的</span></summary><div>${more.map(m => fold(topicName(first.id), m, `<p><small>${dayOf(m.date)}</small></p>${missed(m, first.id)}`)).join('')}</div></details>` : ''}
     ${rest.slice(0, SHOWN).map(row).join('')}${rest.length > SHOWN || others ? `<details class="weak-point"><summary><b>其余的，不急</b><span>${rest.length > SHOWN ? `${rest.length - SHOWN} 样` : '零散的错题'}</span></summary><div>${rest.slice(SHOWN).map(row).join('')}${others}</div></details>` : ''}`;
 }
 // Last week and this week, and what comes next

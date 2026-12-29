@@ -1256,7 +1256,7 @@ async function writing(browser, engine, size, base) {
   await t.ticks('“Come and look at this,” said Emma.', 4);
 
   // Only the usual records are stored
-  const stored = await page.evaluate(async () => [Object.keys(localStorage).filter(k => k !== 'ai-tutor-hero'), sessionStorage.length, (await indexedDB.databases()).length, localStorage.getItem('ai-tutor')]);
+  const stored = await page.evaluate(async () => [Object.keys(localStorage).filter(k => !['ai-tutor-hero', 'ai-tutor-kept'].includes(k)), sessionStorage.length, (await indexedDB.databases()).length, localStorage.getItem('ai-tutor')]);
   assert.deepEqual(stored.slice(0, 3), [['ai-tutor'], 0, 0]);
   assert.deepEqual(Object.keys(JSON.parse(stored[3]).session.items[0]).sort(), ['caps', 'given', 'hard', 'id', 'kind', 'marks', 'order', 'step', 'ticks', 'wrote']);
   assert.ok(stored[3].length < 1500);
@@ -1596,11 +1596,13 @@ async function childAlone(browser, engine, size, base) {
   await press('[data-do=weekGo]'); await t.type(await t.solve()); await press('[data-do=check]'); assert.match(await page.innerText('.verdict'), /right/); await press('[data-do=next]');
   await t.home('You made it! Today is done.', []); assert.match(await page.innerText('.grown'), /3 questions done\. All of them right!/); assert.ok(await page.locator('.grown li').count() >= 2); await shot('news');
   assert.deepEqual((await saved()).math, before, 'one more changes no record'); assert.equal((await saved()).log.at(-1).of, 2);
-  // The backup: one Chinese line for the parent, and one tap makes the file. The child stays on the home page
-  assert.match(await page.innerText('.save-work'), /给家长：还没有备份过/); assert.equal(await page.locator('.door').count(), 8);
-  await page.evaluate(() => { navigator.canShare = undefined; }); const [file] = await Promise.all([page.waitForEvent('download'), page.tap('.save-work button')]); assert.match(file.suggestedFilename(), /^practice-backup-/);
-  await page.waitForFunction(() => /已下载/.test(document.querySelector('.save-work').innerText)); assert.equal(await page.locator('.home').count(), 1); await t.layout('saved from the home page');
-  await page.evaluate(() => render()); assert.equal(await page.locator('.save-work').count(), 0, 'saved: the line is gone');
+  // The backup: the button for grown-ups says a backup is due, and the parent page makes the file. The child stays on the home page
+  assert.match(await page.innerText('.grownups'), /该备份了/); assert.equal(await page.locator('.door').count(), 8);
+  await page.evaluate(() => { navigator.canShare = undefined; }); await t.openParent();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.locator('.remind button').tap()]); assert.match(file.suggestedFilename(), /^practice-backup-/);
+  await page.waitForFunction(() => /已下载/.test(document.querySelector('.remind').innerText));
+  await press('[data-do=home]'); await page.waitForSelector('.home'); assert.doesNotMatch(await page.innerText('.grownups'), /该备份了/, 'saved: the words are gone');
+  await t.layout('saved from the parent page');
   // Five weeks later the friend is somewhere, and the place can be seen on the Today button
   await page.evaluate(s => localStorage.setItem('ai-tutor', s), JSON.stringify(pretendChild())); await page.reload(); await page.waitForSelector('.today .spot'); await page.waitForFunction(() => [...document.querySelectorAll('.today .spot img')].every(i => i.complete));
   const place = await page.evaluate(() => { const [scene, who] = document.querySelectorAll('.today .spot img'), r = scene.getBoundingClientRect(); return { n: TRIP.at(state), src: scene.getAttribute('src'), drawn: scene.naturalWidth > 0 && who.naturalWidth > 0, wide: r.width, high: r.height }; });
@@ -1864,7 +1866,7 @@ async function smallLesson(browser, engine, size, base) {
   await q.page.evaluate(() => { audioMode = 'refuse'; screen = 'lessons'; render(); });
   await q.press('[data-do=lesson]'); await q.page.waitForSelector('.warn');
   for (let i = 0; i < 5; i++) { assert.ok((await q.page.innerText('.show')).includes(await q.page.evaluate(() => LESSON_LINES[lesson.say]))); await q.layout('lesson, no voice ' + i); await q.press('[data-do=next]'); await q.page.waitForTimeout(50); }
-  assert.deepEqual(await q.page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'ai-tutor-hero')), ['ai-tutor-lessons-open']);
+  assert.deepEqual(await q.page.evaluate(() => Object.keys(localStorage).filter(k => !['ai-tutor-hero', 'ai-tutor-kept'].includes(k))), ['ai-tutor-lessons-open']);
   await q.close();
 }
 
@@ -2223,7 +2225,7 @@ async function writingDoor(browser, engine, size, base) {
     await press('[data-do=step]'); await t.home('Your writing is finished!', ['write']);
     assert.equal(await others(page), before, 'nothing else in the records has changed');
     const { log, writing } = await t.saved(); assert.equal(writing[0].date, C.dateStr(new Date())); assert.deepEqual(log.filter(e => e.door === 'write').map(e => e.done), [true, true, true, true, true]);
-    assert.ok(!JSON.stringify(await t.saved()).includes('pts'), 'no handwriting in localStorage'); assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'ai-tutor-hero').sort()), child ? ['ai-tutor'] : ['ai-tutor', 'ai-tutor-missed']); // missed: what the first child got wrong in the warm-up and the plan, for the parent page. The second one had everything right
+    assert.ok(!JSON.stringify(await t.saved()).includes('pts'), 'no handwriting in localStorage'); assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => !['ai-tutor-hero', 'ai-tutor-kept'].includes(k)).sort()), child ? ['ai-tutor'] : ['ai-tutor', 'ai-tutor-missed']); // missed: what the first child got wrong in the warm-up and the plan, for the parent page. The second one had everything right
     assert.deepEqual(await page.evaluate(() => Object.entries(BACKUP.questions()).map(([k, l]) => [k, l.every(m => m.ask && m.said && m.right)]).filter(([, whole]) => !whole)), []);
 
     // The parent page, and the picture

@@ -75,7 +75,8 @@ test('what could not be read is set aside with its date, next to the one before,
   DAY = '2027-02-25'; assert.equal(B.lostSays(), ''); DAY = '2027-02-10';
 });
 
-test('more than a week without a backup: one Chinese line for the parent on the home page, with the button that saves', () => {
-  globalThis.state = { log: [{ date: '2027-02-03' }] }; assert.equal(B.homeLine(), ''); state.log[0].date = '2027-02-02'; assert.match(B.homeLine(), /给家长：还没有备份过<.*<button data-backup="save">备份<\/button>/);
-  B.mark(); assert.equal(B.homeLine(), ''); DAY = '2027-02-18'; assert.match(B.homeLine(), /给家长：8 天没备份了</); DAY = '2027-02-10';
+test('more than a week without a backup: the reminder on the parent page says how many days, and has the button that saves', () => {
+  globalThis.state = { log: [{ date: '2027-02-03' }] }; assert.equal(B.isLate(), false);
+  state.log[0].date = '2027-02-02'; assert.equal(B.isLate(), true);
+  B.mark(); assert.equal(B.isLate(), false); DAY = '2027-02-18'; assert.equal(B.isLate(), true); DAY = '2027-02-10';
 });

@@ -38,9 +38,20 @@ function savedCopies() {
   try { return Object.keys(localStorage).filter(k => k.startsWith(SAVED)).sort().reverse(); }
   catch { return []; }
 }
+let askedKeep = false;
+// Once there is a practice saved: ask the browser to keep it, once each time the page is opened. A "no" can become a "yes" later. For the child nothing changes
+function askKeep() {
+  if (askedKeep || !state.log?.length) return;
+  const s = navigator.storage;
+  if (!s || typeof s.persist !== 'function') return;
+  askedKeep = true;
+  const tell = ok => { try { localStorage.setItem(KEY + '-kept', ok ? 'yes' : 'no'); } catch {} };
+  try { s.persist().then(ok => tell(ok === true), () => tell(false)); } catch { tell(false); }
+}
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); saveFailed = false; }
   catch { saveFailed = true; }
+  if (!saveFailed) askKeep();
   BACKUP.saveSign();
 }
 
@@ -279,6 +290,7 @@ function roadView() {
 
 // ---------- Screens ----------
 const grownups = '<button class="grownups" data-hold>Grown-ups: hold for 3 seconds</button>';
+const grownupsBackup = () => BACKUP.isLate() ? grownups.replace('</button>', ' <span lang="zh-CN">该备份了</span></button>') : grownups;
 const current = () => state.session.items[state.session.pos];
 
 function render() {
@@ -445,7 +457,6 @@ const actions = {
     }
     stepShown = null;
     cheer = null;
-    navigator.storage?.persist?.().catch(() => {}); // asks Safari not to clear the records away
     won = '';
     openDoor(state, today(), door);
     if (!state.session.pos && !state.session.more && (state.session.items[0].example || state.session.items[0].ok === undefined)) state.session.hand ??= SPELLING.hand(state, today()); // the words of today with the pen, or with the letters
