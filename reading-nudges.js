@@ -212,5 +212,12 @@ const READING_LOOK = {
   rip: { 5: 'put up an arm' },
   airschool: { 5: 'The first time' },
   dropbear: { 2: 'poisonous for most' },
+  wetmonday: { 0: 'stayed in', 1: 'My library book', 3: 'I ran and', 4: 'the text|rain' },
+  fridgenote: { 0: 'some cheese', 1: 'Gran is', 3: 'asleep in', 4: 'helping next door' },
+  newcarpet: { 0: 'wipe your', 2: 'big tree', 3: 'the text|carpet', 4: 'story time' },
+  shedkey: { 0: 'What does Dad tell them first? Go back to the first thing that Dad writes and read it slowly.', 1: 'What did they find on top of the key? Go back to the message that begins “We can only” and read on.', 3: 'What did Emma ask just before that? Go back to the last thing that Emma writes and find “in my pocket”.', 4: 'something shiny' },
+  plumjam: { 0: 'How to keep it', 1: 'he was', 3: 'bring back', 4: 'the text|you' },
+  booknote: { 0: 'I found this', 1: 'cried', 3: 'could not', 4: 'on the top shelf' },
+  lasttram: { 0: 'to be quick' },
 };
 if (typeof module !== 'undefined') module.exports = { READING_NUDGES, READING_NUDGES_ANY, READING_LOOK };

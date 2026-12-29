@@ -145,5 +145,18 @@ const READING_WORDS = {
   rip: { 'strokes': 'one is one pull of your arm when you swim', 'life·sav·er': 'a person who helps swimmers in trouble', 'strength': 'how strong you are', 'float': 'to lie on top of the water' },
   airschool: { 'pu·pils': 'children at a school', 'suit·case': 'a big case for your clothes when you go away', 'squeal': 'a long, high noise', 'cous·in': 'the child of your aunt or uncle' },
   dropbear: { 'Veg·e·mite': 'a dark, salty spread that many Australians put on toast', 'pouch': 'a pocket of skin on an animal’s tummy', 'poi·son·ous': 'it makes you very ill if you eat it', 'on pur·pose': 'because you want to' },
+  // ---------- reading-data-8.js: level 1, then level 5 ----------
+  wetmonday: { 'um·brel·la': 'the thing that you hold over your head in the rain' },
+  fridgenote: { 'vet': 'a doctor for animals', 'neigh·bour': 'a person who lives next to you' },
+  newcarpet: { 'cush·ion': 'a soft thing to sit on', 'car·pet': 'a big, soft cover for the floor' },
+  shedkey: { 'shin·y': 'bright, like new metal', 'locked': 'shut so that you need a key' },
+  plumjam: { 'jar': 'a glass pot with a lid' },
+  booknote: { 'gave up': 'stopped trying' },
+  lastclock: { 'mend·ed': 'made broken things work again', 'wind·ing': 'turning a key so that a clock keeps going', 'struck': 'rang to tell the time', 'a·pron': 'what you wear over your clothes to keep them clean' },
+  seedroom: { 'sam·ples': 'small amounts of something, to keep or to test', 'har·vest': 'all that a farmer picks or cuts in one year', 'dis·ease': 'an illness', 'wa·ter·proof': 'made so that no water can get in' },
+  voiceoff: { 'blame': 'to say that somebody did the wrong thing', 'crook·ed': 'not straight', 'stud·y': 'careful work to find something out', 'ham·mer': 'to hit with a tool' },
+  bestline: { 'judge': 'the person who picks the winner', 'tilt·ed': 'moved to one side', 'man·da·rin': 'a small, sweet fruit like an orange', 'blunt': 'not sharp' },
+  lasttram: { 'groans': 'makes a long, low, sad noise', 'may·or': 'the person who leads the town', 'com·pa·ny': 'the people who own the trams and run them', 'brass': 'a yellow metal' },
+  mothlamp: { 'wan·der': 'to go here and there with no plan', 'odd': 'strange', 'trapped': 'caught, and not able to get away', 'mil·lions': 'a very, very big number' },
 };
 if (typeof module !== 'undefined') module.exports = READING_WORDS;

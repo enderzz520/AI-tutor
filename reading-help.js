@@ -111,7 +111,7 @@ const TELL = { story: ['who is in it', 'what goes wrong, or what happens', 'how 
 const tellKind = type => ['story', 'tale', 'diary', 'poem', 'postcard', 'letter', 'news'].includes(type) ? 'story' : type === 'opinion' ? 'view' : ['two', 'signs'].includes(type) ? 'two' : 'facts';
 // Next after the last question. true: this page comes first. When every text has been read, the number of texts stands still: then the seed says when
 function tellFirst(item) {
-  const { texts, level } = state.reading, was = telling, left = Object.keys(TEXTS).some(id => (TEXTS[id][0] < 4 || level === 4) && !texts[id]);
+  const { texts } = state.reading, was = telling, left = openTexts(state.reading).some(id => !texts[id]);
   telling = !was && item.kind === 'read' && !checking() && item.at === item.of - 1 && (left ? Object.keys(texts).length : item.seed) % 4 === 0;
   return telling;
 }

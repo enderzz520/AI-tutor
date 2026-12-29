@@ -205,6 +205,18 @@ const TEXTS = { // id: [level, questions, title]
   rip: [4, 7, 'The Quiet Water'],
   airschool: [4, 7, 'Two Letters from Far Away'],
   dropbear: [4, 7, 'Look Out Above!'],
+  wetmonday: [1, 5, 'Monday'],
+  fridgenote: [1, 5, 'A Note on the Fridge'],
+  newcarpet: [1, 5, 'No Library on Friday'],
+  shedkey: [1, 5, 'The Shed Key'],
+  plumjam: [1, 5, 'Plum Jam'],
+  booknote: [1, 5, 'A Note in a Book'],
+  lastclock: [5, 7, 'The Last Day of the Clock Shop'],
+  seedroom: [5, 7, 'The Cold Room in the Mountain'],
+  voiceoff: [5, 7, 'Turn the Voice Off'],
+  bestline: [5, 7, 'The Best Line'],
+  lasttram: [5, 7, 'The Last Tram'],
+  mothlamp: [5, 7, 'The Moth and the Lamp'],
 };
 const READING_TOPICS = ['mt_E5KC4AnRLW', 'mt_ukLvUD8DFA', 'mt_WZnwITSWr8', 'mt_zlSoIKPyId', 'mt_w4wKFP3jud', 'mt_ZhUuT__i2H', 'mt_QB4qIGJIIj', 'mt_JcLwbDGGvJ', 'mt_aFvsj35QzC', 'mt_OltpfaX7l6', 'mt_sMAcZW6vWM'];
 // Points of the picture and English questions that are not on the map (test/daily.test.js finds any that are missing here). They are practised, but the map
