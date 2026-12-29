@@ -137,6 +137,7 @@
   .lang .show { padding: 14px; gap: 12px; }
   .lang .ask { font-size: 22px; }
   .lang .paper { padding: 14px 16px; font-size: 30px; }
+  .lang.kind-speech .paper span { white-space: normal; } /* a whole spoken sentence is wider than a phone */
   .lang .words { padding: 10px; }
   .lang .words button { min-height: 48px; padding: 0 8px; line-height: 46px; }
   .lang.write .paper, .lang.compare .paper, .lang .picture + .paper { padding: 10px 14px; font-size: 26px; }
