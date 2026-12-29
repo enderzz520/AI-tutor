@@ -317,8 +317,10 @@ const dontKnow = () => checking() ? '<button data-do="unsure">I don’t know yet
 // After a mistake in maths: the same question with new numbers, now. When that one was wrong too, asked in another way. Next goes on as always.
 // The second time that the same kind is wrong, the small lesson about it is offered first. It comes back to this page.
 const nextOrRedo = q => {
-  if (q.ok !== false || q.example || !MATHS_AGAIN.KINDS.has(q.kind) || q.again && enoughToday(state, q)) return nextButton(q); // wrong twice today: enough of it
-  const lesson = howLesson(q), first = lesson ? `<button data-do="lesson" data-lesson="${lesson.id}">Show me how</button>` : `<button data-do="redo">${q.again ? 'Try one more' : 'Try it with new numbers'}</button>`;
+  if (q.ok !== false || q.example || !MATHS_AGAIN.KINDS.has(q.kind)) return nextButton(q);
+  const lesson = howLesson(q);
+  if (q.again && !lesson && enoughToday(state, q) && !state.lessons.some(l => l.date === today() && LESSONS.find(x => x.id === l.id)?.helps.includes(q.id))) return nextButton(q); // wrong twice today: enough of it, but for its small lesson and one more after that
+  const first = lesson ? `<button data-do="lesson" data-lesson="${lesson.id}">Show me how</button>` : `<button data-do="redo">${q.again ? 'Try one more' : 'Try it with new numbers'}</button>`;
   return `<div class="mf-onward">${first}${nextButton(q)}</div>`;
 };
 function howLesson(q) {
