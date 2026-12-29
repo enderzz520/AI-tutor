@@ -10,16 +10,26 @@ if (typeof module !== 'undefined') Object.assign(globalThis, { addDays: require(
 // minutes   about how long
 // asks, once   instead of helps: on which days it was needed (canHelp in core.js)
 // helps     the questions it is for: the id of a sum or a thinking question (questions.js), or an mt_ id for picture and English questions
-// lines     everything the teacher says, by name of the recording
+// lines     everything the teacher says, by name of the recording. A star stands before a sentence that says what to do: 'Read it aloud' in '*Read it aloud. Where does your voice stop? …'.
+//           The page shows only a sentence or two of a hint (feedback.js), and never hides that one. A line without a star says it at its end
 // parent()  what to talk about afterwards, as list items
 // start(kept), view(), sayId(), check(), next()   one lesson, from the beginning, or from what keep() gave. sayId: the line to read out now
 // keep()    where the child is now, as plain JSON. Without it the lesson always starts at the beginning
 // result()  null until the end, then { right, of, passed }: only what was done alone. passed: the last two were right at once. Without it, all of them had to be
 // onEvent(e)   if it has things to drag or tap: every click and pointer event while it is on the screen
 const LESSONS = [];
-const registerLesson = lesson => { LESSONS.push(lesson); };
+const SAYS_TO_DO = {}; // { [name of the line]: which sentences had a star, counted from the end }
+const registerLesson = lesson => {
+  for (const [id, line] of Object.entries(lesson.lines)) {
+    if (!line.includes('*')) continue;
+    const parts = line.split(/(?<=[.?!]) /);
+    SAYS_TO_DO[id] = parts.flatMap((s, i) => s.startsWith('*') ? [parts.length - i] : []);
+    lesson.lines[id] = line.replaceAll('*', '');
+  }
+  LESSONS.push(lesson);
+};
 
-if (typeof module !== 'undefined') module.exports = { LESSONS, registerLesson, canHelp };
+if (typeof module !== 'undefined') module.exports = { LESSONS, SAYS_TO_DO, registerLesson, canHelp };
 
 // ---------- Left half way ----------
 // Its own key, not in the records: a backup does not need it. { [lesson id]: { date, at } }

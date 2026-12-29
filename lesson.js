@@ -14,7 +14,7 @@ const LESSON_LINES = {
   'lesson-step-1': 'Next, take away some ones to get to a tens number.',
   'lesson-step-2': 'Now take away the ones that are left.',
   'lesson-again': 'Let us do one more together. First, take away the tens.',
-  'lesson-up': 'That number went up. Take away goes down. Try again.',
+  'lesson-up': 'That number went up. Take away goes down. *Try again.',
   'lesson-close': 'You are very close. Check your counting and try again.',
   'lesson-other': 'Find the first number on the line. Count back from there.',
   'lesson-line-tens': 'Look at the line. Count back in tens.',

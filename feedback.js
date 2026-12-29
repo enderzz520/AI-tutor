@@ -7,26 +7,32 @@ const FEEDBACK = (() => {
     const parts = html.trim().split(CUT), whole = s => (s.match(/<\w/g) ?? []).length === (s.match(/<\//g) ?? []).length;
     return parts.every(whole) ? parts : [html.trim()];
   }
-  // How many of each line stay: the first `most` sentences together, or the last ones
-  function keep(counts, most, last) {
-    const order = counts.map((n, i) => [n, i]), out = counts.map(() => 0);
+  // How many of each line stay: the first `most` sentences together
+  function keep(counts, most) {
     let left = most;
-    for (const [n, i] of last ? order.reverse() : order) { out[i] = Math.min(n, left); left -= out[i]; }
-    return out;
+    return counts.map(n => { const stay = Math.min(n, left); left -= stay; return stay; });
+  }
+  // Which sentences of a hint in a lesson stay. toDo: the ones that say what to do, counted from the end (SAYS_TO_DO in lessons.js). They all stay, then the ones after them, then the ones before
+  function keepToDo(count, most, toDo = [1]) {
+    const stay = toDo.map(n => count - n).filter(i => i >= 0);
+    for (let i = stay.at(-1) + 1; stay.length < most && i < count; i++) stay.push(i);
+    for (let i = count - 1; stay.length < most && i >= 0; i--) if (!stay.includes(i)) stay.push(i);
+    return stay.sort((a, b) => a - b);
   }
   const inColour = html => html.replace(/“[^”<]{1,40}”/g, '<b class="eg">$&</b>');
   function fold(box) {
     const lines = box.matches('.hint') ? [box] : [...box.querySelectorAll(LINES)].filter(e => !e.querySelector('svg, img, button')), lesson = screen === 'lesson';
     const good = !!box.querySelector('.verdict.yes'), parts = lines.map(e => sentences(e.innerHTML)), counts = parts.map(p => p.length), most = good && !box.querySelector('.hint') || lesson && box.matches('.hint:not(.again)') && app.querySelector('.do-note') ? 1 : 2; // a lesson that also says how to move the pieces: one sentence next to it
-    const room = box.closest('.do, .ask') ?? app, size = () => [room.offsetHeight, room.scrollHeight, document.scrollingElement.scrollHeight], high = size(), fits = () => size().every((n, i) => n <= high[i]), old = lines.map(e => e.innerHTML), stay = keep(counts, most, lesson); // in a lesson the last sentence says what to do
+    const room = box.closest('.do, .ask') ?? app, size = () => [room.offsetHeight, room.scrollHeight, document.scrollingElement.scrollHeight], high = size(), fits = () => size().every((n, i) => n <= high[i]), old = lines.map(e => e.innerHTML), stay = keep(counts, most), mine = lesson && box.matches('.hint') ? keepToDo(counts[0], most, SAYS_TO_DO[taught.sayId()]) : null;
     lines.forEach((e, i) => { e.innerHTML = inColour(e.innerHTML); });
     if (!fits()) lines.forEach((e, i) => { e.innerHTML = old[i]; }); // bold words are wider
-    if (counts.reduce((a, b) => a + b, 0) <= most) return;
+    if ((mine ?? { length: most }).length >= counts.reduce((a, b) => a + b, 0)) return;
     lines.forEach((e, i) => {
       if (!stay[i]) { e.classList.add('later'); return; }
       if (stay[i] === counts[i]) return;
-      const at = lesson ? counts[i] - stay[i] : stay[i], [a, b] = [parts[i].slice(0, at), parts[i].slice(at)].map(p => inColour(p.join(' ')));
-      e.innerHTML = lesson ? `<span class="later">${a} </span>${b}` : `${a}<span class="later"> ${b}</span>`;
+      if (mine) { e.innerHTML = parts[i].map((s, n) => mine.includes(n) ? inColour(s) : `<span class="later">${inColour(s)} </span>`).join(' '); return; }
+      const [a, b] = [parts[i].slice(0, stay[i]), parts[i].slice(stay[i])].map(p => inColour(p.join(' ')));
+      e.innerHTML = `${a}<span class="later"> ${b}</span>`;
     });
     box.classList.add('folded');
     // Under the text if there is room, else beside the first line. If that makes the page fuller than before, everything stays
@@ -46,7 +52,7 @@ const FEEDBACK = (() => {
     if (screen === 'work' && (current().example || current().told > 2)) return; // an example is there to be read, and "Show me how" was asked for
     for (const box of app.querySelectorAll('.do [role=status], .note[role=status], .hint[role=status]')) fold(box);
   }
-  return { sentences, keep, tidyUp };
+  return { sentences, keep, keepToDo, tidyUp };
 })();
 
 if (typeof document !== 'undefined') document.addEventListener('click', e => {

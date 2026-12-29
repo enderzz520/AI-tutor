@@ -95,3 +95,25 @@ test('backup: the lessons are in it, older ones work, bad ones are refused, and 
   const { lessons, ...old } = s; assert.deepEqual(C.importBackup(JSON.stringify(old)), { ...s, lessons: [] });
   for (const bad of [{ lessons: {} }, { lessons: [{ ...lessons[0], date: 'x' }] }, { lessons: [{ ...lessons[0], id: '<b>' }] }, { lessons: [{ ...lessons[0], right: -1 }] }, { log: [slip(0, { sums: ['nope'] })] }]) assert.throws(() => C.importBackup(JSON.stringify({ ...s, ...bad })), JSON.stringify(bad));
 });
+
+test('a hint that is shown in part says itself which sentence tells the child what to do, and that one is on the page', () => {
+  const { FEEDBACK } = require('../feedback.js'), { SAYS_TO_DO } = require('../lessons.js'), { seeded } = require('../tools/pretend-child.js');
+  for (const lesson of LESSONS) {
+    const beside = new Set(); // the lines that stand next to a note about tapping: only one sentence of them is shown
+    if (lesson.steps) for (let seed = 0; seed < 60; seed++) for (const p of lesson.make(seeded(seed)).together) for (const step of lesson.steps(p)) if (step.hand) beside.add(step.say);
+    for (const [id, line] of Object.entries(lesson.lines)) {
+      assert.doesNotMatch(line, /\*/, id);
+      const parts = FEEDBACK.sentences(line), toDo = SAYS_TO_DO[id];
+      if (toDo) { assert.equal(parts.length, line.split(/(?<=[.?!]) /).length, id); assert.ok(toDo.every(n => n >= 1 && n <= parts.length), id); }
+      if (!/-(watch-\d+|end|end-soon)$/.test(id) && parts.length > (beside.has(id) ? 1 : 2)) assert.ok(toDo, `${id}: put a star before the sentence that says what to do`);
+      for (const [before, most] of [[0, 1], [0, 2], [1, 2]]) { // before: “You wrote 7.”
+        const stay = FEEDBACK.keepToDo(parts.length + before, most, toDo);
+        for (const n of toDo ?? [1]) assert.ok(stay.includes(parts.length + before - n), id);
+      }
+    }
+  }
+  const shown = (id, most = 2) => { const line = LESSONS.find(l => l.lines[id]).lines[id], parts = FEEDBACK.sentences(line); return FEEDBACK.keepToDo(parts.length, most, SAYS_TO_DO[id]).map(i => parts[i]).join(' '); };
+  assert.equal(shown('en-stop-help-where'), 'Read it aloud. Where does your voice stop?');
+  assert.equal(shown('place-err-squares'), 'Look only at the big blue squares. Count in hundreds.');
+  assert.equal(shown('en-main-step-odd', 1), 'One sentence does not belong here.');
+});

@@ -12,8 +12,8 @@ const SHARE_LINES = {
   'share-watch-4': 'Now let us think backwards. One plate has three, and there are four equal plates. How many altogether?',
   'share-watch-5': 'Every plate gets three. Three, six, nine, twelve. Twelve altogether. Next, we will do some together.',
 
-  'share-step-share': 'Share all the pieces equally onto the plates. Drag a piece or tap a plate.',
-  'share-step-count': 'Every plate is fair. Look at just one plate. How many pieces are on one plate?',
+  'share-step-share': '*Share all the pieces equally onto the plates. Drag a piece or tap a plate.',
+  'share-step-count': 'Every plate is fair. *Look at just one plate. *How many pieces are on one plate?',
   'share-step-fill': 'Now think backwards. Fill the other plates so every plate matches the first plate.',
   'share-step-whole': 'Every plate has the same number. Now work out how many altogether.',
   'share-next-forward': 'Let us do another one together. Share all the pieces equally onto the plates.',
