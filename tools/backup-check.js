@@ -110,7 +110,7 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
   }
   { // An English question that went wrong: the parent page has the question itself, what the child chose, and Chinese
     const t = await ipad(records, noShare), { page } = t;
-    const topic = await page.evaluate(() => { const id = 'mt_u7Jxjjatkh'; state.topics[id] = { stage: 0, due: today(), level: 1, run: -1 }; REPORT.practise(state, id, today()); const q = state.session.items.find(i => i.kind === 'language' && i.choices && !i.tap && !i.write); state.session.items = [q]; enterQuestion(); save(); render(); return id; });
+    const topic = await page.evaluate(() => { const id = 'mt_u7Jxjjatkh'; state.topics[id] = { stage: 0, due: today(), level: 1, run: -1 }; REPORT.practise(state, id, today()); const q = state.session.items.find(i => i.kind === 'language' && i.choices && !i.tap && !i.write && !i.inside); state.session.items = [q]; enterQuestion(); save(); render(); return id; });
     const q = await page.evaluate(() => ({ ask: current().text, answer: current().answer, texts: current().choices.map(c => c.text) })), wrong = (q.answer + 1) % q.texts.length;
     await page.waitForTimeout(400); await page.locator(`[data-pick="${wrong}"]`).first().tap(); await page.locator('[data-do=check]').tap();
     const kept = JSON.parse(await t.missed())[topic][0]; assert.equal(kept.said, q.texts[wrong]); assert.equal(kept.right, q.texts[q.answer]);

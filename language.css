@@ -69,12 +69,12 @@
 .lang .tools { margin: 0 0 8px; }
 .lang .pad { min-height: 150px; }
 /* The letters to tap (keyboard.js): rows of 10, 9 and 7, as on a real keyboard. Twenty thin columns, a letter takes two of them */
-.qwerty { align-self: stretch; display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 7px 0; margin: 0 -3px; }
+.qwerty { align-self: stretch; container-type: inline-size; display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 7px 0; margin: 0 -3px; }
 .qwerty button { grid-column: span 2; margin: 0 3px; min-height: 58px; padding: 0; font: 500 32px/1 "Edu SA Beginner"; }
 .qwerty button:nth-child(11) { grid-column: 2 / span 2; }
 .qwerty :nth-child(20), .qwerty .wide, .qwerty .wide ~ button { grid-column: span 3; }
 .qwerty .wide ~ .space { grid-column: span 8; }
-.qwerty .wide, .qwerty .space { font: 600 20px/1 system-ui, sans-serif; }
+.qwerty .wide, .qwerty .space { font: 600 20px/1 system-ui, sans-serif; font-size: min(20px, 4.2cqw); } /* Delete fits in its key, also on a narrow page */
 /* A choice inside the sentence: a marked part, or a place for a mark (language-5.js) */
 .lang .parts { line-height: 1.9; }
 .lang .parts button, .lang .places button { font: inherit; line-height: 1.1; border-width: 2px; }
