@@ -30,7 +30,7 @@ const PAY_LINES = {
   'pay-help-dollars': 'Count up one dollar at a time, from where you are now.',
   'pay-told-dollars': 'Here are the dollars. Now we are at the money we paid.',
 
-  'pay-step-write': 'The money you added is the change. *Write the dollars first. *Then write the cents.',
+  'pay-step-write': 'The money you added is the change. *Write the dollars first. Then write the cents.',
   'pay-err-extra': 'That is one dollar too much. Count the dollars from the next dollar, not from the price.',
   'pay-err-cents': 'Check the cents. How many cents is it from the price to the next dollar?',
   'pay-err-dollars': 'The cents are right. Now check the dollars.',

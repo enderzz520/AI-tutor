@@ -18,7 +18,7 @@ const PLACE_LINES = {
   'place-help-build': 'Look at the green digit in each place. Put in that many blocks.',
   'place-told-build': 'Here is the number, made with blocks.',
 
-  'place-step-worth': 'Look at the yellow digit. How much do its blocks make?',
+  'place-step-worth': 'Look at the yellow digit. *How much do its blocks make?',
   'place-err-digit': 'That is the digit. *Now look at its place. *Is it tens or hundreds?',
   'place-err-place': 'That is the wrong place. *Look at the word over the blocks. *Is it tens or hundreds?',
   'place-err-sticks': '*Look only at the green sticks. One stick is ten. *Count in tens.',
@@ -33,7 +33,7 @@ const PLACE_LINES = {
   'place-help-pick': 'One full row has five. Two full rows make ten.',
   'place-told-pick': 'Here are ten, ready to swap.',
 
-  'place-step-write': 'Ten ones are now one ten. What number do the blocks show?',
+  'place-step-write': 'Ten ones are now one ten. *What number do the blocks show?',
   'place-err-lost': 'You swapped ten ones for a new ten. Count the new ten too.',
   'place-err-read': '*Count the hundreds first. Then count the tens. Then count the ones.',
   'place-help-read': 'Look at the green digits. Write them in the same order.',
@@ -45,7 +45,7 @@ const PLACE_LINES = {
   'place-err-digits': 'Count the blocks in each place. Put that digit under them.',
   'place-help-digits': 'Hundreds go first, then tens, then ones. No blocks means zero.',
 
-  'place-step-lose': 'Now we lose the zero. What number is left?',
+  'place-step-lose': 'Now we lose the zero. *What number is left?',
   'place-err-still': 'The zero is still there. Read only the other two digits.',
   'place-err-left': 'Look at the two digits that are left. Write them side by side.',
   'place-help-lose': 'Cross out the zero. Now read the number again.',

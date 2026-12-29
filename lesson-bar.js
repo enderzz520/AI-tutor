@@ -12,12 +12,12 @@ const BAR_LINES = {
   'bar-watch-3': 'We cannot add both bars yet. Step one: twenty-four take away eight is sixteen. Max has sixteen stickers.',
   'bar-watch-4': 'Do not stop after step one. Step two: add both bars. Twenty-four plus sixteen is forty altogether. Next, we will do some together.',
 
-  'bar-step-compare': 'First, make the second bar shorter or longer. Drag the handle or tap a button.',
+  'bar-step-compare': '*First, make the second bar shorter or longer. Drag the handle or tap a button.',
   'bar-step-label': 'Now put each number and the question mark in the right place on the picture.',
-  'bar-step-plan': 'Look at the bar picture. What should we work out first?',
-  'bar-step-calc1': 'Good choice. Now work out the missing bar.',
-  'bar-step-calc2': 'Now we know both bars. Work out how many they have altogether.',
-  'bar-next-problem': 'Let us do another one together. First, make the second bar shorter or longer.',
+  'bar-step-plan': 'Look at the bar picture. *What should we work out first?',
+  'bar-step-calc1': 'Good choice. *Now work out the missing bar.',
+  'bar-step-calc2': 'Now we know both bars. *Work out how many they have altogether.',
+  'bar-next-problem': 'Let us do another one together. *First, make the second bar shorter or longer.',
 
   'bar-err-longer': 'Fewer means less, not more. Make the second bar shorter.',
   'bar-err-shorter': 'More means a bigger amount. Make the second bar longer.',

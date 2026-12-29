@@ -1,4 +1,4 @@
-// The twelve lessons of lesson-maths.js and lesson-maths-2.js on the screen: once all right and once all wrong, from the home page, then every step in every state for the room it needs.
+// The nineteen lessons of lesson-maths.js, lesson-maths-2.js and lesson-maths-3.js on the screen: once all right and once all wrong, from the home page, then every step in every state for the room it needs.
 // Usage: node tools/maths-lessons-check.js <folder for pictures> [landscape|portrait] [lesson id…]. Needs Playwright.
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const { chromium } = require('./quiet.js');
@@ -21,7 +21,7 @@ const LOOK = () => {
   fs.mkdirSync(out, { recursive: true });
   const server = http.createServer((q, r) => fs.readFile(path.join(root, decodeURIComponent(q.url.split('?')[0])), (e, data) => { r.writeHead(e ? 404 : 200, { 'Content-Type': MIME[path.extname(q.url.split('?')[0])] ?? 'text/plain' }); r.end(data); })).listen(0);
   const base = `http://localhost:${server.address().port}/index.html`, browser = await chromium.launch(), bad = [];
-  const ready = p => p.waitForFunction(() => { try { return document.readyState === 'complete' && !!state && LESSONS.length > 17; } catch { return false; } });
+  const ready = p => p.waitForFunction(() => { try { return document.readyState === 'complete' && !!state && LESSONS.length > 24; } catch { return false; } });
   for (const size of Object.keys(SIZES).filter(s => !only || s === only)) {
     const p = await browser.newPage({ viewport: SIZES[size], hasTouch: true });
     p.on('pageerror', e => bad.push(`${size} error ${e.message}`));
@@ -29,7 +29,7 @@ const LOOK = () => {
     await p.goto(base); await ready(p);
     const tap = async sel => { await p.evaluate(() => { renderedAt = 0; }); await p.locator(sel).first().tap({ timeout: 5000 }); }, count = sel => p.locator(sel).count();
     const look = async where => { for (const x of await p.evaluate(LOOK)) bad.push(`${size} ${where}: ${x}`); };
-    const all = await p.evaluate(() => LESSONS.map(l => l.id).slice(6, 18)); assert.equal(all.length, 12);
+    const all = await p.evaluate(() => LESSONS.map(l => l.id).slice(6, 25)); assert.equal(all.length, 19);
     const open = async id => { await tap('[data-door=lessons]'); while (!await count(`[data-lesson=${id}]`)) await tap('[data-do=lessonMore]'); await tap(`[data-lesson=${id}]`); };
     const at = () => p.evaluate(() => { const l = taught.now(), s = stepOf(taught, l); return { part: l.part, say: l.say, misses: l.misses, done: l.done, hand: s?.hand, want: s?.want, right: s?.right_is, slips: s?.slips, options: s?.options?.map(o => o[0]), n: `${l.part}-${l.index}-${l.step}-${l.frame}-${l.misses}-${l.done}` }; });
     for (const id of all.filter(id => !ids.length || ids.includes(id))) {

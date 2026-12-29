@@ -11,7 +11,7 @@ if (typeof module !== 'undefined') Object.assign(globalThis, { addDays: require(
 // asks, once   instead of helps: on which days it was needed (canHelp in core.js)
 // helps     the questions it is for: the id of a sum or a thinking question (questions.js), or an mt_ id for picture and English questions
 // lines     everything the teacher says, by name of the recording. A star stands before a sentence that says what to do: 'Read it aloud' in '*Read it aloud. Where does your voice stop? …'.
-//           The page shows only a sentence or two of a hint (feedback.js), and never hides that one. A line without a star says it at its end
+//           The page shows one sentence of what to do now and two of a hint (feedback.js), and never hides that one. A line without a star says it at its end
 // parent()  what to talk about afterwards, as list items
 // start(kept), view(), sayId(), check(), next()   one lesson, from the beginning, or from what keep() gave. sayId: the line to read out now
 // keep()    where the child is now, as plain JSON. Without it the lesson always starts at the beginning
@@ -57,12 +57,13 @@ function lessonsView() {
   const own = LESSONS.filter(l => subjectOfLesson(l) === lessonTab), rank = l => help.includes(l) ? 0 : open[l.id] ? 1 : 2;
   const cards = [0, 1, 2].flatMap(r => own.filter(l => rank(l) === r)), pages = Math.ceil(cards.length / CARDS);
   lessonSheet = Math.min(lessonSheet, pages - 1);
+  const left = cards.length - (lessonSheet + 1) * CARDS; // not seen yet
   const card = l => `<button data-do="lesson" data-lesson="${l.id}">${l.picture}<b>${l.name}</b>${help.includes(l) ? '<em>This one can help you.</em>' : open[l.id] ? '<em class="open">Keep going</em>' : `<span>About ${l.minutes} minutes</span>`}${state.lessons.some(x => x.id === l.id) ? '<i role="img" aria-label="done">✓</i>' : ''}</button>`;
-  const tab = s => `<button data-do="lessonTab" data-tab="${s}" aria-pressed="${s === lessonTab}">${SUBJECTS[s]}${help.some(l => subjectOfLesson(l) === s) ? ' <small>For you</small>' : ''}</button>`;
+  const tab = s => `<button data-do="lessonTab" data-tab="${s}" aria-pressed="${s === lessonTab}">${SUBJECTS[s]} <i>${LESSONS.filter(l => subjectOfLesson(l) === s).length}</i>${help.some(l => subjectOfLesson(l) === s) ? ' <small>For you</small>' : ''}</button>`;
   return `<div class="plain island lessons" ${scene()}>
     <header class="card"><button data-do="home">Home</button><div><h1>Lessons</h1><p>First you watch, then you try.</p></div>${tabs.length > 1 ? `<div class="lesson-tabs" role="group" aria-label="Pick a subject">${tabs.map(tab).join('')}</div>` : ''}</header>
     <div class="lesson-cards">${cards.slice(lessonSheet * CARDS, (lessonSheet + 1) * CARDS).map(card).join('')}</div>
-    ${pages > 1 ? `<nav class="lesson-pages"><button data-do="lessonBack" ${lessonSheet ? '' : 'disabled'}>Back</button><p>Page ${lessonSheet + 1} of ${pages}</p><button data-do="lessonMore" ${lessonSheet < pages - 1 ? '' : 'disabled'}>More</button></nav>` : ''}</div>`;
+    ${pages > 1 ? `<nav class="lesson-pages"><button data-do="lessonBack" ${lessonSheet ? '' : 'disabled'}>Back</button><p>Page ${lessonSheet + 1} of ${pages}</p><button class="more" data-do="lessonMore" ${left > 0 ? '' : 'disabled'}>${left > 0 ? `${left} more lesson${left > 1 ? 's' : ''} ➜` : 'No more'}</button></nav>` : ''}</div>`;
 }
 
 // ---------- What the lessons share ----------

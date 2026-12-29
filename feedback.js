@@ -22,8 +22,9 @@ const FEEDBACK = (() => {
   const inColour = html => html.replace(/“[^”<]{1,40}”/g, '<b class="eg">$&</b>');
   function fold(box) {
     const lines = box.matches('.hint') ? [box] : [...box.querySelectorAll(LINES)].filter(e => !e.querySelector('svg, img, button')), lesson = screen === 'lesson';
-    const good = !!box.querySelector('.verdict.yes'), parts = lines.map(e => sentences(e.innerHTML)), counts = parts.map(p => p.length), most = good && !box.querySelector('.hint') || lesson && box.matches('.hint:not(.again)') && app.querySelector('.do-note') ? 1 : 2; // a lesson that also says how to move the pieces: one sentence next to it
+    const good = !!box.querySelector('.verdict.yes'), parts = lines.map(e => sentences(e.innerHTML)), counts = parts.map(p => p.length), task = lesson && box.matches('.hint:not(.again)'), most = good && !box.querySelector('.hint') || task ? 1 : 2; // task: a lesson says what to do now. One sentence, the voice says the rest
     const room = box.closest('.do, .ask') ?? app, size = () => [room.offsetHeight, room.scrollHeight, document.scrollingElement.scrollHeight], high = size(), fits = () => size().every((n, i) => n <= high[i]), old = lines.map(e => e.innerHTML), stay = keep(counts, most), mine = lesson && box.matches('.hint') ? keepToDo(counts[0], most, SAYS_TO_DO[taught.sayId()]) : null;
+    if (task && noVoice) return; // nobody reads it out
     lines.forEach((e, i) => { e.innerHTML = inColour(e.innerHTML); });
     if (!fits()) lines.forEach((e, i) => { e.innerHTML = old[i]; }); // bold words are wider
     if ((mine ?? { length: most }).length >= counts.reduce((a, b) => a + b, 0)) return;
@@ -35,6 +36,7 @@ const FEEDBACK = (() => {
       e.innerHTML = `${a}<span class="later"> ${b}</span>`;
     });
     box.classList.add('folded');
+    if (task) return; // “Hear it again” is there for the rest
     // Under the text if there is room, else beside the first line. If that makes the page fuller than before, everything stays
     for (const [place, css] of [['beforeend', ''], ['afterbegin', 'beside']]) {
       if (css && !box.querySelector('.verdict')) continue;
