@@ -2,7 +2,9 @@
 // The child does it on exam.html (exam-page.js). When it comes, what it changes in the practice, and the parent page are in exam-book.js. docs/exam.md has the plan.
 //
 //   EXAM.start(seed)              an answer sheet. It is plain JSON: save it after every answer, and load it to go on
-//   EXAM.paper(seed, part)        the questions of one paper: [{ part, id, name, area, level, q }]. The same seed always gives the same paper
+//   EXAM.questions(sheet, part)   the questions of one paper: [{ part, id, name, area, level, q }]. The same sheet always gives the same paper
+//   EXAM.route(sheet)             maths: the first six questions are done, so the other ten are chosen. Also done by answer() and handIn() when it is time
+//   EXAM.paper(seed, part, path)  the questions without a sheet. No path: as they were before maths had easier and harder ones
 //   EXAM.answer(sheet, part, n, given)   writes down an answer. given: null (nothing), a number, the place of a choice or a sentence,
 //                                 a list of places (order), a word (spfix), or { at, word } (spfind)
 //   EXAM.handIn(sheet, part, date)   the paper is finished. Keeps what was right in the sheet, so that the score stays the same when the questions change later
@@ -61,6 +63,36 @@ const EXAM = (() => {
       row(...({ find: ['find', '直接找'], infer: ['infer', '推一推'] }[kind] ?? ['more', '词义、大意和写法']), null, i + 1, null, { kind }))),
   };
   const PARTS = Object.keys(PLAN);
+  // Maths since round 5: six places of the plan come first, two of each level. How many are right decides about the other ten: easier ones, the ten of the plan, or harder ones (level 4: beyond Year 3).
+  // parts.maths.path in a sheet: '' not known yet, then one of these. Sheets from before have no path and keep the old order. The plan is the same, so VERSION is too, and ruler() compares all of them.
+  const GAUGE = [0, 3, 5, 6, 10, 11], FIRST = GAUGE.length, routeFor = right => right < 3 ? 'easy' : right < 5 ? 'middle' : 'hard';
+  const ROUTES = {
+    easy: [
+      row('place', '位值', NUMBER, 1, pictures('place'), { topic: 'mt_aPBzD28_mT' }),
+      row('measure', '长度', DATA, 1, pictures('measure'), { topic: 'mt_KaF0SQvaiu', typed: true }),
+      row('pattern', '数的规律', NUMBER, 1, pictures('pattern'), { topic: 'mt_W3VOAuFwVw', typed: true }),
+      row('flat', '平面图形', SPACE, 1, pictures('shape'), { topic: 'mt_sBcRdUfAzV', typed: true }),
+      row('chance', '可能性', DATA, 1, pictures('chance')),
+      row('sums', '选算式和等式', NUMBER, 1, pictures('sums'), { topic: 'mt_ezc2m_0dzN', typed: true }),
+      row('symmetry', '对称', SPACE, 1, pictures('symmetry'), { topic: 'mt_hR2Y7NhMSY' }),
+      row('mass', '轻重', DATA, 2, pictures('mass'), { topic: 'mt_zd0YkB3xNj' }),
+      row('sums', '选算式和等式', NUMBER, 2, pictures('sums'), { topic: 'mt_yTWxkzzoOZ' }),
+      row('steps', '两步文字题', NUMBER, 2, think('gainLose', 'mt_yTWxkzzoOZ')),
+    ],
+    hard: [
+      row('place', '位值', NUMBER, 3, pictures('place'), { topic: 'mt_ewmuMMPAzP', typed: true }),
+      row('measure', '长度', DATA, 3, pictures('measure'), { topic: 'mt_6oxQPNLHNv', typed: true }),
+      row('pattern', '数的规律', NUMBER, 3, pictures('pattern'), { topic: 'mt_W3VOAuFwVw', typed: true }),
+      row('shape', '立体图形', SPACE, 3, pictures('shape'), { topic: 'mt_Mnodea7mG_', typed: true }),
+      row('chance', '可能性', DATA, 3, pictures('chance')),
+      row('steps', '两步文字题', NUMBER, 3, think('groupsPlus', 'mt_Zdv-b-iW5K')),
+      row('view', '挑战：从不同方向看', SPACE, 3, challenge('view')),
+      row('both', '挑战：两个条件同时满足', NUMBER, 4, challenge('both')),
+      row('twice', '挑战：重复数了的人', NUMBER, 4, challenge('twice')),
+      row('halves', '挑战：切成一样的两块', SPACE, 4, challenge('halves')),
+    ],
+  };
+  const placeOf = (part, id) => [...PLAN[part], ...part === 'maths' ? [...ROUTES.easy, ...ROUTES.hard] : []].find(s => s.id === id);
 
   // ---------- Making a paper ----------
   function seeded(a) {
@@ -87,12 +119,13 @@ const EXAM = (() => {
     });
   }
   const made = new Map();
-  function paper(seed, part) {
-    const name = `${seed} ${part}`;
+  function paper(seed, part, path) {
+    const old = path === undefined, name = `${seed} ${part}${old ? '' : ` ${path || 'middle'}`}`;
     if (made.has(name)) return made.get(name);
-    const rng = seeded(hash(name)), items = [];
+    const rng = seeded(hash(name)), plan = old ? null : paper(seed, part), items = old ? [] : GAUGE.map(n => plan[n]);
     if (part === 'reading') items.push(...readingPaper(seed, rng));
-    else for (const { from, topic, typed, ...slot } of PLAN[part]) {
+    else if (!old && !ROUTES[path]) items.push(...plan.filter((_, n) => !GAUGE.includes(n)));
+    else for (const { from, topic, typed, ...slot } of old ? PLAN[part] : ROUTES[path]) {
       for (let i = 0; ; i++) {
         if (i === 20000) throw new Error(`No question for ${slot.id} ${slot.level}`);
         const { then, ...q } = from(rng, slot.level);
@@ -102,20 +135,27 @@ const EXAM = (() => {
         break;
       }
     }
-    const paper = items.map(x => ({ part, ...x }));
-    made.set(name, paper);
-    return paper;
+    const all = items.map(x => ({ part, ...x }));
+    made.set(name, all);
+    return all;
   }
 
   // ---------- The answer sheet ----------
-  const print = (seed, part) => hash(JSON.stringify(paper(seed, part).map(x => x.q)));
-  const start = seed => ({ version: VERSION, seed, parts: Object.fromEntries(PARTS.map(p => [p, { given: PLAN[p].map(() => null), late: PLAN[p].map(() => false), seconds: 0, done: false, print: print(seed, p) }])) });
+  const questions = (sheet, part) => paper(sheet.seed, part, sheet.parts[part].path);
+  const print = (seed, part, path) => hash(JSON.stringify((path === undefined ? [undefined] : ['middle', ...Object.keys(ROUTES)]).flatMap(p => paper(seed, part, p)).map(x => x.q))); // every way the paper can go on
+  const start = seed => ({ version: VERSION, seed, parts: Object.fromEntries(PARTS.map(p => [p, { given: PLAN[p].map(() => null), late: PLAN[p].map(() => false), seconds: 0, done: false, ...(p === 'maths' && { path: '' }), print: print(seed, p, p === 'maths' ? '' : undefined) }])) });
   // False when the questions were changed after the sheet was made: then the answers belong to other questions, and the paper must be started again.
-  const fits = (sheet, part) => sheet.version === VERSION && sheet.parts[part].print === print(sheet.seed, part);
+  const fits = (sheet, part) => sheet.version === VERSION && sheet.parts[part].print === print(sheet.seed, part, sheet.parts[part].path);
   const isLate = sheet => sheet.seconds >= MINUTES * 60;
+  // Once. Going back to one of the first six later changes its own mark, not the questions that come after.
+  function route(sheet) {
+    const p = sheet.parts.maths;
+    if (p.path === '') p.path = routeFor(questions(sheet, 'maths').slice(0, FIRST).filter((x, n) => isRight(x, p.given[n])).length);
+  }
   function answer(sheet, part, n, given) {
     const p = sheet.parts[part];
     if (p.done) return;
+    if (part === 'maths' && n >= FIRST) route(sheet);
     p.given[n] = given;
     p.late[n] = given !== null && isLate(p);
   }
@@ -134,12 +174,12 @@ const EXAM = (() => {
     return part === 'reading' ? READING.sentences(q.passage)[given] : q.unit === '$' ? `$${given}` : [given, q.unit && PICTURES.unitOf(q.unit, given)].filter(x => x || x === 0).join(' ');
   }
   // What came out, question by question. For the ones that were not right also the words of the question and the answers.
-  const marksOf = (sheet, part) => paper(sheet.seed, part).map((x, n) => {
+  const marksOf = (sheet, part) => questions(sheet, part).map((x, n) => {
     const { given, late } = sheet.parts[part], { q } = x, right = isRight(x, given[n]), skipped = !answered(x, given[n]);
     return { id: x.id, level: x.level, topic: q.topic, right, ...(skipped && { skipped }), ...(late[n] && !skipped && { late: true }),
       ...(!right && { ask: plain([q.passage?.title, q.text, q.sentence].filter(Boolean).join(' · ')), said: skipped ? '' : tell(x, given[n]), answer: tell(x, q.write ? q.tap ? { at: q.answer, word: q.write } : q.write : q.answer) }) };
   });
-  function handIn(sheet, part, date) { Object.assign(sheet.parts[part], { marks: marksOf(sheet, part), done: true, date }); }
+  function handIn(sheet, part, date) { if (part === 'maths') route(sheet); Object.assign(sheet.parts[part], { marks: marksOf(sheet, part), done: true, date }); }
 
   // ---------- One test after the other ----------
   const open = book => { const last = book.tests.at(-1); return last && PARTS.some(p => !last.parts[p].done) ? last : null; }; // the one that is not finished
@@ -161,11 +201,11 @@ const EXAM = (() => {
     const text = (x, most) => { need(typeof x === 'string' && x.length <= most); return x; }, form = (x, f) => { need(typeof x === 'string' && f.test(x)); return x; };
     const word = x => form(x, /^[a-z]{0,14}$/i), place = x => int(x, 0, 999), few = (x, f) => { need(Array.isArray(x) && x.length <= 40); return list(x, f); };
     const given = x => x === null ? null : typeof x === 'number' ? place(x) : typeof x === 'string' ? word(x) : Array.isArray(x) ? few(x, place) : { at: place(obj(x).at), word: word(x.word) };
-    const mark = m => ({ id: form(obj(m).id, /^[a-z]{1,12}$/), level: int(m.level, 1, 3), topic: form(m.topic, /^mt_[\w-]+$/), right: bool(m.right), ...(m.skipped && { skipped: true }), ...(m.late && { late: true }),
+    const mark = m => ({ id: form(obj(m).id, /^[a-z]{1,12}$/), level: int(m.level, 1, 4), topic: form(m.topic, /^mt_[\w-]+$/), right: bool(m.right), ...(m.skipped && { skipped: true }), ...(m.late && { late: true }),
       ...(!m.right && { ask: text(m.ask, 900), said: text(m.said, 900), answer: text(m.answer, 900) }) });
     const one = p => {
       need(Number.isFinite(obj(p).seconds) && p.seconds >= 0);
-      return { given: few(p.given, given), late: few(p.late, bool), seconds: p.seconds, done: bool(p.done), print: int(p.print, 0, 2 ** 32), ...(p.done && { marks: few(p.marks, mark), date: date(p.date) }), ...(p.noted && { noted: true }) };
+      return { given: few(p.given, given), late: few(p.late, bool), seconds: p.seconds, done: bool(p.done), print: int(p.print, 0, 2 ** 32), ...(p.path !== undefined && { path: form(p.path, /^(|easy|middle|hard)$/) }), ...(p.done && { marks: few(p.marks, mark), date: date(p.date) }), ...(p.noted && { noted: true }) };
     };
     return { tests: list(obj(book).tests, t => ({ version: int(obj(t).version, 1, 999), seed: int(t.seed, 0, 1e9), parts: Object.fromEntries(PARTS.map(p => [p, one(obj(t.parts)[p])])), began: date(t.began) })),
       open: bool(book.open), later: book.later === null ? null : date(book.later) };
@@ -174,39 +214,54 @@ const EXAM = (() => {
   // ---------- The score ----------
   const count = items => ({ right: items.filter(x => x.right).length, of: items.length });
   const groups = (items, key) => [...new Set(items.map(x => x[key]))].map(k => ({ [key]: k, ...count(items.filter(x => x[key] === k)) }));
+  // One ruler for maths, whichever ten questions came: 0 to 100. 30: half of level 1 is right, 50: half of level 2, 70: half of level 3, 90: half of level 4.
+  // For every place on the ruler: how likely are just these right and wrong answers there? The middle of all places, weighed by that, is the score. Old papers are put on the same ruler, because the level of every question is in their marks.
+  const HALF = level => 10 + 20 * level, chance = (at, level) => 1 / (1 + Math.exp((HALF(level) - at) / 12));
+  function ruler(marks) {
+    let all = 0, sum = 0;
+    for (let at = 0; at <= 100; at++) { const w = marks.reduce((p, m) => p * (m.right ? chance(at, m.level) : 1 - chance(at, m.level)), Math.exp(-(((at - 50) / 30) ** 2) / 2)); all += w; sum += w * at; }
+    const score = Math.round(sum / all);
+    return { score, expected: [1, 2, 3, 4].map(level => chance(score, level)) }; // expected: how many of each level are right at this place
+  }
   // Only papers that were handed in count. A question that was not done is not right.
   function score(sheet) {
     const done = PARTS.filter(p => sheet.parts[p].done);
-    const all = done.flatMap(part => (sheet.parts[part].marks ?? marksOf(sheet, part)).map((m, n) => ({ part, n, area: PLAN[part].find(s => s.id === m.id)?.area, ...m })));
+    const all = done.flatMap(part => (sheet.parts[part].marks ?? marksOf(sheet, part)).map((m, n) => ({ part, n, area: placeOf(part, m.id)?.area, ...m })));
     const places = list => list.map(({ part, n, id, right }) => ({ part, n, id, right }));
+    const path = sheet.parts.maths.path, own = done.includes('maths') && ruler(all.filter(x => x.part === 'maths'));
+    // Easier or harder questions: how many of an area this child should get right, by the place on the ruler (advice in exam-book.js)
+    const should = g => path !== undefined && own && g.part === 'maths' ? { expected: all.filter(x => x.area === g.area).reduce((n, x) => n + own.expected[x.level - 1], 0) } : {};
     return {
       version: sheet.version, seed: sheet.seed, ...count(all),
       parts: done.map(part => ({ part, ...count(all.filter(x => x.part === part)), minutes: Math.round(sheet.parts[part].seconds / 60) })),
-      levels: [1, 2, 3].map(level => ({ level, ...count(all.filter(x => x.level === level)) })),
-      areas: groups(all.filter(x => x.area), 'area').map(g => ({ part: all.find(x => x.area === g.area).part, ...g })),
-      kinds: done.flatMap(part => groups(all.filter(x => x.part === part), 'id').map(g => ({ part, name: PLAN[part].find(s => s.id === g.id)?.name ?? g.id, ...g }))),
+      ...(own && { maths: { ...(path !== undefined && { path }), score: own.score } }),
+      levels: [1, 2, 3, ...(all.some(x => x.level === 4) ? [4] : [])].map(level => ({ level, ...count(all.filter(x => x.level === level)) })),
+      areas: groups(all.filter(x => x.area), 'area').map(g => ({ part: all.find(x => x.area === g.area).part, ...g })).map(g => ({ ...g, ...should(g) })),
+      kinds: done.flatMap(part => groups(all.filter(x => x.part === part), 'id').map(g => ({ part, name: placeOf(part, g.id)?.name ?? g.id, ...g }))),
       skipped: places(all.filter(x => x.skipped)).map(({ right, ...x }) => x),
       late: places(all.filter(x => x.late)),
     };
   }
   // up, down or same. few: one or two questions say nothing.
   // Two tests differ by luck too. For n questions the usual difference is at most .7 × √n, so only √n or more is called a change.
-  const FEW = 2;
+  const FEW = 2, MOVED = 15; // MOVED: on the ruler. A child who has not changed gets a smaller difference about six times out of seven (docs/exam.md)
   const say = (before, now, of) => of <= FEW ? 'few' : Math.abs(now - before) < Math.sqrt(of) ? 'same' : now > before ? 'up' : 'down';
   // Compares the papers that were handed in both times. null: the two tests had different plans.
+  // maths: on the ruler. When one of the two had easier or harder questions, the numbers of right answers say nothing: then maths is only there, and not in the total and the lists.
   function compare(before, now) {
     if (before.version !== now.version) return null;
-    const parts = now.parts.filter(p => before.parts.some(b => b.part === p.part)).map(p => p.part);
+    const both = now.parts.filter(p => before.parts.some(b => b.part === p.part)).map(p => p.part), own = both.includes('maths') && [before, now].some(s => s.maths.path !== undefined);
+    const parts = both.filter(p => p !== 'maths' || !own), gap = both.includes('maths') ? now.maths.score - before.maths.score : 0;
     const pairs = (key, list = 'kinds') => now[list].filter(x => parts.includes(x.part)).map(x => {
       const old = before[list].find(b => b.part === x.part && b[key] === x[key]);
-      const { right, ...rest } = x;
+      const { right, expected, ...rest } = x;
       return { ...rest, before: old.right, now: right, say: say(old.right, right, x.of) };
     });
     const papers = pairs('part', 'parts').map(({ minutes, ...p }) => p), sum = key => papers.reduce((a, p) => a + p[key], 0);
-    return { total: { before: sum('before'), now: sum('now'), of: sum('of'), say: say(sum('before'), sum('now'), sum('of')) }, parts: papers, areas: pairs('area', 'areas'), kinds: pairs('id') };
+    return { ...(own && { maths: { before: before.maths.score, now: now.maths.score, say: Math.abs(gap) < MOVED ? 'same' : gap > 0 ? 'up' : 'down' } }), total: { before: sum('before'), now: sum('now'), of: sum('of'), say: say(sum('before'), sum('now'), sum('of')) }, parts: papers, areas: pairs('area', 'areas'), kinds: pairs('id') };
   }
 
-  return { VERSION, MINUTES, PARTS, PLAN, start, fits, restart, open, next, handIn, clean, paper, answer, answered, isRight, score, compare };
+  return { VERSION, MINUTES, PARTS, PLAN, FIRST, ROUTES, MOVED, placeOf, questions, route, ruler, start, fits, restart, open, next, handIn, clean, paper, answer, answered, isRight, score, compare };
 })();
 
 if (typeof module !== 'undefined') module.exports = EXAM;

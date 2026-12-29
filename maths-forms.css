@@ -32,10 +32,13 @@
 /* Room for the longest ones */
 .form .picture { min-height: 230px; }
 .form .picture + .mf .mf-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.form .picture + .mf .mf-wide { display: flex; flex-wrap: wrap; } /* November is wider than one of six */
 .form .picture + .mf .mf-cards button { min-height: 64px; padding: 4px; }
+.form .picture + .mf .mf-wide button { flex: 1 1 auto; min-width: 60px; padding: 4px 10px; }
 .form .picture + .mf .mf-box { min-height: 60px; }
 @media (orientation: portrait) { .form .picture { min-height: 200px; } .form .pad { min-height: 100px; } }
 .done .mf { gap: 10px; }
+.done .picture + .mf-pick .mf-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .made.done:has(.mf) .steps { font-size: 21px; }
 .made.done:has(.mf) .verdict { font-size: 26px; }
 .form:has(.mf-slip) .story, .done:has(.mf-slip) .story { font-size: 23px; line-height: 1.3; }

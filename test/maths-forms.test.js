@@ -120,7 +120,7 @@ test('each of the four ways is used by 6 kinds or more, 24 or more in all, and t
   for (const k of MAKERS) for (const level of [1, 2, 3]) for (let i = 0; i < 60; i++) { const q = k.make(C.repeatable(i * 31 + level), level); seen[q.form ?? 'old'] = (seen[q.form ?? 'old'] ?? 0) + 1; }
   assert.ok(seen.old > (seen.pick + seen.order + seen.table + seen.slip) * 2, JSON.stringify(seen));
   // The first practices look for the starting place with plain questions, and the test papers stay as they were
-  for (const id of ['place', 'sums', 'graph']) for (let i = 0; i < 100; i++) assert.ok(!MAKERS.find(k => k.id === id).make(C.repeatable(i), 1 + i % 3).form);
+  for (const id of ['place', 'choose', 'graph']) for (let i = 0; i < 100; i++) assert.ok(!START_LINES[id].make(C.repeatable(i), 1 + i % 3).form);
   for (const k of PICTURES.KINDS) for (let i = 0; i < 30; i++) assert.ok(!k.make(C.repeatable(i), 1 + i % 3).form);
 });
 

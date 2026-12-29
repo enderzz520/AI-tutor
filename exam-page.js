@@ -32,7 +32,7 @@ if (!SAMPLE) {
 }
 // view: menu, test (one question), list (every question of the paper), done, fix (what to talk about), score or compare
 let view = 'menu', part = null, n = 0, fixes = [], down = 0; // down: how far the text is scrolled
-const paper = () => EXAM.paper(sheet.seed, part), mine = () => sheet.parts[part], item = () => paper()[n], given = () => mine().given[n];
+const paper = () => EXAM.questions(sheet, part), mine = () => sheet.parts[part], item = () => paper()[n], given = () => mine().given[n];
 const did = i => EXAM.answered(paper()[i], mine().given[i]);
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const keepSums = text => text.replace(/(?:\d+ [+−×÷] )+\d+(?: = \d+)?/g, '<span class="eq">$&</span>'); // each sum stays on one line
@@ -168,7 +168,7 @@ const nothing = () => plain(`<section lang="en-AU">${HERO}<h1>There is no test n
 const changed = () => plain(`<section><h1>题目后来改过</h1><p>这份卷的原题看不到了。家长页里还有题目和答案的文字。</p><button class="go" data-do="home">返回家长页</button></section>`);
 function menu() {
   const card = p => {
-    const s = sheet.parts[p], [day, name] = NAMED[p], items = EXAM.paper(sheet.seed, p), count = items.filter((x, i) => EXAM.answered(x, s.given[i])).length;
+    const s = sheet.parts[p], [day, name] = NAMED[p], items = EXAM.questions(sheet, p), count = items.filter((x, i) => EXAM.answered(x, s.given[i])).length;
     return `<button data-part="${p}"><small>${day}</small><b>${name}</b><span>${s.done ? 'Done' : s.seconds || count ? `${count} of ${items.length} done` : `${items.length} questions, about ${EXAM.MINUTES} minutes`}</span><i>${s.done ? 'Look again' : s.seconds || count ? 'Keep going' : 'Start'}</i></button>`;
   };
   return plain(`<header>${HERO}<div><h1>每月小考</h1><p>三张小卷，分三天做。现在是第 ${sheet.seed} 份。</p></div></header>
@@ -179,7 +179,7 @@ function menu() {
 function list() {
   const left = paper().filter((_, i) => !did(i)).length;
   return plain(`${nav()}${TROUBLE()}<section lang="en-AU"><h1>${left === 0 ? 'Every question has an answer.' : left === 1 ? 'One question has no answer yet.' : `${left} questions have no answer yet.`}</h1><p>Tap a number to go back to it.</p>
-    <div class="numbers">${paper().map((_, i) => `<button data-go="${i}" class="${did(i) ? 'did' : ''}" aria-label="Question ${i + 1}, ${did(i) ? 'answered' : 'no answer yet'}">${i + 1}</button>`).join('')}</div>
+    <div class="numbers">${paper().map((_, i) => `<button data-go="${i}" ${part === 'maths' && mine().path === '' && i >= EXAM.FIRST ? 'disabled' : ''} class="${did(i) ? 'did' : ''}" aria-label="Question ${i + 1}, ${did(i) ? 'answered' : 'no answer yet'}">${i + 1}</button>`).join('')}</div>
     ${mine().seconds >= EXAM.MINUTES * 60 ? `<p>That is ${EXAM.MINUTES} minutes. You can still finish.</p>` : ''}
     <button class="go" data-do="hand">I am finished</button></section>`);
 }
@@ -187,7 +187,7 @@ function done() {
   const right = paper().filter((x, i) => EXAM.isRight(x, mine().given[i])).length;
   fixes = paper().map((_, i) => i).filter(i => !EXAM.isRight(paper()[i], mine().given[i]));
   return plain(`<section class="over" lang="en-AU">${HERO}<h1>You got ${right} of ${paper().length}.</h1>
-    <p>${fixes.length === 0 ? 'Every answer was right.' : fixes.length === 1 ? 'There is one question to look at now.' : `There are ${fixes.length} questions to look at now, one at a time.`}</p>
+    ${mine().path === 'hard' ? '<p>The last ten were hard on purpose.</p>' : ''}<p>${fixes.length === 0 ? 'Every answer was right.' : fixes.length === 1 ? 'There is one question to look at now.' : `There are ${fixes.length} questions to look at now, one at a time.`}</p>
     ${fixes.length ? '<button class="go" data-do="fix">Look at them</button><button data-do="menu">Later</button>' : '<button class="go" data-do="menu">Finish</button>'}</section>`);
 }
 const partName = p => NAMED[p][2], tally = x => `${x.right} / ${x.of}`;
@@ -196,6 +196,7 @@ const where = list => list.length ? list.map(x => `${partName(x.part)}第 ${x.n 
 function scorePage(s, note) {
   return plain(`<button data-do="menu">返回</button><h1>第 ${s.seed} 份：${s.of} 题对了 ${s.right} 题</h1><p class="note">${note}</p>
     <div class="tables"><div><h2>每张卷</h2>${table(['卷', '答对', '用时'], s.parts.map(p => [partName(p.part), tally(p), `${p.minutes} 分钟`]))}
+    ${s.maths ? `<h2>数学难度分</h2><p>${s.maths.score} 分（满 100）</p>` : ''}
     <h2>每一档</h2>${table(['档', '答对'], s.levels.map(l => [`第 ${l.level} 档`, tally(l)]))}
     <h2>没做的</h2><p>${where(s.skipped)}</p><h2>超过 ${EXAM.MINUTES} 分钟以后做的</h2><p>${where(s.late)}</p></div>
     <div><h2>每一类</h2>${table(['类', '答对'], s.kinds.map(k => [`${partName(k.part)}：${k.name}`, tally(k)]))}</div></div>`);
@@ -203,8 +204,8 @@ function scorePage(s, note) {
 const SAY = { up: '进步', down: '退步', same: '差不多', few: '题太少，只列出来' };
 function comparePage(before, now) {
   const c = EXAM.compare(before, now), line = (name, x) => [name, `${x.before} / ${x.of}`, `${x.now} / ${x.of}`, `<span class="say ${x.say}">${SAY[x.say]}</span>`], head = ['', '上次', '这次', ''];
-  return plain(`<button data-do="menu">返回</button><h1>两次比较（编的答卷）</h1><p class="note">两次的题型和难度一样，题目不一样。差一两题多半是碰巧，所以差得够多才说进步或退步。</p>
-    <div class="tables"><div><h2>总分和每张卷</h2>${table(head, [line('总分', c.total), ...c.parts.map(p => line(partName(p.part), p))])}
+  return plain(`<button data-do="menu">返回</button><h1>两次比较（编的答卷）</h1><p class="note">语言和阅读两次的题型和难度一样，数学后 10 题看前 6 题的情况出，所以比难度分。差一两题多半是碰巧，所以差得够多才说进步或退步。</p>
+    <div class="tables"><div><h2>总分和每张卷</h2>${table(head, [...(c.maths ? [['数学难度分', c.maths.before, c.maths.now, `<span class="say ${c.maths.say}">${SAY[c.maths.say]}</span>`]] : []), line(c.maths ? '语言和阅读' : '总分', c.total), ...c.parts.map(p => line(partName(p.part), p))])}
     <h2>几类合起来看</h2>${table(head, c.areas.map(a => line(`${partName(a.part)}：${a.area}`, a)))}</div>
     <div><h2>每一类</h2>${table(head, c.kinds.map(k => line(`${partName(k.part)}：${k.name}`, k)))}</div></div>`);
 }
@@ -212,7 +213,9 @@ function comparePage(before, now) {
 function pretend(seed, good) {
   const s = EXAM.start(seed);
   for (const p of EXAM.PARTS) {
-    EXAM.paper(seed, p).forEach((x, i) => {
+    EXAM.PLAN[p].forEach((_, i) => {
+      if (p === 'maths' && i === EXAM.FIRST) EXAM.route(s);
+      const x = EXAM.questions(s, p)[i];
       if (i === EXAM.PLAN[p].length - 1) s.parts[p].seconds = EXAM.MINUTES * 60 + 70; // the last one comes after the time
       const { q } = x, ok = good(x, i), other = q.answer ? 0 : 1;
       if (ok === null) return;
@@ -251,6 +254,7 @@ function open(p) {
   if (mine().done) { view = 'done'; return; }
   if (!EXAM.fits(sheet, p)) EXAM.restart(sheet, p); // the questions are new, so the old answers do not belong to them
   const first = paper().findIndex((_, i) => !did(i));
+  if (p === 'maths' && first >= EXAM.FIRST) EXAM.route(sheet);
   n = Math.max(0, first); view = first < 0 ? 'list' : 'test';
 }
 app.addEventListener('click', e => {
@@ -266,7 +270,7 @@ app.addEventListener('click', e => {
   else if (action === 'moreAsk') return READING.turnPage(app.querySelector('.ask'));
   else if (action === 'more') { const pane = app.querySelector('.pane'); return atEnd(pane) ? pane.scrollTo({ top: 0, behavior: 'smooth' }) : pane.scrollBy({ top: pane.clientHeight * .8, behavior: 'smooth' }); }
   else if (action === 'back') n--;
-  else if (action === 'next') { if (n + 1 < paper().length) n++; else view = 'list'; }
+  else if (action === 'next') { if (part === 'maths' && n + 1 === EXAM.FIRST) EXAM.route(sheet); if (n + 1 < paper().length) n++; else view = 'list'; }
   else if (action === 'home') { goHome(); return; }
   else if (action === 'hand') { EXAM.handIn(sheet, part, today()); view = 'done'; }
   else if (action === 'fix') { view = 'fix'; n = fixes[0]; }

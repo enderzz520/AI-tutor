@@ -113,7 +113,8 @@ test('often wrong: Today is shorter, more than before is right, and the child ge
   const kid = how((i, rng, s) => learner(i, rng, s)), poor = how(share(.45)), half = how(share(.5)), well = how(share(.9));
   assert.ok(mean(kid.map(x => x.right)) >= .6, `${kid.map(x => x.right)}`);
   assert.ok(mean(kid.map(x => x.known)) >= 40, `${kid.map(x => x.known)}`);
-  for (const x of [...poor, ...half]) assert.ok(x.known >= 4 && x.long < mean(well.map(w => w.long)) - 2, `${x.known} known, ${x.long} minutes`);
+  for (const list of [poor, half]) assert.ok(mean(list.map(x => x.known)) >= 6, `${list.map(x => x.known)}`); // about 10 on average, but for one child it can be 3 or 18: the answers are only chance
+  for (const x of [...poor, ...half]) assert.ok(x.long < mean(well.map(w => w.long)) - 2, `${x.long} minutes`);
 });
 test('wrong twice on the easiest level: what it needs first is asked, and it waits for that', () => {
   const s = begun(), id = T.MADE.find(id => C.INDEX.byId[id]?.level === 2 && M_NEEDS(id).length && M_NEEDS(id).every(i => T.MADE.includes(i))), first = M_NEEDS(id);

@@ -17,7 +17,7 @@ const REPORT = (() => {
   const OTHERS = { hear: '听故事', sounds: '看词读音、音的写法', word: '拼写', dict: '听写整句', think: '思考题', quick: '快算', lesson: '小课', write: '写作小练习' };
   const otherOf = kind => ({ which: 'sounds', build: 'sounds', decode: 'sounds' })[kind] ?? (Object.hasOwn(OTHERS, kind) ? kind : null);
   const isKept = topic => topic === 'challenge' || Object.hasOwn(OTHERS, topic) || Object.hasOwn(POINT_WORDS, topic);
-  const number = (q, x) => q.dial !== undefined ? PICTURES.TOOLS.digital(x) : q.unit === '$' ? `$${x}` : [x, q.unit].filter(p => p || p === 0).join(' ');
+  const number = (q, x) => q.dial !== undefined ? PICTURES.TOOLS.digital(x) : q.unit === '$' ? `$${x}` : [x, q.unit && PICTURES.unitOf(q.unit, x)].filter(p => p || p === 0).join(' ');
   // The maths questions that are answered with cards or steps, see maths-forms.js. Their answer is a number that says nothing to a grown-up.
   function formMiss(q) {
     const { on, digits } = MATHS_FORMS, card = c => plain(q.cards[c - 1]?.t ?? '（空）'), step = ([l, w]) => `第 ${l} 步：${plain(q.whys[w - 1] ?? '')}`;
