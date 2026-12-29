@@ -1282,7 +1282,7 @@ function importBackup(text, lost = null) {
   const cells = (name, x, key, clean) => !lost ? Object.fromEntries(Object.entries(obj(x)).map(([k, r]) => [key(k), clean(obj(r), k)])) : !isObj(x) ? field(name, () => need(false), {}) : Object.fromEntries(Object.entries(x).flatMap(([k, r]) => field(name, () => [[key(k), clean(obj(r), k)]], [])));
   const from = ids => k => id(k, ids);
   const topicId = x => { need(typeof x === 'string' && /^mt_[\w-]+$/.test(x)); return x; };
-  const review = r => ({ stage: int(r.stage, 0, KNOWN), due: date(r.due), ...(r.guess === undefined ? {} : { guess: bool(r.guess) }) }); // guess: newer
+  const review = r => ({ stage: int(r.stage, 0, KNOWN), due: date(r.due), ...(r.guess === undefined ? {} : { guess: bool(r.guess) }), ...(r.far === undefined ? {} : { far: int(r.far, 1, FAR.length - 1) }) }); // guess, far: newer
 
   const place = x => int(x, 0, 99), TEXT_IDS = Object.keys(TEXTS);
   const readingNow = x => {
@@ -1349,6 +1349,7 @@ function importBackup(text, lost = null) {
       if (e.think !== undefined) entry.think = { id: id(obj(e.think).id, THINK_IDS), ok: bool(e.think.ok) };
       if (e.dict !== undefined) { entry.dict = { id: id(obj(e.dict).id, SENTENCE_IDS), marks: list(e.dict.marks, bool) }; need(entry.dict.marks.length === 3); }
       if (e.wrong !== undefined) entry.wrong = list(e.wrong, topicId);
+      if (e.good !== undefined) entry.good = list(e.good, topicId); // newer
       if (e.fresh !== undefined) { need(Array.isArray(e.fresh) && e.fresh.length <= 3); entry.fresh = list(e.fresh, f => ({ kind: match(obj(f).kind, /^(math|think|made|language)$/), id: match(f.id, /^[A-Za-z0-9_-]{1,40}$/), ok: bool(f.ok) })); }
       if (e.sums !== undefined) entry.sums = list(e.sums, x => id(x, SKILL_IDS)); // newer
       if (e.of !== undefined) { entry.of = int(e.of, 1, 999); entry.right = int(e.right, 0, e.of); } // newer: questions, and right on the first try
