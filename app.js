@@ -476,6 +476,7 @@ const actions = {
   drawing() { current().hinted = true; },
   unsure() { current().unsure = true; finish(false); },
   next() { if (!tellFirst(current())) advance(); },
+  another() { if (!tellFirst(current())) { advance(); actions.start({ door: 'reading' }); } }, // the next text, straight after this one
   weekGo() { current().week.seen = true; },
   redo() {
     const { items, pos } = state.session, q = MATHS_AGAIN[items[pos].again && !items[pos].other ? 'other' : 'next'](items[pos], items);
