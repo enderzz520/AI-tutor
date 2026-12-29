@@ -1,27 +1,28 @@
-// Ten quick sums: only what the child knows already. No clock on the screen, no hurry. At the end the two that took longest come once more.
+// Ten quick sums, on most days: what makes ten, and what the child knows already. No clock on the screen, no hurry. At the end the two that took longest come once more.
 // The one number that is kept is how many were right straight away. It is compared with the last time, and only said when it is not less.
 //
 // FOR THE PAGE THAT PLANS THE DAY (Today):
-//   const q = QUICK_SUMS.item(state, rng);   null: too little is known yet. Otherwise one question for session.items; it works there like any other.
+//   const q = QUICK_SUMS.item(state, rng);   one question for session.items; it works there like any other.
 //   QUICK_SUMS.forToday(state, today, rng)   the same, and null when it was done today already.
 //   It takes QUICK_SUMS.SECONDS; estimate() in core.js knows it. It changes no other record (extra). Behind the door Picture maths it comes first (startSession).
 // The record is state.quick: { date, knew, hard: [[skill, sum]] }. Older records do not have it.
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./questions.js'));
 const QUICK_SUMS = (() => {
   const SECONDS = 100, OF = 10, FAST = 8000; // straight away: right at once within 8 seconds, with the typing
-  const FROM = ['within10', 'add20', 'sub20', 'twos', 'times5and10', 'times3and4', 'times6to9'], SUM = /^(\d{1,2}) ([+−×]) (\d{1,2}) = \?$/;
+  const FROM = ['tens', 'within10', 'add20', 'sub20', 'twos', 'times5and10', 'times3and4', 'times6to9'], SUM = /^(\d{1,2}) ([+−×]) (?:(\d{1,2}) = \?|\? = 10)$/;
   const known = (state, id) => state.math[id]?.stage >= 2; // right on two days, or found at the start
-  const answer = text => { const [, a, sign, b] = text.match(SUM); return sign === '+' ? +a + +b : sign === '−' ? a - b : a * b; };
+  const answer = text => { const [, a, sign, b] = text.match(SUM); return b === undefined ? 10 - a : sign === '+' ? +a + +b : sign === '−' ? a - b : a * b; };
+
+  const makeTen = rng => ({ text: `${PICTURES.TOOLS.int(rng, 1, 9)} + ? = 10` });
 
   function item(state, rng = Math.random) {
-    const all = FROM.filter(id => known(state, id)), ids = all.length > 1 ? all.filter(id => id !== 'within10') : all, // sums below 10 only while nothing harder is known
+    const more = FROM.slice(2).filter(id => known(state, id)), ids = ['tens', ...(more.length ? more : ['within10'])], // sums below 10 only while nothing harder is known
       sums = (state.quick?.hard ?? []).filter(([id]) => ids.includes(id)); // the two of last time are in it again
-    if (!ids.length) return null;
     for (let i = 0; sums.length < OF && i < 200; i++) {
-      const id = ids.at(-1 - i % ids.length), { text } = SKILLS.find(s => s.id === id).make(rng); // what was learned last comes first
+      const id = ids.at(-1 - i % ids.length), { text } = id === 'tens' ? makeTen(rng) : SKILLS.find(s => s.id === id).make(rng); // what was learned last comes first
       if (SUM.test(text) && !sums.some(s => s[1] === text)) sums.push([id, text]);
     }
-    return sums.length < OF ? null : { kind: 'quick', id: 'quick', extra: true, sums: sums.map(s => [rng(), s]).sort((a, b) => a[0] - b[0]).map(x => x[1]), got: [] };
+    return { kind: 'quick', id: 'quick', extra: true, sums: sums.map(s => [rng(), s]).sort((a, b) => a[0] - b[0]).map(x => x[1]), got: [] };
   }
   const forToday = (state, today, rng) => state.quick?.date === today ? null : item(state, rng);
 
@@ -38,7 +39,7 @@ const QUICK_SUMS = (() => {
   function finish(state, q, today) {
     const knew = q.got.filter(([ok, ms]) => ok && ms < FAST).length, last = state.quick?.knew;
     q.ok = true;
-    q.says = knew < 3 ? 'You did all ten, and two of them twice.' : `You knew ${knew} of the ${OF} straight away.${last === undefined || last > knew ? '' : last === knew ? ' Last time it was the same.' : ` Last time it was ${last}.`}`;
+    q.says = knew < 3 ? 'You did all ten, and two of them twice.' : `You knew ${knew} of the ${OF} straight away.${last === undefined || last > knew ? '' : last === knew ? ' Last time it was the same.' : ` That is ${knew - last} more than last time.`}`;
     state.quick = { date: today, knew, hard: q.twice.map(i => q.sums[i]) };
   }
   // From a backup: what is not right is left out

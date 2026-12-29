@@ -1,7 +1,7 @@
 // The maths questions of one sitting, all together: no template comes twice, at least half of them ask the child to write a number,
 // and now and then three of them are about one table or graph (maths-sets.js). startSession in core.js calls tidy() at the end.
 // Only maths changes. What is due today stays: the same points, at the same level.
-if (typeof module !== 'undefined') Object.assign(globalThis, { PICTURES: require('./pictures.js'), MATHS_SETS: require('./maths-sets.js') });
+if (typeof module !== 'undefined') Object.assign(globalThis, { PICTURES: require('./pictures.js'), MATHS_SETS: require('./maths-sets.js'), MATHS_STORIES: require('./maths-stories.js') });
 const MATHS_SITTING = (() => {
   const KINDS = new Set(['made', 'think', 'challenge']), SAME = .75, SETS_SHARE = .5; // of the sittings may have three questions about one picture
   // Bare sums come in twos on purpose, so they are left out here
@@ -18,7 +18,7 @@ const MATHS_SITTING = (() => {
 
   // ---------- Templates ----------
   // The words of a question without names, numbers and signs. Two questions have the same template when most words are the same: only names, numbers or things differ.
-  const words = q => q.text.replace(/<[^>]*>|\*/g, '').replace(new RegExp(`\\b(${PICTURES.TOOLS.NAMES.join('|')})\\b`, 'g'), 'N').toLowerCase().match(/[a-z]+|\?|[+−×÷]/g) ?? [];
+  const words = q => q.text.replace(/<[^>]*>|\*/g, '').replace(new RegExp(`\\b(${MATHS_STORIES.PEOPLE.join('|')})\\b`, 'g'), 'N').toLowerCase().match(/[a-z]+|\?|[+−×÷]/g) ?? [];
   function sameTemplate(a, b) {
     const x = words(a), left = words(b), all = x.length + left.length;
     let same = 0;
@@ -33,10 +33,10 @@ const MATHS_SITTING = (() => {
   function asked(state, { id, text, check }, today) { (state.ways ??= {})[id] = [...lately(state, id, today), { date: today, text: template({ text }), ...(check && { check }) }].slice(-MOST); }
   // Another child has an answer: is it right, or is it more or less? It works for every question with one number as its answer
   function checkIt(made, rng) {
-    const q = made && asNumber(made), { int, oneOf, NAMES } = PICTURES.TOOLS;
+    const q = made && asNumber(made), { int, oneOf } = PICTURES.TOOLS;
     if (!q || q.form || q.dial !== undefined || !Number.isInteger(q.answer) || !/\?$/.test(q.text)) return null;
     const { traps = [], unit, answer, explain, steps, ...rest } = q, side = int(rng, -1, 1), near = traps.map(t => t[0]).filter(n => Math.sign(n - answer) === side), off = answer < 20 ? int(rng, 1, 2) : oneOf(rng, [1, 2, 10]);
-    const said = side ? near.length ? oneOf(rng, near) : answer + side * off : answer, name = oneOf(rng, NAMES.filter(n => !q.text.includes(n))), amount = n => unit === '$' ? `$${n}` : unit === 'c' ? `${n}c` : unit ? `${n} ${PICTURES.unitOf(unit, n)}` : `${n}`;
+    const said = side ? near.length ? oneOf(rng, near) : answer + side * off : answer, name = oneOf(rng, MATHS_STORIES.PEOPLE.filter(n => !q.text.includes(n))), amount = n => unit === '$' ? `$${n}` : unit === 'c' ? `${n}c` : unit ? `${n} ${PICTURES.unitOf(unit, n)}` : `${n}`;
     if (said < 0) return null;
     const compare = `Work it out yourself first. Then compare your number with ${said}.`, texts = ['Yes, that is right.', 'No, the right answer is more.', 'No, the right answer is less.'], at = side === 0 ? 0 : side < 0 ? 1 : 2;
     return { ...rest, check: true, text: `${q.text} ${name} says ${amount(said)}. Is that right?`, choices: texts.map((text, i) => i === at ? { text } : { text, why: compare }), answer: at, explain,
@@ -125,7 +125,7 @@ const MATHS_SITTING = (() => {
   const extraSum = (id, rng) => ({ kind: 'math', id, extra: true, ...SKILLS.find(s => s.id === id).make(rng) });
   function addSums(state, items, rng) {
     const door = state.session.door === 'maths', maths = () => items.filter(i => real(i) || i.kind === 'math' && !i.example), made = () => items.filter(i => i.kind === 'made' && !i.example);
-    const known = canDo(state, items);
+    const known = canDo(state, items), quick = !door && items.some(i => i.kind === 'quick') ? 4 : 0; // the ten quick sums are typed too: they stand for the four that Today would add
     // No room for one more: an extra choice goes, or behind the door one that can wait or is new, then any other (Today asks it), or a word on a reading day
     const give = () => {
       const out = i => !typed(i) && i.kind === 'made' && !i.example && !i.set, spare = door || made().length > 2;
@@ -134,7 +134,7 @@ const MATHS_SITTING = (() => {
       if (x) items.splice(at - n, 1 + n);
       return x;
     };
-    while (known.length && (door || items.filter(i => i.extra).length < 4) && (maths().filter(typed).length * 2 < maths().length || door && maths().length < 5)) {
+    while (known.length && (door || items.filter(i => i.extra).length < 4) && ((maths().filter(typed).length + quick) * 2 < maths().length + quick || door && maths().length < 5)) {
       const sum = extraSum(known.pop(), rng);
       if (items.some(i => i.text === sum.text)) continue;
       while (!room(state, items, [sum]) || door && maths().length > 5) if (!give()) return;
