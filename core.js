@@ -1169,6 +1169,7 @@ function cleanMore(m) {
   if (int(m?.fixed, 99)) out.fixed = m.fixed; // newer
   for (const k of ['quick', 'read']) if (m?.[k] === true) out[k] = true; // newer. read: a grown-up heard it
   if (Number.isFinite(m?.spent) && m.spent >= 0 && m.spent <= 86400) out.spent = m.spent; // newer: seconds on the short clock
+  if (isObj(m?.move) && ['why', 'detail', 'open', 'verb'].includes(m.move.id)) out.move = { id: m.move.id, ...(int(m.move.seen, 2) && { seen: m.move.seen }) }; // newer: the one thing this text gets better at, and what a grown-up said about it
   if (text(m?.copy, 900)) out.copy = m.copy; // newer: three sentences from the paper, typed
   if (Array.isArray(m?.skip)) out.skip = m.skip.filter(x => text(x, 100)).slice(0, 50);
   if (isObj(marks)) out.marks = Object.fromEntries(Object.entries(marks).filter(([k, x]) => /^[a-z]{1,20}$/.test(k) && int(x, 2)).slice(0, 20));
