@@ -92,6 +92,10 @@ Listen and write 里先选一样：写词、听故事、Read aloud、Read words�
 - `language-2.js`、`language-data-2.js`：语言题的另外 9 类，和前 8 类一起进 Language 门和 Today：撇号、完整句子和断句、列举的逗号、引号、连词、a/an 和 each/some、读音相同的词、比较的词、不规则复数。撇号和引号没有第 1 档
 - `language-3.js`、`language-data-3.js`：词汇题 8 类，也进 Language 门和 Today：意思相近、意思相反、词头和词尾、两个词合成一个、一个词两个意思、看上下文猜词、程度不同的词、按字母排先后。每个错项写着错在哪
 - `language-4.js`、`language-data-4.js`：考试常考的语言题 5 类，每类 3 档，也进 Language 门和 Today：谁的东西（所有格撇号）、时态前后一致、复合句和句中逗号、代词指谁、一段话里改错
+- `language-5.js`、`language-data-5.js`：考卷里常见的 4 种问法，每种 3 档，也进 Language 门和 Today：一句话标出三处找错的那处、标点该放在哪里、一个词同时放进两句话、哪个词最准（walked、crept、marched）
+- `language-try.js`：语言题第一次做错，先给一条针对这个错的提示，不说答案，再试一次。只有两个选项的题、改错的短文、小考和找起点没有第二次。记录只看第一次
+- `language-mix.js`：Language 门每次拼写、语法或标点、词汇三样都有；「一段话里改错」每周至少一次，门里和 Today 一起算
+- `keyboard.js`：拼写、语言题和小考共用的字母键，按真键盘排（QWERTY）
 - `language-fix.js`：「一段话里改错」的界面：点出错的词，再从四个里选对的。点错最多一次还算对
 - `language-more.js`、`language-more-2.js`、`language-more-3.js`：最常考的 10 类补的句子和第 4 档。小考不载入这三个文件，所以做到一半的小考不受影响
 - `language-words.js`、`language-texts.js`：再补的词汇题和「一段话里改错」的短文（信、通知、日记、说明、故事）。词汇 7 类每档至少 60 题，改错每档至少 30 段，撇号和引号各有两三句的小段落

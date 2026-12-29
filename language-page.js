@@ -1,6 +1,6 @@
-// The sample page for language.js, language-2.js, language-3.js and language-4.js. Nothing is saved, and no other page links here.
+// The sample page for language.js, language-2.js, language-3.js, language-4.js and language-5.js. Nothing is saved, and no other page links here.
 const app = document.getElementById('app');
-const KINDS = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS, ...LANGUAGE_4.KINDS];
+const KINDS = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS, ...LANGUAGE_4.KINDS, ...LANGUAGE_5.KINDS];
 const LEVELS = ['Year 2 开头', 'Year 2 末', 'Year 3', '比 Year 3 难'];
 const HERO = '<img class="hero" src="art/hero-smarthog.webp" alt="" draggable="false">';
 // The small sample on each card
@@ -11,6 +11,7 @@ const CARDS = {
   art: '<b>an</b> egg', homo: '<b>hear</b><br><b>here</b>', comp: 'big<br>big<b>ger</b>', plural: 'one foot<br>two <b>feet</b>',
   same: 'big<br><b>large</b>', opposite: 'hot<br><b>cold</b>', parts: '<b>un</b>zip', compound: 'rain<b>+</b>coat', meanings: '<b>bat</b><br>and <b>bat</b>', context: 'What is a <b>vessel</b>?', shades: 'warm<br>hot<br><b>boiling</b>', abc: '<b>a</b>nt <b>b</b>ee <b>c</b>at',
   owner: 'two cats<b>’</b> bowls', tense: 'He sat and <b>ate</b>', complex: '<b>until</b> or <b>unless</b>', refer: 'Who is <b>it</b>?', fix: '<s>becos</s> <s>tom</s> <s>runned</s>',
+  spot: '<u>he</u> <u>runned</u> <u>home</u>', where: 'It rained<b>.</b> We ran', both: '<b>ring</b> the bell<br>a gold <b>ring</b>', exact: 'walked<br><b>crept</b>',
 };
 // stage: ask, then write and compare for spelling, then done
 let kind = null, level = 1, q = null, picked = null, stage = 'ask';
@@ -65,6 +66,7 @@ function sentence() {
     });
     return `<p class="paper ${q.tap && stage === 'ask' ? 'words' : ''}">${words.join(' ')}</p>`;
   }
+  if (q.inside || q.two) return LANGUAGE_5.sentence(q, button, picked, stage !== 'ask');
   const word = stage === 'ask' ? picked === null ? '' : q.choices[picked].text : `<b>${q.choices[q.answer].text}</b>`;
   return `<p class="paper">${q.sentence.replace(/(\S*)___(\S*)/, `<span>$1<span class="slot">${word}</span>$2</span>`).replace(/\*(\w+)/, stage === 'ask' ? '<u>$1</u>' : `<u>$1</u> <b>(${q.choices[q.answer].text})</b>`)}</p>`;
 }
@@ -73,7 +75,7 @@ function verdict() {
   const mine = q.choices[picked], answer = q.choices[q.answer], name = c => c.name ? `the ${c.name}` : `“${c.text}”`;
   if (right()) return say(true, 'Yes, that is right.');
   if (!q.sentence) return say(false, 'Not that one.') + `<p class="slip">${mine.slip}</p>`;
-  return say(false, `You chose ${name(mine)}. The answer is ${name(answer)}.`) + (mine.slip ? `<p class="slip">${mine.slip}</p>` : '');
+  return say(false, q.inside?.told ?? `You chose ${name(mine)}. The answer is ${name(answer)}.`) + (mine.slip ? `<p class="slip">${mine.slip}</p>` : '');
 }
 const why = () => `<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul>`;
 function question() {
@@ -86,7 +88,7 @@ function question() {
   const lines = !q.sentence, check = `<button class="go" data-do="check" ${picked === null ? 'disabled' : ''}>Check</button>`;
   const next = '<button class="go" data-do="next">Next</button>';
   let ask = q.text, act, pad = '';
-  if (stage === 'ask') act = q.tap || lines ? `<div class="tip">${HERO}<p>${q.tap ? 'Tap a word.' : 'Tap a sentence.'}</p></div>${check}` : `<div class="options">${q.choices.map(button).join('')}</div>${check}`;
+  if (stage === 'ask') act = q.tap || q.inside || lines ? `<div class="tip">${HERO}<p>${q.inside?.tip ?? (q.tap ? 'Tap a word.' : 'Tap a sentence.')}</p></div>${check}` : `<div class="options">${q.choices.map(button).join('')}</div>${check}`;
   else if (stage === 'done') act = `<div role="status">${verdict()}${why()}</div>${next}`;
   else {
     const found = !q.tap ? '' : right() ? say(true, 'Yes, you found it.') : say(false, `“${q.choices[picked].text}” is right. The wrong word is “${q.choices[q.answer].text}”.`);

@@ -217,8 +217,7 @@ function weeks(p, seed, week = 7, right = share(p)) {
 test('every week: writing two or three times, a story, reading aloud, and nothing is longer than 20 minutes', () => {
   for (const week of [7, 5]) for (const p of [1, .8, .45]) for (const seed of [1, 2]) {
     const { n, all } = weeks(p, seed, week), says = `${week} days, ${p}, seed ${seed}: ${JSON.stringify(n)}`;
-    assert.ok(n.writing >= (week < 7 ? 1.8 : 1.9) && // on five days a week, the week that a text like in a test waits costs more
-       n.writing <= 3 && n.hear >= 1 && n.aloud >= 1, says);
+    assert.ok(n.writing >= 1.9 && n.writing <= 3 && n.hear >= 1 && n.aloud >= 1, says);
     for (const { items, old } of all) {
       const calm = items.filter(i => i.calm);
       assert.ok(calm.length <= 1 && (!calm.length || items.at(-1) === calm[0]), 'one of them, at the end');
@@ -266,9 +265,10 @@ test('reading words comes more often for a child who is not sure of the sounds',
 });
 test('challenge questions: one a day at most for a child who is mostly right, one or two a week for one who is catching up', () => {
   // Round four: two a day took a fifth of all the time. Now one challenge or thinking question on about half of the days. It makes room when a long text, reading aloud, writing or something due fills the day
+  // 25 % of the days or more have a challenge question. It was 30 % until the text with mistakes of every week came (language-mix.js), as long as one of them
   for (const seed of [1, 2]) {
     const able = weeks(1, seed).all, of = kind => able.map(x => x.items.filter(i => i.kind === kind).length), puzzles = of('challenge'), hard = able.filter(x => x.items.some(i => ['challenge', 'think'].includes(i.kind))).length;
-    assert.ok(Math.max(...puzzles) === 1 && puzzles.filter(Boolean).length >= able.length * .3 && hard >= able.length * .45, `${puzzles}, ${hard} of ${able.length}`);
+    assert.ok(Math.max(...puzzles) === 1 && puzzles.filter(Boolean).length >= able.length * .25 && hard >= able.length * .45, `${puzzles}, ${hard} of ${able.length}`);
   }
   for (const [p, right] of [[.45], [0, (i, rng) => rng() < (['math', 'made', 'think', 'challenge'].includes(i.kind) ? .35 : .97)]]) {
     const { n } = weeks(p, 2, 7, right);

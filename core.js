@@ -58,7 +58,7 @@ const START_WORDS = 4; // on each day of "where to start", at the end, two for e
 const WARM_UP = 2; // sums anyone can do, before the first question of all
 const TUNE = 5; // the levels found there move faster in this many practices afterwards
 const GOOD_TEXT = 0.8, HARD_TEXT = 0.5; // right on the first try. When the level goes up or down: textLevel(). Level 4 opens only that way: where to start ends at 3
-const REMEMBER = 40; // sentences of the English questions that do not come again soon
+const REMEMBER = 240; // two months of sentences of the English questions that do not come again soon
 
 const newState = () => ({
   v: 2,
@@ -140,6 +140,7 @@ function teachMissed({ items }, rng) {
 function recordPlacement(state, item, today) {
   const p = state.placement, last = state.session.items.filter(i => !i.easy).slice(-3);
   if (last.length > 2 && last.every(i => i.unsure)) state.session.low = true;
+  if (item.kind === 'language') state.said = [...state.said, ...item.keys].slice(-REMEMBER); // or the first practice asks the same sentence again
   if (item.line && item.easier && item.ok) return; // level 2 of this line comes next, and then the line is done
   if (item.line) {
     const line = p.lines[item.line] ??= { got: [], level: 1, run: 0, example: false };
@@ -805,7 +806,8 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   drop(i => i === third || i.example && items[items.indexOf(i) + 1] === third);
   // What was right before goes first, then what is new, then what was wrong
   const again = i => i.id === chosen.must ? 0 : state.topics[i.id]?.stage > 0 || i.fill ? 2 : state.topics[i.id] ? 0 : 1;
-  const few = (kind, n) => { for (const x of real(kind).sort((a, b) => again(a) - again(b)).slice(n).reverse()) drop(i => i === x || i.example && items[items.indexOf(i) + 1] === x); };
+  // The text of the week (language-mix.js) is not counted: it stays next to them
+  const few = (kind, n) => { for (const x of real(kind).filter(i => !i.weekly || !n).sort((a, b) => again(a) - again(b)).slice(n).reverse()) drop(i => i === x || i.example && items[items.indexOf(i) + 1] === x); };
   const [thought] = real('think');
   drop(i => i.example && i.kind === 'think');
   drop(i => i.kind === 'math' && i.fill && i.id !== chosen.must);
@@ -825,7 +827,7 @@ function startSession(state, today, rng = Math.random, door = 'today') {
   if (quiet) items.push(quiet.item);
   LANGUAGE_TYPE.writeSome(items); // two English questions with something to write, not only to choose
   // There are only three of them now. When two cannot be written: other sentences about the same points
-  const chosenOnes = () => items.filter(i => i.kind === 'language' && !i.example && !i.type && !i.write), written = () => items.filter(i => i.kind === 'language' && !i.example && (i.type || i.write)).length;
+  const chosenOnes = () => items.filter(i => i.kind === 'language' && !i.example && !i.type && !i.write && !i.weekly), written = () => items.filter(i => i.kind === 'language' && !i.example && (i.type || i.write)).length;
   for (let n = 0; n < 9 && day && written() < 2 && chosenOnes().length; n++) {
     const old = chosenOnes()[n % chosenOnes().length], q = makeLanguage(old.id, old.level, rng, new Set([...items.flatMap(i => i.keys ?? []), ...dictated(chosen), ...state.said]), chosen.word.map(w => w.id));
     if (!q) continue;
@@ -857,18 +859,18 @@ const dictated = ({ word, dict }) => [...word.map(w => WORDS[w.id]), ...(dict ? 
 
 // Questions about English. No sentence comes twice in a day, not in the dictation either, and the last ones wait a while.
 function addSentences(state, items, chosen, size, rng, levelFor) {
-  const topics = [...chosen.language], spoken = chosen.word.map(w => w.id), today = dictated(chosen);
+  const topics = LANGUAGE_MIX.mix(state, chosen, size, state.session.date, state.session.door, addDays), spoken = chosen.word.map(w => w.id), today = dictated(chosen);
   const twice = topics.filter(t => !chosen.stuck.has(t.id)); // what is stuck comes once
   for (let i = 0; topics.length && topics.length < size; i++) topics.push({ id: (twice.length ? twice : topics)[i % (twice.length || topics.length)].id, fill: true });
   const echo = new Set(state.echo || []);
   let said = state.said;
-  for (const { id, fill } of topics) {
+  for (const { id, fill, weekly } of topics) {
     const level = levelFor({ kind: 'language', id }), prior = said.filter(k => !echo.has(k));
     // The extra question's sentences are kept out of this draw. A later one, from its own numbers, takes their place.
     let q = makeLanguage(id, level, rng, new Set([...today, ...prior]), spoken) ?? makeLanguage(id, level, rng, new Set(today), spoken);
     if (q?.keys?.some(k => echo.has(k))) q = otherSentence(id, level, q, new Set([...today, ...said]), spoken) || q;
     if (!q) continue;
-    items.push({ kind: 'language', id, fill, ...(!state.topics[id] && chosen.sure(id) && !items.some(i => i.id === id) ? { confirm: true } : {}), ...q });
+    items.push({ kind: 'language', id, fill, ...(weekly && { weekly }), ...(!state.topics[id] && chosen.sure(id) && !items.some(i => i.id === id) ? { confirm: true } : {}), ...q });
     today.push(...q.keys);
     said = [...said, ...q.keys].slice(-REMEMBER);
   }

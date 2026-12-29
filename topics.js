@@ -1,15 +1,15 @@
 // Which knowledge point (mt_…, see data/map.js) every kind of question belongs to. This is the only place that says so.
 // One main knowledge point each. null: nothing on the map fits, so it is practised in list order and does not show on the map.
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), LANGUAGE_4: require('./language-4.js'), ESTIMATE: require('./estimate.js'), MATHS_2: require('./maths-2.js'), MATHS_3: require('./maths-3.js'), MATHS_4: require('./maths-4.js'), MATHS_MORE: require('./maths-more.js'), MATHS_WAYS: require('./maths-ways.js'), MATHS_FORMS: require('./maths-forms.js') });
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), LANGUAGE_4: require('./language-4.js'), LANGUAGE_5: require('./language-5.js'), ESTIMATE: require('./estimate.js'), MATHS_2: require('./maths-2.js'), MATHS_3: require('./maths-3.js'), MATHS_4: require('./maths-4.js'), MATHS_MORE: require('./maths-more.js'), MATHS_WAYS: require('./maths-ways.js'), MATHS_FORMS: require('./maths-forms.js') });
 if (typeof module !== 'undefined') for (const n of ['', '-2', '-3']) require(`./language-more${n}.js`); // they add to the lists of language.js, language-2.js and language-3.js
-if (typeof module !== 'undefined') { for (const n of ['words', 'texts', 'why']) require(`./language-${n}.js`); globalThis.LANGUAGE_TYPE = require('./language-type.js'); } // more words and texts, what to say about each wrong choice, and typed answers (core.js uses these)
+if (typeof module !== 'undefined') { for (const n of ['words', 'texts', 'why']) require(`./language-${n}.js`); Object.assign(globalThis, { LANGUAGE_TYPE: require('./language-type.js'), LANGUAGE_MIX: require('./language-mix.js') }); } // more words and texts, what to say about each wrong choice, and typed answers (core.js uses these)
 
 // ---------- Question makers that carry their own knowledge points ----------
 // Each entry is { id, name, topics, make(rng, level) } and each question says its own topic, as in pictures.js.
 // To add more: load the file in index.html and map.html, require it above, and add its KINDS here.
 // MATHS_WAYS.wrap: more directions to ask (maths-ways.js). MATHS_FORMS.wrap: some kinds can also be answered in another way (maths-forms.js).
 const MAKERS = MATHS_FORMS.wrap(MATHS_WAYS.wrap([...PICTURES.KINDS, ...ESTIMATE.KINDS, ...MATHS_3.KINDS, ...MATHS_2.KINDS, ...MATHS_4.KINDS, ...MATHS_MORE.KINDS]));
-// The English questions of language.js, language-2.js, language-3.js and language-4.js, the challenge questions and the short texts of reading.js load after the start page, so what the rules need to know about them
+// The English questions of language.js and language-2.js to language-5.js, the challenge questions and the short texts of reading.js load after the start page, so what the rules need to know about them
 // is written here too (test/practice.test.js compares the two).
 const [SPEECH, COMPARING, SAME, ABC, NEAREST, FIXING] = ['mt_own_speech', 'mt_own_comparing', 'mt_own_same', 'mt_own_abc', 'mt_own_nearest', 'mt_own_fixing']; // not on the map, so they have an id of our own. In language-2.js, language-3.js and language-4.js their topic is null
 const LANGUAGE_KINDS = [
@@ -26,7 +26,7 @@ const LANGUAGE_KINDS = [
   ['list', '列举的逗号', ['mt_ntqNLHsj5n']],
   ['speech', '引号', [SPEECH]],
   ['conj', '连词', ['mt_YXVQaufkKO', 'mt_wq-1OJ_8s5', 'mt_B8JOz79O6t']],
-  ['art', 'a、an、each、some', ['mt_RioBUxHz1X']],
+  ['art', '名词前的小词（a、this、each、many）', ['mt_RioBUxHz1X']],
   ['homo', '读音相同的词', ['mt_37QCuGOxFe']],
   ['comp', '比较的词', [COMPARING]],
   ['plural', '不规则复数', ['mt_nFBLNoChD0']],
@@ -43,7 +43,11 @@ const LANGUAGE_KINDS = [
   ['complex', '复合句和句中逗号', ['mt_wq-1OJ_8s5']],
   ['refer', '代词指的是谁', ['mt_9yFAtUkoYr']],
   ['fix', '一段话改错', [FIXING]],
-].map(([id, name, topics]) => ({ id, name, topics, make: (rng, level) => { const q = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS, ...LANGUAGE_4.KINDS].find(k => k.id === id).make(rng, level); return { ...q, topic: q.topic ?? topics[0] }; } }));
+  ['spot', '三处里找错', ['mt_enj1sMcfOT', 'mt_p_jxNLdus4', 'mt_uM6q_KBWKy', 'mt_u7Jxjjatkh', 'mt_u1-UfD0rTH', 'mt_IntmJBg4VQ', 'mt_sZXPK1FnRB', 'mt_37QCuGOxFe', 'mt_mKAZTqItRG', 'mt_Of-WsrRQ8B', COMPARING]],
+  ['where', '标点放哪里', ['mt_wtbCz5hBdw', 'mt_ntqNLHsj5n', SPEECH, 'mt_wq-1OJ_8s5']],
+  ['both', '一个词放进两句', ['mt__3hJj0H4HF']],
+  ['exact', '最准的词', ['mt_VLu59hpQ4T']],
+].map(([id, name, topics]) => ({ id, name, topics, make: (rng, level, topic) => { const q = [...LANGUAGE.KINDS, ...LANGUAGE_2.KINDS, ...LANGUAGE_3.KINDS, ...LANGUAGE_4.KINDS, ...LANGUAGE_5.KINDS].find(k => k.id === id).make(rng, level, topic); return { ...q, topic: q.topic ?? topics[0] }; } }));
 // The kinds that have a level 4, harder than Year 3, and the points it asks about. All other questions stop at level 3.
 const LEVEL_4 = { spfind: ['mt_p_jxNLdus4', 'mt_FYK8m6eHQm', 'mt_Jq0MjURrRC'], verb: ['mt_u7Jxjjatkh', 'mt_Of-WsrRQ8B'], end: ['mt_u1-UfD0rTH'], cap: ['mt_uM6q_KBWKy'], apos: ['mt_mKAZTqItRG', 'mt_HdI1y5KsBl'],
   sent: ['mt_wtbCz5hBdw'], speech: [SPEECH], conj: ['mt_wq-1OJ_8s5', 'mt_B8JOz79O6t'], homo: ['mt_37QCuGOxFe'], context: ['mt_6-MYToNZ39'] };
@@ -324,7 +328,7 @@ function makeQuestion(topic, level, rng, noteMiss = true) {
 function makeLanguage(topic, level, rng, banned, spoken = []) {
   const kinds = LANGUAGE_KINDS.filter(k => k.topics.includes(topic));
   for (const l of [level, level - 1, level + 1, level - 2, level + 2, level - 3].filter(l => l >= 1 && l <= topLevel(topic))) for (let i = 0; i < 150; i++) {
-    const own = l === 4 ? kinds.filter(k => LEVEL_4[k.id]?.includes(topic)) : kinds, { id, make } = own[Math.floor(rng() * own.length)], q = make(rng, l);
+    const own = l === 4 ? kinds.filter(k => LEVEL_4[k.id]?.includes(topic)) : kinds, { id, make } = own[Math.floor(rng() * own.length)], q = make(rng, l, topic);
     if (q.topic === topic && !q.keys.some(k => banned.has(k)) && !spoken.includes(q.write)) return { ...q, name: id, level: l };
   }
 }
