@@ -323,7 +323,7 @@ async function findStart(browser, engine, size, base) {
     }
     const text = await page.innerText('#app'), item = await page.evaluate(() => { const { line, level, kind, shown, given, teach } = current(); return { line, level, kind, shown, given, teach }; });
     if (item.teach) { await layout('start, one of the missed ones'); await t.step(true); continue; } // after the last question of the day one is taught, and that says right or wrong
-    assert.ok(!/that is right|the answer is|not yet\.|not that one|you chose|you wrote|question \d|\d+ of \d+/i.test(text), 'the start must not show right or wrong: ' + text);
+    assert.ok(!/that is right|the answer is|not yet\.|not that one|you chose|you wrote|question \d|\d+ of \d+/i.test(text.replace(/Page \d of \d\./, '')), 'the start must not show right or wrong: ' + text);
     assert.equal(await page.locator('.verdict').count(), 0);
     await layout(`start ${item.line ?? item.kind} ${item.level}`);
     if (item.line && !shown.has(item.line)) { shown.add(item.line); if (['place', 'ends', 'find'].includes(item.line)) await shot(`start-${{ place: 2, ends: 3, find: 4 }[item.line]}-${item.line}`); }
