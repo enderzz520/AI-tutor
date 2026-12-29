@@ -12,12 +12,12 @@ const BAR_LINES = {
   'bar-watch-3': 'We cannot add both bars yet. Step one: twenty-four take away eight is sixteen. Max has sixteen stickers.',
   'bar-watch-4': 'Do not stop after step one. Step two: add both bars. Twenty-four plus sixteen is forty altogether. Next, we will do some together.',
 
-  'bar-step-compare': 'First, make the second bar shorter or longer. Drag the handle or tap a button.',
+  'bar-step-compare': '*First, make the second bar shorter or longer. Drag the handle or tap a button.',
   'bar-step-label': 'Now put each number and the question mark in the right place on the picture.',
-  'bar-step-plan': 'Look at the bar picture. What should we work out first?',
-  'bar-step-calc1': 'Good choice. Now work out the missing bar.',
-  'bar-step-calc2': 'Now we know both bars. Work out how many they have altogether.',
-  'bar-next-problem': 'Let us do another one together. First, make the second bar shorter or longer.',
+  'bar-step-plan': 'Look at the bar picture. *What should we work out first?',
+  'bar-step-calc1': 'Good choice. *Now work out the missing bar.',
+  'bar-step-calc2': 'Now we know both bars. *Work out how many they have altogether.',
+  'bar-next-problem': 'Let us do another one together. *First, make the second bar shorter or longer.',
 
   'bar-err-longer': 'Fewer means less, not more. Make the second bar shorter.',
   'bar-err-shorter': 'More means a bigger amount. Make the second bar longer.',
@@ -43,7 +43,7 @@ const BAR_LINES = {
   'bar-help-calc1': 'Look at the glowing bar and the sum. Work it out carefully.',
   'bar-told-calc1': 'Here is the second bar. Now we know both bars.',
 
-  'bar-err-one-step': 'That is just the second bar. Do not stop yet. Add both bars to find altogether.',
+  'bar-err-one-step': 'That is just the second bar. Do not stop yet. *Add both bars to find altogether.',
   'bar-err-used-gap': 'Do not add the gap. Add the two whole bars together.',
   'bar-err-sub-total': 'Altogether means put both bars together. Add them instead of taking away.',
   'bar-err-calc2': 'Add the top bar and the bottom bar to find how many altogether.',
@@ -52,7 +52,7 @@ const BAR_LINES = {
 
   'bar-alone': 'Now try one by yourself. Draw two bars in the box if you like.',
   'bar-alone-next': 'Here is another one. Draw two bars in the box if you like.',
-  'bar-alone-one-step': 'Wait. That is only the first step. Now add both people to find altogether.',
+  'bar-alone-one-step': 'Wait. That is only the first step. *Now add both people to find altogether.',
   'bar-alone-wrong-dir': 'Check the words fewer and more. Find the second bar first, then add both.',
   'bar-alone-used-gap': 'Do not use the gap by itself. Find the second bar first, then add both bars.',
   'bar-alone-hint': 'Draw two bars in the box. Find the missing bar first, then add both bars.',

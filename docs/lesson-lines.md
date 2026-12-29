@@ -1,6 +1,6 @@
-# 还没有录音的句子：12 节新小课
+# 还没有录音的句子：19 节数学小课
 
-一共 446 句。现在由 iPad 自带的声音读。家长同意录音以后，用左边的名字存文件。这一页由 `node tools/lesson-lines.js` 写出，不要手改。
+一共 766 句。现在由 iPad 自带的声音读。家长同意录音以后，用左边的名字存文件。这一页由 `node tools/lesson-lines.js` 写出，不要手改。
 
 ## 看钟：半点、一刻、几分 · What time is it?
 
@@ -507,3 +507,358 @@
 | howlong-told-noon | First up to noon, and then on. This is how many hours it takes. |
 | howlong-end | All done for today. Tell a grown-up why you stop at the full hour. |
 | howlong-end-soon | Good try today. Tell a grown-up how many minutes an hour has. |
+
+## 两步应用题：找出用不到的数 · A number too many
+
+| 名字 | 句子 |
+|---|---|
+| needed-right | Yes, that is right. |
+| needed-watch-0 | Ruby buys three packs of stickers. There are five in every pack. One pack costs two dollars. Ruby has four stickers at home already. How many stickers does Ruby have now? |
+| needed-watch-1 | There are four numbers in this story. Do we need them all? Read the question at the end. It asks for stickers. |
+| needed-watch-2 | Two dollars is about money. It is true, but it does not help us. So we cross it out. |
+| needed-watch-3 | We cannot find the answer in just one step. First, how many stickers are in the packs? Three times five is fifteen. |
+| needed-watch-4 | Then we add the four from home. Fifteen and four make nineteen. |
+| needed-watch-5 | So read the question, cross out what you do not need, and go step by step. Next, we will do some together. |
+| needed-step-spare | Read the question at the end. Which number do we not need? |
+| needed-err-need | We need that one for the answer. Which number is about something else? |
+| needed-help-spare | Read only the last sentence. Which number has nothing to do with it? |
+| needed-told-spare | This number is true, but it does not help us. |
+| needed-step-packs | First, how many are in all the packs? |
+| needed-step-come | First, some more come. How many is that? |
+| needed-step-pay | First, how much do all the books cost? |
+| needed-then-packs | Now add the ones from home. |
+| needed-then-come | Now some go away. How many are left? |
+| needed-then-pay | Now we pay. How much money comes back? |
+| needed-err-groups | You added. But there are equal groups, so we need times. |
+| needed-err-way | Read the story again. Does it get more or less? |
+| needed-err-given | That number is in the story already. Work out the sum. |
+| needed-err-close | You are very close. Work it out once more. |
+| needed-err-first | Look at the two numbers in the sum. Work it out in easy parts. |
+| needed-help-groups | Count the groups one by one. Add the same number every time. |
+| needed-help-parts | Work out the tens first. Then the ones. |
+| needed-told-first | That is the first step. We are not done yet. |
+| needed-err-stop | That is only the first step. What happens after that in the story? |
+| needed-err-everything | You put all the numbers together. Which one do we not need? |
+| needed-err-then | Take the answer from the first step. What do we do with it now? |
+| needed-told-then | Here is the answer, after two steps. |
+| needed-alone | Now try one by yourself. Find the number that we do not need. |
+| needed-alone-next | Here is another one. What do we have to know first? |
+| needed-alone-last | Here is the last one. Go step by step. |
+| needed-err-steps | Go step by step. What do we have to know first? |
+| needed-help-steps | Here is the first step. Work it out. Then do the second one. |
+| needed-end | All done for today. Tell a grown-up how you find a number that you do not need. |
+| needed-end-soon | Good try today. Tell a grown-up a story with two steps. |
+
+## 除法的意思：平均分，和分成几组 · What does divide mean?
+
+| 名字 | 句子 |
+|---|---|
+| divide-right | Yes, that is right. |
+| divide-watch-0 | Here are twelve shells. We want to make equal groups. There are two ways to ask. |
+| divide-watch-1 | The first way is to share. Three children share the shells. One for you, one for you, one for you, until nothing is left. |
+| divide-watch-2 | Each child gets four. Twelve divided by three is four. Here, three is the number of groups. |
+| divide-watch-3 | Now the second way. We have twelve shells again. This time, we put three shells into every bag. |
+| divide-watch-4 | We fill one bag after the other. We can fill four bags. Here, three is the number in each group. |
+| divide-watch-5 | It is the same sum both times. So always ask, do I know how many groups, or how many in each group? Next, we will do some together. |
+| divide-step-ask | Read the story. What do we want to find out? |
+| divide-err-each | The story tells us how many go into each group. So what do we not know yet? |
+| divide-err-groups | The story tells us how many groups there are. So what do we not know yet? |
+| divide-help-ask | Find the second number in the story. What does it count? |
+| divide-told-ask | This is what the story asks for. |
+| divide-step-share | Now share them all. How many does each child get? |
+| divide-step-bags | Now fill the bags. How many bags do we need? |
+| divide-err-minus | You took some away just once. Go on until nothing is left. |
+| divide-err-times | That is more than we have. We only put things into groups. |
+| divide-err-close | You are very close. Every group must have the same number, and nothing is left over. |
+| divide-err-same | That number is in the story already. What do we want to find out? |
+| divide-err-work | Make equal groups until nothing is left over. |
+| divide-help-share | Look at the picture. Every child has the same. Count what one child has. |
+| divide-help-bags | Look at the picture. Every circle is one bag. Count the bags. |
+| divide-told-share | Here is what each child gets. |
+| divide-told-bags | Here is how many bags there are. |
+| divide-step-check | Now check it. Put all the groups together again. How many are there? |
+| divide-err-added | You added the two numbers. There are equal groups, so we need times. |
+| divide-err-close-all | You are very close. Count group by group. |
+| divide-err-check | Nothing was lost and nothing was added. How many did we start with? |
+| divide-help-check | Look at the story. It has to be the number that we started with. |
+| divide-told-check | We are back at the number we started with. So our answer is right. |
+| divide-step-match | Look at the divide sum. Which story goes with it? |
+| divide-err-more | Some more come in that story. Divide means that we make equal groups. |
+| divide-err-lots | There are many bags already in that story. It is a times story. |
+| divide-err-gone | Some go away in that story. But nobody makes equal groups. |
+| divide-help-match | The first number is everything we have. Which story makes equal groups out of it? |
+| divide-told-match | This story makes equal groups, so it is a divide story. |
+| divide-step-sum | Good. Now work it out. |
+| divide-help-jumps | Start at zero. Jump by the second number until you get to the first one. Count the jumps. |
+| divide-told-jumps | Here is the answer, and the picture for it. |
+| divide-alone | Now try one by yourself. Draw the groups in the box if you like. |
+| divide-alone-next | Here is another one. Read what we want to find out. |
+| divide-alone-last | Here is the last one. A times table can help you. |
+| divide-end | All done for today. Tell a grown-up the two things that a divide sum can ask. |
+| divide-end-soon | Good try today. Share some small things with a grown-up, so that each of you gets the same. |
+
+## 加和减是相反的（20 以内） · Add and take away are a team
+
+| 名字 | 句子 |
+|---|---|
+| undo-right | Yes, that is right. |
+| undo-watch-0 | Look at the two parts. One is eight and one is five. Together they make thirteen. |
+| undo-watch-1 | We can turn the parts around. Five and eight make thirteen as well. |
+| undo-watch-2 | Now go back. Thirteen is the whole. Take the five away. The eight stays. |
+| undo-watch-3 | Or take the eight away. Then the five stays. So one picture gives us four sums. |
+| undo-watch-4 | This helps you with hard sums. What is thirteen take away eight? Think, eight and how many make thirteen? |
+| undo-watch-5 | Eight and five make thirteen. So thirteen take away eight is five. Adding can undo taking away. Next, we will do some together. |
+| undo-step-whole | Put the two parts together. How big is the whole? |
+| undo-err-close | You are very close. Count again, step by step. |
+| undo-err-minus | You took away. Here we put two parts together. |
+| undo-err-whole | Start with the bigger part, and count on. |
+| undo-help-whole | Start with the bigger part. Go up to ten first. Then add what is left. |
+| undo-told-whole | Here is the whole. |
+| undo-step-back | Now go back. We take one part away. Which part stays? |
+| undo-step-other | Now we take the other part away. What stays this time? |
+| undo-err-plus | That is more than the whole. When we take away, it gets smaller. |
+| undo-err-gone | That is the part that goes away. Which part stays? |
+| undo-err-whole-again | That is still the whole. Take one part away from it. |
+| undo-err-back | Look at the whole and its two parts. One part goes. What stays? |
+| undo-help-back | Look at the adding sum under the picture. Which part is not in our new sum? |
+| undo-told-back | This is the part that stays. |
+| undo-step-think | Do not take away yet. Think of adding. How many more do we need to get to the whole? |
+| undo-err-to | That is too much. We only want the part that is missing. |
+| undo-err-think | Start at the first number, and count up to the last one. How many steps is it? |
+| undo-help-think | Look at the two jumps. The first one goes to ten. Put both jumps together. |
+| undo-told-think | This is the missing part. |
+| undo-step-now | Good. So what is the take away sum? |
+| undo-err-now | Look at the adding sum. It has the same three numbers. |
+| undo-help-now | You know both parts. One goes away, so the other one stays. |
+| undo-step-check | Is this right? Check it with adding. Put the two small numbers together. |
+| undo-err-check | Add the answer and the number that was taken away. |
+| undo-told-check | This is what the two parts make. |
+| undo-step-fair | Now look at the first number in the sum above. Is the answer right? |
+| undo-err-fair | Did we get back to the number at the start? Compare the two numbers. |
+| undo-help-fair | If the two parts make the whole again, it is right. If not, it is wrong. |
+| undo-told-yes | We are back at the start. So the answer is right. |
+| undo-told-no | We did not get back to the start. So the answer is wrong. |
+| undo-step-mend | Then what is the right answer? |
+| undo-err-says | That is the wrong answer again. We have just checked it. |
+| undo-alone | Now try one by yourself. Think of adding. |
+| undo-alone-next | Here is another one. Read it from the end, and go back. |
+| undo-alone-last | Here is the last one. What can undo adding? |
+| undo-err-smaller | You took away once more. The number was bigger before, so go back up. |
+| undo-err-bigger | You added once more. The number was smaller before, so go back down. |
+| undo-err-start | Start at the end, and undo what was done. |
+| undo-help-undo-minus | Something was taken away. Put it back. |
+| undo-help-undo-plus | Something was added. Take it off again. |
+| undo-told-start | Here is the number from the start. |
+| undo-end | All done for today. Tell a grown-up how adding helps you to take away. |
+| undo-end-soon | Good try today. Tell a grown-up two numbers that make thirteen. |
+
+## 天平：谁重谁轻，重多少 · Which is heavier?
+
+| 名字 | 句子 |
+|---|---|
+| weigh-right | Yes, that is right. |
+| weigh-watch-0 | This is a balance scale. It has two sides. The drum side goes down. So the drum is heavier. |
+| weigh-watch-1 | The hat side goes up. So the hat is lighter. Big things are not always heavy, so we look at the scale. |
+| weigh-watch-2 | Now the scale is level. Both sides weigh the same. The ball weighs as much as six cubes. |
+| weigh-watch-3 | Here are two cubes next to the ball. They help to push that side down. So the ball alone does not weigh eight cubes. |
+| weigh-watch-4 | We take two cubes off each side. That is fair, so the scale stays level. |
+| weigh-watch-5 | Now the ball is alone. It weighs six cubes. When you do the same to both sides, a level scale stays level. Next, we will do some together. |
+| weigh-step-heavier | Look at the scale. Which one is heavier? |
+| weigh-err-heavier | That side is up in the air. Does something heavy go up or down? |
+| weigh-help-heavier | Find the side that is lower. The heavy thing pushes it down. |
+| weigh-told-heavier | This one is heavier. Its side is down. |
+| weigh-step-lighter | Now a new scale. Which one is lighter this time? |
+| weigh-err-lighter | That side is down. Does something light go up or down? |
+| weigh-help-lighter | Find the side that is up. The light thing is there. |
+| weigh-told-lighter | This one is lighter. Its side is up. |
+| weigh-step-heaviest | Now look at both scales. Which is the heaviest of all three? |
+| weigh-err-between | That one is heavier than one thing, but lighter than another. Look at both scales. |
+| weigh-err-light-one | That one is up in the air. Look for one that goes down. |
+| weigh-help-heaviest | One thing is on both scales. Which thing is heavier than that one? |
+| weigh-told-heaviest | This one is heavier than the thing on both scales. So it is the heaviest. |
+| weigh-step-cubes | The scale is level. How many cubes weigh the same? |
+| weigh-step-cubes-two | Here is the other scale. It is level too. How many cubes is it this time? |
+| weigh-err-close | You are very close. Count once more. |
+| weigh-err-cubes | Both sides weigh the same. So count the cubes on the other side. |
+| weigh-help-cubes | Touch every cube once, row by row. |
+| weigh-told-cubes | This is how much it weighs. |
+| weigh-step-more | How many cubes heavier is the heavy one? |
+| weigh-err-added | You put both together. We want to know how much heavier one of them is. |
+| weigh-err-only-one | That is how much one of them weighs. Now compare it with the other one. |
+| weigh-err-more | Find how many more cubes the heavy one weighs. |
+| weigh-help-more | Start at the small number of cubes, and count up to the big one. |
+| weigh-told-more | This is how much heavier it is. |
+| weigh-step-off | We want the big thing all alone. How many cubes do we take off each side? |
+| weigh-err-all-off | That is every cube on the other side. We only take off what is next to the big thing. |
+| weigh-err-not-beside | Count the cubes on the same side as the big thing. |
+| weigh-err-off | Look at the side with the big thing. How many cubes are with it? |
+| weigh-help-off | Only the cubes next to the big thing are in the way. Count those. |
+| weigh-told-off | We take off this many on each side. The scale stays level. |
+| weigh-step-now | The scale stays level. How many cubes are left for the big thing? |
+| weigh-err-added-side | You added. But we take cubes off, so it gets less. |
+| weigh-err-with-cubes | That is the big thing and its cubes together. How much does it weigh alone? |
+| weigh-err-beside | Those are the cubes next to the big thing. How much does the big thing weigh? |
+| weigh-err-now | Take the same number of cubes off each side. Then count what is left. |
+| weigh-help-now | Here is the scale without those cubes. Count again. |
+| weigh-told-now | This is what the big thing weighs alone. |
+| weigh-alone | Now try one by yourself. Count the cubes on each scale. |
+| weigh-alone-next | Here is another one. Not all the cubes are on one side. |
+| weigh-alone-last | Here is the last one. There are two things that weigh the same. |
+| weigh-err-both | That is what both of them weigh together. How much is just one? |
+| weigh-err-take-two | You took away. But the cubes have to be shared fairly. |
+| weigh-err-half | Share the cubes. Each of the two things gets the same number. |
+| weigh-help-half | Give one cube to the first thing, and one to the second. Go on until no cube is left. |
+| weigh-told-half | Half of the cubes is what one of them weighs. |
+| weigh-end | All done for today. Tell a grown-up what a level scale tells you. |
+| weigh-end-soon | Good try today. Tell a grown-up which side of a scale goes down. |
+
+## 看量杯：几升，半升 · How much is in the jug?
+
+| 名字 | 句子 |
+|---|---|
+| jugs-right | Yes, that is right. |
+| jugs-watch-0 | This jug tells us how much water is in it. The numbers count litres. |
+| jugs-watch-1 | Look at the top of the water. Go straight across to the lines. The water is at three. So there are three litres. |
+| jugs-watch-2 | There are short lines too. A short line is halfway between two numbers. |
+| jugs-watch-3 | So from one line to the next is half a litre. Two halves make one whole litre. |
+| jugs-watch-4 | Now the water is at the short line after two. That is two and a half litres. |
+| jugs-watch-5 | We want to fill it up to four. Count up from the water. Half a litre takes us to three, and one more litre takes us to four. Next, we will do some together. |
+| jugs-step-small | Look at the short lines. How much is it from one line to the next? |
+| jugs-err-long | That is from one number to the next. There is a short line in between. |
+| jugs-err-two | That is much too big. Look at the lines between two numbers. |
+| jugs-help-small | Two small steps make one litre. How big is one of them? |
+| jugs-told-small | One small step is half a litre. |
+| jugs-step-read | Now look at the top of the water. How much is in the jug? |
+| jugs-step-read-next | Look at the first jug. How much is in it? |
+| jugs-step-read-last | Look at the other jug. How much is in this one? |
+| jugs-err-under | The water goes a little higher than that line. |
+| jugs-err-over | The water does not come up to that line yet. |
+| jugs-help-read | Follow the orange line across. Which two numbers is it between? |
+| jugs-told-read | The water is halfway between two numbers. |
+| jugs-step-now | How much water is in the jug now? |
+| jugs-err-every | You counted all the lines. Only the long lines are whole litres. |
+| jugs-err-close | You are very close. Look at the lines once more. |
+| jugs-err-now | Go straight across from the top of the water. Which number is there? |
+| jugs-help-now | Follow the orange line to the side. Read the number there. |
+| jugs-told-now | This is how much water there is. |
+| jugs-step-more | How many more litres do we have to pour in? |
+| jugs-err-to | That is where we want to stop. But there is some water in the jug already. |
+| jugs-err-have | That is the water we have already. How much is missing? |
+| jugs-err-added | You added the two numbers. We only want the part that is missing. |
+| jugs-err-more | Start at the water, and count the litres up to the new line. |
+| jugs-help-more | Look at the yellow part. It is still empty. How many litres fit in there? |
+| jugs-told-more | This is how much we pour in. |
+| jugs-step-both | Now pour both jugs together. How many litres is that? |
+| jugs-err-halves | Do not forget the two halves. Together they make one more litre. |
+| jugs-err-both | Add the whole litres first. Then add the two halves. |
+| jugs-help-both | First add the whole litres. Half a litre and half a litre make one litre. |
+| jugs-told-both | Here is all the water. The two halves made one whole litre. |
+| jugs-alone | Now try one by yourself. Look at how full the jug is. |
+| jugs-alone-next | Here is another one. There is some water in the jug already. |
+| jugs-alone-last | Here is the last one. This time we count cups. |
+| jugs-err-litres | Those are the litres. But every litre fills more than one cup. |
+| jugs-err-cups | One cup is one small step on the jug. Count the small steps. |
+| jugs-help-cups | Start at the bottom. Count each small step up to the water. |
+| jugs-told-cups | Here are the cups. One litre fills two cups. |
+| jugs-end | All done for today. Tell a grown-up how you read a jug. |
+| jugs-end-soon | Good try today. Find a jug at home, and look for its lines with a grown-up. |
+
+## 估算：先换成接近的整十、整百 · About how many?
+
+| 名字 | 句子 |
+|---|---|
+| about-right | Yes, that is right. |
+| about-watch-0 | Sometimes we do not need the exact answer. We only want to know about how many. |
+| about-watch-1 | Take twenty-eight. It is between twenty and thirty. Which one is closer? |
+| about-watch-2 | Back to twenty is eight steps. Up to thirty is only two steps. So twenty-eight is close to thirty. |
+| about-watch-3 | Now take forty-three. Back to forty is only three steps. So forty-three is close to forty. |
+| about-watch-4 | Now add the easy numbers. Thirty and forty make seventy. So there are about seventy. |
+| about-watch-5 | The exact answer is seventy-one. Seventy is close to it. So you can check if an answer makes sense. Next, we will do some together. |
+| about-step-ten | Look at the arrow. Which ten is closest? |
+| about-step-hundred | This number is bigger. Which hundred is closest? |
+| about-step-next | Now do the same with the other number. |
+| about-err-far | That end is further away. Which end is closer to the arrow? |
+| about-err-same | That is the number itself. We want an easy number close to it. |
+| about-err-ten | That is the closest ten. This time we want a hundred. |
+| about-err-near | Pick one of the two numbers at the ends of the line. |
+| about-help-near | The numbers over the jumps say how far it is. Which jump is shorter? |
+| about-told-near | This one is closest. The jump is shorter. |
+| about-step-plus | Now add the two easy numbers. About how many are there? |
+| about-step-minus | Some go away. Take away with the easy numbers. About how many are left? |
+| about-err-exact | That is the exact answer. Here we only want about how many, so use the easy numbers. |
+| about-err-out | One of the easy numbers is not right. Check which one is closest. |
+| about-err-sign | Read the story again. Do we add, or do we take away? |
+| about-err-join | Use the two easy numbers. Work it out again. |
+| about-help-tens | Hide the zeros. Work out the small sum. Then it is that many tens. |
+| about-help-hundreds | Hide the zeros. Work out the small sum. Then it is that many hundreds. |
+| about-told-join | So this is about how many. |
+| about-alone | Now try one by yourself. Find the two easy numbers first. |
+| about-alone-next | Here is another one. Read it to see if some come or some go. |
+| about-alone-last | Here is the last one. This time we want a hundred. |
+| about-err-both | Change both numbers to the closest ten first. Then work it out. |
+| about-help-first | Look at the two arrows. Which ten is each one closest to? |
+| about-end | All done for today. Tell a grown-up how you work out about how many there are. |
+| about-end-soon | Good try today. Tell a grown-up which ten is closest to twenty-eight. |
+
+## 看日历：星期几，过几天 · Find the day
+
+| 名字 | 句子 |
+|---|---|
+| dates-right | Yes, that is right. |
+| dates-watch-0 | This is one month. The names of the days are at the top. The numbers are the dates. |
+| dates-watch-1 | There is a ring around the tenth. Go straight up. It is a Thursday. |
+| dates-watch-2 | One row is one week. A week has seven days. So one week later is right under it, and it is a Thursday again. |
+| dates-watch-3 | Now we count on. Today is the tenth. The party is in four days. We do not count today. We start with tomorrow. |
+| dates-watch-4 | One, two, three, four. The party is on the fourteenth. |
+| dates-watch-5 | At the end of the month, we do not stop. The next month starts with one again. Next, we will do some together. |
+| dates-step-day | Find the ring. What day of the week is it? |
+| dates-err-day | That is the day next to it. Put your finger on the ring, and go straight up. |
+| dates-help-day | Go straight up from the ring to the top. The name there is short. |
+| dates-told-day | This is the day. It stands at the top of the column. |
+| dates-step-week | What is the date one week later? |
+| dates-err-tomorrow | That is only the next day. A whole week is longer. |
+| dates-err-same-day | One week later, it is the same day of the week again. Look right under the ring. |
+| dates-err-today-again | That is the day with the ring. Now go on one week. |
+| dates-err-two-rows | You went down too far. One week is one row. |
+| dates-err-week | One row is one week. Go down one row. |
+| dates-help-week | Put your finger on the ring. Go down just one row, and read the number. |
+| dates-told-week | Here it is, seven days later. |
+| dates-step-first | Find the name of the day at the top. What is the first date under it? |
+| dates-err-second | There is a date over that one. Start at the very top. |
+| dates-err-column | That is the day next to it. Stay under the name of the day. |
+| dates-err-first | Find the name of the day at the top. Then go down to the first number. |
+| dates-help-first | Read the short names at the top. Then go down. An empty box does not count. |
+| dates-told-first | Here is the first one. |
+| dates-step-nth | Now go down from there, and count. What is the date? |
+| dates-err-count | Count again. Start counting with the first date under the name. |
+| dates-err-nth | Stay under the name of the day. Go down, and count one for every date. |
+| dates-help-nth | The ring is around the first one. Go down one row for each next one. |
+| dates-told-nth | Here it is, right under the first one. |
+| dates-step-left | First, how many days are left in this month after today? |
+| dates-err-today | You counted today as well. Start with tomorrow. |
+| dates-err-last | That is the last date of the month. How many days is it from today to there? |
+| dates-err-close | You are very close. Count the days again, one by one. |
+| dates-err-left | Start with tomorrow, and count to the last day of the month. |
+| dates-help-left | Every yellow box is one day. Count them. |
+| dates-told-left | These days are still in this month. |
+| dates-step-over | Now go on in the next month. What date is it? |
+| dates-err-too-far | This month does not have that many days. After the last day, start with one again. |
+| dates-err-all-days | Some of these days are still in this month. How many are left for next month? |
+| dates-err-over | Take off the days you counted in this month. The others are in the next month. |
+| dates-help-over | You have used up the yellow days. How many more days do you need? |
+| dates-told-over | Here it is, in the next month. |
+| dates-alone | Now try one by yourself. Find the name of the day first. |
+| dates-alone-next | Here is another one. Remember where to start counting. |
+| dates-alone-last | Here is the last one. Which way do we go this time? |
+| dates-err-back | You went back. This day is still to come. |
+| dates-err-later | Start with tomorrow, and count on, one day at a time. |
+| dates-help-later | Put your finger on the ring. Say one when you get to the next day. |
+| dates-told-later | Here is the day, counted from tomorrow. |
+| dates-err-forward | You went on. But it was before today, so go back. |
+| dates-err-one-week | That is only one week back. Read how many weeks it was. |
+| dates-err-only-days | You counted days. But a week is one whole row. |
+| dates-err-ago | Go up one row for every week. |
+| dates-help-ago | Put your finger on the ring. Go straight up, one row for each week. |
+| dates-told-ago | Here it is. It is the same day of the week. |
+| dates-end | All done for today. Tell a grown-up why one week later is right under today. |
+| dates-end-soon | Good try today. Find today on a calendar with a grown-up. |

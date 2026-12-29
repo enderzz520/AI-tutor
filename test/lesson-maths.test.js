@@ -1,10 +1,10 @@
-// The twelve lessons of lesson-maths.js and lesson-maths-2.js. Every answer is worked out again from what the child sees: the words, the numbers and the drawing.
+// The nineteen lessons of lesson-maths.js, lesson-maths-2.js and lesson-maths-3.js. Every answer is worked out again from what the child sees: the words, the numbers and the drawing.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { newSteps, questionOf, stepOf, stepsCheck, stepsNext } = require('../lesson-steps.js');
-const ALL = Object.values({ ...require('../lesson-maths.js'), ...require('../lesson-maths-2.js') });
+const ALL = Object.values({ ...require('../lesson-maths.js'), ...require('../lesson-maths-2.js'), ...require('../lesson-maths-3.js') });
 const { seeded } = require('../tools/pretend-child.js');
 
 const SEEDS = [...Array(250).keys()];
@@ -22,8 +22,8 @@ function* stepsOf(lesson, seeds = SEEDS) {
 }
 const bare = html => html.replace(/<[^>]*>/g, '').replace(/&gt;/g, '>').replace(/&lt;/g, '<');
 
-test('there are twelve, and each goes watch, together, alone, and to its end, right or wrong', () => {
-  assert.equal(ALL.length, 12);
+test('there are nineteen, and each goes watch, together, alone, and to its end, right or wrong', () => {
+  assert.equal(ALL.length, 19);
   for (const lesson of ALL) for (const seed of SEEDS) for (const right of [true, false]) {
     const l = newSteps(lesson, seeded(seed));
     let n = 0;
@@ -122,6 +122,40 @@ const SOLVE = {
     to: (d, t) => { const a = minutes(t.match(/\d+:\d\d/)[0]); return Math.ceil(a / 60) * 60 - a; }, after: (d, t) => minutes(t.match(/\d+:\d\d/g)[1]) % 60, hours: (d, t) => { const [a, b] = t.match(/\d+:\d\d/g).map(minutes); return Math.floor((b < a ? b + 720 : b) / 60) - Math.ceil(a / 60); },
     all: (d, t, p, step) => { const [a, b] = t.match(/\d+:\d\d/g).map(minutes); return (b < a ? b + 720 : b) - a - 60 * (step.sum ? parseInt(step.sum, 10) : 0); }, left: (d, t) => { const a = minutes(t.match(/\d+:\d\d/)[0]); return Number(t.match(/takes (\d+)/)[1]) - (Math.ceil(a / 60) * 60 - a); }, end: (d, t) => clock(minutes(t.match(/\d+:\d\d/)[0]) + Number(t.match(/takes (\d+)/)[1])) },
 };
+const fairShare = t => { const [n, by] = t.match(/\d+/g).map(Number); assert.equal(n % by, 0, t); return n / by; };
+const picked = (step, fits) => { const right = step.options.filter(o => fits(o[1])); assert.equal(right.length, 1, JSON.stringify(step.options)); return right[0][0]; };
+const pans = d => d.split('class="pan"').slice(1).map(p => ({ low: Number(p.match(/<rect[^>]*?y="([\d.-]+)"/)[1]), things: [...p.matchAll(/data-name="(\w+)"/g)].map(m => m[1]), cubes: p.split('class="cube"').length - 1 }));
+const scales = d => { const p = pans(d); return p.flatMap((x, i) => i % 2 ? [] : [[x, p[i + 1]]]); };
+const beats = d => scales(d).map(([l, r]) => { assert.notEqual(l.low, r.low); return l.low > r.low ? [l.things[0], r.things[0]] : [r.things[0], l.things[0]]; }); // [heavy, light]
+const levels = d => scales(d).map(([l, r]) => { assert.equal(l.low, r.low); return (r.cubes - l.cubes) / l.things.length; });
+const waters = d => [...d.matchAll(/<line[^>]*y1="([\d.]+)"[^>]*class="water"/g)].map(m => (262 - m[1]) / 44);
+const inWords = v => v % 1 ? `${Math.floor(v)} and a half litres` : v === 1 ? '1 litre' : `${v} litres`;
+// Which weekday a date is, read from the drawing: the names at the top and the dates under them
+function month(d) {
+  const at = c => [...d.matchAll(new RegExp(`<text x="([\\d.]+)" y="[\\d.]+"[^>]*class="${c}"[^>]*>([^<]*)<`, 'g'))].map(m => [Number(m[1]), m[2]]), heads = at('weekday');
+  return at('date').map(([x, n]) => [Number(n), heads.reduce((a, b) => Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a)[1]]);
+}
+const datesOf = (d, day) => month(d).filter(x => day.startsWith(x[1])).map(x => x[0]), NTH = { first: 0, second: 1, third: 2, fourth: 3 };
+const nth = (d, t) => { const [, n, day] = t.match(/the (\w+) (\w+day)/i); return datesOf(d, day)[NTH[n]]; };
+const about = (t, to) => { const [a, b] = t.match(/\d+/g).map(n => Math.round(n / to) * to); return /gives/.test(t) ? a - b : a + b; };
+const arrow = d => { const x = Number(d.match(/class="arrow" transform="translate\(([\d.]+)/)[1]), t = [...d.matchAll(/<text x="([\d.]+)"[^>]*class="tick"[^>]*>(\d+)</g)].map(m => [Number(m[1]), Number(m[2])]); return t[0][1] + (x - t[0][0]) / (t[1][0] - t[0][0]) * (t[1][1] - t[0][1]); };
+const twoSteps = t => { const n = t.match(/\d+/g).map(Number); if (/packs/.test(t)) return { first: n[0] * n[1], all: n[0] * n[1] + n[3], spare: `$${n[2]} a pack` }; if (/years old/.test(t)) return { first: n[1] + n[2], all: n[1] + n[2] - n[3], spare: `${n[0]} years old` }; return { first: n[0] * n[1], all: n[3] - n[0] * n[1], spare: `${n[2]} pages` }; };
+Object.assign(SOLVE, {
+  needed: { spare: (d, t, p, step) => picked(step, o => o === twoSteps(t).spare), packs: (d, t) => twoSteps(t).first, come: (d, t) => twoSteps(t).first, pay: (d, t) => twoSteps(t).first, 'then-packs': (d, t) => twoSteps(t).all, 'then-come': (d, t) => twoSteps(t).all, 'then-pay': (d, t) => twoSteps(t).all, alone: (d, t) => twoSteps(t).all },
+  divide: { ask: (d, t) => /shared by/.test(t) ? 'each' : 'groups', share: (d, t) => fairShare(t), bags: (d, t) => fairShare(t), sum: (d, t) => fairShare(t), alone: (d, t) => /^How many/.test(t) ? fairShare(t.match(/\d+/g).reverse().join()) : fairShare(t),
+    check: (d, t, p, step) => { const n = Number(t.match(/\d+/)[0]); assert.equal(titleSum(step.sum), n); return n; },
+    match: (d, t, p, step) => { const [n, by] = t.match(/\d+/g); return picked(step, o => o.startsWith(`${n} `) && (o.includes(`shared by ${by} `) || o.includes(`with ${by} in every bag`))); } },
+  undo: { whole: (d, t, p, step) => titleSum(step.sum), back: (d, t, p, step) => titleSum(step.sum), other: (d, t, p, step) => titleSum(step.sum), now: (d, t) => titleSum(t.match(/\d+ − \d+/)[0]), mend: (d, t) => titleSum(t.match(/\d+ − \d+/)[0]), check: (d, t, p, step) => { const n = t.match(/\d+/g); assert.equal(step.sum, `${n[2]} + ${n[1]} = `); return titleSum(step.sum); },
+    think: (d, t, p, step) => { const [w, a] = t.match(/\d+/g); assert.equal(step.sum + step.unit, `${a} +  = ${w}`); return w - a; }, fair: (d, t) => { const [, sum, says] = t.match(/(\d+ − \d+) = (\d+)/); return titleSum(sum) === Number(says) ? 'yes' : 'no'; },
+    alone: (d, t) => { const n = t.match(/\d+/g).map(Number); return /take away/.test(t) ? n[0] + n[1] : /I add/.test(t) ? n[1] - n[0] : n[0] - n[1]; } },
+  weigh: { heavier: d => beats(d)[0][0], lighter: d => beats(d)[0][1], heaviest: d => { const [x, y] = beats(d); assert.equal(x[1], y[0]); return x[0]; }, cubes: d => levels(d)[0], 'cubes-two': d => levels(d)[0], more: d => { const [a, b] = levels(d); return a - b; }, off: d => scales(d)[0][0].cubes, now: d => levels(d)[0],
+    alone: (d, t) => { const l = levels(d); if (l.length === 1) return l[0]; const s = scales(d), n = x => l[s.findIndex(p => p[0].things[0] === x)], [, a, b] = t.match(/is the (\w+) than the (\w+)/); return n(a) - n(b); } },
+  jugs: { small: () => 'half', read: (d, t, p, step) => picked(step, o => o === inWords(waters(d)[0])), 'read-next': (d, t, p, step) => picked(step, o => o === inWords(waters(d)[0])), 'read-last': (d, t, p, step) => picked(step, o => o === inWords(waters(d)[0])), now: d => waters(d)[0], more: (d, t) => t.match(/\d+/)[0] - waters(d)[0], both: d => waters(d)[0] + waters(d)[1],
+    alone: (d, t) => /cups/.test(t) ? waters(d)[0] * 2 : /line/.test(t) ? t.match(/\d+/)[0] - waters(d)[0] : waters(d)[0] },
+  about: { ten: d => Math.round(arrow(d) / 10) * 10, hundred: d => Math.round(arrow(d) / 100) * 100, next: (d, t, p) => { const n = Number(t.match(/\d+/g)[1]); assert.equal(Math.round(arrow(d)), n); return Math.round(n / p.to) * p.to; }, plus: (d, t, p) => about(t, p.to), minus: (d, t, p) => about(t, p.to), alone: (d, t) => /hundred/.test(t) ? Math.round(t.match(/\d+/)[0] / 100) * 100 : about(t, 10) },
+  dates: { day: (d, t, p, step) => { const short = month(d).find(x => x[0] === p.d)[1]; return picked(step, o => o.startsWith(short)); }, week: (d, t, p) => p.d + 7, first: (d, t) => datesOf(d, t.match(/\w+day/)[0])[0], nth, left: (d, t) => Math.max(...month(d).map(x => x[0])) - t.match(/\d+/)[0], over: (d, t) => { const [day, k] = t.match(/\d+/g).map(Number); return day + k - Math.max(...month(d).map(x => x[0])); },
+    alone: (d, t) => { if (/What is the date of the/.test(t)) return nth(d, t); const n = t.match(/\d+/g).map(Number); return /ago/.test(t) ? n[0] - 7 * n[1] : n[0] + n[1]; } },
+});
 const points4 = d => sides(d).length;
 // The numbers of the question have to be enough: a rectangle shows two sides next to each other, a square shows one
 function around(asked, full, text = '') {
@@ -136,7 +170,7 @@ for (const lesson of ALL) test(`${lesson.id}: every answer, worked out again fro
   const seen = new Set();
   for (const { l, step, p } of stepsOf(lesson)) {
     const alone = l.part === 'alone', words = alone ? step.text : p.title, drawing = alone ? step.picture({ misses: 0, done: false }) : step.look?.(false, false) ?? '';
-    const name = alone ? 'alone' : step.say.slice(lesson.id.length + 6).replace(/-new$/, ''), solve = SOLVE[lesson.id][name];
+    const name = alone ? 'alone' : step.say.replace(/^[a-z0-9]+-(step-)?/, '').replace(/-new$/, ''), solve = SOLVE[lesson.id][name];
     assert.ok(solve, `${lesson.id} ${name}`);
     assert.equal(solve(drawing, bare(words), p, step), step.hand ? step.right_is : step.want, `${step.say}: ${bare(words)}`);
     seen.add(name);

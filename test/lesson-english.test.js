@@ -1,16 +1,16 @@
-// The lessons about English, ten about words and sentences, four about reading and three about writing: they end, every slip has its own line, and every sentence is sound.
+// The lessons about English, thirteen about words and sentences, four about reading and three about writing: they end, every slip has its own line, and every sentence is sound.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { newSteps, questionOf, stepOf, stepsCheck, stepsNext } = require('../lesson-steps.js');
-const ALL = [...require('../lesson-english.js').ENGLISH_LESSONS, ...require('../lesson-reading.js').READING_LESSONS, ...require('../lesson-writing.js').WRITING_LESSONS];
+const ALL = [...require('../lesson-english.js').ENGLISH_LESSONS, ...require('../lesson-english-2.js').ENGLISH_LESSONS_2, ...require('../lesson-reading.js').READING_LESSONS, ...require('../lesson-writing.js').WRITING_LESSONS];
 const { seeded } = require('../tools/pretend-child.js');
 const SEEDS = [...Array(200).keys()];
 
-test('seventeen lessons, each with its own id, 6 to 8 minutes, watch, together and alone', () => {
-  assert.deepEqual(ALL.map(l => l.id), ['en-stop', 'en-apos', 'en-past', 'en-speech', 'en-sound', 'en-words', 'en-join', 'en-they', 'en-many', 'en-bigger', 'en-find', 'en-clues', 'en-guess', 'en-main', 'en-why', 'en-flow', 'en-ends']);
-  for (const [i, l] of ALL.entries()) { assert.equal(l.subject, i < 10 ? 'english' : i < 14 ? 'reading' : 'writing'); assert.ok(l.minutes >= 6 && l.minutes <= 8); assert.equal(l.captions.length, l.frames); for (let i = 0; i < l.frames; i++) assert.ok(l.watch(i)); assert.deepEqual([l.make(seeded(1)).together.length, l.make(seeded(1)).alone.length], [3, 3]); }
+test('twenty lessons, each with its own id, 6 to 8 minutes, watch, together and alone', () => {
+  assert.deepEqual(ALL.map(l => l.id), ['en-stop', 'en-apos', 'en-past', 'en-speech', 'en-sound', 'en-words', 'en-join', 'en-they', 'en-many', 'en-bigger', 'en-parts', 'en-list', 'en-agree', 'en-find', 'en-clues', 'en-guess', 'en-main', 'en-why', 'en-flow', 'en-ends']);
+  for (const [i, l] of ALL.entries()) { assert.equal(l.subject, i < 13 ? 'english' : i < 17 ? 'reading' : 'writing'); assert.ok(l.minutes >= 6 && l.minutes <= 8); assert.equal(l.captions.length, l.frames); for (let i = 0; i < l.frames; i++) assert.ok(l.watch(i)); assert.deepEqual([l.make(seeded(1)).together.length, l.make(seeded(1)).alone.length], [3, 3]); }
 });
 
 test('all right and all wrong: every lesson ends, with a line for every page, and three different ones for three slips', () => {

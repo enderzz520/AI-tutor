@@ -20,7 +20,7 @@
 
 家长页第一屏只答三件事：这周练得怎样、现在最弱的一件事、周末花 10 分钟怎么帮。有写完没人看过的作文，第一屏有一个按钮，点了直接去「只看 3 处」。往下都收着，点开才看：别的要留意的、Today 会练什么、最近 8 周的变化、离 Year 3 的 NAPLAN 还差哪几块（学过的和还没学到的分开说，最该补的排前面，照最近 4 周的速度估三个月后学到哪里、考试前哪几块学得完、要不要多练，不猜分数）。各科的记录收在一行里，不常用的（小考、最近的练习、存声音、自己试一遍、找起点）收在「更多」里。英文题下面都有一行中文大意，「问孩子」问的就是那一道题。孩子卡住时，第一屏直接请大人坐下来陪做，点一下进那节小课。「在 iPad 上自己试一遍」写着断网、备份、换 iPad 各点哪里、看到什么算对。每周第一次做完 Today，首页会有一个 Show this to a grown-up，点了只指出 Grown-ups 按钮在哪里，还是要按住 3 秒。「会了」只算隔了几天再问还答对的；找起点时猜的写「看起来会，还没查」。练满 10 次才说在几年级。点「打开星图」看全部知识点和真实进度。孩子从首页的 My map 看到的是英文简单版。
 
-首页的 Lessons 是小课：先看老师做，再一起做，再自己做，最后讲给大人听。现在有 35 节：数学 18、语言 10、阅读 4、写作 3，各有一个标签。随时可以点 Stop 退出，14 天内回来，从离开的那一步接着上。上完会记下哪天上的、自己做对几题，在家长页「小课」里看，那里也写着上完可以问孩子的话。同一类题在两天里都做错，Lessons 门上会出现 For you，最多 7 天。Today 也会先放一节小课：大的新内容第一次出现时，或同一类题几天内错了两次的第二天；同一节两周内最多两次。
+首页的 Lessons 是小课：先看老师做，再一起做，再自己做，最后讲给大人听。现在有 45 节：数学 25、语言 13、阅读 4、写作 3，各有一个标签，标签上写着有几节，一页 8 节，翻页的按钮写着后面还有几节。随时可以点 Stop 退出，14 天内回来，从离开的那一步接着上。上完会记下哪天上的、自己做对几题，在家长页「小课」里看，那里也写着上完可以问孩子的话。同一类题在两天里都做错，Lessons 门上会出现 For you，最多 7 天。Today 也会先放一节小课：大的新内容第一次出现时，或同一类题几天内错了两次的第二天；同一节两周内最多两次。
 
 拼写和听写由网页判：听到词，先用笔写，再点屏幕上的字母拼出来（不弹出系统键盘），网页逐个字母判，写错了说错在哪几个字母、这个音怎么拼，然后盖住再写一次。选写法、把音放进格子、大写和标点，第一次错只给提示，再试一次，还错才讲；记录只看第一次。没写字就不能往下走。第一次就对才算对，对了直接下一个。听写句子也先手写，再一项一项问：随机两个词（一个是难词）、大写、标点。一组音第一次出现时先教一页，再听词选写法。同一个词连着错两次，第二天先看、再盖住写。另外还有「把音放进格子」，和听一小段英文回答问题，文字答完才显示，最多重听两次。听写写完，孩子对着原句一个词一个词打勾，没打勾的词网页会记住，最后列在 Try these next time 下面。
 
@@ -107,11 +107,11 @@ Listen and write 里先选一样：写词、听故事、Read aloud、Read words�
 - `exam.html`、`exam-page.js`、`exam.css`：考试的页面，从首页的卡片进。加 `?sample` 是给大人看样子的，记录单独存
 - `exam-book.js`、`exam-home.css`：小考什么时候来、错的题怎么进练习、首页的卡片、家长页的「小考」
 - `lessons.js`：Lessons 门：卡片页、各节小课共用的界面、什么时候显示「This one can help you.」。加一节课：写一个文件，里面用 `registerLesson` 登记一条，再在 `index.html` 里载入。要填什么写在文件开头
-- `lesson-kit.js`、`lesson-maths.js`、`lesson-maths-2.js`：十二节数学小课（看钟、数列、三位数加减、比大小、分数、图形的边和角、周长、推口诀、应用题、图表、过了多久）和共用的写法。大纲在 [docs/lessons.md](docs/lessons.md)，还没录音的句子在 [docs/lesson-lines.md](docs/lesson-lines.md)
+- `lesson-kit.js`、`lesson-maths.js`、`lesson-maths-2.js`、`lesson-maths-3.js`：十九节数学小课（看钟、数列、三位数加减、比大小、分数、图形的边和角、周长、推口诀、应用题、图表、过了多久；用不到的数、除法的意思、加减相反、天平、量杯、估算、日历）和共用的写法。大纲在 [docs/lessons.md](docs/lessons.md)，还没录音的句子在 [docs/lesson-lines.md](docs/lesson-lines.md)
 - `maths-forms.js`、`maths-forms.css`：四种新答法：选几张卡片、排顺序、填表、找出错的那一步。`maths-again.js`：答错后「Try it with new numbers」，同一道题换新数字再做一次
 - `lesson.js`、`lesson-bar.js`、`lesson-share.js`：三节小课「两位数减法（退位）」「两步应用题画图」「一堆东西的几分之一」，各自包括老师说的每一句话、规则和界面。`lesson-common.js` 是编故事用的名字，`lessons.css` 是除第一节外的样式
 - `lesson-steps.js`、`lesson-place.js`、`lesson-times.js`、`lesson-pay.js`：后加的三节小课「位值：百、十、一」「乘法是什么」「付钱和找零」。怎么一步一步走、错了怎么办、怎么拖和点都在 `lesson-steps.js`，后三个文件只写自己的话、步骤和图。大纲见 [docs/lessons.md](docs/lessons.md)
-- `lesson-english.js`、`lesson-english.css`：英文小课 10 节：一句话到哪里结束、撇号两种用法、过去式、引号、同音词、名词动词形容词、连词、代词、复数、比较。用 iPad 自带的声音，等录音的句子列在 [docs/english-lesson-lines.md](docs/english-lesson-lines.md)
+- `lesson-english.js`、`lesson-english-2.js`、`lesson-english.css`：英文小课 13 节：一句话到哪里结束、撇号两种用法、过去式、引号、同音词、名词动词形容词、连词、代词、复数、比较；词头和词尾、列举的逗号、is 还是 are。用 iPad 自带的声音，等录音的句子列在 [docs/english-lesson-lines.md](docs/english-lesson-lines.md)
 - `lesson-reading.js`、`lesson-writing.js`：阅读小课 4 节（找证据、合线索、猜词义、主要讲什么）和写作小课 3 节（理由和例子、停还是接、开头和结尾）。阅读的按题的种类推荐：同一种题两天里都错；写作的由小练习错两题、或家长「只看 3 处」点了没做到来推荐。大纲在 [docs/lessons.md](docs/lessons.md)，检查用 `node tools/english-lessons-check.js <放图的文件夹>`
 - `app.js`、`style.css`、`index.html`：界面
 - `reading-data.js`、`reading-data-2.js`、`reading-data-3.js`、`reading-data-4.js`、`reading-data-5.js`：阅读短文的前 97 篇和 607 道题（五个文件各 12 篇 70 题、12 篇 73 题、9 篇 56 题、28 篇 196 题、36 篇 212 题），分 4 档，每题写着正确答案、证据句和每个错项错在哪。它们都在每天的练习里，`topics.js` 的 `TEXTS` 列着每篇的档、题数和标题

@@ -290,20 +290,23 @@
 .lesson-teach .pay-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .lesson-teach .pay-tray button { min-height: 96px; min-width: 104px; padding: 8px; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: grab; }
 
-/* The twelve lessons of lesson-maths.js and lesson-maths-2.js */
+/* The nineteen lessons of lesson-maths.js, lesson-maths-2.js and lesson-maths-3.js */
 .lesson-teach .kit-pic { width: 100%; display: flex; justify-content: center; }
 .lesson-teach .kit-pic svg { width: auto; height: auto; max-width: 100% !important; max-height: 230px; }
 .lesson-teach .kit-pic + .kit-pic svg, .lesson-teach .kit-pic:has(+ .kit-pic) svg { max-height: 130px; }
-.lesson-teach.lesson-graphs .kit-pic svg { max-height: 252px; }
-.lesson-teach.listen:is(.lesson-clock, .lesson-corners, .lesson-parts, .lesson-around, .lesson-graphs) .kit-pic:not(:has(+ .kit-pic)):not(.kit-pic + .kit-pic) svg { height: 280px; max-height: 280px; }
+.lesson-teach:is(.lesson-graphs, .lesson-dates) .kit-pic svg { max-height: 252px; }
+.lesson-teach.listen:is(.lesson-clock, .lesson-corners, .lesson-parts, .lesson-around, .lesson-graphs, .lesson-jugs, .lesson-dates) .kit-pic:not(:has(+ .kit-pic)):not(.kit-pic + .kit-pic) svg { height: 280px; max-height: 280px; }
 @media (orientation: portrait) {
-  .lesson-teach.lesson-graphs:not(.listen) .kit-pic svg { max-height: 210px; }
+  .lesson-teach:is(.lesson-graphs, .lesson-divide):not(.listen) .kit-pic svg { max-height: 210px; }
+  .lesson-teach.lesson-dates:not(.listen) .kit-pic svg { max-height: 226px; }
   .lesson-teach.lesson-howlong:not(.listen) .kit-pic:has(+ .kit-pic) svg { max-height: 114px; }
   .lesson-teach.lesson-parts.phase-together .kit-pic:not(:has(+ .kit-pic)):not(.kit-pic + .kit-pic) svg { max-height: 160px; }
 }
 .lesson-teach .kit-boxes, .lesson-teach .kit-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .lesson-teach .kit-boxes span { min-width: 78px; padding: 12px 10px; border: 3px solid var(--line); border-radius: 16px; background: #fff; font: 700 34px/1.2 "Edu SA Beginner"; text-align: center; }
 .lesson-teach .kit-boxes .gap { border: 3px dashed #b4501a; background: #fdeeb5; }
+.lesson-teach .kit-boxes .out { color: var(--soft); text-decoration: line-through 4px #b4501a; }
+.lesson-teach.lesson-needed .kit-boxes span { padding: 8px 12px; font-size: 26px; }
 .lesson-teach .kit-row > svg { width: 170px; height: auto; }
 .lesson-teach .kit-row span { padding: 4px; border: 4px solid transparent; border-radius: 16px; }
 .lesson-teach .kit-row span svg { display: block; width: 104px; height: auto; }
@@ -344,7 +347,7 @@
 .lesson-tabs { display: flex; gap: 10px; }
 .lesson-tabs button { min-height: 60px; padding: 6px 22px; font-size: 24px; }
 .lesson-tabs [aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
-.lesson-tabs button { position: relative; }
+.lesson-tabs button { position: relative; } .lesson-tabs i { font-style: normal; font-weight: 500; opacity: .8; }
 .lesson-tabs small { position: absolute; top: -12px; right: -6px; white-space: nowrap; padding: 2px 10px; border-radius: 12px; background: #b34d14; color: #fff; font-size: 16px; }
 @media (orientation: landscape) { .lessons header:has(.lesson-tabs > :nth-child(3)) p { display: none; } } /* four tabs need the room */
 .lesson-cards .open { background: var(--go); }
@@ -356,6 +359,7 @@
 .lesson-cards:has(> :nth-child(7)) em { font-size: 18px; padding: 4px 12px; }
 .lesson-pages { width: 100%; max-width: 1040px; display: flex; align-items: center; justify-content: space-between; }
 .lesson-pages button { min-height: 60px; min-width: 150px; padding: 6px 24px; background: #fffdf8; }
+.lesson-pages .more:not(:disabled) { background: var(--go); border-color: var(--go); color: #fff; }
 .lesson-pages p { padding: 6px 20px; border-radius: 16px; background: #fffdf8; font-weight: 600; }
 .lesson-rest summary { min-height: 44px; font-weight: 600; }
 
