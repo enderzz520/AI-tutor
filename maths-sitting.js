@@ -42,6 +42,12 @@ const MATHS_SITTING = (() => {
     return { ...rest, check: true, text: `${q.text} ${name} says ${amount(said)}. Is that right?`, choices: texts.map((text, i) => i === at ? { text } : { text, why: compare }), answer: at, explain,
       steps: [...steps, side ? `${name} says ${amount(said)}. The right answer is ${side < 0 ? 'more' : 'less'}: ${amount(answer)}.` : `${name} is right: it is ${amount(answer)}.`] };
   }
+  // Points with only one way of asking at a level: here is another one. The question, its picture and its answers stay (the makers do not change: the monthly test needs the same papers)
+  const REWORD = [
+    [/^Every plate has the same number of (\w+)\. .*$/, 'Here are equal groups of $1. Pick the adding sum that matches the picture.'],
+    [/^Look at the scale\. Which is (heavier|lighter), the (\w+) or the (\w+)\?$/, 'The $2 and the $3 are on a scale. Is one $1, or are they the same?'],
+    [/^How much water is in the jug\?$/, 'Look at the top of the water. How many litres are there?']];
+  function reword(q) { const [from, to] = REWORD.find(([r]) => r.test(q?.text)) ?? []; return from ? { ...q, text: q.text.replace(from, to) } : null; }
   // The same point and level, asked in a way that did not come this week. When there is no other way at this level the question stays
   function otherWay(state, items, x, rng, today) {
     const old = lately(state, x.id, today), near = q => old.some(o => !o.check === !q.check && sameTemplate(o, q));
@@ -53,7 +59,7 @@ const MATHS_SITTING = (() => {
       for (let i = 0; i < 40 && before?.example && !q.check && !sameTemplate(before, q); i++) { const e = makeQuestion(x.id, x.level, rng, false); if (e?.level === x.level && e.text !== q.text && sameTemplate(e, q)) { items[at - 1] = { ...e, kind: 'made', id: x.id, example: true, ok: true, given: e.answer }; return; } }
     };
     for (let i = 0; i < 40; i++) {
-      const made = makeQuestion(x.id, x.level, rng, false), q = i < 30 ? made : checkIt(made, rng);
+      const made = makeQuestion(x.id, x.level, rng, false), q = i < 20 ? made : i < 30 ? reword(made) : checkIt(made, rng);
       if (q?.level === x.level && !near(q) && !items.some(o => real(o) && o !== x && (q.check ? o.check : sameTemplate(o, q)))) return put(q);
     }
   }
@@ -162,7 +168,7 @@ const MATHS_SITTING = (() => {
     }
     if (['today', 'maths'].includes(state.session.door)) addSums(state, items, rng);
   }
-  return { tidy, asked, clean, checkIt, another, typed, asNumber, sameTemplate, real };
+  return { tidy, asked, clean, checkIt, reword, another, typed, asNumber, sameTemplate, real };
 })();
 
 if (typeof module !== 'undefined') module.exports = MATHS_SITTING;

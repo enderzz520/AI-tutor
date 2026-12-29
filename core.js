@@ -594,7 +594,9 @@ const stillWrong = (state, { helps }) => { const all = { ...state.topics, ...sta
 const lessonRests = (state, today) => { const days = state.lessons.map(l => l.date).filter(d => d < today && d > addDays(today, -7)); return days.includes(addDays(today, -1)) || days.length >= LESSON_WEEK; };
 function lessonToday(state, today, day) {
   if (day === 'reading' || lessonRests(state, today)) return null;
-  const old = beforeToday(state, today), passed = l => Number(old.lessons.some(x => x.id === l.id && x.passed)), wrong = l => stillWrong(state, l).length;
+  const old = beforeToday(state, today), wrote = wroteOn(old).at(-1);
+  if (wrote < addDays(today, -WRITE_GAP) && writingDue({ ...state, ...old }, today)) return null; // the writing waited already: now the lesson waits a day
+  const passed = l => Number(old.lessons.some(x => x.id === l.id && x.passed)), wrong = l => stillWrong(state, l).length;
   return lessonList().filter(l => canHelp(l, old, today) && wrong(l) && old.lessons.filter(x => x.id === l.id && x.date > addDays(today, -LESSON_AGAIN)).length < 2).sort((a, b) => passed(a) - passed(b) || wrong(b) - wrong(a))[0] ?? null;
 }
 
@@ -635,15 +637,19 @@ const lately = state => state.log.filter(e => e.done && e.of).slice(-6).reduce((
 const struggles = state => { const { right, of } = lately(state); return right < of * EASY_SHARE; };
 // How long the child really takes for a second of SECONDS: the middle one of the last 5 practices. Not for a child who has a hard time: there the day stays short
 const speedOf = state => { const last = state.log.flatMap(e => e.speed ?? []).slice(-5).sort((a, b) => a - b); return last.length < 3 || struggles(state) ? 1 : Math.min(1, Math.max(QUICKEST, last[Math.floor(last.length / 2)] * 1.05)); };
-// The next step of a text, two or three times a week. null: not today, or it is too long for Today
-function writingToday(state, today) {
+// The next step of a text, when it is time for one
+function writingDue(state, today) {
   if (typeof WRITE_BETTER === 'undefined' || !state.placement.done || easyDay(state, today) || examDay(state, today)) return null;
   const text = state.log.findLast(e => e.day); // a text to read that was left in the middle comes again first
   if (text?.day === 'reading' && !text.done && state.reading.now?.got.length) return null;
   if (writingRests(state, today)) return null;
-  const step = WRITE_BETTER.nextWriting(state, today);
+  return WRITE_BETTER.nextWriting(state, today);
+}
+// The next step of a text, two or three times a week. null: not today, or it is too long for Today
+function writingToday(state, today) {
+  const step = writingDue(state, today);
   // Too long together with the lesson of today: it waits a day. A lesson does not come on two days in a row
-  return step.minutes * 60 < MOST_SECONDS && step.minutes * 60 + (!state.lessons.some(l => l.date === today) && lessonToday(state, today, 'language')?.minutes || 0) * 60 <= LIMIT_SECONDS ? step : null;
+  return step && step.minutes * 60 < MOST_SECONDS && step.minutes * 60 + (!state.lessons.some(l => l.date === today) && lessonToday(state, today, 'language')?.minutes || 0) * 60 <= LIMIT_SECONDS ? step : null;
 }
 // No sentence to write for some days
 const dictationLate = (state, today) => !Object.values(state.dict.records).some(r => r.date > addDays(today, -DICTATION_GAP));
