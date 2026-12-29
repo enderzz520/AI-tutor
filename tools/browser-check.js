@@ -535,7 +535,7 @@ async function languageDay(browser, engine, size, base) {
   await page.tap(`[data-hero=${size.startsWith('portrait') ? 'lucy' : 'rosebud'}]`);
   await press('[data-do=start]');
   const plan = (await saved()).session.items, asked = plan.filter(i => !i.example), nth = {}, wrong = [];
-  assert.match(asked.map(i => i.kind).join(' '), /^made short language language language (made )+(challenge |think )(math )+(sound which which |build )+(word ){3,7}dict hear$/); // the words are drawn by lot: a new sound comes with them, or boxes and more words. One hand leaves time for that
+  assert.match(asked.map(i => i.kind).join(' '), /^made short language language language (made )+(challenge |think )(math )+(sound which which |build )+(word ){2,7}dict hear$/); // the words are drawn by lot: a new sound comes with them, or boxes and more words. One hand leaves time for that. The third word makes room for a picture question that is new
   assert.equal(asked.find(i => i.kind === 'math').id, 'times5and10');
   const reload = async () => { await page.reload(); await press('[data-do=start]'); }, verdict = () => page.innerText('.verdict');
   const ask = {
@@ -566,11 +566,15 @@ async function languageDay(browser, engine, size, base) {
       if (q.form) for (const x of formTaps(q, n)) await page.tap(`[data-form="${x}"]`);
       else if (dial) await setClock(page, given); // no box for writing: the clock needs the room
       else {
+      const folded = await page.locator('.get-paper').count(); if (folded) await page.tap('.get-paper'); // next to a tall drawing the paper waits behind its button
       const box = await page.locator('.pad canvas').boundingBox(), line = n => [[0, 1, 2, 3].map(k => [box.x + 30 + k * 25, box.y + box.height * n / 3 + k * 2])];
       await t.later(5000); await t.draw('touch', line(1)); const one = (await t.ink()).n;
       await t.draw('pen', line(2)); assert.ok(one > 100 && (await t.ink()).n > one + 100, 'finger and pen write');
+      if (folded) await page.locator('[data-paper]:not(.get-paper)').tap();
       if (q.choices) await page.tap(`[data-pick="${given}"]`); else await t.type(given);
+      if (folded) { await page.tap('.get-paper'); await t.later(300); }
       assert.ok((await t.ink()).n > one, 'choosing keeps the writing');
+      if (folded) await page.locator('[data-paper]:not(.get-paper)').tap();
       }
       await t.shot(n ? 'picture-' + n : '4-picture'); await press('[data-do=check]'); if (!n) await t.second();
       const said = await verdict();
