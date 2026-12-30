@@ -741,6 +741,16 @@ async function languageDay(browser, engine, size, base) {
 // Parent page and map: only for grown-ups, real progress, and a way back without holding the button again.
 async function progress(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press, shot } = t, map = base + 'map.html';
+  // Fixed day for this check: the pretend child is built up to 2026-12-29 and the page is told that it is that morning,
+  // so which thing is weakest and the numbers on the parent page do not change with the calendar. new Date() is fixed;
+  // the clock for the pen (performance.now) and the timers are not touched.
+  const DAY = '2026-12-29';
+  await page.addInitScript(day => {
+    const fixed = new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)), 9, 0, 0).getTime(), Real = Date;
+    function FixedDate(...args) { return args.length ? new Real(...args) : new Real(fixed); }
+    FixedDate.prototype = Real.prototype; Object.setPrototypeOf(FixedDate, Real); FixedDate.now = () => fixed;
+    window.Date = FixedDate;
+  }, DAY);
   await page.goto(map);
   const chinese = () => page.evaluate(() => /[一-鿿]/.test([...document.body.children].filter(e => e.id !== 'credits' && e.tagName !== 'SCRIPT').map(e => e.innerText).join(' ') + document.title));
   await page.waitForSelector('#legend li', { state: 'attached' });
@@ -756,14 +766,14 @@ async function progress(browser, engine, size, base) {
   await page.click('.leave'); await page.waitForSelector('.parent'); await press('[data-do=home]');
 
   // Five weeks of a pretend child
-  const child = pretendChild();
+  const child = pretendChild(DAY);
   await page.goto(base); await page.evaluate(r => { for (const k in r) localStorage.setItem(k, r[k]); }, records(child)); await page.reload();
   await t.openParent();
   const text = await page.innerText('.parent');
   for (const part of ['问孩子：', '要会说：', '怎样算懂了：', 'Today 会练什么', '例题', '最近 8 周', '这周和上周比', '下周重点：', '先补前三块：', '还没学到', '没有网也能用', '离 Year 3 的 NAPLAN 还差哪几块', '打开星图']) assert.ok(text.includes(part), part);
   assert.ok(!/undefined|null|NaN|mt_|因为已经会了/.test(text));
   assert.match(await page.innerText('.first'), /这周练得怎样[^]*这周练了 4 天，够了[^]*做完 4 次[^]*现在最弱的一件事[^]*周末花 10 分钟这样帮/);
-  // Round six: this pretend child's weakest thing is now reading sounds (看着字母读出音), which has its own list on the first screen. The child's own missed questions still wait below in the folded weak points: the question, the child's answer and the right one
+  // Round six, on the fixed day 2026-12-29: this pretend child's weakest thing is reading sounds (看着字母读出音), which has its own list on the first screen. The child's own missed questions still wait below in the folded weak points: the question, the child's answer and the right one
   assert.match(await page.locator('.parent').textContent(), /做错的原题[^]*孩子的答案[^]*对的答案/); // the child's own question and answer, not one of the same kind
   assert.match(await page.innerText('.first'), /现在最弱的一件事[^]*看着字母读出音[^]*有 4 组音最近没念对/);
   assert.ok(!/没有存下来/.test(text), 'every weak point has its question');
