@@ -10,13 +10,11 @@ const rows = kind => lines.filter(([n]) => n.startsWith(`listen-${kind}-`)), all
 const text = `# 还没有录音的词和短文
 
 这份清单由 \`node tools/to-record.js\` 写出来，改了词或短文就再跑一次，不要手改。
-现在这些都由 iPad 自带的声音念（先找澳洲英语）。家长同意以后再录。录好的词，要在 \`spelling.js\` 的 \`recorded\` 里登记，网页才会放录音。
+所有的词和听写句现在都有录音（\`audio/*.mp3\`，见 docs/audio.md）。下面这些短文、朗读示范和听力还没有，由 iPad 自带的声音念（先找澳洲英语）。
 
-- 词：${words.length} 个，每个念「词、句子」。
-- 短文：${LISTENING.length} 段，按句子分成 ${rows('story').length} 个文件。
+${words.length ? `- 词：${words.length} 个，每个念「词、句子」。\n` : ''}- 短文：${LISTENING.length} 段，按句子分成 ${rows('story').length} 个文件。
 - 朗读示范：${ALOUD_TEXTS.length} 段，${rows('read').length} 行。
-- 听写：${sentences.length} 句，按听写的速度慢慢念。
-- 旧的 100 个词和 40 句听写都有录音，没有改过。
+${sentences.length ? `- 听写：${sentences.length} 句，按听写的速度慢慢念。\n` : ''}- 所有的 ${Object.keys(WORDS).length} 个词和 ${SENTENCES.length} 句听写都有录音。
 
 ## 家长同意以后怎么录朗读和听力
 
@@ -24,20 +22,10 @@ const text = `# 还没有录音的词和短文
 
 1. 在 \`tools/make-edge-audio.py\` 的文本来源里加上 \`LISTEN_LINES\`（现在只有词、听写句和六组小课台词）。
 2. 运行 \`python3 tools/make-edge-audio.py\`（先用 \`--sample 10\` 试听，写到 \`audio-samples/\`）。
-3. 在 \`test/audio.test.js\` 的 \`LINES\` 里加上 \`LISTEN_LINES\`，并放宽 16 MB 的上限。这些一共大约 ${minutes(all)} 分钟，48 kbit/s 时约 ${Math.round(minutes(all) * 60 * 48 / 8 / 1000)} MB，要先想好 iPad 离线时存不存。
+3. 在 \`test/audio.test.js\` 的 \`LINES\` 里加上 \`LISTEN_LINES\`，并放宽 test/audio.test.js 的 40 MB 上限。这些一共大约 ${minutes(all)} 分钟，48 kbit/s 时约 ${Math.round(minutes(all) * 60 * 48 / 8 / 1000)} MB，要先想好 iPad 离线时存不存。
 4. 网页现在还是用 iPad 自带的声音念，要另外改成放录音。
 
-## 词
-
-${Object.values(SOUNDS).filter(g => g.words.some(w => words.includes(w))).map(g => `### ${g.name}\n\n| 词 | 句子 |\n|---|---|\n${g.words.filter(w => words.includes(w)).map(w => `| ${w} | ${WORDS[w]} |`).join('\n')}`).join('\n\n')}
-
-## 听写
-
-| 编号 | 句子 |
-|---|---|
-${sentences.map(s => `| ${s.id} | ${s.text} |`).join('\n')}
-
-## 听一小段
+${words.length ? `## 词\n\n${Object.values(SOUNDS).filter(g => g.words.some(w => words.includes(w))).map(g => `### ${g.name}\n\n| 词 | 句子 |\n|---|---|\n${g.words.filter(w => words.includes(w)).map(w => `| ${w} | ${WORDS[w]} |`).join('\n')}`).join('\n\n')}\n\n` : ''}${sentences.length ? `## 听写\n\n| 编号 | 句子 |\n|---|---|\n${sentences.map(s => `| ${s.id} | ${s.text} |`).join('\n')}\n\n` : ''}## 听一小段
 
 ${LISTENING.map(t => `### ${t.title}（${t.id}）\n\n${t.text}`).join('\n\n')}
 

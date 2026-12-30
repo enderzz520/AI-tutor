@@ -7,21 +7,21 @@
 |---|---|
 | 音色 | `en-AU-NatashaNeural`（澳洲英语女声，主用）；男声是 `en-AU-WilliamNeural` |
 | 格式 | mp3，24 kHz，单声道，48 kbit/s（edge-tts 的输出就是这一档，不用再转） |
-| 文件 | `audio/<id>.mp3`，共 399 个 + `audio/list.json`，合计约 13.62 MB |
+| 文件 | `audio/<id>.mp3`，共 1,020 个 + `audio/list.json`，合计约 37.61 MB |
 | 台账 | `audio/list.json` 只有 `voice` 和 `files`（`id → 文字`，没有扩展名） |
 | 生成脚本 | `tools/make-edge-audio.py`（Python 3 标准库 + node + `uvx edge-tts`） |
 
 ## 现在有哪些录音
 
-- 拼写词 100 个（`words.js` 的 `WORD_GROUPS`，念「词. 例句. 词.」）；
-- 听写句 40 句（`words.js` 的 `SENTENCES`，整句念两遍）；
+- 拼写词 641 个（`words.js` 的 100 个 + `words-2.js` 的 541 个，念「词. 例句. 词.」）；
+- 听写句 120 句（`words.js` 的 40 句 + `dictation-2.js` 的 80 句，整句念两遍）；
 - 六组小课台词 259 句（`lesson.js`、`lesson-bar.js`、`lesson-share.js`、`lesson-place.js`、
   `lesson-times.js`、`lesson-pay.js` 的 `*_LINES`，一遍）。
 
-还没有录音、继续用 iPad 自带声音念的：`words-2.js` 的 541 个词、`dictation-2.js` 的 80 句听写、
-数学小课 766 句、英文/阅读/写作小课 742 句、朗读示范 319 行、听力短文 964 句，
-以及运行时现拼的数学题、语法词汇题、写作题和整页朗读。清单见 `docs/to-record.md`。
-没有录音的词和听写句，网页会自动改用系统声音（`app.js` 的 `readBySystem()`，`spelling.js` 的 `recorded()`）。
+还没有录音、继续用 iPad 自带声音念的：数学小课 766 句、英文/阅读/写作小课 742 句、
+朗读示范 319 行、听力短文 964 句，以及运行时现拼的数学题、语法词汇题、写作题和整页朗读。
+清单见 `docs/to-record.md`。录音放不出来时，网页会自动改用系统声音
+（`app.js` 的 `readBySystem()`）；`spelling.js` 的 `recorded()` 现在对所有词和听写句都是 `true`。
 
 ## 文件怎么命名，读的是什么
 
@@ -50,8 +50,8 @@ python3 tools/make-edge-audio.py --all              # 全部固定文字：641 �
 python3 tools/make-edge-audio.py --voice en-AU-WilliamNeural   # 换男声
 ```
 
-- 默认只做 `audio/list.json` 里列着的 399 条；已有且是有效 mp3 就跳过（断点续跑，中途停下再跑会接着做）。
-- 每条失败自动重试 4 次（等待 2、4、8 秒）；4 个文件并行，约 2 秒一条，399 条约 4 分钟。
+- 默认只做 `audio/list.json` 里列着的 1,020 条；已有且是有效 mp3 就跳过（断点续跑，中途停下再跑会接着做）。
+- 每条失败自动重试 4 次（等待 2、4、8 秒）；4 个文件并行，约 2 秒一条，1,020 条约 9 分钟。
 - `--rate`、`--pitch` 默认不动（`+0%`、`+0Hz`），要慢一点可传 `--rate=-5%`。
 - 每写完一条 mp3，最后会把 `audio/list.json` 重写一遍：`voice` 记这次用的音色，`files` 只列
   `audio/` 里确实有 mp3 的 id。`--sample` 和 `--out` 指定的别处不碰 `list.json`。
@@ -64,7 +64,7 @@ python3 tools/make-edge-audio.py --voice en-AU-WilliamNeural   # 换男声
   `fetchClip` / `readAloud` / 家长页算 URL 都走它。
 - 放不出来、5 秒没响或取不到文件 → `readBySystem(q)` 用 iPad 系统声音兜底（一行没改）。
 - `sw.js` 的 `used()` 按请求存进 `ai-tutor-used`，扩展名无关；Range/206 的兜底 content-type 改成了 `audio/mpeg`。
-- `parent-more.js` 的 `SOUND_MB` 是 `audio/` 实测总 MB（现在 14），`test/parent-asks.test.js` 会对。
+- `parent-more.js` 的 `SOUND_MB` 是 `audio/` 实测总 MB（现在 38），`test/parent-asks.test.js` 会对。
 - 检查脚本里本地静态服务器的 MIME 表和文件名：`tools/offline-check.js`、`tools/browser-check.js`、
   `tools/maths-lessons-check.js`、`tools/read-aloud-check.js`。
 
@@ -83,13 +83,13 @@ python3 tools/make-edge-audio.py --voice en-AU-WilliamNeural   # 换男声
 
 | 组 | 来源 | 条数 | 现在 |
 |---|---|---:|---|
-| 拼写单词 | `words.js` 100 + `words-2.js` 541 | 641 | 100 有录音，541 用系统声音 |
-| 听写句（念两遍） | `words.js` 40 + `dictation-2.js` 80 | 120 | 40 有录音，80 用系统声音 |
+| 拼写单词 | `words.js` 100 + `words-2.js` 541 | 641 | 都有录音 |
+| 听写句（念两遍） | `words.js` 40 + `dictation-2.js` 80 | 120 | 都有录音 |
 | 六组小课台词 | `lesson.js`、`lesson-bar/share/place/times/pay.js` | 259 | 都有录音 |
 | 数学小课台词 | `lesson-maths*.js` 19 节 | 766 | 系统声音 |
 | 英文/阅读/写作小课台词 | 20 节 | 742 | 系统声音 |
 | 朗读示范 | `read-aloud-data.js` 36 篇 | 319 | 系统声音 |
 | 听力短文 | `listening*.js` 83 篇 | 964 | 系统声音 |
-| **合计固定文字** | | **3,811** | 其中 399 条有录音 |
+| **合计固定文字** | | **3,811** | 其中 1,020 条有录音 |
 
 数学题、语法词汇题、写作题和整页朗读是运行时现拼的，不能整批预生成，一直用系统声音。

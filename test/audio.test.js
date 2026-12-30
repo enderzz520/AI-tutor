@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { WORDS: ALL, SENTENCES: ALL_SENTENCES } = require('../words.js');
 const { recorded } = require('../spelling.js');
-const WORDS = Object.fromEntries(Object.entries(ALL).filter(([word]) => recorded(word))), SENTENCES = ALL_SENTENCES.filter(s => recorded(s.id)); // the others are in docs/to-record.md
+const WORDS = Object.fromEntries(Object.entries(ALL).filter(([word]) => recorded(word))), SENTENCES = ALL_SENTENCES.filter(s => recorded(s.id)); // every word and dictation sentence has a recording now; what else is read aloud is in docs/to-record.md
 const { LESSON_LINES } = require('../lesson.js');
 const { BAR_LINES } = require('../lesson-bar.js');
 const { SHARE_LINES } = require('../lesson-share.js');
@@ -25,8 +25,8 @@ test('every word, sentence and lesson line has a recording of exactly this text,
   assert.deepEqual(fs.readdirSync(dir).sort(), [...Object.keys(want).map(id => id + '.mp3'), 'list.json'].sort());
 });
 
-test('recordings are real mp3 files, 16 MB at most in all', () => {
+test('recordings are real mp3 files, 40 MB at most in all', () => {
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.mp3')).map(f => fs.readFileSync(path.join(dir, f)));
   for (const f of files) assert.ok(f.length > 10000 && (f[0] === 0xff && (f[1] & 0xe0) === 0xe0 || f.toString('latin1', 0, 3) === 'ID3')); // an mp3 frame (or its ID3 tag): FF Fx
-  assert.ok(files.reduce((n, f) => n + f.length, 0) <= 16e6);
+  assert.ok(files.reduce((n, f) => n + f.length, 0) <= 40e6);
 });
