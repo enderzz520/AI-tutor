@@ -1192,14 +1192,15 @@ async function sound(browser, engine, size, base) {
   await reset('stuck', items.slice(3)); await press('[data-do=start]'); await t.scribble(); await press('[data-do=penDone]:not([disabled])');
   await page.waitForTimeout(5200); assert.deepEqual(await spoken(), []);
 
-  // Safari's engine can open every recording, straight from the server and downloaded ahead. Loaded only, never played.
+  // Safari's engine can open recordings, straight from the server and downloaded ahead. Loaded only, never played.
+  // One in 32 of them: every one of the 3,811 at once is far more than an iPad ever holds, and takes minutes.
   if (engine === 'webkit' && size === 'landscape') {
-    const lengths = await page.evaluate(names => Promise.all(names.flatMap(name => [false, true].map(async ahead => {
+    const some = RECORDINGS.filter((_, i) => i % 32 === 0), lengths = await page.evaluate(names => Promise.all(names.flatMap(name => [false, true].map(async ahead => {
       const src = ahead ? URL.createObjectURL(await (await fetch(name)).blob()) : name;
       return new Promise((ok, no) => { const a = new RealAudio(); a.muted = true; a.preload = 'metadata'; a.onloadedmetadata = () => ok(a.duration); a.onerror = () => no(new Error(name)); a.src = src; a.load(); });
-    }))), RECORDINGS.map(f => 'audio/' + path.basename(f)));
+    }))), some.map(f => 'audio/' + path.basename(f)));
     for (const s of lengths) assert.ok(s > 1 && s < 20, `length ${s}`);
-    console.log(`${lengths.length / 2} recordings open, straight and downloaded ahead, ${Math.min(...lengths).toFixed(1)} to ${Math.max(...lengths).toFixed(1)} s`);
+    console.log(`${lengths.length / 2} of ${RECORDINGS.length} recordings open, straight and downloaded ahead, ${Math.min(...lengths).toFixed(1)} to ${Math.max(...lengths).toFixed(1)} s`);
   }
   await t.close();
 }

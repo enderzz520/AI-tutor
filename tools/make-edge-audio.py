@@ -1,25 +1,30 @@
-"""Makes the read-aloud recordings for the spelling words, the dictation sentences and the lesson lines, with edge-tts.
+"""Makes the read-aloud recordings for the site with edge-tts: spelling words, dictation sentences, the lesson lines,
+the lines of the read-aloud pieces and the sentences of the listening stories.
 
 edge-tts is the free online voice of Microsoft Edge: no key, no account, about 2 s a file.
 It is run through `uvx edge-tts` (uvx comes with uv); nothing is installed into this project.
 The voice is en-AU-NatashaNeural by default (an Australian woman); en-AU-WilliamNeural is the man.
 
   python3 tools/make-edge-audio.py --dry-run          what would be made; no network
-  python3 tools/make-edge-audio.py --dry-run --all    every fixed text (all words, all dictation sentences, the 6 lessons)
+  python3 tools/make-edge-audio.py --dry-run --all    every fixed text (all words, sentences and lines)
   python3 tools/make-edge-audio.py --sample 10        ten lines only, into audio-samples/ (never touches audio/)
   python3 tools/make-edge-audio.py                    all the ones in audio/list.json that are missing, into audio/
   python3 tools/make-edge-audio.py --all              all the fixed texts into audio/, and list them in list.json
   python3 tools/make-edge-audio.py --only cake a5     just these, even when other files are missing
   python3 tools/make-edge-audio.py --force cake a5    these again, even when the file is there
+  python3 tools/make-edge-audio.py --kbps 32          pack every mp3 in audio/ again at 32 kbit/s mono, with ffmpeg
 
 Needs Python 3 (standard library only), node, and `uvx edge-tts` on the machine. It never plays a sound.
 
 One file is audio/<name>.mp3 (24 kHz, one channel, 48 kbit/s; edge-tts sends exactly that):
-  a word              "Cake. We put six candles on the cake. Cake."   (about 0.9 s of quiet between the parts)
+  a word               "Cake. We put six candles on the cake. Cake."   (about 0.9 s of quiet between the parts)
   a dictation sentence the sentence twice, with about 1.85 s of quiet between the two readings
-  a lesson line       the line once
-The names and the texts come from the same files as the page: words.js, words-2.js, dictation-2.js and the six
-LESSON*_LINES objects. See docs/audio.md.
+  a lesson line        the line once
+  a read-aloud line    one line of a piece, once (listen-read-<piece>-<line>)
+  a listening sentence one sentence of a story, once (listen-story-<piece>-<sentence>)
+The names and the texts come from the same files as the page: words.js, words-2.js, dictation-2.js, the six
+LESSON*_LINES objects, the lessons in lesson-maths*.js and lesson-english*.js / lesson-reading.js / lesson-writing.js,
+and tools/listen-lines.js (which also makes the names for read-aloud-data.js and listening*.js). See docs/audio.md.
 """
 import argparse
 import json
@@ -42,12 +47,22 @@ NODE = r'''(() => {
   const w = require("./words.js");
   const lines = { ...require("./lesson.js").LESSON_LINES, ...require("./lesson-bar.js").BAR_LINES, ...require("./lesson-share.js").SHARE_LINES,
     ...require("./lesson-place.js").PLACE_LINES, ...require("./lesson-times.js").TIMES_LINES, ...require("./lesson-pay.js").PAY_LINES };
-  process.stdout.write(JSON.stringify({ WORDS: w.WORDS, SENTENCES: w.SENTENCES, LINES: lines }));
+  const maths = Object.values({ ...require("./lesson-maths.js"), ...require("./lesson-maths-2.js"), ...require("./lesson-maths-3.js") })
+    .flatMap(l => Object.entries(l.lines));
+  const english = [
+    ...require("./lesson-english.js").ENGLISH_LESSONS, ...require("./lesson-english-2.js").ENGLISH_LESSONS_2,
+    ...require("./lesson-reading.js").READING_LESSONS, ...require("./lesson-writing.js").WRITING_LESSONS,
+  ];
+  process.stdout.write(JSON.stringify({
+    WORDS: w.WORDS, SENTENCES: w.SENTENCES, LINES: lines,
+    MATHS: Object.fromEntries(maths), ENGLISH: Object.fromEntries(english.flatMap(l => Object.entries(l.lines))),
+    READ_AND_LISTEN: require("./tools/listen-lines.js").LISTEN_LINES,
+  }));
 })();'''
 
 
 def load_texts():
-    """Every fixed text: word -> [word, sentence], sentence id -> text, lesson line id -> text."""
+    """Every fixed text: word -> [word, sentence], sentence id -> text, line id -> text."""
     data = json.loads(subprocess.check_output(['node', '-e', NODE], cwd=ROOT))
     texts, kinds = {}, {}
     for word, sentence in data['WORDS'].items():
@@ -59,6 +74,15 @@ def load_texts():
     for name, text in data['LINES'].items():
         texts[name] = text
         kinds[name] = 'lesson lines'
+    for name, text in data['MATHS'].items():
+        texts[name] = text
+        kinds[name] = 'maths lines'
+    for name, text in data['ENGLISH'].items():
+        texts[name] = text
+        kinds[name] = 'english lines'
+    for name, text in data['READ_AND_LISTEN'].items():
+        texts[name] = text
+        kinds[name] = 'read aloud lines' if name.startswith('listen-read-') else 'listening sentences'
     return texts, kinds
 
 
@@ -79,6 +103,40 @@ def mp3_ok(data):
     if len(data) < 2000:
         return False
     return data[:3] == b'ID3' or (data[0] == 0xFF and data[1] in (0xF2, 0xF3, 0xFA, 0xFB))
+
+
+def reencode(kbps, jobs):
+    """Packs every mp3 in audio/ again at a lower bit rate (mono, 24 kHz), with ffmpeg. Same names, same text, less space."""
+    paths = sorted(AUDIO.glob('*.mp3'))
+    if not paths:
+        sys.exit(f'no mp3 files in {AUDIO}')
+    def one(path):
+        before = path.stat().st_size
+        tmp = path.with_name(path.stem + '.part.mp3')
+        r = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(path), '-vn', '-ac', '1', '-ar', '24000',
+                            '-codec:a', 'libmp3lame', '-b:a', f'{kbps}k', '-map_metadata', '-1', str(tmp)], capture_output=True, text=True)
+        data = tmp.read_bytes() if tmp.exists() else b''
+        tmp.unlink(missing_ok=True)
+        if r.returncode or not mp3_ok(data):
+            raise RuntimeError((r.stderr or f'exit {r.returncode}').strip().splitlines()[-1][:200] if r.returncode else 'not an mp3')
+        tmp.replace(path)
+        return before, len(data)
+    failed, before, after = [], 0, 0
+    with ThreadPoolExecutor(jobs) as pool:
+        futures = [(p, pool.submit(one, p)) for p in paths]
+        for i, (p, fut) in enumerate(futures, 1):
+            try:
+                b, a = fut.result()
+                before, after = before + b, after + a
+                if i % 100 == 0 or i == len(paths):
+                    print(f'  {i}/{len(paths)} {p.name}  {a / 1024:.1f} KB  ({after / 1e6:.1f} MB so far)', flush=True)
+            except (RuntimeError, OSError) as e:
+                failed.append((p.name, str(e)))
+                print(f'  {i}/{len(paths)} {p.name} FAILED: {e}', flush=True)
+    print(f'{len(paths) - len(failed)} files at {kbps} kbit/s, {len(failed)} failed. {before / 1e6:.2f} MB -> {after / 1e6:.2f} MB.')
+    if failed:
+        print('Failed: ' + ', '.join(n for n, _ in failed))
+        sys.exit(1)
 
 
 def silence(data, seconds):
@@ -153,18 +211,23 @@ def write_list(voice):
 def main():
     ap = argparse.ArgumentParser(description='Read-aloud mp3s for the AI-tutor static site, made with edge-tts (free).')
     ap.add_argument('--dry-run', action='store_true', help='list what would be made; no network')
-    ap.add_argument('--all', action='store_true', help='every fixed text: all words, all dictation sentences, the 6 lesson lines')
+    ap.add_argument('--all', action='store_true', help='every fixed text: all words, sentences and lines')
     ap.add_argument('--only', nargs='+', metavar='NAME', help='only these (file names without .mp3)')
     ap.add_argument('--force', action='store_true', help='make files again that are already there')
     ap.add_argument('--sample', type=int, metavar='N', help='make only N lines, into audio-samples/')
     ap.add_argument('--voice', default=VOICE, help=f'voice (default {VOICE}; the man is {MALE})')
     ap.add_argument('--rate', default='+0%', help='speed, as edge-tts takes it (default +0%%)')
     ap.add_argument('--pitch', default='+0Hz', help='pitch, as edge-tts takes it (default +0Hz)')
+    ap.add_argument('--kbps', type=int, metavar='KBPS', help='pack the mp3s in audio/ again at this bit rate (mono, 24 kHz), with ffmpeg; needs no network')
     ap.add_argument('--out', help='folder to write to (default: audio/; audio-samples/ with --sample)')
     ap.add_argument('--jobs', type=int, default=4, help='files in parallel (default 4)')
     ap.add_argument('--retries', type=int, default=4, help='tries for one file (default 4)')
     ap.add_argument('--timeout', type=int, default=90, help='seconds for one file (default 90)')
     args = ap.parse_args()
+
+    if args.kbps and not (args.all or args.only or args.force or args.sample is not None):
+        reencode(args.kbps, args.jobs)
+        return
 
     texts, kinds = load_texts()
     if args.only:
@@ -199,7 +262,7 @@ def main():
         row['chars'] += len(said)
         row['twice'] += kind == 'dictation'
     for kind, row in by_group.items():
-        print(f'  {kind:<14} {row["files"]:>4} files  {row["chars"]:>6} characters' + (f'  ({row["twice"]} said twice)' if row['twice'] else ''))
+        print(f'  {kind:<20} {row["files"]:>4} files  {row["chars"]:>6} characters' + (f'  ({row["twice"]} said twice)' if row['twice'] else ''))
 
     todo, skipped = [], 0
     for name, kind, said, text in items:
@@ -260,6 +323,8 @@ def main():
         print(f'\n{n} files listed in audio/list.json')
     total = sum(f.stat().st_size for f in out.glob('*.mp3'))
     print(f'{made} files made, {len(failed)} failed, in {time.time() - t0:.0f}s. {where.name}/ is now {total / 1e6:.2f} MB in {len(list(out.glob("*.mp3")))} mp3 files.')
+    if args.kbps and out == AUDIO and not args.sample:
+        reencode(args.kbps, args.jobs)
     if failed:
         print('Failed (run again to retry only these): ' + ', '.join(n for n, _ in failed))
         sys.exit(1)

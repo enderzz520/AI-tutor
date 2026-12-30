@@ -61,7 +61,7 @@ const voice = () => chooseVoice(window.speechSynthesis ? speechSynthesis.getVoic
 let speaking = []; // keeps the utterances alive while Safari reads them
 let sayTurn = null, nextSay, sayGuard;
 function hush() {
-  clearTimeout(waiting);
+  clearTimeout(waiting); clearTimeout(waitingNext);
   clearTimeout(nextSay); clearInterval(sayGuard); sayTurn = null;
   playing = null;
   player.pause();
@@ -108,17 +108,19 @@ function say(texts, rate, gaps) {
   };
   next();
 }
-function readBySystem(q) {
+function readBySystem(q, from = 0) {
   if (q.kind === 'word') say([q.id, WORDS[q.id], q.id], 0.8);
-  else if (q.kind === 'hear') say(speechParts(LISTENING.find(t => t.id === q.id).text), 0.85, { sentence: 350, paragraph: 700 });
+  else if (q.kind === 'hear') say(speechParts(LISTENING.find(t => t.id === q.id).text).slice(from), 0.85, { sentence: 350, paragraph: 700 });
   else if (q.kind === 'lesson') say([taught.lines[q.id]], 0.6);
   else { const text = SPELLING.textOf(q.id).replace(/[“”]/g, '').replace(/’/g, "'"); say([text, text], 0.6); } // speech marks are not read out
 }
 
 // The recordings in audio/ are read first. The system voice steps in when one cannot be loaded or played.
 const player = new Audio(), clips = {}; // id: address of the downloaded file, '' while it downloads, null when that failed
-let playing = null, waiting;
+let playing = null, waiting, waitingNext;
 const clipFile = id => `audio/${id}.mp3`;
+// A story to listen to has one recording for each sentence, split as the system voice splits it (spelling.js: spoken)
+const storyClips = id => SPELLING.spoken(LISTENING.find(t => t.id === id).text).map((_, i) => `listen-story-${id}-${i + 1}`);
 async function fetchClip(id) {
   if ((clips[id] ?? null) !== null || location.protocol === 'file:') return; // a page opened by double click cannot fetch, but it can play
   clips[id] = '';
@@ -129,28 +131,56 @@ async function fetchClip(id) {
   } catch { clips[id] = null; }
 }
 function fetchClips() {
-  if (state.session) for (const q of state.session.items.slice(state.session.pos)) if ((q.kind === 'word' || q.kind === 'dict') && SPELLING.recorded(q.id)) fetchClip(q.id);
+  if (state.session) for (const q of state.session.items.slice(state.session.pos)) {
+    if ((q.kind === 'word' || q.kind === 'dict') && SPELLING.recorded(q.id)) fetchClip(q.id);
+    else if (q.kind === 'hear') for (const id of storyClips(q.id)) fetchClip(id);
+  }
+}
+// One recording, or several one after another with a quiet gap: a story, sentence by sentence.
+// A file that cannot be played, or makes no sound in five seconds, gives up: fail(from) brings the system voice in for what is left.
+function playClips(ids, { gap = 0, start, fail } = {}) {
+  if (navigator.webdriver) return; // a browser that a test drives stays silent
+  const turn = playing = {};
+  let at = 0;
+  const giveUp = () => {
+    if (playing !== turn) return;
+    clearTimeout(waiting); clearTimeout(waitingNext);
+    const [bad] = ids.slice(Math.max(0, at - 1), at);
+    if (bad) clips[bad] = null;
+    hush();
+    fail?.(Math.max(0, at - 1));
+  };
+  const next = () => {
+    if (playing !== turn) return;
+    if (at >= ids.length) { playing = null; clearTimeout(waiting); return; }
+    const id = ids[at++];
+    if (clips[id] === null) return giveUp();
+    player.onerror = giveUp;
+    player.onplaying = () => { clearTimeout(waiting); start?.(at - 1); };
+    player.onended = () => {
+      if (playing !== turn) return;
+      clearTimeout(waiting);
+      if (at < ids.length) waitingNext = setTimeout(next, gap);
+      else { playing = null; }
+    };
+    player.src = clips[id] || clipFile(id);
+    waiting = setTimeout(giveUp, 5000);
+    player.play().catch(giveUp);
+  };
+  next();
 }
 // Safari only lets sound start straight from a tap, so nothing may be awaited before play().
 function readAloud(q) {
   hush();
   noVoice = false;
   if (navigator.webdriver) return;
-  if (q.kind === 'hear' || q.kind === 'word' && !SPELLING.recorded(q.id)) { readBySystem(q); return; }
-  if (clips[q.id] === null) { fetchClip(q.id); readBySystem(q); return; } // the next tap may have the recording
-  const turn = playing = {};
-  const giveUp = () => {
-    if (playing !== turn) return; // stopped, or already reading something else
-    clips[q.id] = null;
-    hush();
-    readBySystem(q);
-    if (noVoice) showNoVoice();
-  };
-  player.onerror = giveUp;
-  player.onplaying = () => clearTimeout(waiting);
-  player.src = clips[q.id] || clipFile(q.id);
-  waiting = setTimeout(giveUp, 5000);
-  player.play().catch(giveUp);
+  const ids = q.kind === 'hear' ? storyClips(q.id) : [q.id];
+  if (ids[0] && clips[ids[0]] === null) { fetchClip(ids[0]); readBySystem(q); return; } // the next tap may have the recording
+  if (q.kind === 'word' && !SPELLING.recorded(q.id)) { readBySystem(q); return; }
+  playClips(ids, {
+    gap: 350, // the same short stop between sentences as the system voice gives a story
+    fail: from => { readBySystem(q, from); if (noVoice) showNoVoice(); },
+  });
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); }); // coming back stays quiet
 // Voices can arrive late. Clear the "no voice" note once they do, and show Hear it if a question can now be read.

@@ -75,11 +75,11 @@ const server = http.createServer((q, r) => {
   }
   if (part(7)) { // The recordings come by themselves: slowly, through a lost network, and never into the last room
     const files = fs.readdirSync(path.join(root, 'audio')).filter(f => f.endsWith('.mp3')).length, said = p => p.evaluate(() => soundsSaid), count = p => p.evaluate(async () => (await (await caches.open('ai-tutor-used')).keys()).filter(r => r.url.endsWith('.mp3')).length);
-    const reach = async (p, f, what) => { for (let i = 0; i < 600; i++) { if (await f(p)) return; await p.waitForTimeout(100); } throw new Error(`waited too long: ${what}: ${await count(p)} ${await said(p)}`); };
+    const reach = async (p, f, what, tries = 600) => { for (let i = 0; i < tries; i++) { if (await f(p)) return; await p.waitForTimeout(100); } throw new Error(`waited too long: ${what}: ${await count(p)} ${await said(p)}`); };
     const t = await visit(), { page } = t, bad = []; page.on('pageerror', e => bad.push(e.message)); site.quick = true; await first(t); await t.go();
     await reach(page, async p => await count(p) > 20, 'the first ones'); site.down = true; await page.waitForTimeout(500); const half = await count(page); assert.ok(half < files);
     await page.locator('[data-door=today]').tap(); await page.waitForSelector('.work'); assert.equal(await page.evaluate(() => /[一-鿿]/.test(app.innerText)), false); // the practice goes on, and says nothing
-    await page.waitForTimeout(2000); assert.ok(await count(page) <= half + 1); site.down = false; await reach(page, async p => await count(p) === files, 'the rest'); await reach(page, async p => /都存好了/.test(await said(p)), 'the words for the parent');
+    await page.waitForTimeout(2000); assert.ok(await count(page) <= half + 1); site.down = false; await reach(page, async p => await count(p) === files, 'the rest', Math.max(600, files * 2)); await reach(page, async p => /都存好了/.test(await said(p)), 'the words for the parent');
     assert.equal(await page.locator('.work').count(), 1, 'still at the same question'); await page.evaluate(() => { screen = 'parent'; openBlocks.add('sounds'); render(); }); assert.match(await page.innerText('#sounds-said'), new RegExp(`^${files} 个录音都存好了`)); assert.deepEqual(bad, []); await t.context.close();
     const small = await visit(); site.quick = true; await small.context.addInitScript(() => { navigator.storage.estimate = async () => ({ quota: 150e6, usage: 60e6 }); }); await first(small); await small.go();
     await reach(small.page, async p => /空间不多了/.test(await said(p)), 'no room'); assert.equal(await count(small.page), 0); await small.context.close();

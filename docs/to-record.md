@@ -1,20 +1,15 @@
-# 还没有录音的词和短文
+# 朗读示范和听力的录音（一行或一句一个文件）
 
-这份清单由 `node tools/to-record.js` 写出来，改了词或短文就再跑一次，不要手改。
-所有的词和听写句现在都有录音（`audio/*.mp3`，见 docs/audio.md）。下面这些短文、朗读示范和听力还没有，由 iPad 自带的声音念（先找澳洲英语）。
+这份清单由 `node tools/to-record.js` 写出来，改了短文就再跑一次，不要手改。
+朗读示范、听力短文、小课台词、拼写词和听写句都已经录好（`audio/*.mp3`，见 docs/audio.md），网页先放录音，放不出来再用 iPad 自带的声音。
 
-- 短文：83 段，按句子分成 964 个文件。
+- 听力短文：83 段，按句子分成 964 个文件。
 - 朗读示范：36 段，319 行。
-- 所有的 641 个词和 120 句听写都有录音。
+- 这些一共大约 63 分钟的语音。
+- 所有的 641 个词都有录音。
+- 所有的 120 句听写都有录音。
 
-## 家长同意以后怎么录朗读和听力
-
-台词在 `tools/listen-lines.js`，由题库自动排出来，格式和六组小课台词一样：文件名对一句话。录音用 `tools/make-edge-audio.py`（免费的 edge-tts，见 docs/audio.md）。
-
-1. 在 `tools/make-edge-audio.py` 的文本来源里加上 `LISTEN_LINES`（现在只有词、听写句和六组小课台词）。
-2. 运行 `python3 tools/make-edge-audio.py`（先用 `--sample 10` 试听，写到 `audio-samples/`）。
-3. 在 `test/audio.test.js` 的 `LINES` 里加上 `LISTEN_LINES`，并放宽 test/audio.test.js 的 40 MB 上限。这些一共大约 63 分钟，48 kbit/s 时约 23 MB，要先想好 iPad 离线时存不存。
-4. 网页现在还是用 iPad 自带的声音念，要另外改成放录音。
+还没有录音、继续用系统声音的：阅读短文（229 篇，约 3,336 句）、974 道题面，以及运行时现拼的数学题、语法词汇题、写作题和整页朗读。只改了短文或听力时，`tools/make-edge-audio.py --all` 会只补缺的文件；要再压到 32 kbit/s 就跑 `--kbps 32`。
 
 ## 听一小段
 
