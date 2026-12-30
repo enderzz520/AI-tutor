@@ -5,7 +5,7 @@ const { WORDS, SENTENCES } = require('../words.js'), { SOUNDS } = require('../wo
 const { ALOUD_TEXTS } = require('../read-aloud-data.js'), { LISTEN_LINES } = require('./listen-lines.js');
 const sentences = SENTENCES.filter(s => !S.recorded(s.id));
 const words = Object.keys(WORDS).filter(w => !S.recorded(w));
-const lines = Object.entries(LISTEN_LINES), minutes = list => Math.round(list.join(' ').split(/\s+/).length * 1.35 / 3.54 / 60); // about 1.35 syllables in a word, 3.54 in a second (PACE in make-audio.py)
+const lines = Object.entries(LISTEN_LINES), minutes = list => Math.round(list.join(' ').split(/\s+/).length * 1.35 / 3.54 / 60); // about 1.35 syllables in a word, 3.54 in a second (the pace the old recordings were made at)
 const rows = kind => lines.filter(([n]) => n.startsWith(`listen-${kind}-`)), all = lines.map(l => l[1]);
 const text = `# 还没有录音的词和短文
 
@@ -20,10 +20,10 @@ const text = `# 还没有录音的词和短文
 
 ## 家长同意以后怎么录朗读和听力
 
-台词在 \`tools/listen-lines.js\`，由题库自动排出来，格式和 \`tools/make-audio.py\` 读的小课台词一样：文件名对一句话。
+台词在 \`tools/listen-lines.js\`，由题库自动排出来，格式和六组小课台词一样：文件名对一句话。录音用 \`tools/make-edge-audio.py\`（免费的 edge-tts，见 docs/audio.md）。
 
-1. 在 \`tools/make-audio.py\` 的 \`LESSONS\` 里，去掉 \`listen=…\` 那一行最前面的 \`#\`。
-2. 运行 \`python tools/make-audio.py\`。它只补还没有的，会听一遍检查，最后列出要人工再听的文件。
+1. 在 \`tools/make-edge-audio.py\` 的文本来源里加上 \`LISTEN_LINES\`（现在只有词、听写句和六组小课台词）。
+2. 运行 \`python3 tools/make-edge-audio.py\`（先用 \`--sample 10\` 试听，写到 \`audio-samples/\`）。
 3. 在 \`test/audio.test.js\` 的 \`LINES\` 里加上 \`LISTEN_LINES\`，并放宽 16 MB 的上限。这些一共大约 ${minutes(all)} 分钟，48 kbit/s 时约 ${Math.round(minutes(all) * 60 * 48 / 8 / 1000)} MB，要先想好 iPad 离线时存不存。
 4. 网页现在还是用 iPad 自带的声音念，要另外改成放录音。
 

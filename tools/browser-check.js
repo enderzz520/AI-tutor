@@ -22,8 +22,8 @@ function formTaps(q, right) {
 const formSlip = q => q.form === 'pick' ? formTaps(q, false).reduce((n, x) => n + 2 ** (x.slice(1) - 1), 0) : Number(formTaps(q, false).map(x => x.slice(1)).join(''));
 
 const root = path.join(__dirname, '..'), shots = path.join(root, 'docs', 'screenshots');
-const RECORDINGS = fs.readdirSync(path.join(root, 'audio')).filter(f => f.endsWith('.m4a')).map(f => path.join(root, 'audio', f));
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.m4a': 'audio/mp4' };
+const RECORDINGS = fs.readdirSync(path.join(root, 'audio')).filter(f => f.endsWith('.mp3')).map(f => path.join(root, 'audio', f));
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
 const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 }, // room left for Safari's bars
   'landscape-full': { width: 1080, height: 810 }, 'portrait-full': { width: 810, height: 1080 } };
 
@@ -108,7 +108,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
     },
     // Recordings played so far, by name. "ahead" when the file had been downloaded before.
     heard: async () => (await page.evaluate(() => Promise.all(played.map(async src => blobs[src] ? [...new Uint8Array(await blobs[src].arrayBuffer())] : src)))).map(x =>
-      typeof x === 'string' ? path.basename(x, '.m4a') : 'ahead ' + path.basename(RECORDINGS.find(f => fs.readFileSync(f).equals(Buffer.from(x))), '.m4a')),
+      typeof x === 'string' ? path.basename(x, '.mp3') : 'ahead ' + path.basename(RECORDINGS.find(f => fs.readFileSync(f).equals(Buffer.from(x))), '.mp3')),
     layout: async where => {
       const bad = await page.evaluate(() => {
         const out = [], scroller = document.scrollingElement, parent = !!document.querySelector('.parent');
@@ -1136,7 +1136,7 @@ async function sound(browser, engine, size, base) {
   await reset('ok');
   assert.equal(asked.length, 0); // nothing before the practice starts
   await press('[data-do=start]'); await ready(3);
-  assert.deepEqual(asked.sort(), ['c3.m4a', 'neighbour.m4a', 'right.m4a']); // only what this practice needs, once
+  assert.deepEqual(asked.sort(), ['c3.mp3', 'neighbour.mp3', 'right.mp3']); // only what this practice needs, once
   assert.equal(await count(), 0);
   await t.type(13); await press('[data-do=check]');
   assert.ok(await tap('[data-do=next]')); assert.equal(await last(), 'ahead neighbour'); assert.equal(await quiet(), false);

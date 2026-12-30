@@ -1,6 +1,6 @@
 # 英文小课要录的句子
 
-一共 742 句，还没有录音，现在用 iPad 自带的声音读。家长同意后，用 tools/make-audio.py 录，再把这 20 节加进 test/audio.test.js 的 LINES。
+一共 742 句，还没有录音，现在用 iPad 自带的声音读。家长同意后，用 tools/make-edge-audio.py 录，再把这 20 节加进 test/audio.test.js 的 LINES。
 
 ## 一句话到哪里结束（Where a sentence ends）
 

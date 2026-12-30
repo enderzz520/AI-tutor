@@ -76,7 +76,7 @@ function challengeMisses() {
 // ---------- All recordings on this iPad ----------
 // sw.js keeps a recording when it is first heard. This fetches the others too, into the same place, so that they play without a network.
 // What is there already is not fetched again. It stops at the first one that does not fit or does not arrive; the next tap goes on from there.
-const SOUND_MB = 15; // all of audio/, test/parent-asks.test.js compares
+const SOUND_MB = 14; // all of audio/, test/parent-asks.test.js compares
 let soundsSaid = '', soundsBusy = false;
 const saySounds = line => { soundsSaid = line; const p = document.getElementById('sounds-said'); if (p) p.textContent = line; };
 async function missingSounds() {

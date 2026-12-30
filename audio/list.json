@@ -1,9 +1,5 @@
 {
- "voice": "teacher",
- "middle": {
-  "pitch": 216.05094292731724,
-  "pace": 0.09158333333333332
- },
+ "voice": "en-AU-NatashaNeural",
  "files": {
   "cake": [
    "cake",

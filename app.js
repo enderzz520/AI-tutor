@@ -118,7 +118,7 @@ function readBySystem(q) {
 // The recordings in audio/ are read first. The system voice steps in when one cannot be loaded or played.
 const player = new Audio(), clips = {}; // id: address of the downloaded file, '' while it downloads, null when that failed
 let playing = null, waiting;
-const clipFile = id => `audio/${id}.m4a`;
+const clipFile = id => `audio/${id}.mp3`;
 async function fetchClip(id) {
   if ((clips[id] ?? null) !== null || location.protocol === 'file:') return; // a page opened by double click cannot fetch, but it can play
   clips[id] = '';

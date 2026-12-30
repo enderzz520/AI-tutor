@@ -11,10 +11,10 @@
 
 ## 家长同意以后怎么录朗读和听力
 
-台词在 `tools/listen-lines.js`，由题库自动排出来，格式和 `tools/make-audio.py` 读的小课台词一样：文件名对一句话。
+台词在 `tools/listen-lines.js`，由题库自动排出来，格式和六组小课台词一样：文件名对一句话。录音用 `tools/make-edge-audio.py`（免费的 edge-tts，见 docs/audio.md）。
 
-1. 在 `tools/make-audio.py` 的 `LESSONS` 里，去掉 `listen=…` 那一行最前面的 `#`。
-2. 运行 `python tools/make-audio.py`。它只补还没有的，会听一遍检查，最后列出要人工再听的文件。
+1. 在 `tools/make-edge-audio.py` 的文本来源里加上 `LISTEN_LINES`（现在只有词、听写句和六组小课台词）。
+2. 运行 `python3 tools/make-edge-audio.py`（先用 `--sample 10` 试听，写到 `audio-samples/`）。
 3. 在 `test/audio.test.js` 的 `LINES` 里加上 `LISTEN_LINES`，并放宽 16 MB 的上限。这些一共大约 63 分钟，48 kbit/s 时约 23 MB，要先想好 iPad 离线时存不存。
 4. 网页现在还是用 iPad 自带的声音念，要另外改成放录音。
 

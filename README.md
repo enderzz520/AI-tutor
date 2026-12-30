@@ -142,16 +142,16 @@ Listen and write 里先选一样：写词、听故事、Read aloud、Read words�
 
 ## 朗读
 
-朗读是 AI 合成的，不是真人录音，也没有克隆任何真人的声音。声音是用一段文字描述设计出来的：先由 [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) 生成一段参考音（`tools/voice-teacher.wav`），再由 [Qwen3-TTS Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) 照着这个声音读。两个模型的许可都是 Apache 2.0。
+朗读是 AI 合成的，不是真人录音，也没有克隆任何真人的声音。声音来自 Microsoft Edge 的免费在线朗读服务 [edge-tts](https://github.com/rany2/edge-tts)：澳洲英语音色 `en-AU-NatashaNeural`，需要男声时可以换 `en-AU-WilliamNeural`。不用账号，不用 key，不用钱。录音是 24 kHz、单声道、48 kbit/s 的 mp3，放在 `audio/`，`audio/list.json` 记着每一条读的文字和用的音色。做法和重新生成的命令写在 [docs/audio.md](docs/audio.md)。
 
 录音放不出来时，网页会改用 iPad 自带的声音。`words-2.js` 的词和 `listening.js` 的听力还没有录音，现在都用 iPad 自带的澳洲英语声音。挑声音时同一种口音里先挑名字带 Premium、Enhanced 或 Siri 的，再挑普通的，不用 Bells、Zarvox、Whisper 这些搞笑的声音。长故事和短文一句一句念，句子之间停约 0.35 秒，段落之间约 0.7 秒；点「停」马上停，再点从头念。以前录音好的部分照旧。
 
-改了 `words.js` 里的词或句子，或小课里老师说的话，要重新生成对应的录音，不然 `node --test` 会失败。需要 Apple 芯片的 Mac，安装方法写在脚本开头：
+改了 `words.js` 里的词或句子，或小课里老师说的话，要重新生成对应的录音，不然 `node --test` 会失败。本机有 `uvx edge-tts` 就能跑：
 
 ```sh
-python tools/make-audio.py          # 只补缺的和改过的
-python tools/make-audio.py --all    # 全部重做
-python tools/make-audio.py cake a5  # 只重录这几个
+python3 tools/make-edge-audio.py --dry-run          # 只看会做哪些，不联网
+python3 tools/make-edge-audio.py                    # 补上 audio/list.json 里还缺的
+python3 tools/make-edge-audio.py --force cake a5    # 只重做这几个
 ```
 
 ## 测试

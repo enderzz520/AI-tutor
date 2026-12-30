@@ -1,4 +1,4 @@
-// What a real voice would have to read for reading aloud and for the stories: { name of the file: line }, in the form that tools/make-audio.py reads (like LESSON_LINES in lesson.js).
+// What a real voice would have to read for reading aloud and for the stories: { name of the file: line }, in the form that tools/make-edge-audio.py reads (like LESSON_LINES in lesson.js).
 // Not recorded yet: the parents have to say yes first. How to turn it on is in docs/to-record.md.
 const { ALOUD_TEXTS } = require('../read-aloud-data.js'), { LISTENING } = require('../listening.js'), S = require('../spelling.js');
 const numbered = (kind, id, lines) => lines.map((l, i) => [`listen-${kind}-${id}-${i + 1}`, l]);

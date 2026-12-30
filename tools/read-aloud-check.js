@@ -2,7 +2,7 @@
 // Silent, and it never records the room: see quiet.js. Run:  NODE_PATH=<folder>/node_modules node tools/read-aloud-check.js [webkit|chromium] [part,part]    SHOTS=<folder> saves pictures
 const assert = require('node:assert/strict'), http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const playwright = require('./quiet.js'), root = path.join(__dirname, '..');
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.m4a': 'audio/mp4' };
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
 // The page keeps silent in a test. Here it may play: quiet.js has taken the loudspeaker away. voices: none at first, then an Australian one, as on an iPad
 const pretend = ({ late, none }) => {
   Object.defineProperty(navigator, 'webdriver', { value: false });
