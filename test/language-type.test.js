@@ -71,7 +71,7 @@ test('every practice with English questions has something to write', () => {
     for (const id of T.LANGUAGE_TOPICS) state.topics[id] = { stage: Math.floor(rng() * 4), due: `2027-02-0${1 + Math.floor(rng() * 9)}`, level: 1 + Math.floor(rng() * T.topLevel(id)), run: 0 };
     if (door === 'today') state.log.push({ date: '2027-01-30', day: 'reading', done: true, kind: 'practice', seconds: 9 }, { date: '2027-02-05', door: 'write', done: true, kind: 'practice', seconds: 9 }); // wrote yesterday, so today has its usual English
     C.startSession(state, '2027-02-06', rng, door);
-    const mine = state.session.items.filter(i => i.kind === 'language' && !i.example), n = mine.filter(i => i.type || i.write).length;
+    const mine = state.session.items.filter(i => i.kind === "language" && !i.example), n = mine.filter(i => i.type || i.write || i.fix).length;
     if (!mine.length) continue;
     all++; none += !n; two += n > 1;
     for (const q of mine) if (q.type) { assert.ok(TYPE.good(q, right(q))); assert.match(q.text, /^[A-Z“].*[.?]$/); }
