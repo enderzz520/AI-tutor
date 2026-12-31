@@ -912,14 +912,14 @@ function startSession(state, today, rng = Math.random, door = 'today', before = 
   // The day got shorter, and Year 4 would be more than a third of it: one sum of it and not two
   const asked = items.filter(i => !i.example), four = asked.filter(i => isHarder(topicOf(i))), sums = four.filter(i => i.kind === 'math');
   if (day && sums.length === 2 && four.length > asked.length / 3) { items.splice(items.indexOf(sums[0]), 1); sums[1].one = true; }
-  LANGUAGE_TYPE.writeSome(items); // two or three English questions with something to write, not only to choose
+  LANGUAGE_TYPE.writeSome(items, rng); // two or three English questions with something to write, not only to choose
   // When fewer can be written: other sentences about the same points. The third only when there is time for it
   const chosenOnes = () => items.filter(i => i.kind === 'language' && !i.example && !i.type && !i.write && !i.weekly), written = () => items.filter(i => i.kind === 'language' && !i.example && (i.type || i.write)).length;
   for (let n = 0; n < 9 && day && written() < 3 && chosenOnes().length; n++) {
     const old = chosenOnes()[n % chosenOnes().length], q = makeLanguage(old.id, old.level, rng, new Set([...items.flatMap(i => i.keys ?? []), ...dictated(chosen), ...state.said]), chosen.word.map(w => w.id));
     if (!q) continue;
     const { kind, id, fill, confirm, skips } = old, now = { kind, id, fill, ...(confirm && { confirm }), ...(skips && { skips }), ...q };
-    LANGUAGE_TYPE.writeSome([now]);
+    LANGUAGE_TYPE.writeSome([now], rng);
     if ((now.type || now.write) && (written() < 2 || !long(items.map(i => i === old ? now : i)))) { items[items.indexOf(old)] = now; state.said = [...state.said, ...q.keys].slice(-REMEMBER); }
   }
   MATHS_SITTING.tidy(state, items);

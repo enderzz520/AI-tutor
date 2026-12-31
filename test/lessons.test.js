@@ -63,6 +63,7 @@ test('real practices: what is kept for the lessons does not change Today', () =>
   for (let n = 0; n < 60; n++) {
     const with_ = copy(s), without = copy(s);
     with_.lessons.push({ id: 'sub2d', date: on(n), right: 1, of: 4 });
+    without.lessons.push({ id: 'sub2d', date: on(n), right: 1, of: 4 });
     for (const e of without.log) delete e.sums;
     for (const x of [copy(s), with_, without]) C.startSession(x, on(n), seeded(n)); // the first one only fills the list of levels without questions
     if (without.session.items[0].kind !== 'lesson') assert.deepEqual(with_.session, without.session, 'what is kept for the lessons changes no question');

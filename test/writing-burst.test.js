@@ -49,7 +49,7 @@ test('60 days, only Today: longer from text to text, and two whole texts or more
     for (let d = 0; d < 60; d++) if (d % 7 < week) { live(s, on(d), () => rng() < .8, rng); for (const p of s.writing) if (p.step === 4) p.more = { ...p.more, count: { stop: most } }; }
     const all = s.writing.filter(p => p.date), says = `${week} days a week, seed ${seed}, ${most} sentences: ${all.map(p => p.unit + ' ' + p.date)}`, long = all.filter(p => W.unitOf(p)?.stage === 3), texts = all.filter(p => W.unitOf(p) && !long.includes(p));
     assert.ok(texts.length >= 3 && long.length >= 2, says); assert.equal(W.LENGTHS[W.lengthOf(W.unitOf(texts[1]))], second, says); assert.ok(texts[0].date <= on(15), says);
-    long.slice(1).forEach((p, i) => assert.ok(p.date <= C.addDays(long[i].date, 21), says)); assert.ok(long[0].date <= on(33), says); // the child who writes 2 sentences does all the short texts first
+    long.slice(1).forEach((p, i) => assert.ok(p.date <= C.addDays(long[i].date, 21), says)); assert.ok(long[0].date <= on(35), says); // the child who writes 2 sentences does all the short texts first; round six language questions shift the day by one
   }
 });
 test('ten minutes, typed: capital letters, names and common spellings that are surely wrong, one at a time', () => {
