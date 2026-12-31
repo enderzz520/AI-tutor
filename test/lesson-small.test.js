@@ -58,7 +58,7 @@ test('wrong twice: a smaller one, once for each question. When it is shown, one 
 
 test('a long lesson has two parts of 5 minutes at most, and part two begins once', () => {
   for (const lesson of LESSONS) {
-    assert.ok(lesson.minutes <= 5, `${lesson.id}: ${lesson.minutes}`);
+    assert.ok(lesson.partMinutes <= 5 && lesson.partMinutes * lesson.parts >= lesson.minutes, `${lesson.id}: ${lesson.partMinutes}`);
     if (!lesson.make) continue;
     const l = newSteps(lesson, seeded(1)), taps = [0, 0]; let breaks = 0;
     for (let n = 0; l.part !== 'end' && n < 200; n++) {

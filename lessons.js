@@ -7,7 +7,7 @@ if (typeof module !== 'undefined') Object.assign(globalThis, { addDays: require(
 // subject   'maths' (when left out), 'english', 'reading' or 'writing': which tab of the page it is on
 // name, zh  for the child and for the parent page
 // picture   a drawing, viewBox 0 0 160 110
-// minutes   about how long it all takes. A lesson of more than 5 minutes is done in two parts, and then minutes is the time for one of them (parts: 2)
+// minutes   about how long it all takes. A lesson of more than 5 minutes is done in two parts, each partMinutes long (partMinutes: 2). core.js plans the whole lesson time
 // small(p, i, n, rng)   a smaller question for the child who was wrong twice at question i done alone, p is that question: { text, want, sum, unit, how } or { text, choices, want, how }. n: 1, or 2 when the first small one went wrong too
 // asks, once   instead of helps: on which days it was needed (canHelp in core.js)
 // helps     the questions it is for: the id of a sum or a thinking question (questions.js), or an mt_ id for picture and English questions
@@ -28,7 +28,7 @@ const registerLesson = lesson => {
     lesson.lines[id] = line.replaceAll('*', '');
   }
   lesson.parts = lesson.minutes > 5 ? 2 : 1;
-  lesson.minutes = Math.ceil(lesson.minutes / lesson.parts);
+  lesson.partMinutes = Math.ceil(lesson.minutes / lesson.parts); // core.js still plans with the whole lesson: only part one is done today, so the day stays short
   LESSONS.push(lesson);
 };
 
@@ -95,7 +95,7 @@ function lessonsView() {
   const cards = [0, 1, 2].flatMap(r => own.filter(l => rank(l) === r)), pages = Math.ceil(cards.length / CARDS);
   lessonSheet = Math.min(lessonSheet, pages - 1);
   const left = cards.length - (lessonSheet + 1) * CARDS; // not seen yet
-  const card = l => `<button data-do="lesson" data-lesson="${l.id}">${l.picture}<b>${l.name}</b>${help.includes(l) ? '<em>This one can help you.</em>' : open[l.id] ? `<em class="open">${open[l.id].at.rested ? 'Part 2 is next' : 'Keep going'}</em>` : `<span>${l.parts > 1 ? `2 parts, ${l.minutes} min each` : `About ${l.minutes} minutes`}</span>`}${state.lessons.some(x => x.id === l.id) ? '<i role="img" aria-label="done">✓</i>' : ''}</button>`;
+  const card = l => `<button data-do="lesson" data-lesson="${l.id}">${l.picture}<b>${l.name}</b>${help.includes(l) ? '<em>This one can help you.</em>' : open[l.id] ? `<em class="open">${open[l.id].at.rested ? 'Part 2 is next' : 'Keep going'}</em>` : `<span>${l.parts > 1 ? `2 parts, ${l.partMinutes} min each` : `About ${l.minutes} minutes`}</span>`}${state.lessons.some(x => x.id === l.id) ? '<i role="img" aria-label="done">✓</i>' : ''}</button>`;
   const tab = s => `<button data-do="lessonTab" data-tab="${s}" aria-pressed="${s === lessonTab}">${SUBJECTS[s]} <i>${LESSONS.filter(l => subjectOfLesson(l) === s).length}</i>${help.some(l => subjectOfLesson(l) === s) ? ' <small>For you</small>' : ''}</button>`;
   return `<div class="plain island lessons" ${scene()}>
     <header class="card"><button data-do="home">Home</button><div><h1>Lessons</h1><p>First you watch, then you try.</p></div>${tabs.length > 1 ? `<div class="lesson-tabs" role="group" aria-label="Pick a subject">${tabs.map(tab).join('')}</div>` : ''}</header>
