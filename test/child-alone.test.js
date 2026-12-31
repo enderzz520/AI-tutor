@@ -88,7 +88,7 @@ test('the home page: the title and the Today button agree while Today is half do
 });
 test('the Writing door says no step before a text is begun', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'writing.js'), 'utf8').match(/const writingDoor = .*/)[0], { openPiece } = require('../writing.js');
-  const says = writing => new Function('openPiece', 'state', 'WRITE_BURST', 'today', 'doneToday', 'testNext', src + '\nreturn writingDoor();')(openPiece, { writing }, { due: () => false }, () => DAY, () => false, () => false);
+  const says = writing => new Function('openPiece', 'state', 'WRITE_BURST', 'today', 'doneToday', 'testNext', src + '\nreturn writingDoor();')(openPiece, { writing }, { due: () => false, openOne: () => null, minutes: () => 5 }, () => DAY, () => false, () => false);
   assert.equal(says([]), ''); assert.match(says([require('../writing.js').newPiece(require('../writing.js').nextUnit([]), 0, () => 0)]), /Step 1 of 4/);
   const h = home({ writingDoor: () => '', EXAM_BOOK: { isOn: () => false }, nextDoor: () => 'write' }); h.set("cheer = 'today'; state.log = [{ date: today(), day: 'reading', kind: 'practice', done: true }]");
   assert.doesNotMatch(h.view(), /Step \d of 4/); assert.match(h.view(), /data-door="write">[\s\S]*?Try this\?/);
