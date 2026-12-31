@@ -32,12 +32,12 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
   let file;
 
   { // Out: reminder, file
-    const t = await ipad(records, noShare), { page } = t;
+    const t = await ipad(records, () => { navigator.canShare = undefined; try { localStorage.setItem('ai-tutor-hero', 'lucy'); } catch {} }), { page } = t;
     await page.evaluate(() => inkStore('readwrite', s => { for (const [i, name] of ['stop-0', 'cap-0', 'part1-0', 'part2-0', 'part3-1', 'old-0', 'olda-0', 'new-0', 'newa-0'].entries()) s.put({ piece: 'snail-a1', name, unit: 'snail', topic: 0, lines: Array.from({ length: i + 1 }, (_, n) => ({ p: Float32Array.from([n, i, n + 1, 9.5]), fix: false })) }, `snail-a1/${name}`); /* what a child made in step 4 */ s.put({ piece: 'snail-a1', name: 'plan-0', unit: 'snail', topic: 0, lines: [{ p: Float32Array.from([1.5, 2, 30.4, 700.1]), fix: false }] }, 'snail-a1/plan-0'); return s.put({ piece: 'snail-a1', name: 'page-0', unit: 'snail', topic: 0, lines: [{ p: Float32Array.from([5, 6]), fix: true }] }, 'snail-a1/page-0'); }));
     const ink = await t.ink(), was = await t.saved();
     await t.parent(); assert.match(await page.innerText('.remind'), /还没有备份过/); await t.shot('remind');
     const [got] = await Promise.all([page.waitForEvent('download'), page.locator('.remind button').tap()]);
-    assert.equal(got.suggestedFilename(), `practice-backup-${today}.json`); file = await got.path().then(p => fs.readFileSync(p, 'utf8'));
+    assert.equal(got.suggestedFilename(), `practice-backup-${today}.json`); file = await got.path().then(p => fs.readFileSync(p, 'utf8')); assert.equal(JSON.parse(file).hero, 'lucy');
     await page.waitForFunction(() => /已下载/.test(document.querySelector('.remind')?.innerText)); assert.equal(await page.locator('.remind button').count(), 0);
     await page.evaluate(() => localStorage.setItem('ai-tutor-backup', addDays(today(), -8))); await page.reload(); await page.waitForTimeout(400); await t.parent(); assert.match(await page.innerText('.remind'), /已经 8 天没备份了/);
     note('one tap makes a file, and the reminder comes after 7 days');
@@ -51,9 +51,13 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
 
     // In: a new iPad gets everything
     const n = await ipad(null, noShare); await n.parent();
+    await n.page.evaluate(() => localStorage.setItem('marble_island_run_save_v1', '{"heroId":"smarthog"}'));
+    const smartBefore = await n.page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter(k => !k.startsWith('ai-tutor')).sort().map(k => [k, localStorage.getItem(k)])));
     await n.page.setInputFiles('#backup-file', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(file) });
     await n.page.waitForFunction(() => /已恢复/.test(document.getElementById('restored')?.textContent));
     assert.match(n.page.asked, new RegExp(`备份里有 ${was.log.length} 次练习[^]*11 页手写的字`)); assert.deepEqual(await n.saved(), was); assert.equal(await n.missed(), records['ai-tutor-missed']); assert.deepEqual(await n.ink(), ink);
+    assert.equal(await n.page.evaluate(() => localStorage.getItem('ai-tutor-hero')), 'lucy');
+    assert.equal(await n.page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter(k => !k.startsWith('ai-tutor')).sort().map(k => [k, localStorage.getItem(k)]))), smartBefore);
     await n.page.reload(); await n.page.waitForTimeout(400); assert.deepEqual(await n.saved(), was); note('a new iPad: records, the questions that went wrong and the handwriting are all the same');
     // A broken file changes nothing
     await n.parent(); await n.page.setInputFiles('#backup-file', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(file.slice(0, -40)) });
@@ -71,7 +75,7 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url ===
     await page.locator('[data-door=today]').tap(); await page.waitForSelector('.work'); const was = await t.saved(), word = Object.keys(was.words)[0], bad = structuredClone(was); bad.words[word] = 5; bad.log[0].seconds = null;
     await page.evaluate(s => { screen = 'start'; localStorage.setItem('ai-tutor', s); }, JSON.stringify(bad)); await page.reload(); await page.waitForTimeout(400);
     const now = await t.saved(), want = structuredClone(was); delete want.words[word]; want.log.shift(); want.session.at--; assert.deepEqual(now, want);
-    assert.equal(await page.locator('.home .warn').count(), 0); assert.equal(await page.locator('.foot .save-work').count(), 1); await t.shot('late-home');
+    assert.equal(await page.locator('.home .warn').count(), 0); assert.match(await page.locator('.home .grownups').innerText(), /该备份了/); await t.shot('late-home');
     await t.parent(); assert.match(await page.innerText('.parent > .warn'), /有 2 条记录坏了，没有用（[^）]*拼写[^）]*）。其余的都还在/); assert.match(await page.innerText('.remind'), /已经 15 天没备份了/); await t.shot('one-bad');
     assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ai-tutor-broken')).map(k => localStorage.getItem(k))), [JSON.stringify(bad)]);
     note('one bad record: only that one goes, the practice goes on, and the text is set aside'); await t.close();

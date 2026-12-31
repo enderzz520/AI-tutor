@@ -406,6 +406,8 @@ function pausedPoints(state, today) {
   for (const { date, wrong: list = [] } of state.log) if (date > addDays(today, -PAUSE_WITHIN)) for (const id of list) if (wrong.has(id)) (days[id] ??= new Set()).add(date);
   return new Map(Object.keys(days).filter(id => days[id].size >= PAUSE_AFTER).map(id => [id, addDays(lastWrong(state, id), PAUSE)]).filter(([, back]) => back > today));
 }
+// Wrong on two days in the week before today, and nothing easier right since (or paused): it rests, and is no filler either
+const pausedOrStuckWeek = (state, id, today) => pausedPoints(state, today).has(id) || !easierFirst(state, id, today) && new Set(state.log.filter(e => e.date > addDays(today, -7) && e.wrong?.includes(id)).map(e => e.date)).size >= 2;
 // Wrong on two days: before it is asked a third time its small lesson is done, or a point that it needs was right since then. Nothing like that there: it waits a week
 const REST = 7, easierPoints = topic => OFF_MAP[topic] ?? (DAILY_INDEX.byId[topic] ? needs(DAILY_INDEX, topic) : []);
 function easierFirst(state, topic, today) {
@@ -692,7 +694,9 @@ const struggles = state => { const { right, of } = lately(state); return right <
 // Maths that fits, by the table in maths-grades.js. The easiest questions of all are for a child who cannot do them yet, and what is beyond Year 3 is for a child who gets nearly everything right.
 const TOP_SHARE = .92, pastEasy = state => !struggles(state) && (state.placement.lines.add?.level > 1 || MAP.topics.filter(t => t.subject === 'maths' && t.level >= 2 && state.topics[t.id]?.stage >= MASTERED).length >= SKIP_LOW);
 const doesTop = state => { const { right, of } = lately(state); return state.log.filter(e => e.done && e.of).length >= 6 && right >= of * TOP_SHARE; };
-const mathsLevel = (state, id, level = levelOf(state, { kind: 'made', id })) => { const r = state.topics[id], fit = easy => MATHS_GRADES.fit(id, level, { easy, stretch: doesTop(state) }); return fit(r?.stage === 0 && r.run !== -1 || !pastEasy(state)) ?? (r?.stage === 0 ? fit(true) : null); }; // wrong once: again at the same grade. Too easy only after two in a row, or when the point has nothing else
+// Questions like the ones of Year 4 wait until most of the maths of Year 2 is learnt.
+const endsYear2 = state => { const all = YEAR_2.filter(t => t.subject === 'maths' && MADE.includes(t.id)); return all.filter(t => state.topics[t.id]?.stage >= MASTERED).length >= all.length * LEARNT_FIRST; };
+const mathsLevel = (state, id, level = levelOf(state, { kind: 'made', id })) => { const r = state.topics[id], fit = easy => MATHS_GRADES.fit(id, level, { easy, stretch: doesTop(state), later: !endsYear2(state) }); return fit(r?.stage === 0 && r.run !== -1 || !pastEasy(state)) ?? (r?.stage === 0 ? fit(true) : null); }; // wrong once: again at the same grade. Too easy only after two in a row, or when the point has nothing else
 // How long the child really takes for a second of SECONDS: the middle one of the last 5 practices of this kind, or of any kind while there are few. Not known yet: as the table says
 const speedOf = (state, day) => {
   const known = state.log.filter(e => e.speed), own = known.filter(e => e.day === day), last = (own.length < 3 ? known : own).slice(-5).map(e => e.speed).sort((a, b) => a - b);
@@ -836,21 +840,23 @@ function startSession(state, today, rng = Math.random, door = 'today', before = 
     for (let i = 0; i < 80 && (!q || items.some(x => x.text === q.text && (i < 50 || x.picture === q.picture))); i++) q = makeQuestion(id, chosen.skips[id] ? mathsLevel(state, id, Math.min(3, topLevel(id))) ?? 1 : levelFor({ kind: 'made', id }), rng); // some always ask in the same words: then another picture
     items.push({ kind: 'made', id, fill, ...(!state.topics[id] && chosen.sure(id) ? { confirm: true } : {}), ...(chosen.skips[id] && { skips: chosen.skips[id] }), ...q });
   }
-  // Ten quick sums: on days with a text, which have no other sums. Behind the door Picture maths they come first (at the end). Their own draw, so the other questions stay as they are
-  const quick = (day === 'reading' || door === 'maths') && QUICK_SUMS.forToday(state, today, repeatable(Date.parse(today) / 864e5));
+  // Ten quick sums: on every day with a text, and on two of three others, so at least four times a week. They take the time of the sums that are not due yet. Behind the door Picture maths they come first (at the end). Their own draw, so the other questions stay as they are
+  const quick = (day && !easy && !exam && (day === 'reading' || Date.parse(today) / 864e5 % 3) || door === 'maths') && QUICK_SUMS.forToday(state, today, repeatable(Date.parse(today) / 864e5));
   if (quick && day) items.push(quick);
   // A language day begins with a picture. Sums come late, listening comes last.
   if (day === 'language') { const first = items.findIndex(i => i.kind === 'made'); if (first > 0) items.unshift(...items.splice(first, 1)); }
   for (const id of puzzles) items.push({ kind: 'challenge', id, ...CHALLENGE.KINDS.find(k => k.id === id).make(rng) });
-  for (const { id, fill } of chosen.math) {
+  const spared = x => quick && day && x.id !== chosen.must && (state.math[x.id]?.stage ?? 0) >= MASTERED; // a sum that the child knows: not at all when it is not due, else once and not twice
+  for (const { id, fill } of chosen.math.filter(x => !(spared(x) && x.fill))) {
     const make = SKILLS.find(s => s.id === id).make;
     if (chosen.other) { for (const x of [id, chosen.other]) items.push({ kind: 'math', id: x, last: true, one: true, ...SKILLS.find(s => s.id === x).make(rng) }); continue; }
+    if (spared({ id })) { items.push({ kind: 'math', id, last: true, one: true, ...make(rng) }); continue; }
     const first = make(rng);
     let second;
     do second = make(rng); while (second.text === first.text);
     items.push({ kind: 'math', id, fill, ...first }, { kind: 'math', id, fill, last: true, ...second });
   }
-  for (const { id } of chosen.think) items.push({ kind: 'think', id, ...THINK.find(t => t.id === id).make(rng) });
+  for (const { id } of chosen.think) items.push({ kind: 'think', id, ...MATHS_STORIES.think(id, rng) });
   for (const { id, fill } of chosen.word) items.push({ kind: 'word', id, fill, last: true });
   if (quiet?.item.kind === 'dict') { if (chosen.dict) quiet.item.id = chosen.dict; else quiet.item = { ...READ_OUT.item('hear', state, rng), calm: true }; } // no sentence yet: a story after all
   else if (chosen.dict) items.push({ kind: 'dict', id: chosen.dict, marks: [null, null, null] });
@@ -997,7 +1003,7 @@ function addExamples(state, items, chosen, rng) {
     if (!fresh && !hard && !(left && line?.example)) continue;
     const { id, kind } = item, used = new Set([...items.flatMap(i => i.keys ?? []), ...dictated(chosen)]);
     let q;
-    for (let i = 0; i < 50 && (!q || items.some(x => x.text === q.text && !x.keys)); i++) q = kind === 'math' ? SKILLS.find(s => s.id === id).make(rng) : kind === 'think' ? THINK.find(t => t.id === id).make(rng)
+    for (let i = 0; i < 50 && (!q || items.some(x => x.text === q.text && !x.keys)); i++) q = kind === 'math' ? SKILLS.find(s => s.id === id).make(rng) : kind === 'think' ? MATHS_STORIES.think(id, rng)
       : kind === 'made' ? makeQuestion(id, item.level, rng) : makeLanguage(id, item.level, rng, used, chosen.word.map(w => w.id));
     if (!fresh && !hard) left--;
     if (line) line.example = false;
@@ -1023,7 +1029,7 @@ function changeRest(state, item) {
   for (const x of items.slice(pos + 1).filter(i => ONE_POINT.has(i.kind) && topicOf(i) === topic && !i.extra)) {
     if (['word', 'think'].includes(x.kind)) { if (!stays) items.splice(items.indexOf(x), 1); continue; }
     const [known, records] = x.kind === 'math' ? [SKILL_IDS, state.math] : [x.kind === 'made' ? MADE : LANGUAGE_TOPICS, state.topics];
-    const id = x.example ? null : known.filter(id => records[id]?.stage > 0 && !(records[id].guess && records[id].due === state.session.date) && (x.kind === 'made' ? mathsLevel(state, id) !== null : id !== 'within10' || !pastEasy(state)) && !items.some(i => i.id === id)).map(id => [rng(), id]).sort((a, b) => year(a[1]) - year(b[1]) || a[0] - b[0])[0]?.[1], level = id && (x.kind === 'made' ? mathsLevel(state, id) : levelOf(state, { kind: x.kind, id }));
+    const id = x.example ? null : known.filter(id => records[id]?.stage > 0 && !(records[id].guess && records[id].due === state.session.date) && (x.kind === 'made' ? mathsLevel(state, id) !== null : id !== 'within10' || !pastEasy(state)) && !items.some(i => i.id === id) && !pausedOrStuckWeek(state, id, state.session.date)).map(id => [rng(), id]).sort((a, b) => year(a[1]) - year(b[1]) || a[0] - b[0])[0]?.[1], level = id && (x.kind === 'made' ? mathsLevel(state, id) : levelOf(state, { kind: x.kind, id }));
     const q = id && (x.kind === 'math' ? { extra: true, ...SKILLS.find(s => s.id === id).make(rng) } : { fill: true, ...(x.kind === 'made' ? makeQuestion(id, level, rng) : makeLanguage(id, level, rng, new Set([...items.flatMap(i => i.keys ?? []), ...state.said]), items.filter(i => i.kind === 'word').map(i => i.id))) });
     if (q?.text || !stays) items.splice(items.indexOf(x), 1, ...(q?.text ? [{ kind: x.kind, id, ...q }] : []));
   }
@@ -1181,7 +1187,7 @@ function likeIt(state) {
   const used = new Set([...sitting, ...state.said, ...heard]);
   const rng = repeatable(s);
   const draw = ban => item.kind === 'math' ? SKILLS.find(x => x.id === item.id).make(rng)
-    : item.kind === 'think' ? THINK.find(x => x.id === item.id).make(rng)
+    : item.kind === 'think' ? MATHS_STORIES.think(item.id, rng)
     : item.set ? MATHS_SITTING.another(item, rng) : item.kind === 'made' ? makeQuestion(item.id, level, rng)
     : makeLanguage(item.id, level, rng, ban, spoken);
   const fits = q => q && !((item.kind === 'made' || item.kind === 'language') && q.level !== level) && !items.some(x => asked(q, x));
@@ -1445,6 +1451,6 @@ function importBackup(text, lost = null) {
 }
 
 if (typeof module !== 'undefined') {
-  Object.assign(globalThis, { levelOf, estimate, LIMIT_SECONDS, SKILL_IDS, repeatable, entryOf, backTo, isHarder, mathsLevel, pastEasy, struggles }); // maths-sitting.js and spelling.js need them
+  Object.assign(globalThis, { levelOf, estimate, LIMIT_SECONDS, SKILL_IDS, repeatable, entryOf, backTo, isHarder, mathsLevel, pastEasy, struggles, pausedOrStuckWeek }); // maths-sitting.js and spelling.js need them
   module.exports = { mathsLevel, pastEasy, doesTop, checkLeft, openTexts, steadyReader, pickChallenges, pausedPoints, thinkTurn, TODAY_SECONDS, enoughToday, easierFirst, easierPoints, catchingUp, backTo, lessonForTwo, firstLesson, struggles, speedOf, examDay, MOST_SECONDS, writingToday, wroteForToday, puzzlesToday, canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
 }

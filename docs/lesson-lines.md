@@ -1,6 +1,6 @@
-# 还没有录音的句子：19 节数学小课
+# 19 节数学小课的台词
 
-一共 776 句。现在由 iPad 自带的声音读。家长同意录音以后，用左边的名字存文件。这一页由 `node tools/lesson-lines.js` 写出，不要手改。
+一共 776 句，每一句都有录音 audio/<名字>.mp3（见 docs/audio.md）。这一页由 `node tools/lesson-lines.js` 写出，不要手改。
 
 ## 看钟：半点、一刻、几分 · What time is it?
 

@@ -2,7 +2,7 @@
 //   NODE_PATH=<folder>/node_modules node tools/offline-check.js webkit     or chromium. A number after it runs that part only, 1 to 7
 const assert = require('node:assert/strict'), http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const engine = process.argv[2] ?? 'webkit', browserType = require('./quiet.js')[engine], root = path.join(__dirname, '..'), part = n => !process.argv[3] || process.argv[3] === String(n);
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.m4a': 'audio/mp4', '.webmanifest': 'application/manifest+json' };
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 
 // A stand-in for GitHub Pages. Every version says its number in the page and in the first and last script, so a mixture shows.
 const site = { version: 1, down: false, left: Infinity, wait: 0, off: false, broken: false, late: null, asked: 0, age: 600 };
@@ -50,12 +50,12 @@ const server = http.createServer((q, r) => {
     assert.ok(size < 8e6, size); note(`first visit: works, and ${Math.round(size / 1e5) / 10} MB are kept`);
     await page.evaluate(() => localStorage.setItem('kept', 'yes'));
     site.wait = 600000; await t.go(); await t.same(1); note('second visit: works');
-    await page.evaluate(() => fetch('audio/cake.m4a').then(r => r.arrayBuffer())); await page.waitForTimeout(300);
+    await page.evaluate(() => fetch('audio/cake.mp3').then(r => r.arrayBuffer())); await page.waitForTimeout(300);
     site.down = true;
     await t.go(); await t.same(1); assert.equal(await page.innerText('h1'), 'Hello!');
     await page.waitForTimeout(400); await page.tap('.today'); await page.waitForSelector('.work'); assert.ok(await page.locator('.work .do button').count());
     const pictures = await page.evaluate(() => Promise.all([...document.images].map(i => i.decode().then(() => 1, () => 0)))); assert.ok(pictures.length && pictures.every(Boolean), 'pictures');
-    const part = await page.evaluate(async () => { const all = (await (await fetch('audio/cake.m4a')).arrayBuffer()).byteLength, r = await fetch('audio/cake.m4a', { headers: { range: 'bytes=0-1' } }); return [r.status, (await r.arrayBuffer()).byteLength, r.headers.get('content-range') === `bytes 0-1/${all}`]; });
+    const part = await page.evaluate(async () => { const all = (await (await fetch('audio/cake.mp3')).arrayBuffer()).byteLength, r = await fetch('audio/cake.mp3', { headers: { range: 'bytes=0-1' } }); return [r.status, (await r.arrayBuffer()).byteLength, r.headers.get('content-range') === `bytes 0-1/${all}`]; });
     assert.deepEqual(part, [206, 2, true], 'a recording that was heard');
     assert.equal(await page.evaluate(() => fetch('audio/list.json').then(() => 'came', () => 'failed')), 'failed');
     for (const p of ['map.html', 'exam.html', 'clock.html']) { await t.go(p); assert.ok((await page.innerText('body')).trim().length > 20, p); }
@@ -65,21 +65,21 @@ const server = http.createServer((q, r) => {
     await t.context.close();
   }
   if (part(6)) { // All recordings at once, from the parent page. The network goes in the middle, then the rest
-    const t = await visit(), { page } = t, count = () => page.evaluate(async () => (await (await caches.open('ai-tutor-used')).keys()).filter(r => r.url.endsWith('.m4a')).length);
+    const t = await visit(), { page } = t, count = () => page.evaluate(async () => (await (await caches.open('ai-tutor-used')).keys()).filter(r => r.url.endsWith('.mp3')).length);
     await first(t); await page.evaluate(() => { screen = 'parent'; openBlocks.add('sounds'); render(); });
     site.left = 60; await page.locator('[data-sounds]').tap(); await page.waitForFunction(() => /没有存完/.test(document.getElementById('sounds-said').textContent), null, { timeout: 60000 }); const half = await count(); assert.ok(half > 0 && half < 100, half);
     site.left = Infinity; site.asked = 0; await page.locator('[data-sounds]').tap(); await page.waitForFunction(() => /都存好了/.test(document.getElementById('sounds-said').textContent), null, { timeout: 60000 });
-    const all = fs.readdirSync(path.join(root, 'audio')).filter(f => f.endsWith('.m4a')); assert.equal(await count(), all.length); assert.ok(site.asked <= all.length - half + 5, 'what was there is not fetched again');
+    const all = fs.readdirSync(path.join(root, 'audio')).filter(f => f.endsWith('.mp3')); assert.equal(await count(), all.length); assert.ok(site.asked <= all.length - half + 5, 'what was there is not fetched again');
     site.down = true; assert.equal(await page.evaluate(async files => { let n = 0; for (const f of files) if ((await (await fetch('audio/' + f)).arrayBuffer()).byteLength > 10000) n++; return n; }, all), all.length);
     note(`all ${all.length} recordings kept from the parent page, also after the network was lost half way (${half} by then), and all play without it`); await t.context.close();
   }
   if (part(7)) { // The recordings come by themselves: slowly, through a lost network, and never into the last room
-    const files = fs.readdirSync(path.join(root, 'audio')).filter(f => f.endsWith('.m4a')).length, said = p => p.evaluate(() => soundsSaid), count = p => p.evaluate(async () => (await (await caches.open('ai-tutor-used')).keys()).filter(r => r.url.endsWith('.m4a')).length);
-    const reach = async (p, f, what) => { for (let i = 0; i < 600; i++) { if (await f(p)) return; await p.waitForTimeout(100); } throw new Error(`waited too long: ${what}: ${await count(p)} ${await said(p)}`); };
+    const files = fs.readdirSync(path.join(root, 'audio')).filter(f => f.endsWith('.mp3')).length, said = p => p.evaluate(() => soundsSaid), count = p => p.evaluate(async () => (await (await caches.open('ai-tutor-used')).keys()).filter(r => r.url.endsWith('.mp3')).length);
+    const reach = async (p, f, what, tries = 600) => { for (let i = 0; i < tries; i++) { if (await f(p)) return; await p.waitForTimeout(100); } throw new Error(`waited too long: ${what}: ${await count(p)} ${await said(p)}`); };
     const t = await visit(), { page } = t, bad = []; page.on('pageerror', e => bad.push(e.message)); site.quick = true; await first(t); await t.go();
     await reach(page, async p => await count(p) > 20, 'the first ones'); site.down = true; await page.waitForTimeout(500); const half = await count(page); assert.ok(half < files);
     await page.locator('[data-door=today]').tap(); await page.waitForSelector('.work'); assert.equal(await page.evaluate(() => /[一-鿿]/.test(app.innerText)), false); // the practice goes on, and says nothing
-    await page.waitForTimeout(2000); assert.ok(await count(page) <= half + 1); site.down = false; await reach(page, async p => await count(p) === files, 'the rest'); await reach(page, async p => /都存好了/.test(await said(p)), 'the words for the parent');
+    await page.waitForTimeout(2000); assert.ok(await count(page) <= half + 1); site.down = false; await reach(page, async p => await count(p) === files, 'the rest', Math.max(600, files * 2)); await reach(page, async p => /都存好了/.test(await said(p)), 'the words for the parent');
     assert.equal(await page.locator('.work').count(), 1, 'still at the same question'); await page.evaluate(() => { screen = 'parent'; openBlocks.add('sounds'); render(); }); assert.match(await page.innerText('#sounds-said'), new RegExp(`^${files} 个录音都存好了`)); assert.deepEqual(bad, []); await t.context.close();
     const small = await visit(); site.quick = true; await small.context.addInitScript(() => { navigator.storage.estimate = async () => ({ quota: 150e6, usage: 60e6 }); }); await first(small); await small.go();
     await reach(small.page, async p => /空间不多了/.test(await said(p)), 'no room'); assert.equal(await count(small.page), 0); await small.context.close();

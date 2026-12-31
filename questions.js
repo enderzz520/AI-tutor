@@ -218,10 +218,10 @@ const THINK = [
   // ---------- Two steps, a number that is not needed, or working backwards ----------
   // traps: [[a wrong number, what the child did]], as in maths-3.js. They never say the answer.
   { id: 'busStop', name: '有用不到的数：上车下车', make(rng) {
-    const [who] = twoNames(rng), wheels = oneOf(rng, [4, 6]), a = int(rng, 14, 38), off = int(rng, 3, 9), on = int(rng, 2, 12);
-    return thinkStory(`A bus has ${wheels} wheels. There are ${a} people on it. At ${who}’s school, ${off} people get off and ${on} people get on. How many people are on the bus now?`, 'people', a - off + on,
-      [`Wheels are not people, so leave the ${wheels} out.`, `Some people get off: ${a} − ${off} = ${a - off}.`, `Then some get on: ${a - off} + ${on} = ${a - off + on}.`],
-      [[a - off, 'You let people off the bus. Now let the new people on.'], [a + on, 'Nobody got off in your sum. Read that part again.'], [a + off - on, 'You swapped on and off. Getting off means fewer people.'], [a - off + on + wheels, 'You counted the wheels too. Wheels do not need a seat!'], [a + off + on, 'You added everyone. Some people got off.'], [a - off - on, 'You took away both numbers. Getting on means more people.']]);
+    const [who] = twoNames(rng), line = oneOf(rng, [4, 6]), a = int(rng, 14, 38), off = int(rng, 3, 9), on = int(rng, 2, 12);
+    return thinkStory(`There are ${a} people on the number ${line} bus. At ${who}’s school, ${off} people get off and ${on} people get on. How many people are on the bus now?`, 'people', a - off + on,
+      [`The ${line} only says which bus it is, so leave it out.`, `Some people get off: ${a} − ${off} = ${a - off}.`, `Then some get on: ${a - off} + ${on} = ${a - off + on}.`],
+      [[a - off, 'You let people off the bus. Now let the new people on.'], [a + on, 'Nobody got off in your sum. Read that part again.'], [a + off - on, 'You swapped on and off. Getting off means fewer people.'], [a - off + on + line, `You counted the ${line} too. It only says which bus it is.`], [a + off + on, 'You added everyone. Some people got off.'], [a - off - on, 'You took away both numbers. Getting on means more people.']]);
   } },
   { id: 'eggsUsed', name: '先算几组再减', make(rng) {
     const n = int(rng, 3, 6), each = int(rng, 3, 6), used = int(rng, 4, Math.min(9, n * each - 2));

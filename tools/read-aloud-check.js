@@ -2,7 +2,7 @@
 // Silent, and it never records the room: see quiet.js. Run:  NODE_PATH=<folder>/node_modules node tools/read-aloud-check.js [webkit|chromium] [part,part]    SHOTS=<folder> saves pictures
 const assert = require('node:assert/strict'), http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const playwright = require('./quiet.js'), root = path.join(__dirname, '..');
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.m4a': 'audio/mp4' };
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
 // The page keeps silent in a test. Here it may play: quiet.js has taken the loudspeaker away. voices: none at first, then an Australian one, as on an iPad
 const pretend = ({ late, none }) => {
   Object.defineProperty(navigator, 'webdriver', { value: false });
@@ -98,9 +98,9 @@ async function walk(engine, base) {
       assert.deepEqual((await saved()).session.items[0].lines, [1, 5], 'two at most, in order'); await press('[data-do=aloudLines]');
       await see('.oneline'); await layout('line 1', 'aloud-4-line'); assert.equal(await part(), 'Part 3 of 5'); assert.equal(await page.innerText('.oneline'), await page.evaluate(() => READ_OUT.PIECES[current().id].lines[1]));
       const lines = 2;
-      assert.equal(await page.locator('[data-do=aloudNext]').count(), 0, 'listen first'); const before = await page.evaluate(() => spoken.length); await press('[data-do=aloudModel]'); assert.ok(await page.evaluate(() => spoken.length) > before); await see('.lit'); await page.waitForTimeout(700); assert.ok(await page.locator('.lit').count() <= 1, 'one word at a time'); await layout('your turn', 'aloud-4-turn');
+      assert.equal(await page.locator('[data-do=aloudNext]').count(), 0, 'listen first'); const before = await page.evaluate(() => hushed.played); await press('[data-do=aloudModel]'); assert.ok(await page.evaluate(() => hushed.played) > before); await see('.lit'); await page.waitForTimeout(700); assert.ok(await page.locator('.lit').count() <= 1, 'one word at a time'); await layout('your turn', 'aloud-4-turn');
       await press('[data-do=aloudMine]'); const [, from, long] = await page.evaluate(() => hushed.last); assert.ok(from >= 0 && long > .2 && long < 5, `${from} ${long}`);
-      const said = await page.evaluate(() => spoken.length); await press('[data-do=aloudModel]'); assert.ok(await page.evaluate(() => spoken.length) > said);
+      const said = await page.evaluate(() => hushed.played); await press('[data-do=aloudModel]'); assert.ok(await page.evaluate(() => hushed.played) > said);
       assert.equal(await page.innerText('[data-do=aloudNext]'), 'I read it'); await press('[data-do=aloudNext]'); await t.reload(); await press('[data-door=listen]'); await see('.oneline'); assert.match(await page.innerText('.count'), /^Hard line 2 of 2/); await press('[data-do=aloudModel]'); await press('[data-do=aloudMine]'); assert.ok(await page.evaluate(() => hushed.last?.length === 3), 'the recording is still there');
       for (let n = 2; n <= lines; n++) { if (n > 2) await press('[data-do=aloudModel]'); await layout(`line ${n}`); await press('[data-do=aloudNext]'); }
       await layout('hard words', 'aloud-5-tap'); assert.equal(await part(), 'Part 4 of 5'); await page.locator('[data-hard]').nth(3).tap(); await page.locator('[data-hard]').nth(9).tap(); await layout('two tapped', 'aloud-6-tapped');
@@ -192,6 +192,7 @@ async function walk(engine, base) {
       await press('[data-do=checkMark]'); await page.locator('.listen-check').scrollIntoViewIfNeeded(); if (process.env.SHOTS) await page.locator('.listen-check').screenshot({ path: path.join(process.env.SHOTS, `${engine}-check.png`) });
       assert.ok(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth)); await press('[data-do=checkSave]'); assert.match(await page.innerText('#check-told'), /记下了。下次朗读先练：this。以后/); assert.match(await page.innerText('.listen-check summary'), /这周听过了/);
       const [c] = Object.values((await saved()).spell.check); assert.deepEqual(c, { id: 'frog', wrong: ['this'], marks: [true, false, false] });
+      await parent(); assert.match(await page.innerText('.listen-check'), /请特别听这几个词：[^]*this[^]*（[^）]+）/);
       await press('[data-do=home]'); await t.part('aloud'); assert.match(await page.innerText('.count'), /From last time: word 1 of 1/); assert.equal(await page.innerText('.left'), 'Part 1 of 6'); await t.layout('the word from last time', 'check-word'); await press('[data-do=aloudSaid]'); await t.see('[data-do=aloudGo]');
       // And it is asked before reading words, until it is right
       assert.deepEqual((await saved()).spell.tricky, { this: await page.evaluate(() => today()) }); await press('[data-do=pickAnother]'); await press('[data-part=decode]'); assert.match(await page.innerText('.count'), /From last time: Word 1 of 1/); assert.equal(await page.innerText('.word'), 'this'); assert.equal(await page.innerText('.left'), '9 to go'); await t.layout('before reading words', 'check-decode');

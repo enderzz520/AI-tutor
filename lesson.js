@@ -2,7 +2,7 @@
 // The rules come first and need no page, so Node can test them. The screens are below.
 if (typeof module !== 'undefined') globalThis.registerLesson = require('./lessons.js').registerLesson;
 
-// Everything the teacher says. Each line has its own recording: python tools/make-audio.py
+// Everything the teacher says. Each line has its own recording: python3 tools/make-edge-audio.py
 // Only the fixed example may say numbers. The other sums are random.
 const LESSON_LINES = {
   'lesson-watch-0': 'Let us work out fifty-four take away twenty-eight. Watch the number line.',
