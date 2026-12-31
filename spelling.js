@@ -79,6 +79,10 @@ const SPELLING = (() => {
         left -= teach;
         items.splice(items.indexOf(i), 0, { kind: 'sound', id: g }, ...SOUNDS[g].asks.map((a, n) => { const order = shuffled(rng, [0, 1, 2]); return { kind: 'which', id: g, n, order, answer: order.indexOf(0) }; }));
       }
+      // A group whose words are already known (the two hardest right: see canProbe) still gets its page as a whole set, so the rule of the sound is taught to every child
+      const known = g => Object.values(SOUNDS).includes(g) && g.year && !state.spell.taught[g.name] && g.words.some(w => state.words[w]?.guess) && g.words.every(w => OLD.has(w) || state.words[w]);
+      const set = Object.values(SOUNDS).find(g => known(g) && !items.some(x => x.kind === 'sound' && x.id === g.name));
+      if (set && left >= teach) { left -= teach; items.push({ kind: 'sound', id: set.name }, ...set.asks.map((a, n) => { const order = shuffled(rng, [0, 1, 2]); return { kind: 'which', id: set.name, n, order, answer: order.indexOf(0) }; })); }
       if (pay(SECONDS.build)) {
         const id = oldest(SOUND_WORDS.map(w => w.word), state.spell.built), w = SOUND_WORDS.find(w => w.word === id), at = items.findIndex(i => ['sound', 'word'].includes(i.kind));
         items.splice(at, 0, { kind: 'build', id, tiles: shuffled(rng, [...w.parts, ...w.more]), put: [] });
