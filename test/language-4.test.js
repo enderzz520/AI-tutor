@@ -131,3 +131,16 @@ test('level 4 of a text: nobody says how many mistakes there are, and the child 
   assert.equal(FIX.tap(q, 'all'), true);
   const again = kindOf('fix').make(seeded(5), 4); for (let i = 0; i < 3; i++) FIX.tap(again, 'all'); assert.equal(again.open, 0, 'the third time it shows one');
 });
+test('putting a text right: the child types the word or mark, and every reason is listed at the end', () => {
+  const q = kindOf('fix').make(seeded(8), 2), typ = (q2, text) => { for (const c of text) FIX.tap(q2, c === ' ' ? ' ' : c); return FIX.tap(q2, 'check'); };
+  for (const [i, f] of q.fix.entries()) {
+    FIX.tap(q, 'w' + f.at); assert.equal(q.open, i); assert.match(FIX.side(q, ''), /data-fix="check"/);
+    assert.doesNotMatch(FIX.side(q, ''), /data-fix="c\d"/);
+    assert.equal(typ(q, f.choices[f.answer].text), i === q.fix.length - 1, 'done after the last one');
+  }
+  q.ok = FIX.good(q);
+  const side = FIX.side(q, '');
+  for (const f of q.fix) assert.ok(side.includes(f.why), f.why);
+  assert.ok(FIX.good(q));
+  const bad = kindOf('fix').make(seeded(8), 2); FIX.tap(bad, 'w' + bad.fix[0].at); typ(bad, 'zzz'); assert.equal(bad.slips, 1); assert.equal(bad.open, 0);
+});
