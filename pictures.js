@@ -282,7 +282,7 @@ const PICTURES = (() => {
       const wrong = [[8, 4], [4, 2], [8, 2], [8, 6], [8, 3], [8, 5], [4, 1], [4, 3]].filter(([b, n]) => n / b !== size);
       const how = oneOf(rng, ways(by)), small = by / 4 === 2 && name !== 'one half' ? 2 : 0;
       return { topic: 'mt_gC-6JXAG5S', text: `Which picture has ${name} coloured?`, picture: '', ...pics(rng, cut(how, even(by), some(rng, range(by), on), colour), some(rng, wrong, 3).map(([b, n]) => part(b, n)), SHAPE),
-        steps: [`There are ${by} equal parts and ${on} are coloured.`, small ? `2 eighths make one quarter, so ${on} eighths make ${name}.` : `Half of ${by} is ${on}, so ${on} ${PARTS[by]} make one half.`],
+        steps: [`There are ${by} equal parts and ${on} are coloured.`, small ? on === 2 ? '2 of 8 equal parts are as much as 1 of 4. That is one quarter.' : `2 eighths make one quarter, so ${on} eighths make ${name}.` : `Half of ${by} is ${on}, so ${on} ${PARTS[by]} make one half.`],
         explain: svg(cut(how, even(by), range(on), colour, true), SHAPE) };
     }
     if (level === 3 && kind === 2) {
@@ -585,7 +585,7 @@ const PICTURES = (() => {
       explain: svg(titled(pic(194, 194, counted(right.pts, right.colour)), name), `The ${name} with its sides counted`) };
   }
 
-  // Shapes with a known number of right angles. No other corner is close to one.
+  // Shapes with a known number of right angles. No other corner is close to one. Two sides lie flat and stand straight up, so that a page can be held against them.
   const SQUARE_CORNERS = { 1: [[[0, 0], [0, 80], [100, 80]], [[0, 0], [0, 100], [100, 100], [60, 30]]], 2: [[[0, 0], [66, 0], [120, 80], [0, 80]], [[0, 30], [55, 0], [110, 30], [110, 104], [0, 104]]], 4: [FLATS.square[0], FLATS.rectangle[0]], 0: [FLATS.triangle[0], FLATS.rhombus[0], FLATS.parallelogram[0], ngon(5), ngon(6)] };
   function rightAngle(rng, level) {
     const topic = 'mt_MFfYcnv6Tv', colours = shuffle(rng, BRIGHT);
@@ -594,7 +594,7 @@ const PICTURES = (() => {
       const mark = poly([[0, 0], [0, -24], [h === 3 ? 24 : -24, -24], [h === 3 ? 24 : -24, 0]], ['none', AGAIN], 4), c = clock(h * 60);
       return { topic, text: 'A right angle is a square corner. On which clock do the hands make a right angle?', picture: '', ...pics(rng, c, wrong.map(x => clock(x * 60)), CLOCK), steps: ['A right angle looks like the corner of a page.', `At ${h} o’clock one hand points straight up and the other points straight across.`], explain: svg(pic(c.w, c.h, c.body + at(124, 124, mark)), 'The clock with its right angle marked') };
     }
-    const n = int(rng, 0, 2) || 4, shape = k => turned(oneOf(rng, SQUARE_CORNERS[k]), int(rng, 1, 23) * 15, 170), right = shape(n);
+    const n = int(rng, 0, 2) || 4, shape = k => turned(oneOf(rng, SQUARE_CORNERS[k]), Math.floor(int(rng, 1, 23) / 6) * 90, 170), right = shape(n);
     const mark = pts => pts.map((p, i) => { const [u, v] = [pts[(i + 1) % pts.length], pts.at(i - 1)].map(q => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / d, (q[1] - p[1]) / d]; }); return Math.abs(u[0] * v[0] + u[1] * v[1]) > .02 ? '' : path(`M${[u, [u[0] + v[0], u[1] + v[1]], v].map(d => `${r1(p[0] + d[0] * 20)} ${r1(p[1] + d[1] * 20)}`).join('L')}`, ['none', INK], 4); }).join('');
     const show = svg(pic(170, 170, flat(right, colours[0]) + mark(right)), 'The shape with its right angles marked');
     if (level === 2) return { topic, text: 'A right angle is a square corner. How many right angles does this shape have?', picture: svg(pic(170, 170, flat(right, colours[0])), 'A flat shape'), unit: 'right angles', answer: n, steps: ['Hold the corner of a page against each corner.', `${n === 1 ? '1 corner fits' : `${n} corners fit`}, so the answer is ${n}.`], explain: show };

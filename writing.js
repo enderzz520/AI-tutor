@@ -219,7 +219,7 @@ async function saveInk() {
     if (unsaved.get(key) === page) unsaved.delete(key);
     if (inkFailed) { inkFailed = false; showInkWarning(); }
     const p = state.writing.find(p => p.id === id);
-    if (p && !p.ink.includes(name) && /^(?:plan|page)-/.test(name)) { p.ink.push(name); save(); navigator.storage?.persist?.().catch(() => {}); } // asks Safari not to clear it away
+    if (p && !p.ink.includes(name) && /^(?:plan|page)-/.test(name)) { p.ink.push(name); save(); }
   }
   saving = false;
 }

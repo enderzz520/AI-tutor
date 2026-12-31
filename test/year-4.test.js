@@ -165,6 +165,7 @@ test('one new Year 4 point a day, through every door', () => {
 test('wrong twice in a row on a Year 4 point: the points before it come first, and it waits for them', () => {
   for (const id of YEAR_4.filter(id => T.MADE.includes(id) && MATHS_GRADES.fit(id, 1, {}) !== null)) { // the others are challenges on every level and wait for a child who gets nearly all right (maths-grades.js)
     const s = ready(), before = needs(id);
+    for (const t of T.MADE) if (level(t) === 2) s.topics[t] = { ...sure }; // Year 2 maths is learnt, so Year 4 questions are not held back (maths-grades.js: later)
     for (const i of before) if (T.MADE.includes(i)) s.topics[i] = { ...sure }; else for (const k of C.SKILL_IDS) if (T.SKILL_TOPIC[k] === i) s.math[k] = { stage: 3, due: on(40) };
     s.topics[id] = { stage: 2, due: START, level: 2, run: 0 };
     const answer = (item, ok, day) => { s.session = { date: day, door: 'today', kind: 'practice', pos: 0, items: [{ fill: false, ...item }], at: s.log.length }; s.log.push({ date: day, seconds: 0, done: true, kind: 'practice' }); C.record(s, ok, day); s.session = null; };
@@ -179,7 +180,7 @@ test('wrong twice in a row on a Year 4 point: the points before it come first, a
     assert.ok(!asked.includes(id), 'it waits');
     // Two places in front may go to a part of Year 2 that is due and to something new
     for (const i of pictures.slice(0, 5)) assert.ok(asked.indexOf(i) >= 0 && asked.indexOf(i) <= pictures.length + 1, `${i} does not come first`);
-    for (const i of before) if (s.topics[i]) answer({ kind: 'made', id: i }, true, on(2)); else for (const k of C.SKILL_IDS) if (T.SKILL_TOPIC[k] === i) s.math[k] = { stage: 3, due: on(40) };
+    for (const i of before) if (s.topics[i]) answer({ kind: 'made', id: i }, true, on(2)); else for (const k of C.SKILL_IDS) if (T.SKILL_TOPIC[k] === i) { s.math[k] = { stage: 3, due: on(40) }; answer({ kind: 'math', id: k }, true, on(2)); } // the point before it was right again: it need not wait any more
     Object.assign(s, { session: null, parked: {} });
     C.openDoor(s, on(3), 'maths', seeded(1));
     assert.ok(s.session.items.some(i => i.id === id), 'and then it comes back, after a day of rest');

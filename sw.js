@@ -89,7 +89,7 @@ async function used(e, url) {
   if (!range) return mine;
   // Safari plays a recording only when it gets the piece that it asked for
   const body = await mine.arrayBuffer(), [, from, to] = range.match(/bytes=(\d*)-(\d*)/) ?? [], start = from ? Number(from) : Math.max(0, body.byteLength - Number(to)), end = from && to ? Math.min(Number(to), body.byteLength - 1) : body.byteLength - 1;
-  return new Response(body.slice(start, end + 1), { status: 206, headers: { 'content-type': mine.headers.get('content-type') ?? 'audio/mp4', 'content-range': `bytes ${start}-${end}/${body.byteLength}`, 'accept-ranges': 'bytes' } });
+  return new Response(body.slice(start, end + 1), { status: 206, headers: { 'content-type': mine.headers.get('content-type') ?? 'audio/mpeg', 'content-range': `bytes ${start}-${end}/${body.byteLength}`, 'accept-ranges': 'bytes' } });
 }
 async function file(e, url) {
   const path = url.href.slice(base.length).split(/[?#]/)[0];

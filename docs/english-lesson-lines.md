@@ -1,6 +1,6 @@
-# 英文小课要录的句子
+# 英文、阅读、写作小课的台词
 
-一共 742 句，还没有录音，现在用 iPad 自带的声音读。家长同意后，用 tools/make-audio.py 录，再把这 20 节加进 test/audio.test.js 的 LINES。
+一共 742 句，每一句都有录音 `audio/<名字>.mp3`（见 docs/audio.md）。
 
 ## 一句话到哪里结束（Where a sentence ends）
 

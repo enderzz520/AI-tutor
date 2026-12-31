@@ -5,13 +5,14 @@ const DAY = '2027-02-01', r = stage => ({ stage, due: '2027-03-01' });
 const child = math => Object.assign(C.newState(), { math, placement: { ...C.newState().placement, done: true } });
 const does = (q, how) => { while (!Q.over(q)) { const [n, ms] = how(q, Q.answer(Q.now(q))); Q.give(q, n, ms); q.wrong = null; } return q; };
 
-test('only sums that the child knows, ten different ones, and nothing when nothing is known', () => {
-  assert.equal(Q.item(child({}), seeded(1)), null); assert.equal(Q.item(child({ twos: r(1), fractions: r(3) }), seeded(1)), null);
+test('what makes ten and the sums that the child knows, ten different ones. Up to ten when nothing else is known', () => {
+  for (const math of [{}, { twos: r(1), fractions: r(3) }]) { const { sums } = Q.item(child(math), seeded(1)); assert.equal(sums.length, 10); assert.ok(sums.every(([id, text]) => ['tens', 'within10'].includes(id) && Q.answer(text) <= 10)); }
+  assert.equal(Q.answer('7 + ? = 10'), 3);
   for (let n = 1; n < 40; n++) {
     const q = Q.item(child({ add20: r(3), twos: r(2), times3and4: r(0), add2d2d: r(4) }), seeded(n));
     assert.equal(q.sums.length, 10); assert.equal(new Set(q.sums.map(s => s[1])).size, 10); assert.ok(q.extra);
-    for (const [id, text] of q.sums) { assert.ok(['add20', 'twos'].includes(id)); assert.match(text, /^\d+ [+×] \d+ = \?$/); }
-    assert.ok(new Set(q.sums.map(s => s[0])).size === 2);
+    for (const [id, text] of q.sums) { assert.ok(['tens', 'add20', 'twos'].includes(id)); assert.match(text, id === 'tens' ? /^\d \+ \? = 10$/ : /^\d+ [+×] \d+ = \?$/); }
+    assert.ok(new Set(q.sums.map(s => s[0])).size === 3);
   }
   for (const id of ['within10', 'add20', 'sub20', 'twos', 'times5and10', 'times3and4', 'times6to9']) assert.equal(Q.item(child({ [id]: r(2) }), seeded(3))?.sums.length, 10, id);
 });
@@ -25,7 +26,7 @@ test('the two that took longest come again, wrong ones before slow ones, and aga
 });
 test('last time is only named when it was not better', () => {
   const says = (last, slow) => { const s = child({ add20: r(3) }); s.quick = { date: '2027-01-30', knew: last, hard: [] }; let i = 0; const q = does(Q.item(s, seeded(4)), (q, right) => [right, i++ < slow ? 9000 : 3000]); Q.finish(s, q, DAY); return q.says; };
-  assert.equal(says(7, 2), 'You knew 8 of the 10 straight away. Last time it was 7.'); assert.equal(says(8, 2), 'You knew 8 of the 10 straight away. Last time it was the same.');
+  assert.equal(says(7, 2), 'You knew 8 of the 10 straight away. That is 1 more than last time.'); assert.equal(says(8, 2), 'You knew 8 of the 10 straight away. Last time it was the same.');
   assert.equal(says(9, 2), 'You knew 8 of the 10 straight away.'); assert.equal(says(9, 10), 'You did all ten, and two of them twice.');
 });
 test('first behind the door Picture maths, once a day. No other record moves, and the backup keeps it', () => {
