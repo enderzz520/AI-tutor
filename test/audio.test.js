@@ -20,19 +20,19 @@ const READ = Object.entries(LISTEN_LINES).filter(([id]) => id.startsWith('listen
 
 const dir = path.join(__dirname, '..', 'audio');
 
-// 641 + 120 + 259 + 766 + 742 + 319 + 964 = 3,811, as docs/audio.md says. A changed word, sentence or line needs a new recording: python3 tools/make-edge-audio.py --all, then --kbps 32
+// 641 + 120 + 259 + 952 + 746 + 319 + 964 = 4,001, as docs/audio.md says. A changed word, sentence or line needs a new recording: python3 tools/make-edge-audio.py --all, then --kbps 32
 test('every word, sentence and line has a recording of exactly this text, and there are no others', () => {
-  assert.deepEqual([Object.keys(WORDS).length, SENTENCES.length, LINES.reduce((n, l) => n + Object.keys(l).length, 0), MATHS.length, ENGLISH.length, READ.length, STORY.length], [641, 120, 259, 766, 742, 319, 964]);
+  assert.deepEqual([Object.keys(WORDS).length, SENTENCES.length, LINES.reduce((n, l) => n + Object.keys(l).length, 0), MATHS.length, ENGLISH.length, READ.length, STORY.length], [641, 120, 259, 952, 746, 319, 964]);
   const want = Object.fromEntries([...Object.entries(WORDS).map(([word, sentence]) => [word, [word, sentence]]), ...SENTENCES.map(s => [s.id, s.text]), ...LINES.flatMap(Object.entries), ...MATHS, ...ENGLISH, ...Object.entries(LISTEN_LINES)]);
-  assert.equal(Object.keys(want).length, 3811); // no name is used twice
+  assert.equal(Object.keys(want).length, 4001); // no name is used twice
   const list = JSON.parse(fs.readFileSync(path.join(dir, 'list.json')));
   assert.deepEqual(list.files, want);
   assert.match(list.voice, /^en-AU-[A-Za-z]+Neural$/, 'the voice the audio was made with (docs/audio.md)');
   assert.deepEqual(fs.readdirSync(dir).sort(), [...Object.keys(want).map(id => id + '.mp3'), 'list.json'].sort());
 });
 
-test('recordings are real mp3 files, 115 MB at most in all', () => {
+test('recordings are real mp3 files, 122 MB at most in all', () => {
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.mp3')).map(f => fs.readFileSync(path.join(dir, f)));
   for (const f of files) assert.ok(f.length > 10000 && (f[0] === 0xff && (f[1] & 0xe0) === 0xe0 || f.toString('latin1', 0, 3) === 'ID3')); // an mp3 frame (or its ID3 tag): FF Fx
-  assert.ok(files.reduce((n, f) => n + f.length, 0) <= 115e6);
+  assert.ok(files.reduce((n, f) => n + f.length, 0) <= 122e6);
 });

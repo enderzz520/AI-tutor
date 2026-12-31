@@ -1193,7 +1193,7 @@ async function sound(browser, engine, size, base) {
   await page.waitForTimeout(5200); assert.deepEqual(await spoken(), []);
 
   // Safari's engine can open recordings, straight from the server and downloaded ahead. Loaded only, never played.
-  // One in 32 of them: every one of the 3,811 at once is far more than an iPad ever holds, and takes minutes.
+  // One in 32 of them: every one of the 4,001 at once is far more than an iPad ever holds, and takes minutes.
   if (engine === 'webkit' && size === 'landscape') {
     const some = RECORDINGS.filter((_, i) => i % 32 === 0), lengths = await page.evaluate(names => Promise.all(names.flatMap(name => [false, true].map(async ahead => {
       const src = ahead ? URL.createObjectURL(await (await fetch(name)).blob()) : name;

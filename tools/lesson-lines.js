@@ -1,4 +1,4 @@
-// Writes docs/lesson-lines.md: what the nineteen maths lessons say, and the file name of each line's recording (audio/<id>.mp3). Run: node tools/lesson-lines.js
+// Writes docs/lesson-lines.md: what the twenty-three maths lessons say, and the file name of each line's recording (audio/<id>.mp3). Run: node tools/lesson-lines.js
 const fs = require('node:fs'), path = require('node:path');
 const ALL = Object.values({ ...require('../lesson-maths.js'), ...require('../lesson-maths-2.js'), ...require('../lesson-maths-3.js'), ...require('../lesson-maths-4.js') });
 const n = ALL.reduce((k, l) => k + Object.keys(l.lines).length, 0);
