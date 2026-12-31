@@ -9,7 +9,7 @@ const ONE_OK = /^(less|is|was|has|as|plus|times|minus|class|glass|tennis|this|do
 // Everything wrong with a piece of text. end: a whole sentence is expected
 function wrongWords(text, end = true) {
   const t = bare(text).trim(), out = [];
-  for (const m of t.matchAll(/(?<![\d./$−×+÷=:,–-] ?)\b1 ([a-z]+(?:s|children|people))\b(?!’)/g)) if (!ONE_OK.test(m[1])) out.push(`1 ${m[1]}`);
+  for (const m of t.matchAll(/(?<![\d./$−×+÷=–-] ?)\b1 ([a-z]+(?:s|children|people))\b(?!’)/g)) if (!ONE_OK.test(m[1])) out.push(`1 ${m[1]}`);
   if (end) {
     if (/^[a-z]/.test(t)) out.push('starts with a small letter');
     if (/[a-z)][.?!]\s+[a-z]/.test(t)) out.push('small letter after a full stop');
@@ -18,6 +18,7 @@ function wrongWords(text, end = true) {
   if (/undefined|NaN|\[object|\bnull\b/.test(t)) out.push('a hole');
   if (/\ba [aeio][a-z]|(?:^|\. )A [aeio][a-z]/.test(t) && !/\b[aA] (one|is|along|uses|and|on)\b/.test(t)) out.push('a before a vowel');
   if (/\b(\w+) \1\b/i.test(t.replace(/\d+/g, '#').replace(/piece A/g, 'piece')) && !/that that|# #/.test(t)) out.push('a word twice');
+  for (const one of t.split(/[.?!] /)) { const [a, b] = one.split(/, so |: /).map(x => x.replace(/[.\s]+$/, '')); if (a.length > 9 && a === b) out.push('says the same twice'); }
   return out;
 }
 // Only sums, no words that say why

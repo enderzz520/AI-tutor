@@ -56,9 +56,8 @@
 .friends b { font: 700 32px/1.2 "Edu SA Beginner"; }
 @media (orientation: portrait) { .friends { grid-template-columns: 1fr 1fr; max-height: none; } }
 
-/* No backup for a week: one line for the parent, in Chinese (backup.js). Quieter than the doors */
-.foot .save-work { flex: 0 1 auto; margin: 0 10px; padding: 4px 6px 4px 16px; display: flex; align-items: center; gap: 12px; font-size: 17px; line-height: 1.25; border: 2px solid var(--line); border-radius: 16px; background: #fff6dc; }
-.save-work button { flex: none; min-height: 48px; padding: 2px 18px; font-size: 18px; }
+/* No backup for a week: the button for grown-ups says so (app.js, backup.js). Quieter than the doors */
+.grownups [lang] { font-weight: 700; color: #a8430f; }
 
 /* Short help in the Writing door (short.js) */
 .writer .show-me { min-height: 48px; margin-top: 8px; padding: 4px 20px; font-size: 20px; background: #fffdf8; }

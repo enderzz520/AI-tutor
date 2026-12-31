@@ -60,11 +60,11 @@ function startView() {
   // One label at most, and only after Today. Before that, nothing calls louder than Today
   const door = id => `<button class="door ${id === then.door ? 'then' : ''}" ${id === 'map' ? 'data-do="stars"' : ['write', 'lessons'].includes(id) ? `data-do="${id}" data-door="${id}"` : `data-do="start" data-door="${id}"`}>${DOOR_ART[id]}<b>${DOOR_NAMES[id]}</b>${DOOR_SAYS[id] ? `<span class="what">${DOOR_SAYS[id]}</span>` : ''}${id === 'write' && id === then.door && writingDoor() ? writingDoor().replace('<small>', '<small class="help">') : id === then.door ? `<small class="help">${halfDone(id) ? 'Keep going' : 'Try this?'}</small>` : id === 'write' ? writingDoor().replace(/^<small.*/, '') : id !== 'map' && doneToday(id) ? '<i role="img" aria-label="done today">✓</i>' : ''}</button>`;
   return `<div class="plain island home" ${scene()}>
-    <header class="card"><div><h1>${title}</h1><p>${more}</p>${BACKUP.homeLine() ? '' : showLine()}</div>
+    <header class="card"><div><h1>${title}</h1><p>${more}</p>${showLine()}</div>
       <div class="heroes" role="group" aria-label="Pick a friend">${Object.entries(HEROES).map(([id, name]) => `<button data-hero="${id}" aria-pressed="${id === hero}" aria-label="${name}">${art('hero-' + id)}</button>`).join('')}</div></header>
     ${broken || saveFailed || inkFailed ? '<p class="warn">Please get a grown-up before you start. This iPad has a problem with saved work.</p>' : ''}
     <button class="go today" data-do="start" data-door="today">${TRIP.spot(TRIP.at(state), hero)}<span><b>${starting ? 'One moment …' : 'Today'}</b><small>${halfDone('today') ? `Keep going${toGo() ? `. ${toGo()} to go.` : ''}` : check ? 'Some questions will be hard. That is OK.' : doneToday('today') ? 'Done' : 'A mix of everything'}</small></span></button>
     ${examCard()}
     <div class="doors">${Object.keys(DOOR_NAMES).map(door).join('')}</div>
-    <div class="foot"><button class="clock" data-do="clock">${DOOR_ART.clock}Clock</button>${BACKUP.homeLine()}<span class="for-adults">${grownups}</span></div></div>`;
+    <div class="foot"><button class="clock" data-do="clock">${DOOR_ART.clock}Clock</button><span class="for-adults">${typeof grownupsBackup === 'function' ? grownupsBackup() : grownups}</span></div></div>`;
 }

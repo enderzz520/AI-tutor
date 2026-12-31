@@ -16,7 +16,7 @@ if (navigator.serviceWorker && location.protocol !== 'file:') {
 
   // The recordings come by themselves too: one small file at a time, while the page is open and there is a network. Nothing on the screen waits for them and the child hears nothing of it.
   // It stops when the network goes, and goes on a little later. ROOM is left free, because the handwriting is stored in the same place. What was kept is said on the parent page only (parent-more.js).
-  const SOUNDS_AFTER = 30000, SOUNDS_EVERY = 1500, ROOM = 100e6;
+  const SOUNDS_AFTER = 30000, SOUNDS_EVERY = 1500, ROOM = 130e6;
   let at = false, all = false;
   const roomLeft = async () => { const { quota, usage } = await navigator.storage?.estimate?.() ?? {}; return !quota || quota - usage > ROOM; };
   async function sounds(only) {

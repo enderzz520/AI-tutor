@@ -343,7 +343,7 @@ Object.assign(spellActions, {
   pickAnother() { hush(); READ_OUT.leave(state.session); enterQuestion(); },
   aloudAll() { VOICES.play(VOICES.here(current().key)); },
   aloudLines() { const q = current(); hush(); q.step = q.lines?.length ? 'hear' : 'tap'; q.line = 0; delete q.echo; },
-  aloudModel() { const q = current(); q.echo = true; const line = READ_OUT.PIECES[q.id].lines[lineOn(q)]; setTimeout(() => showLight(line)); sayLit(line); }, // the page is drawn again after this
+  aloudModel() { const q = current(); q.echo = true; const at = lineOn(q), line = READ_OUT.PIECES[q.id].lines[at]; setTimeout(() => showLight(line, 0, 1)); sayLine(q.id, at, line); }, // the page is drawn again after this
   aloudGo() {
     const q = current();
     hush();

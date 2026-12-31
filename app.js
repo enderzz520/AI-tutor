@@ -38,56 +38,89 @@ function savedCopies() {
   try { return Object.keys(localStorage).filter(k => k.startsWith(SAVED)).sort().reverse(); }
   catch { return []; }
 }
+let askedKeep = false;
+// Once there is a practice saved: ask the browser to keep it, once each time the page is opened. A "no" can become a "yes" later. For the child nothing changes
+function askKeep() {
+  if (askedKeep || !state.log?.length) return;
+  const s = navigator.storage;
+  if (!s || typeof s.persist !== 'function') return;
+  askedKeep = true;
+  const tell = ok => { try { localStorage.setItem(KEY + '-kept', ok ? 'yes' : 'no'); } catch {} };
+  try { s.persist().then(ok => tell(ok === true), () => tell(false)); } catch { tell(false); }
+}
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); saveFailed = false; }
   catch { saveFailed = true; }
+  if (!saveFailed) askKeep();
   BACKUP.saveSign();
 }
 
 // ---------- Reading aloud ----------
 // In a browser that a test drives (navigator.webdriver, never true on the iPad) nothing is spoken or played.
-const voice = () => {
-  const all = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-  const find = lang => all.find(v => v.lang.replace('_', '-').startsWith(lang));
-  return find('en-AU') || find('en-GB') || find('en');
-};
+const voice = () => chooseVoice(window.speechSynthesis ? speechSynthesis.getVoices() : []);
 let speaking = []; // keeps the utterances alive while Safari reads them
+let sayTurn = null, nextSay, sayGuard;
 function hush() {
-  clearTimeout(waiting);
+  clearTimeout(waiting); clearTimeout(waitingNext);
+  clearTimeout(nextSay); clearInterval(sayGuard); sayTurn = null;
   playing = null;
   player.pause();
   if (window.speechSynthesis) speechSynthesis.cancel();
 }
 const showNoVoice = () => { if (screen === 'work' || screen === 'lesson') render(); };
-function say(texts, rate) {
+// gaps: { sentence: ms, paragraph: ms, start(i), done(), error(e) }. Without it, all at once as before
+function say(texts, rate, gaps) {
   if (navigator.webdriver) return;
+  const emit = u => speechSynthesis.speak(u);
   const v = voice();
   noVoice = !v;
   if (!v) return;
   hush();
-  speaking = texts.map(text => {
-    const u = new SpeechSynthesisUtterance(text);
+  const parts = texts.map(t => typeof t === 'string' ? { text: t, para: false } : t);
+  speaking = parts.map(part => {
+    const u = new SpeechSynthesisUtterance(part.text);
     u.voice = v; u.lang = v.lang; u.rate = rate;
     u.onerror = e => {
+      if (gaps?.error) gaps.error(e);
       if (e.error === 'canceled' || e.error === 'interrupted' || !speaking.includes(u)) return;
       noVoice = true;
       showNoVoice();
     };
     return u;
   });
-  speaking.forEach(u => speechSynthesis.speak(u));
+  if (!gaps) { speaking.forEach(emit); return; }
+  const turn = sayTurn = {};
+  let at = 0;
+  const next = () => {
+    if (sayTurn !== turn) return;
+    if (at >= speaking.length) { gaps.done?.(); return; }
+    const i = at++, u = speaking[i];
+    u.onstart = () => { if (sayTurn === turn) gaps.start?.(i); };
+    let over = false, quiet = 0;
+    const end = u.onend = () => {
+      if (sayTurn !== turn || over) return;
+      over = true; clearInterval(sayGuard);
+      if (at < speaking.length) nextSay = setTimeout(next, parts[at].para ? gaps.paragraph : gaps.sentence);
+      else gaps.done?.();
+    };
+    emit(u);
+    sayGuard = setInterval(() => { if (speechSynthesis.speaking || speechSynthesis.pending) quiet = 0; else if (++quiet > 3) end(); }, 400); // Safari does not always say that a sentence is over: the story must not stop there
+  };
+  next();
 }
-function readBySystem(q) {
+function readBySystem(q, from = 0) {
   if (q.kind === 'word') say([q.id, WORDS[q.id], q.id], 0.8);
-  else if (q.kind === 'hear') say(SPELLING.spoken(LISTENING.find(t => t.id === q.id).text), 0.85);
+  else if (q.kind === 'hear') say(speechParts(LISTENING.find(t => t.id === q.id).text).slice(from), 0.85, { sentence: 350, paragraph: 700 });
   else if (q.kind === 'lesson') say([taught.lines[q.id]], 0.6);
   else { const text = SPELLING.textOf(q.id).replace(/[“”]/g, '').replace(/’/g, "'"); say([text, text], 0.6); } // speech marks are not read out
 }
 
 // The recordings in audio/ are read first. The system voice steps in when one cannot be loaded or played.
 const player = new Audio(), clips = {}; // id: address of the downloaded file, '' while it downloads, null when that failed
-let playing = null, waiting;
-const clipFile = id => `audio/${id}.m4a`;
+let playing = null, waiting, waitingNext;
+const clipFile = id => `audio/${id}.mp3`;
+// A story to listen to has one recording for each sentence, split as the system voice splits it (spelling.js: spoken)
+const storyClips = id => SPELLING.spoken(LISTENING.find(t => t.id === id).text).map((_, i) => `listen-story-${id}-${i + 1}`);
 async function fetchClip(id) {
   if ((clips[id] ?? null) !== null || location.protocol === 'file:') return; // a page opened by double click cannot fetch, but it can play
   clips[id] = '';
@@ -98,28 +131,56 @@ async function fetchClip(id) {
   } catch { clips[id] = null; }
 }
 function fetchClips() {
-  if (state.session) for (const q of state.session.items.slice(state.session.pos)) if ((q.kind === 'word' || q.kind === 'dict') && SPELLING.recorded(q.id)) fetchClip(q.id);
+  if (state.session) for (const q of state.session.items.slice(state.session.pos)) {
+    if ((q.kind === 'word' || q.kind === 'dict') && SPELLING.recorded(q.id)) fetchClip(q.id);
+    else if (q.kind === 'hear') for (const id of storyClips(q.id)) fetchClip(id);
+  }
+}
+// One recording, or several one after another with a quiet gap: a story, sentence by sentence.
+// A file that cannot be played, or makes no sound in five seconds, gives up: fail(from) brings the system voice in for what is left.
+function playClips(ids, { gap = 0, start, fail } = {}) {
+  if (navigator.webdriver) return; // a browser that a test drives stays silent
+  const turn = playing = {};
+  let at = 0;
+  const giveUp = () => {
+    if (playing !== turn) return;
+    clearTimeout(waiting); clearTimeout(waitingNext);
+    const [bad] = ids.slice(Math.max(0, at - 1), at);
+    if (bad) clips[bad] = null;
+    hush();
+    fail?.(Math.max(0, at - 1));
+  };
+  const next = () => {
+    if (playing !== turn) return;
+    if (at >= ids.length) { playing = null; clearTimeout(waiting); return; }
+    const id = ids[at++];
+    if (clips[id] === null) return giveUp();
+    player.onerror = giveUp;
+    player.onplaying = () => { clearTimeout(waiting); start?.(at - 1); };
+    player.onended = () => {
+      if (playing !== turn) return;
+      clearTimeout(waiting);
+      if (at < ids.length) waitingNext = setTimeout(next, gap);
+      else { playing = null; }
+    };
+    player.src = clips[id] || clipFile(id);
+    waiting = setTimeout(giveUp, 5000);
+    player.play().catch(giveUp);
+  };
+  next();
 }
 // Safari only lets sound start straight from a tap, so nothing may be awaited before play().
 function readAloud(q) {
   hush();
   noVoice = false;
   if (navigator.webdriver) return;
-  if (q.kind === 'hear' || q.kind === 'word' && !SPELLING.recorded(q.id)) { readBySystem(q); return; }
-  if (clips[q.id] === null) { fetchClip(q.id); readBySystem(q); return; } // the next tap may have the recording
-  const turn = playing = {};
-  const giveUp = () => {
-    if (playing !== turn) return; // stopped, or already reading something else
-    clips[q.id] = null;
-    hush();
-    readBySystem(q);
-    if (noVoice) showNoVoice();
-  };
-  player.onerror = giveUp;
-  player.onplaying = () => clearTimeout(waiting);
-  player.src = clips[q.id] || clipFile(q.id);
-  waiting = setTimeout(giveUp, 5000);
-  player.play().catch(giveUp);
+  const ids = q.kind === 'hear' ? storyClips(q.id) : [q.id];
+  if (ids[0] && clips[ids[0]] === null) { fetchClip(ids[0]); readBySystem(q); return; } // the next tap may have the recording
+  if (q.kind === 'word' && !SPELLING.recorded(q.id)) { readBySystem(q); return; }
+  playClips(ids, {
+    gap: 350, // the same short stop between sentences as the system voice gives a story
+    fail: from => { readBySystem(q, from); if (noVoice) showNoVoice(); },
+  });
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); }); // coming back stays quiet
 // Voices can arrive late. Clear the "no voice" note once they do, and show Hear it if a question can now be read.
@@ -279,6 +340,7 @@ function roadView() {
 
 // ---------- Screens ----------
 const grownups = '<button class="grownups" data-hold>Grown-ups: hold for 3 seconds</button>';
+const grownupsBackup = () => BACKUP.isLate() ? grownups.replace('</button>', ' <span lang="zh-CN">该备份了</span></button>') : grownups;
 const current = () => state.session.items[state.session.pos];
 
 function render() {
@@ -445,7 +507,6 @@ const actions = {
     }
     stepShown = null;
     cheer = null;
-    navigator.storage?.persist?.().catch(() => {}); // asks Safari not to clear the records away
     won = '';
     openDoor(state, today(), door);
     if (!state.session.pos && !state.session.more && (state.session.items[0].example || state.session.items[0].ok === undefined)) state.session.hand ??= SPELLING.hand(state, today()); // the words of today with the pen, or with the letters

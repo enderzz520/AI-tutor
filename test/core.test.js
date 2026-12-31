@@ -93,7 +93,7 @@ const SOLVE = {
   backwards: [/multiply it by (\d+), then I add (\d+)\. I get (\d+)/, (by, add, end) => search(x => x * by + add === end)],
   timesAsMany: [/has (\d+) times .* have (\d+) /, (by, total) => by * search(x => x + x * by === total)],
   sumAndGap: [/have (\d+) .* has (\d+) more/, (total, gap) => search(x => x + x + gap === total)],
-  busStop: [/has (\d+) wheels\. There are (\d+) people .* (\d+) people get off and (\d+) people get on/, (wheels, a, off, on) => { const seats = Array(a).fill(1); seats.splice(0, off); while (on--) seats.push(1); return seats.length; }],
+  busStop: [/There are (\d+) people on the number (\d+) bus\..* (\d+) people get off and (\d+) people get on/, (a, line, off, on) => { assert.ok(Number(line) > 0); const seats = Array(a).fill(1); seats.splice(0, off); while (on--) seats.push(1); return seats.length; }],
   eggsUsed: [/^(\d+) hens lay (\d+) eggs each\. Dad uses (\d+)/, (n, each, used) => search(x => x + used === Array(n).fill(each).reduce((a, b) => a + b))],
   readBook: [/has (\d+) pages\. \w+ reads (\d+) pages every day for (\d+) days/, (all, each, days) => { while (days--) all -= each; return all; }],
   chain: [/has (\d+) .* has (\d+) more than .* has (\d+) fewer/, (n, more, less) => search(x => x + less - more === n)],
@@ -247,7 +247,8 @@ test('fill questions: right changes nothing, wrong goes back to the start', () =
   s.log = [1, 2, 3].map(n => ({ date: C.addDays(START, n - 60), seconds: 1, done: true, kind: 'practice', day: 'language' })); // the fourth language day has no short read, so the sums have their time
   s.math = known(C.SKILL_IDS.length, 3, C.addDays(START, 14));
   for (const [, list] of WORD_GROUPS) for (const [w] of list) s.words[w] = { stage: 3, due: C.addDays(START, 14) };
-  const day2 = C.addDays(START, 2), good = structuredClone(s), bad = structuredClone(s);
+  // 2027-02-04 is the third day, with no quick sums: the sums that are known fill the time (quick sums take their place on the other days)
+  const day2 = C.addDays(START, 3), good = structuredClone(s), bad = structuredClone(s);
   const fills = run(good, day2, () => true, seeded(2)).items.filter(i => i.fill && ['math', 'word'].includes(i.kind));
   assert.deepEqual([...new Set(fills.map(i => i.kind))], ['math', 'word']);
   const asked = run(bad, day2, () => false, seeded(2)).items; // round five: what is wrong twice makes the rest of it go

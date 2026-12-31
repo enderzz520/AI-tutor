@@ -134,6 +134,7 @@ const READ_OUT = (() => {
   }
   // After the reading: three words of the piece that the page can check, and before them the one that has waited longest from another piece. PIECE_ASKS: read-aloud-ask.js
   const quizAsk = word => ({ how: 'same', words: Object.values(PIECE_ASKS).flat().find(([w]) => w === word) });
+  const pieceOfWord = word => Object.keys(PIECES).find(id => PIECE_ASKS[id].some(([w]) => w === word)) ?? null;
   function quizWords(id, { spell: { tricky } }) {
     const own = PIECE_ASKS[id].map(([w]) => w), [old] = byDate(tricky).filter(w => !own.includes(w));
     return [...(old ? [old] : []), ...own];
@@ -311,6 +312,6 @@ const READ_OUT = (() => {
     const check = keep(r.check, day, c => Object.hasOwn(PIECES, c?.id) && Array.isArray(c.wrong) && c.wrong.length <= 3 && c.wrong.every(w => isIn(c.id, w)) && Array.isArray(c.marks) && c.marks.length === 3 && c.marks.every(m => typeof m === 'boolean'), ({ id, wrong, marks, done }) => ({ id, wrong: [...wrong], marks: [...marks], ...(done === true && { done }) }));
     return { read, decode: keep(r.decode, k => Object.hasOwn(SILLY, k), result, x => ({ ...copy(x), ...(x.right < x.of && whole(x.low, 2, 99) && { low: x.low }), ...slip(x) })), check, tricky: keep(r.tricky, k => !!quizAsk(k).words, day), lines: keep(r.lines, k => /^[a-z]\w{0,30}$/.test(k), x => day(x?.date), x => ({ date: x.date, ...redo(x) })) };
   }
-  return { SECONDS, secondsOf, PIECES, HARD_LINES, quizAsk, quizWords, mostHard, weak, forToday, linesAfter, textLines, item, place, leave, choose, waiting, another, says, aloudPart, unsure, hearStep, aloudLevel, wordsIn, lower, countWords, apart, pace, takeWrong, voicedIn, wordTimes, along, onLadder, cut, isSilly, rhymeOf, askOf, slipAsk, crossed, soundsFor, realWords, teachAgain, extra, fresh, record, clean };
+  return { SECONDS, secondsOf, PIECES, HARD_LINES, quizAsk, pieceOfWord, quizWords, mostHard, weak, forToday, linesAfter, textLines, item, place, leave, choose, waiting, another, says, aloudPart, unsure, hearStep, aloudLevel, wordsIn, lower, countWords, apart, pace, takeWrong, voicedIn, wordTimes, along, onLadder, cut, isSilly, rhymeOf, askOf, slipAsk, crossed, soundsFor, realWords, teachAgain, extra, fresh, record, clean };
 })();
 if (typeof module !== 'undefined') module.exports = READ_OUT;
