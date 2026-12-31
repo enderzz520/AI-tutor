@@ -22,8 +22,8 @@ function formTaps(q, right) {
 const formSlip = q => q.form === 'pick' ? formTaps(q, false).reduce((n, x) => n + 2 ** (x.slice(1) - 1), 0) : Number(formTaps(q, false).map(x => x.slice(1)).join(''));
 
 const root = path.join(__dirname, '..'), shots = path.join(root, 'docs', 'screenshots');
-const RECORDINGS = fs.readdirSync(path.join(root, 'audio')).filter(f => f.endsWith('.m4a')).map(f => path.join(root, 'audio', f));
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.m4a': 'audio/mp4' };
+const RECORDINGS = fs.readdirSync(path.join(root, 'audio')).filter(f => f.endsWith('.mp3')).map(f => path.join(root, 'audio', f));
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
 const SIZES = { landscape: { width: 1024, height: 690 }, portrait: { width: 810, height: 1000 }, // room left for Safari's bars
   'landscape-full': { width: 1080, height: 810 }, 'portrait-full': { width: 810, height: 1080 } };
 
@@ -108,7 +108,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
     },
     // Recordings played so far, by name. "ahead" when the file had been downloaded before.
     heard: async () => (await page.evaluate(() => Promise.all(played.map(async src => blobs[src] ? [...new Uint8Array(await blobs[src].arrayBuffer())] : src)))).map(x =>
-      typeof x === 'string' ? path.basename(x, '.m4a') : 'ahead ' + path.basename(RECORDINGS.find(f => fs.readFileSync(f).equals(Buffer.from(x))), '.m4a')),
+      typeof x === 'string' ? path.basename(x, '.mp3') : 'ahead ' + path.basename(RECORDINGS.find(f => fs.readFileSync(f).equals(Buffer.from(x))), '.mp3')),
     layout: async where => {
       const bad = await page.evaluate(() => {
         const out = [], scroller = document.scrollingElement, parent = !!document.querySelector('.parent');
@@ -365,15 +365,15 @@ async function findStart(browser, engine, size, base) {
 async function readingHelp(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press, saved, layout, shot } = t;
   const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
-  const listen = () => page.evaluate(() => { window.spoken = []; window.said = []; speechSynthesis.speak = u => { spoken.push(u.text); said.push(u); }; }); // starts and ends when the check says so
-  const begin = () => page.evaluate(() => said[0].onstart()), end = () => page.evaluate(() => { const u = said.shift(); u.onend(); said[0]?.onstart(); });
+  const listen = () => page.evaluate(() => { window.spoken = []; window.said = []; speechSynthesis.speak = u => { spoken.push(u.text); said.push(u); }; Object.defineProperty(speechSynthesis, 'speaking', { get: () => said.length > 0, configurable: true }); }); // starts and ends when the check says so
+  const begin = () => page.evaluate(() => said[0].onstart()), end = async () => { if (await page.evaluate(() => { said.shift().onend(); return speaking.length > spoken.length; })) { await page.waitForFunction(() => said.length); await begin(); } }; // the next sentence comes after a short stop
   const bar = () => page.innerText('.listen'), now = () => page.evaluate(() => [...document.querySelectorAll('.pane .now')].map(s => +s.dataset.s));
   await t.edit("s.placement.done = true; s.reading.level = 3; s.reading.now = { id: 'emu', seed: 5, got: [] };");
   await press('[data-door=reading]'); await listen();
   const all = await page.evaluate(() => READING.sentences(readQuestion(current()).passage)), parts = await page.evaluate(() => READING.parts(readQuestion(current()).passage));
   assert.match(await bar(), /Hear it[^]*Read with me/);
   await press('[data-hear=hear]'); await begin();
-  assert.equal(await page.evaluate(() => spoken.length), parts[0].length); assert.deepEqual(await now(), [0]);
+  assert.deepEqual(await page.evaluate(() => [speaking.length, spoken.length]), [parts[0].length, 1]); assert.deepEqual(await now(), [0]);
   await layout('hearing the text'); await shot('reading-5-hear');
   for (const _ of parts[0]) await end();
   assert.match(await bar(), /Hear the next part/); assert.deepEqual(await now(), []);
@@ -468,7 +468,8 @@ async function readingDay(browser, engine, size, base) {
   await t.edit("s.placement.done = true; s.reading.level = 3; s.reading.now = { id: 'emu', seed: 5, got: [] }; s.words.cake = { stage: 1, due: '2099-01-01' }; s.topics.mt_THl9GLxwoL = { stage: 1, due: '2020-01-01', level: 1, run: 0 }; const date = addDays(dateStr(new Date()), -1); s.log = [{ date, seconds: 600, done: true, kind: 'practice', day: 'language' }, { date, seconds: 400, done: true, kind: 'practice', door: 'write' }];"); // wrote yesterday, so today there is a text to read
   await press('[data-do=start]');
   const items = (await saved()).session.items.filter(i => !i.example), reads = items.filter(i => i.kind === 'read'), pane = () => page.evaluate(() => document.querySelector('.pane').scrollTop);
-  assert.deepEqual([reads.length, items.filter(i => i.kind === 'made').length, items.filter(i => i.kind === 'challenge').length, items.filter(i => i.kind === 'word').length, items.filter(i => i.kind === 'language').length], [7, 2, 0, 3, 2]); // a long text, two pictures, two English questions and three words with the letters: the challenge question waits for another day
+  // Round six: quick sums now come on every reading day (what makes ten is always known), and their time leaves no room for words with letters: a long text, two pictures, two English questions and no words; the challenge question waits for another day
+  assert.deepEqual([reads.length, items.filter(i => i.kind === 'made').length, items.filter(i => i.kind === 'challenge').length, items.filter(i => i.kind === 'word').length, items.filter(i => i.kind === 'language').length], [7, 2, 0, 0, 2]);
   const [text, ask] = [await page.locator('.paper').boundingBox(), await page.locator('.side').boundingBox()];
   if (size.startsWith('landscape')) assert.ok(text.x + text.width <= ask.x + 1, 'text left, question right'); else assert.ok(text.y + text.height <= ask.y + 1, 'text above, question below');
   assert.match(await page.innerText('.part'), /Question 1 of 7/);
@@ -536,7 +537,8 @@ async function languageDay(browser, engine, size, base) {
   await page.tap(`[data-hero=${size.startsWith('portrait') ? 'lucy' : 'rosebud'}]`);
   await press('[data-do=start]');
   const plan = (await saved()).session.items, asked = plan.filter(i => !i.example), nth = {}, wrong = [];
-  assert.match(asked.map(i => i.kind).join(' '), /^made short language language language (made )+(challenge |think )(math )+(sound which which |build )+(word ){2,7}dict hear$/); // the words are drawn by lot: a new sound comes with them, or boxes and more words. One hand leaves time for that. The third word makes room for a picture question that is new
+  // Round six: quick sums come on two of three language days too, between the pictures and the thinking question. On every third day they are not there
+  assert.match(asked.map(i => i.kind).join(' '), /^made short language language language (made )+(quick )?(challenge |think )(math )+(sound which which |build )+(word ){2,7}dict hear$/); // the words are drawn by lot: a new sound comes with them, or boxes and more words. One hand leaves time for that. The third word makes room for a picture question that is new
   assert.equal(asked.find(i => i.kind === 'math').id, 'times5and10');
   const reload = async () => { await page.reload(); await press('[data-do=start]'); }, verdict = () => page.innerText('.verdict');
   const ask = {
@@ -548,6 +550,12 @@ async function languageDay(browser, engine, size, base) {
       assert.equal(await verdict(), n ? 'Yes, that is right.' : `You wrote ${right + 1}. The answer is ${right}.`);
       if (!n) { await t.shot('3-sum-wrong'); await reload(); assert.equal(await verdict(), `You wrote ${right + 1}. The answer is ${right}.`); }
       await press('[data-do=next]');
+    },
+    // Ten quick sums (what makes ten and what the child knows): the intro, ten sums, the two that took longest and the end
+    async quick(q) {
+      await layout('quick sums');
+      for (let n = 0; n < 20 && await page.evaluate(id => state.session && current().kind === 'quick' && current().id === id, q.id); n++) await t.step(true);
+      assert.ok(!(await page.evaluate(id => state.session && current().kind === 'quick' && current().id === id, q.id)), 'the quick sums finished');
     },
     // Questions about English: right, and wrong with the reason
     async language(q, n) {
@@ -733,6 +741,16 @@ async function languageDay(browser, engine, size, base) {
 // Parent page and map: only for grown-ups, real progress, and a way back without holding the button again.
 async function progress(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press, shot } = t, map = base + 'map.html';
+  // Fixed day for this check: the pretend child is built up to 2026-12-29 and the page is told that it is that morning,
+  // so which thing is weakest and the numbers on the parent page do not change with the calendar. new Date() is fixed;
+  // the clock for the pen (performance.now) and the timers are not touched.
+  const DAY = '2026-12-29';
+  await page.addInitScript(day => {
+    const fixed = new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)), 9, 0, 0).getTime(), Real = Date;
+    function FixedDate(...args) { return args.length ? new Real(...args) : new Real(fixed); }
+    FixedDate.prototype = Real.prototype; Object.setPrototypeOf(FixedDate, Real); FixedDate.now = () => fixed;
+    window.Date = FixedDate;
+  }, DAY);
   await page.goto(map);
   const chinese = () => page.evaluate(() => /[一-鿿]/.test([...document.body.children].filter(e => e.id !== 'credits' && e.tagName !== 'SCRIPT').map(e => e.innerText).join(' ') + document.title));
   await page.waitForSelector('#legend li', { state: 'attached' });
@@ -748,14 +766,16 @@ async function progress(browser, engine, size, base) {
   await page.click('.leave'); await page.waitForSelector('.parent'); await press('[data-do=home]');
 
   // Five weeks of a pretend child
-  const child = pretendChild();
+  const child = pretendChild(DAY);
   await page.goto(base); await page.evaluate(r => { for (const k in r) localStorage.setItem(k, r[k]); }, records(child)); await page.reload();
   await t.openParent();
   const text = await page.innerText('.parent');
   for (const part of ['问孩子：', '要会说：', '怎样算懂了：', 'Today 会练什么', '例题', '最近 8 周', '这周和上周比', '下周重点：', '先补前三块：', '还没学到', '没有网也能用', '离 Year 3 的 NAPLAN 还差哪几块', '打开星图']) assert.ok(text.includes(part), part);
   assert.ok(!/undefined|null|NaN|mt_|因为已经会了/.test(text));
   assert.match(await page.innerText('.first'), /这周练得怎样[^]*这周练了 4 天，够了[^]*做完 4 次[^]*现在最弱的一件事[^]*周末花 10 分钟这样帮/);
-  assert.match(await page.innerText('.first'), /做错的原题[^]*孩子的答案[^]*对的答案/); // the child's own question and answer, not one of the same kind
+  // Round six, on the fixed day 2026-12-29: this pretend child's weakest thing is reading sounds (看着字母读出音), which has its own list on the first screen. The child's own missed questions still wait below in the folded weak points: the question, the child's answer and the right one
+  assert.match(await page.locator('.parent').textContent(), /做错的原题[^]*孩子的答案[^]*对的答案/); // the child's own question and answer, not one of the same kind
+  assert.match(await page.innerText('.first'), /现在最弱的一件事[^]*看着字母读出音[^]*有 4 组音最近没念对/);
   assert.ok(!/没有存下来/.test(text), 'every weak point has its question');
   assert.equal(await page.locator('.first section').count(), 3); assert.ok(await page.evaluate(() => { document.querySelectorAll('.first details').forEach(d => { d.open = false; }); scrollTo(0, 0); return document.querySelector('.first').getBoundingClientRect().bottom <= innerHeight; }), 'the three answers fit on the first screen'); // as a parent finds it: openParent opened the text of a reading question too
   assert.match(await page.innerText('.reading'), /短文\s*第一次就对\s*答错的问题/);
@@ -1065,7 +1085,7 @@ async function quickSums(browser, engine, size, base) {
   }
   assert.equal(await words(), 'Do these two once more.'); await t.layout('the two sums'); assert.deepEqual(await page.evaluate(() => current().twice), [2, 7]);
   for (let n = 0; n < 3; n++) await t.step(true);
-  const { quick, math, log } = await saved(); assert.match(await words(), /^You knew [78] of the 10 straight away\. Last time it was 6\.$/); assert.equal(quick.hard.length, 2); assert.deepEqual([math.add20.stage, log.at(-1).of], [3, undefined]); await t.layout('quick sums, end');
+  const { quick, math, log } = await saved(); assert.match(await words(), /^You knew [78] of the 10 straight away\. That is [12] more than last time\.$/); assert.equal(quick.hard.length, 2); assert.deepEqual([math.add20.stage, log.at(-1).of], [3, undefined]); await t.layout('quick sums, end');
   await t.step(true); assert.notEqual(await page.evaluate(() => current().kind), 'quick');
   await t.close();
 }
@@ -1126,7 +1146,7 @@ async function sound(browser, engine, size, base) {
   await reset('ok');
   assert.equal(asked.length, 0); // nothing before the practice starts
   await press('[data-do=start]'); await ready(3);
-  assert.deepEqual(asked.sort(), ['c3.m4a', 'neighbour.m4a', 'right.m4a']); // only what this practice needs, once
+  assert.deepEqual(asked.sort(), ['c3.mp3', 'neighbour.mp3', 'right.mp3']); // only what this practice needs, once
   assert.equal(await count(), 0);
   await t.type(13); await press('[data-do=check]');
   assert.ok(await tap('[data-do=next]')); assert.equal(await last(), 'ahead neighbour'); assert.equal(await quiet(), false);
@@ -1172,14 +1192,15 @@ async function sound(browser, engine, size, base) {
   await reset('stuck', items.slice(3)); await press('[data-do=start]'); await t.scribble(); await press('[data-do=penDone]:not([disabled])');
   await page.waitForTimeout(5200); assert.deepEqual(await spoken(), []);
 
-  // Safari's engine can open every recording, straight from the server and downloaded ahead. Loaded only, never played.
+  // Safari's engine can open recordings, straight from the server and downloaded ahead. Loaded only, never played.
+  // One in 32 of them: every one of the 3,811 at once is far more than an iPad ever holds, and takes minutes.
   if (engine === 'webkit' && size === 'landscape') {
-    const lengths = await page.evaluate(names => Promise.all(names.flatMap(name => [false, true].map(async ahead => {
+    const some = RECORDINGS.filter((_, i) => i % 32 === 0), lengths = await page.evaluate(names => Promise.all(names.flatMap(name => [false, true].map(async ahead => {
       const src = ahead ? URL.createObjectURL(await (await fetch(name)).blob()) : name;
       return new Promise((ok, no) => { const a = new RealAudio(); a.muted = true; a.preload = 'metadata'; a.onloadedmetadata = () => ok(a.duration); a.onerror = () => no(new Error(name)); a.src = src; a.load(); });
-    }))), RECORDINGS.map(f => 'audio/' + path.basename(f)));
+    }))), some.map(f => 'audio/' + path.basename(f)));
     for (const s of lengths) assert.ok(s > 1 && s < 20, `length ${s}`);
-    console.log(`${lengths.length / 2} recordings open, straight and downloaded ahead, ${Math.min(...lengths).toFixed(1)} to ${Math.max(...lengths).toFixed(1)} s`);
+    console.log(`${lengths.length / 2} of ${RECORDINGS.length} recordings open, straight and downloaded ahead, ${Math.min(...lengths).toFixed(1)} to ${Math.max(...lengths).toFixed(1)} s`);
   }
   await t.close();
 }
@@ -1256,7 +1277,7 @@ async function writing(browser, engine, size, base) {
   await t.ticks('“Come and look at this,” said Emma.', 4);
 
   // Only the usual records are stored
-  const stored = await page.evaluate(async () => [Object.keys(localStorage).filter(k => k !== 'ai-tutor-hero'), sessionStorage.length, (await indexedDB.databases()).length, localStorage.getItem('ai-tutor')]);
+  const stored = await page.evaluate(async () => [Object.keys(localStorage).filter(k => !['ai-tutor-hero', 'ai-tutor-kept'].includes(k)), sessionStorage.length, (await indexedDB.databases()).length, localStorage.getItem('ai-tutor')]);
   assert.deepEqual(stored.slice(0, 3), [['ai-tutor'], 0, 0]);
   assert.deepEqual(Object.keys(JSON.parse(stored[3]).session.items[0]).sort(), ['caps', 'given', 'hard', 'id', 'kind', 'marks', 'order', 'step', 'ticks', 'wrote']);
   assert.ok(stored[3].length < 1500);
@@ -1596,11 +1617,13 @@ async function childAlone(browser, engine, size, base) {
   await press('[data-do=weekGo]'); await t.type(await t.solve()); await press('[data-do=check]'); assert.match(await page.innerText('.verdict'), /right/); await press('[data-do=next]');
   await t.home('You made it! Today is done.', []); assert.match(await page.innerText('.grown'), /3 questions done\. All of them right!/); assert.ok(await page.locator('.grown li').count() >= 2); await shot('news');
   assert.deepEqual((await saved()).math, before, 'one more changes no record'); assert.equal((await saved()).log.at(-1).of, 2);
-  // The backup: one Chinese line for the parent, and one tap makes the file. The child stays on the home page
-  assert.match(await page.innerText('.save-work'), /给家长：还没有备份过/); assert.equal(await page.locator('.door').count(), 8);
-  await page.evaluate(() => { navigator.canShare = undefined; }); const [file] = await Promise.all([page.waitForEvent('download'), page.tap('.save-work button')]); assert.match(file.suggestedFilename(), /^practice-backup-/);
-  await page.waitForFunction(() => /已下载/.test(document.querySelector('.save-work').innerText)); assert.equal(await page.locator('.home').count(), 1); await t.layout('saved from the home page');
-  await page.evaluate(() => render()); assert.equal(await page.locator('.save-work').count(), 0, 'saved: the line is gone');
+  // The backup: the button for grown-ups says a backup is due, and the parent page makes the file. The child stays on the home page
+  assert.match(await page.innerText('.grownups'), /该备份了/); assert.equal(await page.locator('.door').count(), 8);
+  await page.evaluate(() => { navigator.canShare = undefined; }); await t.openParent();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.locator('.remind button').tap()]); assert.match(file.suggestedFilename(), /^practice-backup-/);
+  await page.waitForFunction(() => /已下载/.test(document.querySelector('.remind').innerText));
+  await press('[data-do=home]'); await page.waitForSelector('.home'); assert.doesNotMatch(await page.innerText('.grownups'), /该备份了/, 'saved: the words are gone');
+  await t.layout('saved from the parent page');
   // Five weeks later the friend is somewhere, and the place can be seen on the Today button
   await page.evaluate(s => localStorage.setItem('ai-tutor', s), JSON.stringify(pretendChild())); await page.reload(); await page.waitForSelector('.today .spot'); await page.waitForFunction(() => [...document.querySelectorAll('.today .spot img')].every(i => i.complete));
   const place = await page.evaluate(() => { const [scene, who] = document.querySelectorAll('.today .spot img'), r = scene.getBoundingClientRect(); return { n: TRIP.at(state), src: scene.getAttribute('src'), drawn: scene.naturalWidth > 0 && who.naturalWidth > 0, wide: r.width, high: r.height }; });
@@ -1864,7 +1887,7 @@ async function smallLesson(browser, engine, size, base) {
   await q.page.evaluate(() => { audioMode = 'refuse'; screen = 'lessons'; render(); });
   await q.press('[data-do=lesson]'); await q.page.waitForSelector('.warn');
   for (let i = 0; i < 5; i++) { assert.ok((await q.page.innerText('.show')).includes(await q.page.evaluate(() => LESSON_LINES[lesson.say]))); await q.layout('lesson, no voice ' + i); await q.press('[data-do=next]'); await q.page.waitForTimeout(50); }
-  assert.deepEqual(await q.page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'ai-tutor-hero')), ['ai-tutor-lessons-open']);
+  assert.deepEqual(await q.page.evaluate(() => Object.keys(localStorage).filter(k => !['ai-tutor-hero', 'ai-tutor-kept'].includes(k))), ['ai-tutor-lessons-open']);
   await q.close();
 }
 
@@ -2223,7 +2246,7 @@ async function writingDoor(browser, engine, size, base) {
     await press('[data-do=step]'); await t.home('Your writing is finished!', ['write']);
     assert.equal(await others(page), before, 'nothing else in the records has changed');
     const { log, writing } = await t.saved(); assert.equal(writing[0].date, C.dateStr(new Date())); assert.deepEqual(log.filter(e => e.door === 'write').map(e => e.done), [true, true, true, true, true]);
-    assert.ok(!JSON.stringify(await t.saved()).includes('pts'), 'no handwriting in localStorage'); assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'ai-tutor-hero').sort()), child ? ['ai-tutor'] : ['ai-tutor', 'ai-tutor-missed']); // missed: what the first child got wrong in the warm-up and the plan, for the parent page. The second one had everything right
+    assert.ok(!JSON.stringify(await t.saved()).includes('pts'), 'no handwriting in localStorage'); assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => !['ai-tutor-hero', 'ai-tutor-kept'].includes(k)).sort()), child ? ['ai-tutor'] : ['ai-tutor', 'ai-tutor-missed']); // missed: what the first child got wrong in the warm-up and the plan, for the parent page. The second one had everything right
     assert.deepEqual(await page.evaluate(() => Object.entries(BACKUP.questions()).map(([k, l]) => [k, l.every(m => m.ask && m.said && m.right)]).filter(([, whole]) => !whole)), []);
 
     // The parent page, and the picture

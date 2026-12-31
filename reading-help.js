@@ -8,15 +8,15 @@ let heard = null; // { id, n, mode: hear or with, at: the part or the sentence t
 const aloud = s => s.replace(/[“”]/g, '').replace(/’/g, "'").replace(/ [–—] /g, ', ');
 const passageNow = () => readQuestion(current()).passage;
 function speakSentences(list, then) {
-  const turn = heard.turn = {}, all = READING.sentences(passageNow()), mine = () => heard?.turn === turn;
+  const turn = heard.turn = {}, all = READING.sentences(passageNow()), own = READING.parts(passageNow()), partOf = n => own.findIndex(p => p.includes(n)), mine = () => heard?.turn === turn;
   Object.assign(heard, { talking: true, now: list[0] });
   if (navigator.webdriver) return;
-  say(list.map(n => aloud(all[n])), heard.mode === 'with' ? .75 : .85);
-  speaking.forEach((u, i) => {
-    const failed = u.onerror;
-    u.onstart = () => { if (mine()) { heard.now = list[i]; showHeard(true); } };
-    u.onend = () => { if (mine() && i === list.length - 1) { heard.talking = false; then(); showHeard(); } };
-    u.onerror = e => { if (mine()) { heard = null; showHeard(); } failed(e); };
+  const items = list.map((n, i) => ({ text: aloud(all[n]), para: i > 0 && partOf(n) !== partOf(list[i - 1]) }));
+  say(items, heard.mode === 'with' ? .75 : .85, {
+    sentence: 350, paragraph: 700,
+    start: i => { if (mine()) { heard.now = list[i]; showHeard(true); } },
+    done: () => { if (mine()) { heard.talking = false; then(); showHeard(); } },
+    error: () => { if (mine()) { heard = null; showHeard(); } },
   });
 }
 const HEARING = {

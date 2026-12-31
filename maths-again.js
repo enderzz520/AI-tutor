@@ -4,7 +4,7 @@
 const MATHS_AGAIN = (() => {
   const KINDS = new Set(['math', 'think', 'made', 'challenge']);
   // The words without what may change: names and numbers
-  const words = q => `${q.form ?? ''} ${q.choices ? 'choose' : 'write'} ${q.text} ${(q.steps ?? [q.hint ?? '']).join(' ')}`.replace(/<[^>]*>|\*/g, '').replace(new RegExp(`\\b(${PICTURES.TOOLS.NAMES.join('|')})\\b`, 'g'), 'N').replace(/\d[\d ]*/g, '# ').toLowerCase().match(/[a-z]+|[^\sa-z]/g) ?? [];
+  const words = q => `${q.form ?? ''} ${q.choices ? 'choose' : 'write'} ${q.text} ${(q.steps ?? [q.hint ?? '']).join(' ')}`.replace(/<[^>]*>|\*/g, '').replace(new RegExp(`\\b(${MATHS_STORIES.PEOPLE.join('|')})\\b`, 'g'), 'N').replace(/\d[\d ]*/g, '# ').toLowerCase().match(/[a-z]+|[^\sa-z]/g) ?? [];
   // How much two lists of words have in common, from 0 to 1
   function alike(a, b) {
     const left = [...b];
