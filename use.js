@@ -32,6 +32,25 @@ function tidy(text) {
   return String(text ?? '').replace(/<[^>]+>/g, ' ').replace(/[“”]/g, '').replace(/[‘’]/g, "'").replace(/\*/g, '').replace(/___+/g, ' blank ').replace(/\s+/g, ' ').trim();
 }
 
+// Pick the best voice of an accent: Premium, Enhanced or Siri first, then any ordinary one. A joke or robot voice only when the iPad offers the page nothing else
+const FUNNY_VOICE = /\b(bells?|zarvox|whisper|bahh|boing|bubbles|cellos|good news|bad news|jester|organ|superstar|trinoids|wobble|albert|junior|ralph|fred|kathy|princess|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
+function chooseVoice(voices) {
+  for (const funny of [false, true]) for (const lang of ['en-AU', 'en-GB', 'en']) {
+    const same = (voices || []).filter(v => v?.lang?.replace('_', '-').startsWith(lang) && FUNNY_VOICE.test(v.name || '') === funny);
+    if (same.length) return same.map((v, i) => ({ v, i, good: /premium|enhanced|siri/i.test(v.name || '') })).sort((a, b) => (b.good - a.good) || (a.i - b.i))[0].v;
+  }
+  return null;
+}
+
+// One sentence at a time, for a voice that stops between them. para: the first one of a new paragraph
+function speechParts(text) {
+  return String(text ?? '').replace(/[“”]/g, '').replaceAll('’', "'").split(/\n+/).map(s => s.trim()).filter(Boolean).flatMap((para, p) => {
+    const bits = (para.match(/[^.?!]+[.?!]*/g) ?? []).map(s => s.trim()).filter(Boolean), whole = [];
+    for (const s of bits) if (whole.length && /^[a-z0-9]/.test(s)) whole.push(`${whole.pop()} ${s}`); else whole.push(s); // "Is it yours?" he asked. No stop in between
+    return whole.map((s, i) => ({ text: s, para: p > 0 && i === 0 }));
+  });
+}
+
 // The words for the speaker. A sum is silent. Spelling and listening already have their own button, and it says the word, not a choice.
 // A language kind that is not on the checked list speaks only the instruction, until it is wrong.
 // A new way of answering (pick, order, table, the wrong step, a passage to fix) never reads the answer.
@@ -503,4 +522,4 @@ function childName(topic) {
   return CHILD[name] || name || '';
 }
 
-if (typeof module !== 'undefined') module.exports = { spoken: hearLine, hearHtml, hearRow, clickCounts, wonLine, sumShown, gotRight, childName, ALOUD, tidy, SUM_SAY };
+if (typeof module !== 'undefined') module.exports = { spoken: hearLine, hearHtml, hearRow, clickCounts, wonLine, sumShown, gotRight, childName, ALOUD, tidy, SUM_SAY, chooseVoice, speechParts };

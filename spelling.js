@@ -186,8 +186,9 @@ const SPELLING = (() => {
     return /“/.test(text) ? 'The speech marks go around the words that are spoken, and only those.' : text.includes(', ') ? 'In a list, a comma goes between the things. There is no comma after “and”.' : text.endsWith('?') ? 'It asks something, so it ends with a question mark.' : 'It tells you something, so it ends with a full stop.';
   };
 
-  // ---------- The words without a recording: the voice of the iPad reads them ----------
-  const recorded = id => WORDS[id] ? OLD.has(id) : !MORE_HARD[id];
+  // ---------- The words and sentences with a recording: every one of them now (audio/*.mp3, docs/audio.md) ----------
+  // When a file will not load or will not play, app.js falls back to the voice of the iPad.
+  const recorded = () => true;
   const spoken = text => (text.replace(/[“”]/g, '').replaceAll('’', "'").match(/[^.?!]+[.?!]*/g) ?? []).map(s => s.trim());
   return { KINDS, LIMIT, SECONDS, OLD, fresh, clean, extend, record, note, newWords, same, compare, tipFor, advice, noteTicks, hardWords, twoWords, ONE_HAND, hand, textOf, wordsOf, capitals, markings, markWhy, recorded, spoken };
 })();

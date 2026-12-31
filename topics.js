@@ -1,6 +1,6 @@
 // Which knowledge point (mt_…, see data/map.js) every kind of question belongs to. This is the only place that says so.
 // One main knowledge point each. null: nothing on the map fits, so it is practised in list order and does not show on the map.
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), LANGUAGE_4: require('./language-4.js'), LANGUAGE_5: require('./language-5.js'), ESTIMATE: require('./estimate.js'), MATHS_2: require('./maths-2.js'), MATHS_3: require('./maths-3.js'), MATHS_4: require('./maths-4.js'), MATHS_MORE: require('./maths-more.js'), MATHS_BRIDGE: require('./maths-bridge.js'), MATHS_GRADES: require('./maths-grades.js'), MATHS_TYPED: require('./maths-typed.js'), MATHS_WAYS: require('./maths-ways.js'), MATHS_FORMS: require('./maths-forms.js') });
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./words.js'), require('./questions.js'), { PICTURES: require('./pictures.js'), MAP: require('./data/map.js'), LANGUAGE: require('./language.js'), LANGUAGE_2: require('./language-2.js'), LANGUAGE_3: require('./language-3.js'), LANGUAGE_4: require('./language-4.js'), LANGUAGE_5: require('./language-5.js'), ESTIMATE: require('./estimate.js'), MATHS_2: require('./maths-2.js'), MATHS_3: require('./maths-3.js'), MATHS_4: require('./maths-4.js'), MATHS_MORE: require('./maths-more.js'), MATHS_BRIDGE: require('./maths-bridge.js'), MATHS_STORIES: require('./maths-stories.js'), MATHS_WIDE: require('./maths-wide.js'), MATHS_GRADES: require('./maths-grades.js'), MATHS_TYPED: require('./maths-typed.js'), MATHS_WAYS: require('./maths-ways.js'), MATHS_FORMS: require('./maths-forms.js') });
 if (typeof module !== 'undefined') for (const n of ['', '-2', '-3', '-4', '-6']) require(`./language-more${n}.js`); // they add to the lists of language.js, language-2.js and language-3.js
 if (typeof module !== 'undefined') { for (const n of ['words', 'texts', 'more-7', 'why']) require(`./language-${n}.js`); Object.assign(globalThis, { LANGUAGE_TYPE: require('./language-type.js'), LANGUAGE_MIX: require('./language-mix.js') }); } // more words and texts, what to say about each wrong choice, and typed answers (core.js uses these)
 
@@ -8,7 +8,7 @@ if (typeof module !== 'undefined') { for (const n of ['words', 'texts', 'more-7'
 // Each entry is { id, name, topics, make(rng, level) } and each question says its own topic, as in pictures.js.
 // To add more: load the file in index.html and map.html, require it above, and add its KINDS here.
 // MATHS_WAYS.wrap: more directions to ask (maths-ways.js). MATHS_FORMS.wrap: some kinds can also be answered in another way (maths-forms.js). MATHS_TYPED.wrap: times, place value and graphs without choices (maths-typed.js).
-const MAKERS = MATHS_TYPED.wrap(MATHS_FORMS.wrap(MATHS_WAYS.wrap([...PICTURES.KINDS, ...ESTIMATE.KINDS, ...MATHS_3.KINDS, ...MATHS_2.KINDS, ...MATHS_4.KINDS, ...MATHS_MORE.KINDS, ...MATHS_BRIDGE.KINDS])));
+const MAKERS = MATHS_TYPED.wrap(MATHS_FORMS.wrap(MATHS_WAYS.wrap([...PICTURES.KINDS, ...ESTIMATE.KINDS, ...MATHS_3.KINDS, ...MATHS_2.KINDS, ...MATHS_4.KINDS, ...MATHS_MORE.KINDS, ...MATHS_BRIDGE.KINDS, ...MATHS_WIDE.KINDS])));
 // The English questions of language.js and language-2.js to language-5.js, the challenge questions and the short texts of reading.js load after the start page, so what the rules need to know about them
 // is written here too (test/practice.test.js compares the two).
 const [SPEECH, COMPARING, SAME, ABC, NEAREST, FIXING] = ['mt_own_speech', 'mt_own_comparing', 'mt_own_same', 'mt_own_abc', 'mt_own_nearest', 'mt_own_fixing']; // not on the map, so they have an id of our own. In language-2.js, language-3.js and language-4.js their topic is null
@@ -335,10 +335,10 @@ const hasLevel = (topic, l) => levelsWith[topic + l] ??= (() => {
   return false;
 })();
 function makeQuestion(topic, level, rng) {
-  const makers = makersOf(topic);
-  for (const l of [level, level - 1, level + 1, level - 2, level + 2].filter(l => l >= 1 && l <= 3 && hasLevel(topic, l))) for (let i = 0; i < 100 * makers.length; i++) {
+  const all = makersOf(topic), wide = all.at(-1).id === 'wide' && all.at(-1);
+  for (const l of [level, level - 1, level + 1, level - 2, level + 2].filter(l => l >= 1 && l <= 3 && hasLevel(topic, l))) for (let i = 0, makers = wide && MATHS_WIDE.share(topic, l) > rng() ? [wide] : all; i < 100 * makers.length; i++) {
     const { then, ...q } = makers[i % makers.length].make(rng, l, topic);
-    if (q.topic === topic) return { ...q, level: l, ...(MATHS_GRADES.isStretch(topic, l) && { stretch: true }) };
+    if (q.topic === topic) return { ...MATHS_STORIES.dress(q, rng), level: l, ...(MATHS_GRADES.isStretch(topic, l) && { stretch: true }) };
   }
 }
 

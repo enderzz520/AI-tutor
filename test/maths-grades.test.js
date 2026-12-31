@@ -40,7 +40,7 @@ test('10 − 3 and “which is lighter” are only for a child who cannot do the
 });
 test('fit: the nearest level that suits the child, or none', () => {
   const [lines, light, big] = ['mt_u23IGDxOpk', 'mt_-P1kdZhHbL', 'mt_TqDq6jyOmL'], able = { easy: false, stretch: false };
-  assert.deepEqual([G.fit(lines, 3, able), G.fit(lines, 3, { stretch: true }), G.fit(light, 1, able), G.fit(light, 2, { easy: true }), G.fit(big, 1, able), G.fit(big, 1, { stretch: true })], [2, 3, null, 2, null, 1]);
+  assert.deepEqual([G.fit(lines, 3, able), G.fit(lines, 3, { stretch: true }), G.fit(light, 1, able), G.fit(light, 2, { easy: true }), G.fit(big, 1, able), G.fit(big, 1, { stretch: true })], [2, 3, 3, 2, null, 1]); // which is lighter: only its third level, with three things, is hard enough for an able child
 });
 
 // ---------- The questions between the levels, worked out a second time ----------

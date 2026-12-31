@@ -27,8 +27,16 @@ const roadDots = (done, left) => CHILD_HELP.dots(done, done + Math.max(left, 0))
 const restNow = q => checking() && !q.teach && q.ok === undefined ? CHILD_HELP.restDue(state.session.pos, state.session.rested ?? 0, q.kind === 'read' && state.session.items[state.session.pos - 1]?.id === q.id) : 0;
 const restView = n => work(`<div class="rest">${art('hero-' + hero)}${art('buddy-pebble')}</div>`, `<h1>${CHILD_HELP.PARTS[n - 1]} done!</h1>${didWell()}<p class="big">${moreToGo()}</p>
   <button class="go" data-do="restOver">Next part</button><button data-do="home">Have a rest</button><p class="tip">We will keep your place today.</p>`, 'resting');
-// One thing from this part that was really right. Nothing when there was none
-const didWell = () => { const said = GROWTH.did(state.session.items.slice(0, state.session.pos).slice(-CHILD_HELP.PART))[0]; return said ? `<p class="well">${GROWTH.STAR(true)}${said}</p>` : ''; };
+// One thing from this part that was really right. Nothing when there was none. While finding the start: only how many were done, never right or wrong
+const didWell = () => {
+  const items = state.session.items.slice(0, state.session.pos).slice(-CHILD_HELP.PART);
+  if (checking()) {
+    const n = items.filter(q => q && !q.example && !q.teach && q.ok !== undefined).length;
+    return n ? `<p class="well">${n} question${n === 1 ? '' : 's'} done.</p>` : '';
+  }
+  const said = GROWTH.did(items)[0];
+  return said ? `<p class="well">${GROWTH.STAR(true)}${said}</p>` : '';
+};
 const moreToGo = () => { const n = checkLeft(state); return n > 2 ? `About ${n} more today.` : 'Nearly done for today.'; };
 // Three times "I don't know yet" in a row: easier questions come now (recordPlacement in core.js), and the child hears that, once
 const easierNow = q => checking() && state.session.low && !state.session.lowSaid && q.ok === undefined;

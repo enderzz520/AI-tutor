@@ -54,11 +54,11 @@ let lights = [];
 function light(n) { for (const w of app.querySelectorAll('[data-lit]')) w.classList.toggle('lit', Number(w.dataset.lit) === n); }
 function noLight() { lights.forEach(clearTimeout); lights = []; light(-1); }
 // Guessed from the length of the words. The voice says where it is on most iPads, and then the guess stops
-function showLight(line, from = 0) {
+function showLight(line, from = 0, rate = SLOWLY) {
   noLight();
   if (noVoice) return;
   let at = 0;
-  READ_OUT.wordTimes(line, SLOWLY).forEach((s, i) => { if (i >= from) { lights.push(setTimeout(() => light(i), at * 1000)); at += s; } });
+  READ_OUT.wordTimes(line, rate).forEach((s, i) => { if (i >= from) { lights.push(setTimeout(() => light(i), at * 1000)); at += s; } });
   lights.push(setTimeout(noLight, at * 1000 + 300));
 }
 function sayLit(line) {
@@ -69,6 +69,15 @@ function sayLit(line) {
   u.onstart = () => showLight(line);
   u.onboundary = e => { if (e.name && e.name !== 'word') return; lights.forEach(clearTimeout); lights = []; light(READ_OUT.wordsIn(text.slice(0, e.charIndex).replaceAll("'", '’')).length); };
   u.onend = noLight;
+}
+// One line of a piece to read aloud (read-aloud-page.js: aloudModel): its recording first, the system voice when there is none.
+function sayLine(piece, index, line) {
+  const id = `listen-read-${piece}-${index + 1}`;
+  if (!navigator.webdriver && clips[id] !== null) {
+    playClips([id], { start: () => showLight(line, 0, 1), fail: () => sayLit(line) }); // the recording is read at the normal speed
+    return;
+  }
+  sayLit(line);
 }
 document.addEventListener('click', e => { if (lights.length && e.target.closest('button')) { lights.forEach(clearTimeout); lights = []; } }, true);
 
