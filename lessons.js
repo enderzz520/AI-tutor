@@ -123,7 +123,7 @@ function coverPage(at) {
 function smallPage(at) {
   const { q, misses, done, told, given, say } = at.small, wrote = q.choices ? '' : `You wrote ${given}. `, how = `<ol class="steps">${q.how.map(x => `<li>${x}</li>`).join('')}</ol>`;
   const show = `<p class="lesson-tag">A smaller one first</p><p class="share-title small">${q.text}</p>${q.pic ?? ''}
-    ${q.choices ? done ? `<p class="row now teach-eq kit-picked">${q.choices[q.want]}</p>` : '' : `<p class="row now teach-eq">${q.sum ?? ''}<span class="slot">${done ? q.want : typed}</span>${q.unit ?? ''}</p>`}
+    ${q.choices ? done ? `<p class="row now teach-eq kit-picked">${q.choices[q.want]}</p>` : '' : `<p class="row now teach-eq">${q.sum ?? ''}<span class="slot">${taught.write ? taught.write(done ? q.want : typed) : done ? q.want : typed}</span>${q.unit ?? ''}</p>`}
     ${misses && !done ? `<p class="hint again" role="status">${wrote}${q.tip ?? q.how[0]}</p>` : ''}${!misses && !done ? coverWarn(say) : ''}`;
   const act = done ? `<p class="verdict ${told ? 'again' : ''}" role="status">${told ? 'This is how it goes.' : 'Yes, that is right.'}</p>${how}<button class="go" data-do="next">${told && at.small.n === 1 ? 'One more small one' : 'Back to the big one'}</button>`
     : q.choices ? `<div class="kit-choices kit-one">${q.choices.map((c, i) => `<button data-do="smallPick" data-pick="${i}" aria-pressed="${typed === String(i)}">${c}</button>`).join('')}</div><button class="go" data-do="check" ${typed ? '' : 'disabled'}>Check</button>` : keypad();

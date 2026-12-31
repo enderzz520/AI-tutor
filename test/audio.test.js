@@ -13,7 +13,7 @@ const { TIMES_LINES } = require('../lesson-times.js');
 const { PAY_LINES } = require('../lesson-pay.js');
 const LINES = [LESSON_LINES, BAR_LINES, SHARE_LINES, PLACE_LINES, TIMES_LINES, PAY_LINES];
 // The maths lessons, the English / reading / writing lessons, the read-aloud lines and the listening sentences
-const MATHS = Object.values({ ...require('../lesson-maths.js'), ...require('../lesson-maths-2.js'), ...require('../lesson-maths-3.js') }).flatMap(l => Object.entries(l.lines));
+const MATHS = Object.values({ ...require('../lesson-maths.js'), ...require('../lesson-maths-2.js'), ...require('../lesson-maths-3.js'), ...require('../lesson-maths-4.js') }).flatMap(l => Object.entries(l.lines));
 const ENGLISH = [...require('../lesson-english.js').ENGLISH_LESSONS, ...require('../lesson-english-2.js').ENGLISH_LESSONS_2, ...require('../lesson-reading.js').READING_LESSONS, ...require('../lesson-writing.js').WRITING_LESSONS].flatMap(l => Object.entries(l.lines));
 const { LISTEN_LINES } = require('../tools/listen-lines.js');
 const READ = Object.entries(LISTEN_LINES).filter(([id]) => id.startsWith('listen-read-')), STORY = Object.entries(LISTEN_LINES).filter(([id]) => id.startsWith('listen-story-'));

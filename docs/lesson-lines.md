@@ -1,6 +1,6 @@
-# 19 节数学小课的台词
+# 23 节数学小课的台词
 
-一共 776 句，每一句都有录音 audio/<名字>.mp3（见 docs/audio.md）。这一页由 `node tools/lesson-lines.js` 写出，不要手改。
+一共 952 句，每一句都有录音 audio/<名字>.mp3（见 docs/audio.md）。这一页由 `node tools/lesson-lines.js` 写出，不要手改。
 
 ## 看钟：半点、一刻、几分 · What time is it?
 
@@ -872,3 +872,199 @@
 | dates-told-ago | Here it is. It is the same day of the week. |
 | dates-end | All done for today. Tell a grown-up why one week later is right under today. |
 | dates-end-soon | Good try today. Find today on a calendar with a grown-up. |
+
+## 单位：选对单位，再换算 · Which unit fits?
+
+| 名字 | 句子 |
+|---|---|
+| units-right | Yes, that is right. |
+| units-watch-0 | How long is it? A pencil is short, so we use centimetres. A street is long, so we use metres. |
+| units-watch-1 | How heavy is it? An egg is light, so we use grams. A bike is heavy, so we use kilograms. |
+| units-watch-2 | How much water is in it? A teaspoon holds a few millilitres. A bath holds many litres. |
+| units-watch-3 | Now we change one unit into the other. One metre is a hundred centimetres. |
+| units-watch-4 | One kilogram is a thousand grams. One litre is a thousand millilitres. |
+| units-watch-5 | This is two metres and thirty centimetres. First change the metres, and then add the rest. Next, we will do some together. |
+| units-step-sort | Which unit fits? Put each thing in its place. |
+| units-err-too-big | That is a small thing. The big unit is too big for it. |
+| units-err-too-small | That is a big thing. With the small unit, the number would be very, very big. |
+| units-help-sort | Think of each thing. Is it small enough to hold in one hand? |
+| units-told-sort | Big things have the big unit, and small things have the small unit. |
+| units-step-change | Here is what one of them makes. Change the big unit into the small one. |
+| units-err-same | The small unit is much smaller, so we need many more of them. |
+| units-err-zeros | Count the zeros again. How many small ones are in one big one? |
+| units-err-plus | Do not add the two numbers. Every one of them makes that many. |
+| units-err-change | Look at what one of them makes. Now we have a few of them. |
+| units-help-change | Count up one after the other. One of them makes this many, two of them make twice as many. |
+| units-told-change | It is the same size, written in the small unit. |
+| units-step-mix | Now change it all into the small unit. |
+| units-err-forgot | The big part is right. Now add the small part, too. |
+| units-err-just-added | These are two different units. First change the big one, and then add. |
+| units-err-big-part | That is only the small part. Change the big part, and add it. |
+| units-err-mix | First change the big unit. Then add the small part. |
+| units-help-mix | First, how many small ones does the big part make? Then add the rest. |
+| units-told-mix | First the big part, then the rest. Now it is all in one unit. |
+| units-step-more | Look at the units as well as the numbers. Which one is more? |
+| units-err-number | The number is bigger, but the unit is much smaller. Change the big unit first. |
+| units-err-over | Change the big unit first. Then look at the two numbers again. |
+| units-help-more | Change the big unit into the small one. Now which number is bigger? |
+| units-told-more | In the same unit you can see it. This one is more. |
+| units-alone | Now try one by yourself. First change the big unit. |
+| units-alone-next | Here is another one. First change the kilogram into grams. |
+| units-alone-last | Here is the last one. How many millilitres are in one litre? |
+| units-err-taken | That is what you took out. How much is still there? |
+| units-err-came | You take some out, so there is less than before. |
+| units-err-one | A kilogram is not one gram. How many grams are in it? |
+| units-err-hundred | You are out by one hundred. Count up in hundreds once more. |
+| units-err-left | Change the kilogram into grams. Then take away what you took out. |
+| units-help-left | One kilogram is a thousand grams. Take away in hundreds. |
+| units-told-left | This is what is left of the thousand grams. |
+| units-err-once | You took one cup away. Go on until the jug is full. |
+| units-err-cup | That is how much is in one cup. How many cups do we need? |
+| units-err-close | You are very close. Count the cups once more. |
+| units-err-cups | One litre is a thousand millilitres. Count up cup by cup until you get there. |
+| units-help-cups | Count up, one cup after the other, until you get to a thousand. Count your cups. |
+| units-told-cups | With this many cups, we have one litre. |
+| units-end | All done for today. Tell a grown-up how many centimetres are in one metre. |
+| units-end-soon | Good try today. Find one thing for metres and one for centimetres with a grown-up. |
+
+## 有余数的除法：装满几袋，还剩几个 · Some are left over
+
+| 名字 | 句子 |
+|---|---|
+| left-right | Yes, that is right. |
+| left-watch-0 | Here are eleven shells. Three go into every bag. How many bags can we fill? |
+| left-watch-1 | We fill one bag, two bags, three bags. That is nine shells. |
+| left-watch-2 | Two shells are left over. They are not enough for one more full bag. |
+| left-watch-3 | We write it like this. Eleven divided by three is three, and two are left over. |
+| left-watch-4 | What is left over is always less than one full bag. If there is more, go on and fill one more. |
+| left-watch-5 | Now look out. Eleven children need boats, and three fit in each. The last two need a boat as well, so that makes four boats. Next, we will do some together. |
+| left-step-full | Fill the bags. How many full bags do you get? |
+| left-err-one-more | There are not enough for that many. The last bag would not be full. |
+| left-err-one-fewer | There are still enough for one more. Go on. |
+| left-err-once | You took away just one group. Go on until there are not enough for one more. |
+| left-err-is-rest | That is how many are left over. How many full ones are there? |
+| left-err-times | That is more than we have. We put them into groups. |
+| left-err-full | Count up bag by bag. Stop before you have more than there are. |
+| left-help-full | Look at the picture. Every big circle is a full bag. Count them. |
+| left-told-full | This is how many full bags there are. |
+| left-step-rest | Those are in the bags now. How many are left over? |
+| left-err-is-bags | That is how many bags are full. How many are not in a bag? |
+| left-err-missing | That many are missing for one more full bag. How many do we have? |
+| left-err-none | Count again how many are in the full bags. Is that all of them? |
+| left-err-rest | How many are in the full bags altogether? Take that away from all of them. |
+| left-help-rest | Look at the picture. Count the ones that are not in a full bag. |
+| left-told-rest | These are left over. They are too few for one more bag. |
+| left-step-name | What are the two answers? Put the right number under each name. |
+| left-err-in-one | That is how many go into one bag. We know that already. |
+| left-err-name | Look at the bags first. Then look at what is left. |
+| left-help-name | Look at the picture. Count the full bags first. Then count the ones outside. |
+| left-told-name | So many bags are full, and so many are left over. |
+| left-step-check | Now check it. Put them all together again. |
+| left-err-no-rest | Those are only the ones in the bags. Add the ones that are left over. |
+| left-err-added | All the bags are the same, so first we need times. Then we add. |
+| left-err-check | Nothing was lost. How many did we start with? |
+| left-help-check | First count all that are in the full bags. Then add the ones that are left over. |
+| left-told-check | We are back at the number we started with. So it is right. |
+| left-step-full-boats | Here, children sit in boats. How many boats are full? |
+| left-help-boats | Look at the picture. Every big circle is a full boat. Count them. |
+| left-told-full-boats | This is how many boats are full. But some children are still waiting. |
+| left-step-all | Some children are still waiting. How many boats do we need for all of them? |
+| left-err-behind | Then somebody has to stay behind. The ones left over need a boat, too. |
+| left-err-is-rest-boats | That is how many children are left over. How many boats is that in all? |
+| left-err-one-each | The children who are left over can share one boat. |
+| left-err-all | Count the full boats. Then add one boat for the ones left over. |
+| left-help-all | Count the full boats. Then think of the children who are left over. |
+| left-told-all | The full boats, and one more for the ones left over. |
+| left-alone | Now try one by yourself. Draw the bags in the box if you like. |
+| left-alone-next | Here is another one. Read what it asks for. |
+| left-alone-last | Here is the last one. Nobody should stay behind. |
+| left-end | All done for today. Tell a grown-up what to do with the ones left over, when children need boats. |
+| left-end-soon | Good try today. Put some small things into groups of three. Tell a grown-up what is left over. |
+
+## 倒着算时间：什么时候开始的 · When did it start?
+
+| 名字 | 句子 |
+|---|---|
+| starts-right | Yes, that is right. |
+| starts-watch-0 | A film ends at four twenty. It is forty-five minutes long. When did it start? |
+| starts-watch-1 | We go back. First back to the full hour. From four twenty to four o'clock is twenty minutes. |
+| starts-watch-2 | The film is forty-five minutes long, and we went back twenty. So there are twenty-five left. |
+| starts-watch-3 | Twenty-five minutes before four o'clock, it is three thirty-five. That is when the film started. |
+| starts-watch-4 | Now check it. Start at three thirty-five and go on. Twenty-five minutes, and then twenty. We are back at the end. |
+| starts-watch-5 | An hour is sixty minutes. So half an hour is thirty minutes, and one hour and a half is ninety. Next, we will do some together. |
+| starts-step-back | Go back to the full hour first. How many minutes is that? |
+| starts-err-forward | That is how long it is to the next hour. But we want to go back. |
+| starts-err-too-far | That is how long it takes altogether. First go back only to the full hour. |
+| starts-err-five | You are five minutes out. Count in fives once more. |
+| starts-err-back | At the full hour there are zero minutes. How many are there at the end? |
+| starts-help-back | Look at the clock. Count in fives from the twelve to the long hand. |
+| starts-told-back | This is the first jump back, to the full hour. |
+| starts-step-left | Those minutes are done. How many minutes do we still have to go back? |
+| starts-err-used | That is how long it takes altogether. We went back some of it already. |
+| starts-err-first | That is the jump we have done. How much is still left? |
+| starts-err-added | We are using the minutes up, so take away. |
+| starts-err-left | Start with all the minutes. Take away the first jump. |
+| starts-help-left | Take the first jump away from all the minutes. |
+| starts-told-left | These minutes come before the full hour. |
+| starts-step-start | So when did it start? Write the hour, and then the minutes. |
+| starts-err-later | You went on, and not back. It started before it ended. |
+| starts-err-stop | That is the full hour. Some minutes are left. Go back once more. |
+| starts-err-same-hour | The minutes are right. But before the full hour, it is still the hour before. |
+| starts-err-from-hour | Do not go on from the full hour. Go back from it. |
+| starts-err-start | Start at the full hour. Then go back the minutes that are left. |
+| starts-help-start | Look at the two jumps. Go back from the full hour, in fives. |
+| starts-told-start | This is when it started. |
+| starts-step-order | Which one takes the longest? Put them in order. |
+| starts-err-hours | One of them is written in hours. How many minutes is that? |
+| starts-err-minutes | Change the hours into minutes first. Then look at the numbers again. |
+| starts-help-order | Now they are all in minutes. Start with the smallest number. |
+| starts-told-order | In minutes, you can see which one is longer. |
+| starts-alone | Now try one by yourself. Draw the jumps in the box. Go back to the full hour first. |
+| starts-alone-next | Here is another one. It has to be over in time. |
+| starts-alone-last | Here is the last one. How many minutes are in one hour? |
+| starts-err-hundred | An hour has only sixty minutes, not a hundred. |
+| starts-err-one | One hour is not one minute. How many minutes are in it? |
+| starts-err-forgot | That is just the hour. Add the minutes, too. |
+| starts-err-hour-gone | Those are just the minutes. The hour has to go in, too. |
+| starts-err-change | Change the hour into minutes. Then add the rest. |
+| starts-help-change | One hour is sixty minutes. Add the other minutes to it. |
+| starts-told-change | Sixty minutes for the hour, and then the rest. |
+| starts-end | All done for today. Tell a grown-up how you go back from the end to the start. |
+| starts-end-soon | Good try today. Tell a grown-up how many minutes are in half an hour. |
+
+## 等号：两边一样多，补上缺的数 · Both sides the same
+
+| 名字 | 句子 |
+|---|---|
+| equal-right | Yes, that is right. |
+| equal-watch-0 | This sign does not say, here comes the answer. It says, both sides are the same. |
+| equal-watch-1 | Seven and five is twelve. So both sides are the same. |
+| equal-watch-2 | You can turn it around, too. Twelve is the same as seven and five. |
+| equal-watch-3 | Here a number is missing. This side is all there, so work it out first. It is twelve. |
+| equal-watch-4 | So the other side has to be twelve as well. Four and what makes twelve? It is eight. |
+| equal-watch-5 | It is the same with take away. First work out the side that is all there. Next, we will do some together. |
+| equal-step-sort | Are both sides the same? Put each one in its place. |
+| equal-err-same | Work out both sides. They are the same, even if the sum stands on the other side. |
+| equal-err-not | Work out both sides. One of them is more than the other. |
+| equal-help-sort | Cover one side with your hand, and work out the other. Then change over. |
+| equal-told-sort | Here is where they belong. |
+| equal-step-side | One number is missing. First work out the side that is all there. |
+| equal-err-sign | Look at the sign again. Do we add or take away? |
+| equal-err-too-much | Only work out this one side. The other number belongs to the other side. |
+| equal-err-close | You are very close. Work it out once more. |
+| equal-err-side | Only look at these two numbers. Work it out step by step. |
+| equal-help-side | Tens first, and then ones. Try it once more. |
+| equal-told-side | This is what the full side makes. The other side has to be the same. |
+| equal-step-gap | Now the other side has to make the same. What is missing? |
+| equal-err-answer | That is what the whole side makes. But there is a number on that side already. |
+| equal-err-all | You added all of them. The two sides have to be the same. |
+| equal-err-back | Some was taken away, and that is what is left. So there was more before. |
+| equal-err-gap | Put your number in the gap. Work out both sides. Are they the same? |
+| equal-help-gap | Start at the number that you know. Count up to what the other side makes. |
+| equal-help-took | Some was taken away. Put it back, and you have what was there before. |
+| equal-told-gap | Now both sides are the same. |
+| equal-alone | Now try one by yourself. First work out the side that is all there. |
+| equal-alone-next | Here is another one. Here something is taken away. |
+| equal-alone-last | Here is the last one, with bigger numbers. Both sides have to be the same. |
+| equal-end | All done for today. Tell a grown-up what the equals sign means. |
+| equal-end-soon | Good try today. Ask a grown-up to make two groups with you, with the same number in each. |

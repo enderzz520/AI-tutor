@@ -47,7 +47,7 @@ NODE = r'''(() => {
   const w = require("./words.js");
   const lines = { ...require("./lesson.js").LESSON_LINES, ...require("./lesson-bar.js").BAR_LINES, ...require("./lesson-share.js").SHARE_LINES,
     ...require("./lesson-place.js").PLACE_LINES, ...require("./lesson-times.js").TIMES_LINES, ...require("./lesson-pay.js").PAY_LINES };
-  const maths = Object.values({ ...require("./lesson-maths.js"), ...require("./lesson-maths-2.js"), ...require("./lesson-maths-3.js") })
+  const maths = Object.values({ ...require("./lesson-maths.js"), ...require("./lesson-maths-2.js"), ...require("./lesson-maths-3.js"), ...require("./lesson-maths-4.js") })
     .flatMap(l => Object.entries(l.lines));
   const english = [
     ...require("./lesson-english.js").ENGLISH_LESSONS, ...require("./lesson-english-2.js").ENGLISH_LESSONS_2,

@@ -59,7 +59,7 @@ const UNITS = (() => {
       'err-number': 'The number is bigger, but the unit is much smaller. Change the big unit first.',
       'err-over': 'Change the big unit first. Then look at the two numbers again.',
       'help-more': 'Change the big unit into the small one. Now which number is bigger?',
-      'told-more': 'In the same unit, you can see it: this one is more.',
+      'told-more': 'In the same unit you can see it. This one is more.',
       'alone': 'Now try one by yourself. First change the big unit.',
       'alone-next': 'Here is another one. *First change the kilogram into grams.',
       'alone-last': 'Here is the last one. How many millilitres are in one litre?',
@@ -214,7 +214,7 @@ const STARTS = (() => {
     return alone(say, `${p.what} ${p.all} minutes. ${p.kind === 'leave' ? `It has to be over at ${at(p.to)}.` : `It ends at ${at(p.to)}.`} When does it start?`, typed(from), startSlips(p), 'starts-err-start', { help: 'starts-help-start', told: 'starts-told-start', look: (help, done) => help ? back(p, done ? 3 : 2) : '', explain: [`Back from ${at(p.to)} to ${at(hour)}: ${over} minutes.`, `${eq(`${p.all} − ${over} = ${rest}`)}, so go back ${rest} more.`, `It starts at ${at(from)}.`] });
   } });
   return lesson({
-    id: 'starts', name: 'When did it start?', zh: '倒着算时间：什么时候开始的', write: time, minutes: 8, helps: ['mt_6XCURuNwPw', 'mt__N55B7u7HD', 'mt_4emC463IyW'],
+    id: 'starts', name: 'When did it start?', zh: '倒着算时间：什么时候开始的', write: time, minutes: 8, helps: ['time', 'mt_4emC463IyW', 'mt_4m8BimI4G5', 'mt_iQYPw8bMfN'],
     card: ['#e6dcf0', `<circle cx="120" cy="44" r="25" fill="#fffdf8" stroke="#1d2f3f" stroke-width="4"/><path d="M120 44V28M120 44L131 50" stroke="#1d2f3f" stroke-width="4" stroke-linecap="round"/>${KIT.text(38, 56, '?', 40)}<path d="M118 80Q80 108 40 80m1 14l-1 -14l14 -1" fill="none" stroke="#b4501a" stroke-width="5"/>`],
     lines: {
       'watch-0': 'A film ends at four twenty. It is forty-five minutes long. When did it start?',
@@ -273,8 +273,8 @@ const STARTS = (() => {
         alone: [mine('starts-alone', { ...some(2), kind: 'ends', what: what[0] }), mine('starts-alone-next', { ...some(3), kind: 'leave', what: jobs[0] }), mine('starts-alone-last', { kind: 'change', more: pick(rng, [5, 10, 15, 20, 25, 35]), what: pick(rng, ['A train trip', 'A football game', 'The big film', 'Baking bread', 'A hike', 'The school play', 'Painting the shed']) })],
       };
     },
-    small: (p, i, n) => { if (p.kind === 'change') return n === 1 ? smallAsk('How many minutes are in 1 hour?', 60, ['The long hand goes all the way around. Count in fives: 12 times.'], { unit: ' minutes' }) : smallAsk('How many minutes are in half an hour?', 30, ['Half of 60.', eq('30 + 30 = 60')], { unit: ' minutes' });
-      const { hour, over, rest } = parts(p); return n === 1 ? smallAsk(`It is ${at(p.to)}. How many minutes ago was it ${at(hour)}?`, over, ['Count in fives from the 12 to the long hand.'], { unit: ' minutes', pic: draw(P.clock(p.to % 720, false, true), 'A clock') }) : smallAsk(`What time is it ${rest} minutes before ${at(hour)}?`, typed(hour - rest), [`It is the hour before. Go back from 60: ${eq(`60 − ${rest} = ${60 - rest}`)}.`]); },
+    small: (p, i, n) => { if (p.kind === 'change') return n === 1 ? smallAsk('How many minutes are in 1 hour?', 60, ['The long hand goes all the way around. Count in fives: 12 times.'], { unit: ' minutes' }) : smallAsk('How many minutes are in half an hour?', 30, ['Half of 60.', eq('60 − 30 = 30')], { unit: ' minutes' });
+      const { hour, over, rest } = parts(p); return n === 1 ? smallAsk(`It is ${at(p.to)}. How many minutes ago was it ${at(hour)}?`, over, ['Count in fives from the 12 to the long hand.'], { unit: ' minutes', pic: draw(P.clock(p.to % 720, false, true), 'A clock') }) : smallAsk(`What time is it ${rest} minutes before ${at(hour)}?`, typed(hour - rest), [`It is the hour before. Go back from 60: ${eq(`60 − ${rest} = ${60 - rest}`)}.`, `So the time is ${at(hour - rest)}.`]); },
     tell: 'Tell a grown-up how you go back from the end to the start.', tellSoon: 'Tell a grown-up how many minutes are in half an hour.',
     parent: ['知道什么时候结束、用了多久，倒着算开始：先退到整点，再退剩下的分钟。1 小时是 60 分钟，不是 100。', '电影 4 点 20 结束，放了 45 分钟，几点开始的？', '先退 20 分钟到 4 点，还剩 25 分钟，再退到 3 点 35。'],
   });
@@ -320,7 +320,7 @@ const EQUAL = (() => {
       'err-answer': 'That is what the whole side makes. But there is a number on that side already.',
       'err-all': 'You added all of them. The two sides have to be the same.',
       'err-back': 'Some was taken away, and that is what is left. So there was more before.',
-      'err-gap': 'Put your number in the gap. Work out both sides. Are they the same?',
+      'err-gap': '*Put your number in the gap. Work out both sides. Are they the same?',
       'help-gap': 'Start at the number that you know. *Count up to what the other side makes.',
       'help-took': 'Some was taken away. *Put it back, and you have what was there before.',
       'told-gap': 'Now both sides are the same.',
@@ -339,7 +339,7 @@ const EQUAL = (() => {
         alone: own.map((p, i) => mine(['equal-alone', 'equal-alone-next', 'equal-alone-last'][i], p)),
       };
     },
-    small: (p, i, n) => { const s = n === 1 ? side(p) : 10, c = n === 1 ? p.c : 4; return p.how === '−' ? smallAsk(`I take away ${c}. Now I have ${s}. How many did I have before?`, s + c, [`Put the ${c} back.`, eq(`${s} + ${c} = ${s + c}`)]) : i === 2 && n === 1 ? smallAsk(both(p), s, ['Tens first, and then ones.', eq(`${both(p)} = ${s}`)], { sum: `${both(p)} = ` }) : smallAsk(`${c} and how many more make ${s}?`, s - c, [`Start at ${c}, and count up to ${s}.`, eq(`${c} + ${s - c} = ${s}`)]); },
+    small: (p, i, n) => { const s = n === 1 ? side(p) : 10, c = n === 1 ? p.c : 4; return p.how === '−' ? smallAsk(`I take away ${c}. Now I have ${s}. How many did I have before?`, s + c, [`Put the ${c} back.`, eq(`${s} + ${c} = ${s + c}`)]) : i === 2 && n === 1 ? smallAsk(both(p), s, ['Tens first, and then ones.', eq(`${both(p)} = ${s}`)], { sum: `${both(p)} = ` }) : smallAsk(`${c} and how many more make ${s}?`, s - c, [`Start at ${c}, and count up to ${s}.`, eq(`${c} + ${s - c} = ${s}`), `So ${s - c} more make ${s}.`]); },
     tell: 'Tell a grown-up what the equals sign means.', tellSoon: 'Ask a grown-up to make two groups with you, with the same number in each.',
     parent: ['等号的意思是「两边一样多」，不是「答案写这里」。缺一个数时，先算齐全的那一边，再看另一边还差多少。', '7 + 5 = 4 + ？，问号是几？为什么不是 12？', '7 加 5 是 12，另一边也要是 12，4 再加 8 才是 12。'],
   });
