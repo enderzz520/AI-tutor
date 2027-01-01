@@ -88,3 +88,13 @@
 | s408 | 用南十字找南方 | teara.govt.nz；abc.net.au |
 | s411 | 电话里为什么说 hello | npr.org；nytimes.com |
 | s414 | 打哈欠会传染 | health.harvard.edu；ncbi.nlm.nih.gov/pmc |
+
+## 第十批（`reading-data-10.js`，第 5 档 10 篇，280 到 350 词）
+
+只列写事实的几篇。
+
+| 短文 | 事实 | 出处 |
+|---|---|---|
+| waterbear | 缓步动物（水熊虫）最长刚过 1 毫米；八条腿；缺水时缩成干球（tun）；实验室里干十年后遇水复活；能承受零下 272 度到零上 150 度；2007 年 9 月 Foton-M3 火箭带约 3000 只上太空 12 天，部分在露天存活，是首批在太空暴露中活下来的动物 | esa.int（Tiny animals survive exposure to space）；smithsonianmag.com（How Does the Tiny Waterbear Survive in Outer Space?）；pmc.ncbi.nlm.nih.gov/articles/PMC5705745 |
+| eiffel | 1889 年 3 月 31 日为巴黎世博会开放，原高 312 米，42 年内世界最高，1931 年被帝国大厦超过；铁塔受热膨胀只长几毫米，塔顶晴天划出直径约 15 厘米的圈，冬天缩回；1957、2000、2022 年加天线，现高 330 米 | toureiffel.paris（Why does the Eiffel Tower change size?） |
+| balloon | 1783 年 9 月 19 日凡尔赛宫前蒙戈尔菲耶尔兄弟的热气球升空，乘客是羊、鸭、公鸡，路易十六在看；约 8 分钟后安全落地，飞了约 3 公里；同年 11 月 21 日第一次载人自由飞行，约 25 分钟；热空气比冷空气轻 | en.chateauversailles.fr（The first hot air balloon flight）；lindahall.org（Joseph and Étienne Montgolfier） |

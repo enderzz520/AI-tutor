@@ -157,7 +157,11 @@ const READING_WORDS = {
   voiceoff: { 'blame': 'to say that somebody did the wrong thing', 'crook·ed': 'not straight', 'ham·mer': 'to hit with a tool' },
   bestline: { 'judge': 'the person who picks the winner', 'tilt·ed': 'moved to one side', 'man·da·rin': 'a small, sweet fruit like an orange', 'blunt': 'not sharp' },
   lasttram: { 'groans': 'makes a long, low, sad noise', 'may·or': 'the person who leads the town', 'com·pa·ny': 'the people who own the trams and run them', 'brass': 'a yellow metal' },
-  mothlamp: { 'wan·der': 'to go here and there with no plan', 'odd': 'strange', 'trapped': 'caught, and not able to get away', 'mil·lions': 'a very, very big number' },  // ---------- reading-data-9.js: twelve of level 3, 230 to 280 words ----------
+  mothlamp: { 'wan·der': 'to go here and there with no plan', 'odd': 'strange', 'trapped': 'caught, and not able to get away', 'mil·lions': 'a very, very big number' },
+  // ---------- reading-data-10.js: ten more of level 5 ----------
+  waterbear: { 'moss': 'a small soft green plant that grows on walls and soil', 'tar·di·grades': 'tiny eight-legged animals, also called water bears', 'lab·o·ra·to·ry': 'a room where scientists test things', 'med·i·cines': 'things you take when you are ill' },
+  eiffel: { 'mil·li·metres': 'tiny units of length; a thousand make one metre', 'pud·dled iron': 'a kind of iron that the tower is made of', 'an·ten·nas': 'long metal arms that send out radio waves', 'shrinks': 'gets smaller' },
+  balloon: { 'pal·ace': 'a very large house where a king or queen lives', 'ex·per·i·ment': 'a test to find out what happens', 'bask·et': 'the part that you stand in under a balloon', 'roost·er': 'a male chicken' },  // ---------- reading-data-9.js: twelve of level 3, 230 to 280 words ----------
   bower: { 'feath·ers': 'the soft, light things that cover a bird', 'crook·ed': 'not straight', 'beak': 'the hard mouth of a bird', 'spit': 'the water in your mouth' },
   cicada: { 'stem': 'the long thin part of a plant', 'roots': 'the parts of a plant that grow under the ground', 'splits': 'breaks open', 'shell': 'the hard skin that a young insect leaves' },
   planetest: { 'chalk': 'a soft white stick for drawing lines', 'sneez·es': 'blows air out of your nose all at once', 'mea·sure': 'to find out how long or how far a thing is', 'sails': 'moves smoothly through the air' },
