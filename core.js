@@ -40,7 +40,7 @@ const CHALLENGE_GAP = { not: 3, help: 7, alone: 7 }; // days until the same kind
 // Knowledge points started in one practice, at most: 2, and more or fewer by how the last 3 practices went (right on the first try). A short text comes by its level, so its questions do not count
 // 4 only in the first practices after "where to start" (TUNE), when much of it is probably known already
 const PACE = { days: 3, steps: [[.9, 4], [.75, 3], [.6, 2], [0, 1]], most: 3 };
-const LEARNT_FIRST = .5; // of the Year 2 points of a subject were right again on a later day: then Year 4 may begin. What a point needs is always learnt first, see isOpen
+const LEARNT_FIRST = .8; // of the Year 2 points of a subject were right again on a later day: then Year 4 may begin. What a point needs is always learnt first, see isOpen
 const STRONG = .9, GOES_WELL = .75, LEARNT_WELL = .5; // so many right in the last 6 practices: then this much of Year 2 is enough
 const SKIP_LOW = 4; // so many points of Year 2 or later in maths are learnt: the ones of Foundation and Year 1 need no lessons of their own any more, only a check now and then
 const LOW_EVERY = 12; // practices: then one of those easy points is asked, to be sure
@@ -731,7 +731,7 @@ function quietPart(state, today, day, rng) {
   if (item.kind === 'hear' && day === 'reading' && Object.values(state.spell.heard).some(r => r.date > addDays(today, -6)) && late) return { seconds: SECONDS.dict, item: { kind: 'dict', marks: [null, null, null], calm: true } };
   return { seconds: READ_OUT.secondsOf(item), item: { ...item, calm: true } };
 }
-const roomFor = seconds => TODAY_SECONDS - seconds;
+const roomFor = seconds => TODAY_SECONDS - seconds - (seconds >= 600 ? 10 : 0); // a long step of writing leaves a little more room: these days ran over by seconds
 // The step that Today was waiting for is done, whichever way the child came to it. Gives the questions of that Today, or null
 function wroteForToday(state, today) {
   const s = [state.session, state.parked.today].find(s => s?.door === 'today' && s.date === today && s.items[s.pos]?.kind === 'writing');
@@ -850,7 +850,7 @@ function startSession(state, today, rng = Math.random, door = 'today', before = 
   // A language day begins with a picture. Sums come late, listening comes last.
   if (day === 'language') { const first = items.findIndex(i => i.kind === 'made'); if (first > 0) items.unshift(...items.splice(first, 1)); }
   for (const id of puzzles) items.push({ kind: 'challenge', id, ...CHALLENGE.KINDS.find(k => k.id === id).make(rng) });
-  const spared = x => quick && day && day !== 'reading' && x.id !== chosen.must && (state.math[x.id]?.stage ?? 0) >= MASTERED; // a sum that the child knows: not at all when it is not due, else once and not twice. Reading days keep both sums: two pictures and two sums
+  const spared = x => quick && day && day !== 'reading' && x.id !== chosen.must && (state.math[x.id]?.stage ?? 0) >= MASTERED, wouldSpare = x => quick && day && x.id !== chosen.must && (state.math[x.id]?.stage ?? 0) >= MASTERED; // a sum that the child knows: not at all when it is not due, else once and not twice. Reading days keep both sums: two pictures and two sums
   for (const { id, fill } of chosen.math.filter(x => !(spared(x) && x.fill))) {
     const make = SKILLS.find(s => s.id === id).make;
     if (chosen.other) { for (const x of [id, chosen.other]) items.push({ kind: 'math', id: x, last: true, one: true, ...SKILLS.find(s => s.id === x).make(rng) }); continue; }
@@ -893,6 +893,8 @@ function startSession(state, today, rng = Math.random, door = 'today', before = 
   const wrongWord = Number(real('word').some(i => state.words[i.id]?.stage === 0)); // one word that was wrong keeps its place
   // Next to a text two pictures, two sums and the quick sums stay as long as they can
   if (day === 'reading') for (const [kind, n] of [['challenge', 0], ['lines', 0], ['word', 2], ['language', 2], ['word', 1], ['think', 0], ['made', 2], ['word', wrongWord], ['language', 1]]) few(kind, n);
+  // Two sums on a reading day even when one was known already: one word of the day makes room for it
+  if (day === 'reading' && chosen.math.some(wouldSpare) && real('word').length > 2) { const w = real('word').filter(i => i.id !== chosen.must).at(-1); if (w) { const at = items.indexOf(w); items.splice(at, 1); if (items[at - 1]?.example) items.splice(at - 1, 1); } }
   drop(i => i.kind === 'math' && i.fill && i.id !== chosen.must);
   if (day) { few('language', 3); if (!weak) few('word', 2); }
   const english = real('language').sort((a, b) => again(a) - again(b)).slice(0, 1).flatMap(i => items[items.indexOf(i) - 1]?.example ? [items[items.indexOf(i) - 1], i] : [i]);
