@@ -854,7 +854,7 @@ function startSession(state, today, rng = Math.random, door = 'today', before = 
   // A language day begins with a picture. Sums come late, listening comes last.
   if (day === 'language') { const first = items.findIndex(i => i.kind === 'made'); if (first > 0) items.unshift(...items.splice(first, 1)); }
   for (const id of puzzles) items.push({ kind: 'challenge', id, ...CHALLENGE.KINDS.find(k => k.id === id).make(rng) });
-  const spared = x => quick && day && x.id !== chosen.must && (state.math[x.id]?.stage ?? 0) >= MASTERED && (day !== 'reading' || isHarder(SKILL_TOPIC[x.id] || '')), wouldSpare = x => quick && day && day === 'reading' && x.id !== chosen.must && (state.math[x.id]?.stage ?? 0) >= MASTERED && !isHarder(SKILL_TOPIC[x.id] || ''); // a sum that the child knows: not at all when it is not due, else once and not twice. Reading days keep both sums: two pictures and two sums
+  const spared = x => quick && day && x.id !== chosen.must && (state.math[x.id]?.stage ?? 0) >= MASTERED && (day !== 'reading' || isHarder(SKILL_TOPIC[x.id] || '')); // a sum that the child knows: not at all when it is not due, else once and not twice. Reading days keep both sums: two pictures and two sums
   for (const { id, fill } of chosen.math.filter(x => !(spared(x) && x.fill))) {
     const make = SKILLS.find(s => s.id === id).make;
     if (chosen.other) { for (const x of [id, chosen.other]) items.push({ kind: 'math', id: x, last: true, one: true, ...SKILLS.find(s => s.id === x).make(rng) }); continue; }
@@ -897,6 +897,7 @@ function startSession(state, today, rng = Math.random, door = 'today', before = 
   const wrongWord = Number(real('word').some(i => state.words[i.id]?.stage === 0)); // one word that was wrong keeps its place
   // Next to a text two pictures, two sums and the quick sums stay as long as they can
   if (day === 'reading') for (const [kind, n] of [['challenge', 0], ['lines', 0], ['word', 2], ['language', 2], ['word', 1], ['think', 0], ['made', 2], ['word', wrongWord], ['language', 1]]) few(kind, n);
+  drop(i => i.kind === 'math' && i.fill && i.id !== chosen.must);
   if (day) { few('language', 3); if (!weak) few('word', 2); }
   const english = real('language').sort((a, b) => again(a) - again(b)).slice(0, 1).flatMap(i => items[items.indexOf(i) - 1]?.example ? [items[items.indexOf(i) - 1], i] : [i]);
   if (day) {
