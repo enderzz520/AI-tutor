@@ -29,7 +29,7 @@ function naplanPace() {
   if (p.why === 'few') return `最近 4 周只练了 ${p.days} 天，太少，还算不出到时候能学到哪里。一周练三四天，过几周这里就有数。`;
   if (p.why === 'none') return '最近 4 周都在巩固学过的，没有开新的知识点，所以这次不估。';
   const list = parts => parts.map(a => `「${a.name}」`).join(''), left = p.parts.filter(a => a.none), late = left.filter(a => a.short), week = Math.round(p.days / 4 * 10) / 10, test = `${TEST_DAY}考试前`;
-  return `学过的有 ${p.begun} 个知识点，共 ${p.all} 个。最近 4 周新学了 ${p.fresh} 个，平均一周练 ${week} 天。照这个速度：</p>
+  return `学过的有 ${p.begun} 个知识点。最近 4 周新学了 ${p.fresh} 个，平均一周练 ${week} 天。照这个速度：</p>
     <ul>${p.months * 28 > 91 ? `<li><b>三个月后：</b>大约学过 ${p.soon} 个。</li>` : ''}
     <li><b>${test}能学过一遍的：</b>${list(p.parts.filter(a => !a.short)) || '还没有哪一块'}。</li>
     ${late.length ? `<li><b>${test}学不完的：</b>${late.map(a => `「${a.name}」（大约剩 ${a.short} 个）`).join('')}。</li>` : ''}
@@ -43,11 +43,11 @@ function naplanText() {
   const bar = a => `<span class="two-parts" role="img" aria-label="学过的里面，会了 ${a.sure}，应该会 ${a.looks}，在练 ${a.learning}。还没学到 ${a.none}">${a.none < a.all ? squares(a, ['sure', 'looks', 'learning']) : ''}${a.none ? squares(a, ['none']) : ''}</span>`;
   const row = (a, i) => `<li class="${begun && i < 3 ? 'first-three' : ''}"><b>${begun && i < 3 ? `<em>先补 ${i + 1}</em> ` : ''}${a.name}</b>${bar(a)}<span>${a.say}<small>${a.none ? `还没学到 ${a.none} 个` : '都学过了'}${a.fresh ? `，近 4 周新学 ${a.fresh} 个` : ''}</small></span></li>`;
   return `<p class="lead">${begun ? `先补前三块：${all.slice(0, 3).map(a => `「${a.name}」`).join('')}。` : '刚开始，还看不出先补哪块。'}</p><h3>照现在的速度，大概会到哪</h3><p>${naplanPace()}</p>
-    <h3>各块现在怎样</h3>
+    <details class="more-fold"><summary>各块现在怎样</summary>
     <p class="squares-key"><b>学过的：</b><i class="sure"></i>会了<i class="looks"></i>应该会，过几天再问一次<i class="learning"></i>在练　<b>还没学到：</b><i class="none"></i>不是不会，是还没轮到</p>
     <p><small>一格是一个知识点，算到 Year 3。剩得多的排在上面。</small></p>
     <ul class="areas">${all.map(row).join('')}<li><b>写作</b><span>写完 ${done} 篇。网页判断不了写得好不好，要大人看。</span><span></span></li></ul>
-    <p><small>不用自己安排，Today 会轮着出各块的题。阅读短文现在读到第 ${state.reading.level} 档难度，共 4 档。这里只数网页里有的知识点，不是考试分数，也猜不出考几分。</small></p>`;
+    <p><small>不用自己安排，Today 会轮着出各块的题。阅读短文现在读到第 ${state.reading.level} 档难度。这里只数网页里有的知识点，不是考试分数，也猜不出考几分。</small></p></details>`;
 }
 const naplanNote = () => { const all = REPORT.areas(state, today()); return `${naplanLeft()}${all.some(a => a.none < a.all) ? `，先补「${all[0].name}」` : ''}`; };
 

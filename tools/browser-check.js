@@ -1945,7 +1945,7 @@ async function lessonsDoor(browser, engine, size, base) {
   const after = await t.saved(); assert.deepEqual(after.lessons, [{ id: 'sub2d', date: day(0), right: 2, of: 2, passed: true }]); assert.equal(JSON.stringify(after.log), log);
   await press('[data-door=lessons]'); assert.deepEqual([await said(), await page.locator('.lesson-cards i').count()], [[], 1]); await shot('lessons-5-done');
   await press('[data-lesson=sub2d]'); assert.equal(await page.evaluate(() => lesson.part), 'watch'); await press('[data-do=home]');
-  await t.openParent(); assert.match(await page.innerText('.block.lessons'), /上过 1 节，共 \d+ 节[^]*两位数减法（退位）\s*2 \/ 2 题[^]*问孩子/); assert.ok(!/小课/.test(await page.innerText('.block.maths')));
+  await t.openParent(); assert.match(await page.innerText('.block.lessons'), /上过 1 节[^]*两位数减法（退位）\s*2 \/ 2 题[^]*问孩子/); assert.ok(!/小课/.test(await page.innerText('.block.maths')));
   assert.ok(await page.evaluate(() => [...new Set([...document.querySelectorAll('.block')].map(b => b.parentElement))].every(box => new Set([...box.querySelectorAll(':scope > .block > summary')].map(x => x.getBoundingClientRect().left)).size === 1)), 'all folds of one level line up');
   await layout('parent page with a lesson');
   await page.locator('.block.lessons').scrollIntoViewIfNeeded(); await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = d.dataset.block === 'lessons'; })); await shot('lessons-6-parent');
