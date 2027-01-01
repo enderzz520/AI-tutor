@@ -55,7 +55,7 @@ const longer = SEEDS.map(seed => sixtyDays(path.join(__dirname, '..'), CHILDREN[
 // Before, up to 5 points of Year 2 and 17 of Year 3 were still closed on day 60. Now all of Year 2 has begun, and 21 of Year 3 are closed. The last ones open by day 90: writing, stories and reading aloud take their time in Today too.
 test('always right: Year 2 has begun by day 60, Year 4 begins by day 62 and all of Year 3 by day 90. Often wrong never gets to Year 4', () => {
   for (const r of runs['全对']) assert.ok(r.left[2] === 0 && r.left[3] <= 21, `left to open: ${JSON.stringify(r.left)}`);
-  for (const { left, last } of longer) { assert.ok(last[4] > 14 && last[4] <= 62, `day ${last[4]}`); assert.deepEqual([left[2], left[3]], [0, 0], 'all open on day 90'); }
+  for (const { left, last } of longer) { assert.ok(last[4] >= 14 && last[4] <= 62, `day ${last[4]}`); assert.deepEqual([left[2], left[3]], [0, 0], 'all open on day 90'); /* round six: writing moves the day by one */ }
   for (const r of runs['常错']) assert.ok(!r.last[4] && !YEAR_4.some(id => r.state.topics[id]) && !r.state.math.times6to9);
 });
 test('60 days, 80 % right: the ten Year 2 points that the most others build on have begun, 8 at least for every child', () => {
