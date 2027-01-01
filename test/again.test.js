@@ -341,5 +341,5 @@ test('the child map hides topics with no questions, and the check-up says what i
   const weak = parentView(), first = weak.slice(weak.indexOf('class="first"'), weak.indexOf('data-block="also"'));
   assert.match(first, /听故事，听完答得出[^]*最近 3 篇一共 9 题，对了 0 题。[^]*0 \/ 3[^]*问孩子：「刚才讲的是谁[^]*data-do="readOut" data-part="hear"/);
   assert.match(weak.slice(weak.indexOf('data-block="also"')), /看着字母读出音[^]*有 1 组音连着两次没念对[^]*sh, ch, th: ship[^]*问孩子：「这几个字母合起来[^]*data-part="decode"/);
-  assert.match(page, /Year 1<\/b>：共 8 组，教过 1 组/); assert.match(page, /34 类/); assert.match(page, /最近 4 篇里有 3 篇读得好才会开/);
+  assert.match(page, /Year 1<\/b>：共 8 组，教过 1 组/); assert.match(page, /34 类/); assert.match(page, /第 3 档最近 4 篇里有 3 篇读得好，而且最近 6 篇长的（230 词以上）里有 5 篇读得好，才会开/);
 });

@@ -36,7 +36,15 @@ test('every wrong choice and every wrong word has a line, every line is said som
   for (const lesson of ALL) {
     const heard = new Set([...Array(lesson.frames).keys()].map(i => `watch-${i}`).concat('right', 'end', 'end-soon').map(x => `${lesson.id}-${x}`)), drawn = new Set();
     for (const seed of SEEDS) { const all = lesson.make(seeded(seed)); for (const [part, list] of Object.entries(all)) for (const p of list) for (const step of part === 'alone' ? [lesson.alone(p)] : lesson.steps(p)) {
-      const s = step.data, spots = step.hand ? s.words.map((_, at) => at).filter(at => at !== s.want) : s.choices.map((_, i) => i + 1).filter(n => n !== s.want);
+      const s = step.data;
+      if (s.put) { // every thing in every place where it does not belong
+        drawn.add(s.put.parts.join() + (s.put.words ?? '')); assert.ok(s.put.parts.some(p => p[1]));
+        const { chips, slots, want } = step.places;
+        chips.forEach((c, i) => { for (const [slot] of slots) if (!(want[slot] ?? []).includes(c)) { const id = step.wrong({ on: { [i]: slot } }); assert.ok(lesson.lines[id], id); heard.add(id); } });
+        for (const id of [step.say, step.help, step.told]) { assert.ok(lesson.lines[id], id); heard.add(id); }
+        const work = lesson.begin(); step.solve(work); assert.ok(step.ok(work)); continue;
+      }
+      const spots = step.hand ? s.words.map((_, at) => at).filter(at => at !== s.want) : s.choices.map((_, i) => i + 1).filter(n => n !== s.want);
       drawn.add(s.words?.join() ?? s.text + s.above + (s.passage ?? ''));
       for (const x of spots) { const id = step.hand ? step.wrong({ at: x }) : step.wrong(x); assert.ok(lesson.lines[id], `${id} ${JSON.stringify(s)}`); assert.ok(s.errs[step.hand ? x : x - 1], JSON.stringify(s)); heard.add(id); }
       for (const id of [step.say, step.help, step.told]) { assert.ok(lesson.lines[id], id); heard.add(id); }

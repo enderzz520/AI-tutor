@@ -59,13 +59,15 @@ test('after the lesson or after the 7 days it takes two new days', () => {
 });
 
 test('real practices: what is kept for the lessons does not change Today', () => {
-  const s = C.newState(), rng = seeded(3);
+  const s = C.newState(), rng = seeded(3), helps = sub.helps.flatMap(h => [h, T.SKILL_TOPIC[h], T.THINK_TOPIC[h]]);
+  // A lesson that helps a point that was wrong already is meant to bring it back (easierFirst): no promise that Today stays the same then
+  const unlocked = n => helps.some(topic => { const last = s.log.findLast(e => e.wrong?.includes(topic))?.date; return last && last < on(n); });
   for (let n = 0; n < 60; n++) {
     const with_ = copy(s), without = copy(s);
     with_.lessons.push({ id: 'sub2d', date: on(n), right: 1, of: 4 });
     for (const e of without.log) delete e.sums;
     for (const x of [copy(s), with_, without]) C.startSession(x, on(n), seeded(n)); // the first one only fills the list of levels without questions
-    if (without.session.items[0].kind !== 'lesson') assert.deepEqual(with_.session, without.session, 'what is kept for the lessons changes no question');
+    if (without.session.items[0].kind !== 'lesson' && !unlocked(n)) assert.deepEqual(with_.session, without.session, 'what is kept for the lessons changes no question');
     live(s, on(n), i => i.id !== SUB, rng);
   }
   assert.ok(s.log.every(e => !e.sums || e.sums.every(x => x === SUB)));
@@ -115,7 +117,7 @@ test('a hint that is shown in part says itself which sentence tells the child wh
   const shown = (id, most = 2) => { const line = LESSONS.find(l => l.lines[id]).lines[id], parts = FEEDBACK.sentences(line); return FEEDBACK.keepToDo(parts.length, most, SAYS_TO_DO[id]).map(i => parts[i]).join(' '); };
   assert.equal(shown('en-stop-help-where'), 'Read it aloud. Where does your voice stop?');
   assert.equal(shown('place-err-squares'), 'Look only at the big blue squares. Count in hundreds.');
-  assert.equal(shown('en-main-step-odd', 1), 'One sentence does not belong here.');
+  assert.equal(shown('en-main-step-odd', 1), 'Drag it out.');
 });
 
 test('the ten newest lessons: a card for the point, “For you” on their tab, and Today begins with one on the day after the second mistake', () => {

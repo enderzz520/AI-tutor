@@ -225,9 +225,10 @@ function setLine(state, id, today) {
     if (sure(id)) for (const sum of ['times3and4', 'divide']) raise(state.math, sum, MASTERED, today);
     state.think.start = state.think.at = THINK_FROM[line.level - 1];
   }
-  // Long texts only when all four questions were right
-  const { find, infer = find } = lines;
-  if (id === 'find' || id === 'infer') Object.assign(state.reading, { level: lines.infer && sure('find') && sure('infer') ? 3 : Math.min(find.level, infer.level, 2), good: 0, recent: [] });
+  // Where reading begins: at level 3 when working things out went well and there was one slip at most in finding, at level 1 only when both lines are weak. Two texts that are too hard bring it down again
+  if (id !== 'find' && id !== 'infer') return;
+  const { find, infer = find } = lines, both = find.level + infer.level;
+  Object.assign(state.reading, { level: lines.infer?.level === 3 && both > 4 ? 3 : both > 3 ? 2 : 1, good: 0, recent: [] });
 }
 // The sums below the level are known. The ones of the level itself are looked at again when it came down.
 function setSums(state, today) {
@@ -747,7 +748,10 @@ const nextDay = (state, today) => easyDay(state, today) || examDay(state, today)
 
 // A text of the child's level that is not read yet, else of the nearest level. When all are read: the one from longest ago. Texts of level 4 wait until the child is there.
 // The ones of level 5 are a challenge for a child who reads level 4 well: 3 of the last 4 texts were good. Then every second new text is one of them, but not in Today when the child has a hard time: that day everything is easier. The child's own level stays 4, so a hard one that goes wrong never sends the child down.
-const steadyReader = ({ level, recent = [] }) => level === 4 && recent.filter(r => r === 2).length > 2;
+const steadyReader = reading => reading.level === 4 && goodOnes(reading);
+// At level 3 the longer half comes when the shorter ones go well: 3 good ones of the last 4. It leads to level 4, see textLevel
+let longTexts = null; // the texts load after this file
+const isLongText = id => (longTexts ??= new Set(READING.TEXTS.filter(t => t.level === 3 && READING.sentences(t).join(' ').split(/\s+/).length >= 230).map(t => t.id))).has(id), goodOnes = ({ recent = [] }) => recent.filter(r => r === 2).length > 2;
 const openTexts = reading => Object.keys(TEXTS).filter(id => TEXTS[id][0] < 4 || reading.level === 4 && (TEXTS[id][0] === 4 || steadyReader(reading)));
 function nextText(state, rng) {
   const { reading, session } = state, { texts } = reading, hard = steadyReader(reading) && Object.keys(texts).length % 2 && !(session?.door === 'today' && struggles(state)), ids = openTexts(reading), left = ids.filter(id => !texts[id]), level = hard ? 5 : reading.level, away = id => Math.abs(TEXTS[id][0] - level) + (TEXTS[id][0] > level ? .5 : 0);
@@ -1048,7 +1052,7 @@ function recordAnswer(state, ok, today) {
   item.ok = ok;
   if (item.reason) MATHS_REASONS.note(state, item.reason, today);
   if (item.extra) return; // one more sum, only for practice (maths-sitting.js), or the question of the week about why (maths-reasons.js)
-  if (item.again) { entry.fresh = [...(entry.fresh || []), { kind: item.kind, id: item.id, ok }]; return; }
+  if (item.again) { if (item.kind === 'short') item.got.push(ok); else entry.fresh = [...(entry.fresh || []), { kind: item.kind, id: item.id, ok }]; return; }
   if (kind === 'practice') tuneLine(state, item, today);
   if (kind === 'practice' && item.kind !== 'challenge') { entry.of = (entry.of ?? 0) + 1; entry.right = (entry.right ?? 0) + ok; } // challenge questions are meant to be hard
   if (kind === 'check') recordPlacement(state, item, today);
@@ -1099,11 +1103,12 @@ const slip = (old, today) => old?.stage >= MASTERED && !old.guess ? { stage: 1, 
 const quickly = (r, today) => r?.stage ? r.stage === KNOWN ? after(r, today) : { stage: KNOWN, due: addDays(today, GAPS[KNOWN]) } : { stage: 1, due: addDays(today, 1) };
 
 // One text says little: a child between two levels went up and down all the time. So it takes a few. recent: the last texts at this level, 2 good, 1 in between, 0 hard.
-// Up: from level 1 after 3 good ones in a row, from level 2 after 2, from level 3 when 3 of the last 4 were good. Down: after 2 hard ones in a row, or at once when a quarter or less was right.
+// Up: from level 1 after 3 good ones in a row, from level 2 after 2, from level 3 when 3 of the last 4 were good and the long ones of 230 words or more are steady, too: 5 good ones of the last 6. Down: after 2 hard ones in a row, or at once when a quarter or less was right.
+const longSteady = ({ texts }) => Object.entries(texts).filter(([id]) => isLongText(id)).sort((a, b) => (a[1].date > b[1].date) - (a[1].date < b[1].date)).slice(-6).filter(([, t]) => t.right / t.of >= GOOD_TEXT).length > 4;
 function textLevel(reading, how, share) {
   const recent = reading.recent = [...(reading.recent ?? (reading.good ? [2] : [])), how].slice(-4), { level } = reading;
   const last = (n, x) => recent.length >= n && recent.slice(-n).every(r => r === x);
-  const up = level === 3 ? recent.filter(r => r === 2).length > 2 : last(level === 1 ? 3 : 2, 2), down = last(2, 0) || how === 0 && share <= .25;
+  const up = level === 3 ? goodOnes({ recent }) && longSteady(reading) : last(level === 1 ? 3 : 2, 2), down = last(2, 0) || how === 0 && share <= .25;
   if (up && level < 4 || down && level > 1) Object.assign(reading, { level: level + (up ? 1 : -1), recent: [] });
   reading.good = Number(reading.recent.at(-1) === 2); // the pages before this one count with it
 }
@@ -1217,6 +1222,12 @@ function likeIt(state) {
   }
 }
 
+// Two wrong answers to one question about a text: one of the same kind about another, short text, right after it. One in Today and two behind the Reading door.
+function likeText({ session: { items, pos, door } }, rng) {
+  const item = items[pos], q = item.kind === 'read' && item.missedAgain !== undefined && items.filter(i => i.again && i.kind === 'short').length < (door === 'today' ? 1 : 2) && READING.like(item, items, rng);
+  if (q) items.splice(pos + 1, 0, q);
+}
+
 // The clock of a practice (app.js) stands still in a small lesson
 const lessonTime = items => estimate(items.filter(i => i.kind === 'lesson'));
 // The question after a mistake takes the place of another one when the day would be too long: first one more about something known, then what comes last
@@ -1247,7 +1258,7 @@ function next(state, today, rng = Math.random) {
       if (START_ORDER.every(id => lineDone(p, id))) { Object.assign(p, { done: true, date: today, tune: TUNE }); checkWords(state, today); }
       items.push(...teachMissed(state.session, rng));
     }
-  } else { likeIt(state); keepShort(state); }
+  } else { likeIt(state); likeText(state, rng); keepShort(state); }
   const at = ++state.session.pos, up = entry.seconds + lessonTime(items) >= (state.session.room ?? LIMIT_SECONDS), now = items[at];
   if (up && now && now.kind !== 'read' && !now.again && !now.teach && !now.calm) { const quiet = items.findIndex(i => i.calm); items.splice(at, quiet < 0 ? items.length : quiet - at); }
   if (entry.opened) { entry.opened = entry.opened.filter(id => items.some(i => topicOf(i) === id)); if (!entry.opened.length) delete entry.opened; } // what was not reached has not begun, nor a word that spelling.js changed for another one

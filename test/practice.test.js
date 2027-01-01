@@ -297,7 +297,7 @@ test('when all texts are read, the one from longest ago comes again', () => {
 
 // ---------- Reading ----------
 test('a child who has read the 61 texts from before gets the new ones of the level first, and never one of the monthly check', () => {
-  const all = [...require('../reading-data-5.js'), ...require('../reading-data-6.js'), ...require('../reading-data-7.js'), ...require('../reading-data-8.js')], exam = READING.EXAM.map(t => t.id);
+  const all = [...require('../reading-data-5.js'), ...require('../reading-data-6.js'), ...require('../reading-data-7.js'), ...require('../reading-data-8.js'), ...require('../reading-data-9.js')], exam = READING.EXAM.map(t => t.id);
   assert.ok(!fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').includes('reading-data-exam'), 'the page does not even load them');
   for (const level of [1, 2, 3]) for (let seed = 1; seed <= 5; seed++) {
     const s = C.newState(), rng = seeded(seed), read = [];
@@ -350,11 +350,14 @@ test('reading levels: a quarter or less right is a level down at once', () => {
   assert.deepEqual(levels(2, [1, 0]), [2, 1]);
   assert.deepEqual(levels(1, [0, 0]), [1, 1]);
 });
-test('reading level 4: 3 good ones of the last 4 texts of level 3 open it, and no text of it comes before', () => {
-  assert.deepEqual(levels(3, [1, 1, .6, 1]), [3, 3, 3, 4]);
+test('reading level 4: first 3 good ones of the last 4 texts of level 3, then 5 good ones of the last 6 long texts, and no text of level 4 comes before', () => {
+  // It was 3 of the last 4 of any length: a child who is right 88 % of the time was there after 5 weeks. Now the texts of 230 words and more have to be steady, too.
+  // 29 of the 47 texts of level 3 are 230 words or more, so six long ones take about nine texts
+  assert.deepEqual(levels(3, [1, 1, .6, 1, 1, 1, 1, 1, 1]), [3, 3, 3, 3, 3, 3, 3, 4, 4]);
   assert.deepEqual(levels(3, [1, .6, .6, 1, 1, .6]), [3, 3, 3, 3, 3, 3]);
   const s = reader(3);
-  assert.deepEqual([1, 1, 1, .6, .4, .6, .4, .4].map(x => readOne(s, x)), [[3, 3], [3, 3], [3, 4], [4, 4], [4, 4], [4, 4], [4, 4], [4, 3]]);
+  assert.deepEqual([1, 1, 1, 1, 1, .6, 1, 1, 1].map(x => readOne(s, x)[1]), [3, 3, 3, 3, 3, 3, 3, 3, 4], 'one slip in a long text, five good ones of the last six');
+  assert.deepEqual([.6, .4, .6, .4, .4].map(x => readOne(s, x)), [[4, 4], [4, 4], [4, 4], [4, 4], [4, 3]]);
   for (const id in T.TEXTS) if (T.TEXTS[id][0] < 4) s.reading.texts[id] = { date: START, right: 4, of: 7, missed: [] };
   assert.ok(readOne(s, .6)[0] < 4, 'all read, but still not a text of level 4');
 });

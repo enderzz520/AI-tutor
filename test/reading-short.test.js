@@ -5,8 +5,8 @@ const C = require('../core.js');
 const READING = require('../reading.js');
 const { NAMES } = require('../pictures.js').TOOLS;
 const { seeded } = require('../tools/pretend-child.js');
-const SHORT = require('../reading-short.js'), EXAM = require('../reading-data-exam.js'), MORE = require('../reading-more.js');
-const LONG = ['', '-2', '-3', '-4', '-5', '-6', '-7', '-8'].flatMap(n => require(`../reading-data${n}.js`)).map(t => ({ ...t, ask: [...t.ask, ...(MORE[t.id] ?? [])] }));
+const SHORT = require('../reading-short.js'), EXAM = require('../reading-data-exam.js'), MORE = require('../reading-more.js'), AGAIN = require('../reading-again.js'); // AGAIN: one more question for after two wrong answers
+const LONG = ['', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9'].flatMap(n => require(`../reading-data${n}.js`)).map(t => ({ ...t, ask: [...t.ask, ...(MORE[t.id] ?? [])] }));
 const START = '2027-02-01', plain = s => s.replace(/<[^>]+>/g, '');
 const child = level => { const s = C.newState(); s.placement.done = true; s.reading.level = level; return s; };
 // A session with one short read in it, as Today would put it there
@@ -105,12 +105,12 @@ const choose = [...LONG, ...EXAM, ...SHORT].flatMap(t => t.ask.filter(q => q.rig
 test('the right choice is at each of the four places equally often, in every question and in all of them together', () => {
   const all = [0, 0, 0, 0], times = 80;
   for (const [at, t] of [...READING.TEXTS, ...READING.EXAM, ...READING.SHORT].entries()) {
-    const n = [t.id].flatMap(id => [...LONG, ...EXAM, ...SHORT].find(x => x.id === id).ask).length, own = Array.from({ length: n }, () => [0, 0, 0, 0]);
+    const n = 1 + READING.ask(t, seeded(1)).then.length, own = Array.from({ length: n }, () => [0, 0, 0, 0]);
     for (let i = 0; i < times; i++) { const first = READING.ask(t, seeded(at * 1000 + i)); [first, ...first.then].forEach((q, k) => { if (q.choices) { own[k][q.answer]++; all[q.answer]++; } }); }
     for (const places of own) if (places.some(Boolean)) assert.ok(Math.min(...places) >= times * .08 && Math.max(...places) <= times * .5, `${t.id}: ${places}`);
   }
   const sum = all.reduce((a, b) => a + b);
-  assert.equal(sum, choose.length * times);
+  assert.equal(sum, (choose.length + Object.values(AGAIN).flat().filter(q => q.right).length) * times);
   for (const n of all) assert.ok(Math.abs(n / sum - .25) < .01, String(all));
   const tries = [0, 0, 0]; // the page shows these in the order of the alphabet
   for (const list of Object.values(READING.METHODS)) for (const { try: { right, wrong } } of list) tries[[right, ...wrong.map(w => w[0])].sort((a, b) => a < b ? -1 : 1).indexOf(right)]++;
@@ -119,7 +119,7 @@ test('the right choice is at each of the four places equally often, in every que
 
 test('the length does not give the right choice away: “always the longest” or “always the shortest” is hardly better than a guess', () => {
   const ranks = list => { const r = [0, 0, 0, 0]; for (const { q } of list) { const n = q.right.length, wrong = q.wrong.map(w => w[0].length); r[wrong.filter(x => x < n).length]++; } return r; };
-  for (const [name, list] of Object.entries({ long: LONG, short: SHORT, new: require('../reading-data-7.js'), last: require('../reading-data-8.js'), exam: EXAM })) {
+  for (const [name, list] of Object.entries({ long: LONG, short: SHORT, new: require('../reading-data-7.js'), last: require('../reading-data-8.js'), ninth: require('../reading-data-9.js'), exam: EXAM })) {
     const own = choose.filter(({ t }) => list.some(x => x.id === t.id)), r = ranks(own);
     for (const n of r) assert.ok(n / own.length < .38, `${name}: ${r}`);
   }
@@ -131,11 +131,24 @@ test('the names in the short reads are from the list, and nothing on the page of
   for (const t of READING.SHORT) assert.ok(!/level|Year \d/i.test(plain(READING.page(t))), t.id);
 });
 
-test('the bar under the text says how much is still to come', () => {
-  const pane = (scrollTop, scrollHeight = 2000, clientHeight = 500) => READING.pages({ scrollTop, scrollHeight, clientHeight });
-  assert.deepEqual([0, 400, 800, 1200, 1500].map(y => pane(y).now), [1, 2, 3, 4, 5]);
-  assert.ok(pane(0).says === 'Page 1 of 5. More ↓' && pane(1500).says === 'Page 5 of 5. Back to the top ↑');
-  assert.deepEqual([pane(0, 500).now, pane(0, 500).of], [1, 1]);
+test('the bar under the text counts the pages, a page begins at a line that was not whole before, and a hint changes nothing', () => {
+  const pane = (scrollTop, lines = 50, clientHeight = 500) => ({ scrollTop, scrollHeight: lines * 40, clientHeight, getBoundingClientRect: () => ({ top: 0 }), querySelectorAll: () => Array.from({ length: lines }, (_, i) => ({ getClientRects: () => [{ top: i * 40 + 6 - scrollTop, bottom: i * 40 + 36 - scrollTop }] })) });
+  const says = y => READING.pages(pane(y)).says;
+  assert.ok(says(0) === 'Page 1 of 5. More ↓' && says(1500) === 'Page 5 of 5. Back to the top ↑');
+  assert.deepEqual([READING.pages(pane(0, 10)).now, READING.pages(pane(0, 10)).of], [1, 1]);
+  for (const y of [0, 480, 960]) assert.equal(READING.lineAt(pane(y), y + 10), y, 'a line begins there');
+});
+
+test('two wrong answers: one question of the same kind about another short read, and it leaves the records alone', () => {
+  for (const t of READING.TEXTS) for (const [n, q] of LONG.find(x => x.id === t.id).ask.entries()) { const more = READING.like({ id: t.id, n }, [], seeded(n)); assert.ok(more && more.about === q.kind && more.of === 1 && C.readQuestion(more).kind === q.kind, `${t.id} ${n}`); }
+  const s = child(2), item = { ...begin(s), kind: 'read', id: 'boats', n: 0, ok: false, missed: 1, missedAgain: 2, done: true };
+  s.session.items = [item]; C.next(s, START, seeded(1));
+  const more = s.session.items[1], was = structuredClone(s.reading), topics = structuredClone(s.topics);
+  assert.ok(more.again && more.kind === 'short');
+  C.record(s, true, START);
+  assert.deepEqual([s.reading, s.topics], [was, topics]);
+  assert.deepEqual(C.importBackup(C.exportBackup(s)).log, s.log);
+  C.next(s, START, seeded(1)); assert.ok(!s.session);
 });
 
 test('“How to answer”: a step only says what its text says', () => {
