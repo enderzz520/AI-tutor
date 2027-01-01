@@ -210,6 +210,7 @@ test('the newer parts of a text: the same after saving and putting back, bad one
   assert.deepEqual(put({ drill: { id: '<b>', from: 0, got: [] }, mode: 'voice', text: 'a<b', looks: -1, fixed: 'x', quick: 1, skip: 'no', marks: [1], clock: { think: 'x' }, extra: 1 }), {});
   assert.deepEqual(put({ text: 'x'.repeat(20001), skip: [1, 'ok', 'y'.repeat(101)], marks: { ideas: 3, words: 1, 'a b': 1 }, drill: { id: 'join', from: 0, got: Array(10).fill(true) } }), { skip: ['ok'], marks: { words: 1 } });
   assert.equal(put({ skip: Array(80).fill('a') }).skip.length, 50);
+  assert.equal(put({ drill: { id: 'join', from: 0, got: [true], slips: 0, own: true, done: false, mode: 'type', text: 'we eat cake' } }).drill.text, 'we eat cake', 'round seven: the warm-up sentence typed goes with the backup');
 });
 
 test('writing does not change what Today or any other door asks', () => {

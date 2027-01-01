@@ -237,6 +237,7 @@ let piece = null, kept = null, pageAt = '', rubbing = false, tipAt = null; // ke
 const MARKS = /^(?:stop|cap|part[1-3]|olda?)-/; // marks that the child made on the text, page by page. They never change the text
 const WARM = 'warm-0'; // the child's own sentence of the practice. It is not in the list `ink` of the records
 const ownOpen = p => drillOpen(p) && p.more.drill.got.length === DRILL_ASKS && !tried;
+const ownReady = p => p.more.drill.mode === 'type' ? wordsOf(p.more.drill.text ?? '').length >= 3 : hasInk(WARM); // the warm-up sentence: with the keyboard, three words are a sentence
 const typing = p => p.step > 2 && p.more?.mode === 'type';
 let tried = null; // the answer that is on the screen: { q, bits, placed, how, n }
 let begun = false, nudge = false, seenLook = null, sampleOpen = false; // begun: the first card of the practice was read. seenLook: what the page said last about the typed text
@@ -249,7 +250,7 @@ const planNames = p => stageOf(p) === 3 ? [PLANS[0]] : PLANS; // like the test: 
 const linesOn = names => names.reduce((n, name) => n + (kept.pages[name]?.length ?? 0), 0), pageNames = () => Object.keys(kept.pages).filter(n => n.startsWith('page'));
 const linesNow = () => writtenLines(pageNames().map(n => kept.pages[n]));
 const tooLittle = p => typing(p) ? fewWords(p.more.text ?? '') : p.step === 2 ? stageOf(p) < 3 && fewInBoxes(planNames(p).map(n => kept.pages[n] ?? [])) : p.step === 3 && linesNow() < LEAST_LINES;
-const inkReady = () => piece.step === 4 ? WRITE_BETTER.changed() : ownOpen(piece) ? hasInk(WARM) : typing(piece) ? !!piece.more.text?.trim() : piece.step === 2 ? planNames(piece).every(hasInk) : Object.keys(kept.pages).some(n => n.startsWith('page') && hasInk(n));
+const inkReady = () => piece.step === 4 ? WRITE_BETTER.changed() : ownOpen(piece) ? ownReady(piece) : typing(piece) ? !!piece.more.text?.trim() : piece.step === 2 ? planNames(piece).every(hasInk) : Object.keys(kept.pages).some(n => n.startsWith('page') && hasInk(n));
 
 // steps: from the button at the end of Today, see beginPiece
 // door: from the button on the home page. what: 'burst' or 'text', picked on the first screen of the door
@@ -270,7 +271,7 @@ function loadInk() {
   const p = piece, mine = kept = { state: 'loading', pages: {}, lost: [] };
   readInk(p.id).then(pages => {
     Object.assign(mine, { state: 'ready', pages, lost: p.ink.filter(n => !pages[n]) });
-    if (ownOpen(p) && p.more.drill.own && !pages[WARM]?.length) p.more.drill.own = false; // a backup without the handwriting: write the sentence again, or Go on would stay grey
+    if (ownOpen(p) && p.more.drill.own && p.more.drill.mode !== 'type' && !pages[WARM]?.length) p.more.drill.own = false; // a backup without the handwriting: write the sentence again, or Go on would stay grey
     p.pages = Math.max(p.pages, ...Object.keys(pages).filter(n => n.startsWith('page')).map(n => Number(n.slice(5)) + 1));
   }, () => { mine.state = 'failed'; }).then(() => {
     if (kept !== mine || screen !== 'writing') return;
@@ -371,8 +372,12 @@ const lookBack = () => finishedPieces().length > 1 ? '<button class="go back-to"
 function drillView(p) {
   const d = drillOf(p), { got, own: wrote } = p.more.drill;
   if (!got.length && !begun) return writer('drill', `<div class="middle"><p class="big"><b>${d.name}</b></p><p class="big">${d.teach}</p><div class="eg"><p><span>${d.eg[0]}</span></p><p class="better"><span>${d.eg[1]}</span></p></div><button class="go" data-do="begin">Start</button></div>`, lookBack());
-  if (ownOpen(p)) { writerHeard = wrote ? '' : tidy(ownSentence(p)[0]); return writer('drill own', `<p class="says ${nudge ? 'again' : ''}" role="status">${nudge ? 'Write a bit more first.' : wrote ? 'Here is one way to do it. Does yours do the same?' : 'Now you try.'}</p><p class="own-ask">${wrote ? `<i>${ownSentence(p)[1]}</i>` : ownSentence(p)[0]}</p>
-    <section class="sheet-side">${wrote ? '' : inkTools('<p></p>')}<div class="pad ruled" ${wrote ? 'data-fixed' : ''} data-sheet="${STRIP}" style="--rows:${STRIP[2]}"></div></section>`, `<button class="go" data-do="${wrote ? 'warm' : 'wrote'}" ${wrote ? '' : 'data-ready'} ${inkReady() ? '' : 'disabled'}>${wrote ? 'Go on' : 'I wrote it'}</button>`); }
+  if (ownOpen(p)) {
+    writerHeard = wrote ? '' : tidy(ownSentence(p)[0]);
+    const typed = p.more.drill.mode === 'type', said = p.more.drill.text ?? '', head = `<p class="says ${nudge ? 'again' : ''}" role="status">${nudge ? 'Write a bit more first.' : wrote ? 'Here is one way to do it. Does yours do the same?' : 'Now you try.'}</p><p class="own-ask">${wrote ? `<i>${ownSentence(p)[1]}</i>` : ownSentence(p)[0]}</p>`, next = `<button class="go" data-do="${wrote ? 'warm' : 'wrote'}" ${wrote ? '' : 'data-ready'} ${inkReady() ? '' : 'disabled'}>${wrote ? 'Go on' : 'I wrote it'}</button>`; // round seven: the keyboard is there, as for a whole text
+    if (typed) return writer('drill own typing', `${head}<section class="sheet-side"><div class="tools"><p id="drill-count">${countText(said)}</p>${wrote ? '' : '<button data-do="drillMode" data-n="">Use my pencil</button>'}</div>${wrote ? `<div class="typed" lang="en">${said}</div>` : `<textarea id="drillText" aria-label="Your sentence" maxlength="300" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Write here.">${said}</textarea>`}</section>`, next);
+    return writer('drill own', `${head}<section class="sheet-side">${wrote ? '' : inkTools('<button data-do="drillMode" data-n="type">With the keyboard</button>')}<div class="pad ruled" ${wrote ? 'data-fixed' : ''} data-sheet="${STRIP}" style="--rows:${STRIP[2]}"></div></section>`, next);
+  }
   const { q, bits, placed, how } = tried ??= { q: drillQuestion(p), bits: bitsOf(drillQuestion(p), p.seed + p.more.drill.from + got.length), placed: 0, how: p.more.drill.slips ? 'again' : '' };
   const over = ['right', 'told'].includes(how), n = got.length + !over, words = typeof q.tap === 'string';
   const says = how === 'right' ? 'Yes, that is right.' : how === 'told' ? 'Look at the right answer.' : how === 'again' ? `Not yet. ${q.hint}` : q.q;
@@ -425,6 +430,7 @@ function lookPanel(p) {
     ${fixes.length ? `<button class="go" data-do="look">${few ? 'Look again' : 'Look again'}</button>${help ? '' : '<button data-do="showMe">Show me</button>'}${again || help ? '<button data-do="leave">Leave it like this</button>' : ''}` : '<button class="go" data-do="forward">Go on</button>'}`;
 }
 if (typeof document !== 'undefined') document.addEventListener('input', e => {
+  if (e.target.id === 'drillText') { piece.more.drill.text = keepText(e.target.value).slice(0, 300); document.getElementById('drill-count').textContent = countText(piece.more.drill.text); enough(); save(); return; } // the warm-up sentence, typed
   if (e.target.id !== 'typed') return;
   moreOf(piece).text = keepText(e.target.value);
   document.getElementById('count').textContent = countText(piece.more.text);
@@ -533,7 +539,8 @@ const writingActions = {
     if (first && how === 'again') BACKUP.noteOwn('write', { ask: q.q, said: text(Number(n)), right: q.order ? q.order.join(' → ') : text(0), ...(typeof q.tap === 'string' && { among: q.tap.replaceAll('*', '') }) });
   },
   nextAsk() { tried = null; if (ownOpen(piece)) loadInk(); },
-  wrote() { nudge = noSentence(strokes); if (!nudge) piece.more.drill.own = true; },
+  drillMode({ n }) { if (n === 'type') piece.more.drill.mode = 'type'; else delete piece.more.drill.mode; nudge = false; },
+  wrote() { const d = piece.more.drill; if (d.mode === 'type') { nudge = wordsOf(d.text ?? '').length < 3; if (!nudge) d.own = true; return; } nudge = noSentence(strokes); if (!nudge) piece.more.drill.own = true; },
   warm() { piece.more.drill.done = true; strokes = []; },
   mode({ n }) { if (n) moreOf(piece).mode = n; else delete piece.more.mode; if (n === 'pen') showPage('page-0'); },
   look() {
