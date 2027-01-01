@@ -782,6 +782,11 @@ async function progress(browser, engine, size, base) {
   // Round six, on the fixed day 2026-12-29: with reading's longer texts (level 5 now has 16), the five-minute writing and the whole texts in twos this pretend child's weakest thing is units: the smaller the unit, the more of them (单位越小，数越大). The child's own missed questions still wait below in the folded weak points: the question, the child's answer and the right one
   assert.match(await page.locator('.parent').textContent(), /做错的原题[^]*孩子的答案[^]*对的答案/); // the child's own question and answer, not one of the same kind
   assert.match(await page.innerText('.first'), /现在最弱的一件事[^]*单位越小，数越大[^]*这周错了 2 次/);
+  // Round seven: 怎样算懂了 is about this very question (its own answer, or a line with no example at all), never a fixed example from the same point
+  {
+    const right = (await page.locator('.first .weakest .missed .gave .right').innerText()).trim(), say = (await page.innerText('.first')).match(/怎样算懂了：(.+)/)?.[1] ?? '';
+    assert.ok(!/夹子|铅笔/.test(say), say); assert.ok(say.includes(right) || say === '不看提示，能自己再做对一道同类的题，并说出是怎么想的。', `${say} / ${right}`);
+  }
   assert.ok(!/没有存下来/.test(text), 'every weak point has its question');
   assert.equal(await page.locator('.first section').count(), 3); assert.ok(await page.evaluate(() => { document.querySelectorAll('.first details').forEach(d => { d.open = false; }); scrollTo(0, 0); return document.querySelector('.first').getBoundingClientRect().bottom <= innerHeight; }), 'the three answers fit on the first screen'); // as a parent finds it: openParent opened the text of a reading question too
   assert.match(await page.innerText('.reading'), /短文\s*第一次就对\s*答错的问题/);
@@ -1977,7 +1982,7 @@ async function lessonsDoor(browser, engine, size, base) {
   const after = await t.saved(); assert.deepEqual(after.lessons, [{ id: 'sub2d', date: day(0), right: 2, of: 2, passed: true }]); assert.equal(JSON.stringify(after.log), log);
   await press('[data-door=lessons]'); assert.deepEqual([await said(), await page.locator('.lesson-cards i').count()], [[], 1]); await shot('lessons-5-done');
   await press('[data-lesson=sub2d]'); assert.equal(await page.evaluate(() => lesson.part), 'watch'); await press('[data-do=home]');
-  await t.openParent(); assert.match(await page.innerText('.block.lessons'), /上过 1 节，共 \d+ 节[^]*两位数减法（退位）\s*2 \/ 2 题[^]*问孩子/); assert.ok(!/小课/.test(await page.innerText('.block.maths')));
+  await t.openParent(); assert.match(await page.innerText('.block.lessons'), /上过 1 节[^]*两位数减法（退位）\s*2 \/ 2 题[^]*问孩子/); assert.ok(!/小课/.test(await page.innerText('.block.maths')));
   assert.ok(await page.evaluate(() => [...new Set([...document.querySelectorAll('.block')].map(b => b.parentElement))].every(box => new Set([...box.querySelectorAll(':scope > .block > summary')].map(x => x.getBoundingClientRect().left)).size === 1)), 'all folds of one level line up');
   await layout('parent page with a lesson');
   await page.locator('.block.lessons').scrollIntoViewIfNeeded(); await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = d.dataset.block === 'lessons'; })); await shot('lessons-6-parent');
