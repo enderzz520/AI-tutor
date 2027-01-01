@@ -28,7 +28,12 @@ const parentActions = {
 };
 // One question that went wrong, with what it asks in Chinese (parent-asks.js), what the child gave and what is right. topic: its knowledge point
 const gist = (m, topic) => { const { zh } = QUESTION_WORDS.of(topic, m.ask); return topic && zh ? `<p class="gist"><small>大意</small> ${safe(zh)}</p>` : ''; };
-const missed = (m, topic) => `<div class="missed"><p class="q" lang="en">${safe(m.ask)}</p>${gist(m, topic)}${m.sample ? '' : passage(m.ask)}${m.among ? `<p><small>选项</small> <span lang="en">${safe(m.among)}</span></p>` : ''}${m.pic ? `<div class="drawing">${m.pic}</div>` : m.drawn ? '<p><small>（这题有图，图没有放进备份。）</small></p>' : m.test ? '<p><small>（小考里的题。原题和图在下面「更多」的「小考」里看。）</small></p>' : ''}
+// The sentence in the text that proves the answer, and what it says in Chinese, for a grown-up who reads little English. A question to put things in order has none.
+const answerLine = ask => {
+  const title = /^《(.+?)》/.exec(ask)?.[1], text = title && typeof READING !== 'undefined' && READING.TEXTS.find(t => t.title === title), line = text && READING.lineOf(text.id, ask.replace(/^《.+?》/, ''));
+  return line ? `<p class="answer-line"><small>答案在哪一句</small> <span lang="en">${safe(line.s)}</span></p><p class="gist say-zh"><small>这一句的意思</small> ${safe(line.zh)}</p>` : '';
+};
+const missed = (m, topic) => `<div class="missed"><p class="q" lang="en">${safe(m.ask)}</p>${gist(m, topic)}${answerLine(m.ask)}${m.sample ? '' : passage(m.ask)}${m.among ? `<p><small>选项</small> <span lang="en">${safe(m.among)}</span></p>` : ''}${m.pic ? `<div class="drawing">${m.pic}</div>` : m.drawn ? '<p><small>（这题有图，图没有放进备份。）</small></p>' : m.test ? '<p><small>（小考里的题。原题和图在下面「更多」的「小考」里看。）</small></p>' : ''}
   <p class="gave">${m.sample ? '' : `<span><small>孩子的答案</small> ${m.saidPic ? `<span class="drawing small">${m.saidPic}</span>` : m.said ? `<b lang="en">${safe(m.said)}</b>` : '写在屏幕上的，没有存下来'}</span>`}<span><small>对的答案</small> ${m.rightPic ? `<span class="drawing small">${m.rightPic}</span>` : `<b class="right" lang="en">${safe(m.right)}</b>`}</span></p></div>`;
 // The short text that a question is about, so that the child can point to the sentence
 function passage(ask) {

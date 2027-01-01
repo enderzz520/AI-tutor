@@ -28,6 +28,9 @@ const READING = (() => {
   const MORE = typeof module !== 'undefined' ? require('./reading-more.js') : typeof READING_MORE === 'undefined' ? {} : READING_MORE;
   const data = (typeof module !== 'undefined' ? [...require('./reading-data.js'), ...require('./reading-data-2.js'), ...require('./reading-data-3.js'), ...require('./reading-data-4.js'), ...require('./reading-data-5.js'), ...require('./reading-data-6.js'), ...require('./reading-data-7.js'), ...require('./reading-data-8.js'), ...require('./reading-data-9.js')] : [...READING_TEXTS, ...(typeof READING_TEXTS_2 === 'undefined' ? [] : READING_TEXTS_2), ...(typeof READING_TEXTS_3 === 'undefined' ? [] : READING_TEXTS_3), ...(typeof READING_TEXTS_4 === 'undefined' ? [] : READING_TEXTS_4), ...(typeof READING_TEXTS_5 === 'undefined' ? [] : READING_TEXTS_5), ...(typeof READING_TEXTS_6 === 'undefined' ? [] : READING_TEXTS_6), ...(typeof READING_TEXTS_7 === 'undefined' ? [] : READING_TEXTS_7), ...(typeof READING_TEXTS_8 === 'undefined' ? [] : READING_TEXTS_8), ...(typeof READING_TEXTS_9 === 'undefined' ? [] : READING_TEXTS_9)]).map(t => MORE[t.id] ? { ...t, ask: [...t.ask, ...MORE[t.id]] } : t);
   const WORDS = typeof module !== 'undefined' ? require('./reading-words.js') : typeof READING_WORDS === 'undefined' ? {} : READING_WORDS;
+  const LINES = typeof module !== 'undefined' ? require('./reading-lines.js') : typeof READING_LINES === 'undefined' ? {} : READING_LINES;
+  // The sentence that proves the answer to one question, and what it says in Chinese, for the parent page. ask: the question without its title.
+  const lineOf = (id, ask) => { const n = source(id).ask.findIndex(q => q.ask === ask); return n < 0 ? null : LINES[id]?.[n] ?? null; };
   const METHODS = typeof module !== 'undefined' ? require('./reading-methods.js') : typeof READING_METHODS === 'undefined' ? {} : READING_METHODS;
   const { READING_NUDGES: NUDGES, READING_NUDGES_ANY: ANY, READING_LOOK: LOOK } = typeof module !== 'undefined' ? require('./reading-nudges.js') : typeof READING_NUDGES === 'undefined' ? { READING_NUDGES: {}, READING_NUDGES_ANY: { tap: {} }, READING_LOOK: {} } : { READING_NUDGES, READING_NUDGES_ANY, READING_LOOK };
   const exam = typeof module !== 'undefined' ? require('./reading-data-exam.js') : typeof READING_TEXTS_EXAM === 'undefined' ? [] : READING_TEXTS_EXAM;
@@ -251,7 +254,7 @@ const READING = (() => {
 
   // One kind, in the same shape as the kinds in the maths files. codes: the Australian Curriculum (version 9).
   const KINDS = [{ id: 'reading', name: '阅读', codes: ['AC9E2LY05', 'AC9E3LY05', 'AC9E2LY03', 'AC9E3LY03', 'AC9E2LE03', 'AC9E3LA10', 'AC9E2LA03', 'AC9E3LA04', 'AC9E3LE04', 'AC9E2LY01'], topics: [...new Set([...Object.values(TOPICS), ...data.flatMap(t => t.ask.map(q => q.topic).filter(Boolean))])], make }];
-  return { TEXTS, EXAM, SHORT, KINDS, make, ask, one, shortItem, like, sitting, meaning, right, places, turn, turns, hint, nudge, told, page, parts, sentences, toTeach, fit, pages, turnPage, lineAt, whole, WORDS, METHODS };
+  return { TEXTS, EXAM, SHORT, KINDS, make, ask, one, shortItem, like, sitting, meaning, right, places, turn, turns, hint, nudge, told, page, parts, sentences, toTeach, fit, pages, turnPage, lineAt, whole, WORDS, METHODS, lineOf };
 })();
 
 if (typeof module !== 'undefined') module.exports = READING;

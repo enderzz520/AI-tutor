@@ -146,6 +146,22 @@ test('hard words: 1 to 4 at levels 1 and 2, 3 to 5 at levels 3 and 4, each to be
   for (const t of READING.EXAM) assert.ok(!READING.page(t, true).includes('<dfn'), 'none in the monthly check');
 });
 
+test('for the parent page: every question has the one sentence that proves it, and what that sentence says in Chinese', () => {
+  const LINES = require('../reading-lines.js');
+  assert.deepEqual(Object.keys(LINES).sort(), READING.TEXTS.map(t => t.id).sort());
+  for (const t of READING.TEXTS) {
+    const all = READING.sentences(t), { ask } = DATA.find(d => d.id === t.id), list = LINES[t.id];
+    assert.equal(list.length, ask.length, t.id);
+    ask.forEach((q, n) => {
+      const line = list[n], proof = q.proof ? q.proof[0] : q.tap;
+      if (q.order) return assert.equal(line, null, t.id);
+      assert.ok(line && all.includes(line.s) && line.s.includes(proof), `${t.id} ${n}: the sentence`);
+      assert.equal(READING.lineOf(t.id, q.ask), line, `${t.id} ${n}: lineOf`);
+      assert.ok(/[\u4e00-\u9fff]{2,}/.test(line.zh) && !/[<>]/.test(line.zh) && line.zh.length < 120, `${t.id} ${n}: ${line.zh}`);
+    });
+  }
+});
+
 test('every text asks what a word means, 40 questions or more are to put in order, and the first level has two to find', () => {
   for (const { id, ask } of DATA) assert.ok(ask.some(q => q.kind === 'word'), id);
   const order = DATA.filter(t => !t.exam).flatMap(t => t.ask.filter(q => q.order).map(() => t.level));
