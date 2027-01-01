@@ -109,7 +109,8 @@ python3 tools/make-edge-audio.py --voice en-AU-WilliamNeural   # 换男声
 - 放不出来、5 秒没响或取不到文件 → `readBySystem(q, from)` 用 iPad 系统声音兜底，从出错的那一句接着念。
   原来的系统声音读法一行没改。
 - 阅读题和语言题的 **Hear it**（`english.js` 的 `HEAR_IT`，画在 `askView`、`languageView`、`typedView`、`textFixView`）：
-  只在点的时候放，不自己播。`app.js` 的 `askSaid(q)` 给出题面文字（阅读取 `readQuestion(q).text`，语言取 `q.text`），
+  只在点的时候放，不自己播。语言题只在还没作答那一步（`ask`）画这个按钮，写完字、改错、对完答案的几步不画（那几步页面上本来就没有题面，也不把书写框挤窄）；
+  阅读题的按钮一直在题面旁边。`app.js` 的 `askSaid(q)` 给出题面文字（阅读取 `readQuestion(q).text`，语言取 `q.text`），
   `readAsk(q)` 用 `ASK_CLIPS.idOf` 得到 `ask-<哈希>`，交给 `playClips([id])`；放不出来或取不到，用系统声音读
   `ASK_CLIPS.clean(text)`。`actions.hear()` 先走 `readAsk`，不是这两种题才回到原来的 `say`。`fetchClips()` 会提前取
   接下来几题的题面录音。检查脚本里的点击和核对见 `tools/browser-check.js` 的 `readingDay` 和 `languageDay`。
