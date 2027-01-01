@@ -60,6 +60,28 @@ const ART = {
       + p('M-20 4q-44-26-60 10q36 12 62 4Z', '#7f8b96', INK, 3.5) + p('M-4 18q-10 34 8 44', 'none', '#7f8b96', 6)
       + stroke('M20 26l2 10', '#d9343a', 3) + box(14, 34, 12, 16, '#e8c34a', INK, 2, 2))
     + range(3, i => stroke(`M90 ${190 + i * 20}q30-10 60 0`, '#e9f3d9', 3))),
+  barcode: scene('', '#f2f6f8',
+    box(40, 60, 340, 180, '#fffdf8', INK, 4, 3)
+    + [0, 14, 22, 42, 50, 78, 86, 100, 120, 130, 156, 164, 190, 200, 224, 234, 262, 274, 296, 302].map((x, i) => box(64 + x, 82, [10, 5, 14, 6, 9, 4][i % 6], 100, INK, INK, 0, 0)).join('')
+    + words(210, 216, '9 300123 456789', 24)
+    + stroke('M0 132L190 132', '#d9343a', 4) + p('M176 118H226L216 132H186Z', '#3b4350', INK, 3) + stroke('M226 132L350 132', '#ff4a3a', 3)
+    + c(350, 132, 30, '#ffe08a33') + box(40, 60, 340, 180, 'none', INK, 4, 3)
+    + box(420, 60, 140, 140, '#fffdf8', INK, 4, 3) + range(49, i => { const r = Math.floor(i / 7), k = i % 7; return (r * 7 + k * 3) % 4 === 0 ? box(432 + k * 18, 72 + r * 18, 14, 14, INK, INK, 0, 0) : ''; })
+    + words(490, 236, 'QR code', 18) + words(118, 42, 'barcode', 20)),
+  honey: scene('', '#fdeeb5',
+    box(0, 236, 600, 64, '#d5a56b', '#8f5a2c', 0, 3)
+    + p('M190 96Q176 110 176 130V238Q176 260 198 260H340Q362 260 362 238V130Q362 110 348 96Z', '#e0a11b', INK, 5)
+    + box(182, 60, 172, 40, '#fffdf8', INK, 8, 4) + range(8, i => stroke(`M${198 + i * 20} 68v24`, '#c98d3e', 4))
+    + box(204, 130, 132, 96, '#fffdf8', INK, 3, 3) + words(270, 170, '17%', 30) + words(270, 200, 'water', 18)
+    + c(470, 130, 46, '#d9a520', INK, 5) + [0, 60, 120].map((d, i) => range(6, k => c(470, 130, 40 - k * 5, 'none', '#b8861a', 3))).join('')
+    + at(420, 84, c(0, 0, 12, '#3b2f2a', INK, 2) + c(-9, -7, 7, '#f2ede2', '#fffdf8', 1.5) + c(9, -7, 7, '#f2ede2', '#fffdf8', 1.5) + stroke('M-10-16q4-8 0-12M8-16q4-8 0-12', INK, 2.5) + stroke('M0 12v10M-8 14l-6 8M8 14l6 8', INK, 2))),
+  tunnel: scene('', '#d9e6ef',
+    ground(250, '#b7bec7') + c(170, 172, 112, '#8f9aa6', INK, 6) + c(170, 172, 86, '#26323c', INK, 4)
+    + box(84, 146, 190, 52, '#c9554a', INK, 4, 4) + range(4, i => box(96 + i * 42, 154, 30, 22, '#ffe9a8', INK, 2, 2)) + box(228, 154, 26, 40, '#ffe9a8', INK, 2, 2)
+    + c(112, 214, 12, '#3b4350', INK, 3) + c(262, 214, 12, '#3b4350', INK, 3)
+    + box(360, 40, 216, 190, '#fffdf8', INK, 4, 4) + words(468, 74, 'Year', 20) + words(468, 106, '1863', 22) + words(468, 140, '1890', 22) + words(468, 174, '1933', 22)
+    + stroke('M380 84H556M380 116H556M380 150H556M380 184H556', '#8a97a6', 2)
+    + range(8, i => c(70 + i * 40, 250, 4, '#7f8b96'))),
 };
 for (const [id, art] of Object.entries(ART)) fs.writeFileSync(path.join(__dirname, `../art/read-${id}.svg`), art.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(' role="img" aria-label=""', ''));
 console.log(`${Object.keys(ART).length} drawings`);

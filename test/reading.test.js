@@ -20,7 +20,7 @@ const KINDS = ['find', 'infer', 'order', 'feel', 'word', 'main', 'struct', 'craf
 
 // Twelve more than the 151 before (reading-data-9.js): twelve texts of level 3, 230 to 280 words
 test('a hundred and sixty-three texts: 33, 30, 47, 47 and 6 for the levels, with the right number of words', () => {
-  assert.deepEqual([1, 2, 3, 4, 5].map(l => READING.TEXTS.filter(t => t.level === l).length), [33, 30, 47, 47, 12]);
+  assert.deepEqual([1, 2, 3, 4, 5].map(l => READING.TEXTS.filter(t => t.level === l).length), [33, 30, 47, 47, 15]);
   const LIMITS = { 1: [60, 100], 2: [100, 180], 3: [180, 280], 4: [280, 380], 5: [280, 350] };
   for (const t of ALL) { const n = words(t), [lo, hi] = LIMITS[t.level]; assert.ok(n >= lo && n <= hi, `${t.id}: ${n} words`); }
   for (const type of ['story', 'facts', 'recipe', 'poster', 'letter', 'diary', 'notice', 'news', 'poem', 'program', 'signs', 'opinion', 'cycle', 'two', 'tale', 'interview']) assert.ok(READING.TEXTS.some(t => t.type === type), type);
@@ -82,7 +82,7 @@ test('make() gives a text of the level, its questions together, and the right ch
     seen.add(q.passage.id);
     for (const x of [q, ...q.then]) { assert.equal(x.passage, q.passage); assert.ok(READING.KINDS[0].topics.includes(x.topic)); if (x.choices) places[x.answer]++; }
   }
-  assert.equal(seen.size, 169);
+  assert.equal(seen.size, 172);
   assert.ok(READING.EXAM.every(t => !seen.has(t.id)), 'the texts for the monthly check stay out');
   for (const n of places) assert.ok(n / places.reduce((a, b) => a + b) > .2);
   assert.deepEqual(READING.make(seeded(5), 2), READING.make(seeded(5), 2));
@@ -99,7 +99,7 @@ test('the page shows every sentence once, in order', () => {
 // The six sets for the monthly check are equally hard: at each level the same type of text, the same questions in the same order, and nearly the same number of words.
 test('monthly check: six sets that match, one text for each level, and none of them in the practice', () => {
   assert.deepEqual(EXAM.map(t => [t.exam, t.level]), [1, 2, 3, 4, 5, 6].flatMap(set => [1, 2, 3].map(level => [set, level])));
-  assert.equal(new Set([...DATA].map(t => t.id)).size, 187);
+  assert.equal(new Set([...DATA].map(t => t.id)).size, 190);
   assert.ok(EXAM.every(t => !(t.id in TEXTS)));
   for (const level of [1, 2, 3]) {
     const six = EXAM.filter(t => t.level === level), plan = t => [t.type, t.ask.map(q => [q.kind, q.topic, q.tap ? 'tap' : q.order ? 'order' : 'choose'])];
@@ -112,7 +112,7 @@ test('monthly check: six sets that match, one text for each level, and none of t
 
 test('the drawings that are files: each one is there, says what it shows, and waits until it is needed', () => {
   const root = path.join(__dirname, '..'), files = ALL.filter(t => t.picture.startsWith('<img'));
-  assert.equal(files.length, 163);
+  assert.equal(files.length, 166);
   for (const { id, picture, alt } of files) {
     assert.ok(alt.length > 20 && picture.includes(`src="art/read-${id}.svg" alt="${alt}"`) && picture.includes('loading="lazy"'), id);
     assert.ok(fs.readFileSync(path.join(root, `art/read-${id}.svg`), 'utf8').startsWith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300"'), id);

@@ -315,7 +315,7 @@ test('a child who has read the 61 texts from before gets the new ones of the lev
 test('the hard texts of level 5: only for a child who reads level 4 well, every second new text, and never a step down', () => {
   const hard = Object.keys(T.TEXTS).filter(id => T.TEXTS[id][0] === 5), other = Object.keys(T.TEXTS).filter(id => T.TEXTS[id][0] < 5);
   const next = (level, recent, read) => { const s = C.newState(); Object.assign(s.reading, { level, recent }); for (const id of read) s.reading.texts[id] = { date: '2027-01-01', right: 7, of: 7, missed: [] }; C.startSession(s, START, seeded(read.length), 'reading'); return s; };
-  assert.equal(hard.length, 12);
+  assert.equal(hard.length, 15);
   for (const [level, recent] of [[1, [2, 2]], [3, [2, 2, 1]], [4, []], [4, [2, 2]], [4, [2, 2, 1, 1]], [4, [2, 1, 0, 2]]]) for (const n of [40, 41, other.length]) assert.ok(!hard.includes(next(level, recent, other.slice(0, n)).reading.now.id), `${level} ${recent} ${n}`);
   for (const recent of [[2, 2, 2], [2, 1, 2, 2], [2, 2, 2, 0]]) for (const n of [40, 41, 42, 43]) assert.equal(hard.includes(next(4, recent, other.slice(0, n)).reading.now.id), n % 2 === 1, `${recent} ${n}`);
   for (const n of [0, 1, 5]) assert.equal(next(4, [2, 2, 2], [...other, ...hard.filter((_, i) => i !== n)]).reading.now.id, hard[n], 'the last one that is left');
