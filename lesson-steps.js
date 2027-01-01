@@ -68,7 +68,49 @@ function stepsNext(lesson, l) {
   else Object.assign(l, { part: 'end', say: l.aloneTold >= 2 ? `${lesson.key}-end-soon` : `${lesson.key}-end` });
 }
 
-if (typeof module !== 'undefined') module.exports = { newSteps, questionOf, stepOf, stepsCheck, stepsNext };
+// ---------- Two steps for the hands ----------
+// Put things where they belong. chips: what can be dragged, as html; two that look the same can change places. slots: [[name, what stands over it]…].
+// want: { [slot]: [chips…] }, or ok(on) when there are more ways. slip(chip, slot): the line for a chip in the wrong place. solve only needs want.
+// line(box): when the places are not a row of boxes but, for example, the gaps in a sentence. box(slot): the place itself
+// one: only one thing fits in a place, and what lay there goes back. tall: long sentences, one under the other. need: how many must lie somewhere before Check
+// It works with a drag, and with a tap on the thing and then on the place. work.on: { [number of the chip]: slot }
+const placeStep = ({ say, chips, slots, want, ok, slip, other, note, line, tall, one = true, need = one ? Object.values(want).flat().length : 1, ...more }) => {
+  const inside = (on, slot) => chips.map((c, i) => i).filter(i => on[i] === slot), same = (a, b) => a.length === b.length && [...a].sort().every((x, i) => x === [...b].sort()[i]);
+  const good = on => ok ? ok(on) : slots.every(([s]) => same(inside(on, s).map(i => chips[i]), want[s] ?? []));
+  const chip = (work, i) => `<button class="put-chip ${work.held === String(i) ? 'held' : ''}" data-take="${i}">${chips[i]}</button>`;
+  return {
+    say, hand: true, places: { chips, slots, want }, ok: work => good(work.on), empty: work => Object.keys(work.on).length < need,
+    solve(work) { const free = chips.map((_, i) => i); work.on = {}; work.held = null; for (const [s] of slots) for (const c of want[s] ?? []) { const i = free.find(i => chips[i] === c); free.splice(free.indexOf(i), 1); work.on[i] = s; } },
+    after(work) { work.on = {}; work.held = null; },
+    wrong(work) { for (const [i, s] of Object.entries(work.on)) if (!(want[s] ?? []).includes(chips[i])) return slip?.(chips[i], s) ?? other; return other; },
+    drop(work, take, drop) { if (one) for (const i of inside(work.on, drop)) delete work.on[i]; if (drop === 'tray') delete work.on[take]; else work.on[take] = drop; work.held = null; },
+    tap(work, { take, drop }) {
+      if (take !== undefined && take in work.on) { if (work.held === null) delete work.on[take]; else this.drop(work, work.held, work.on[take]); }
+      else if (take !== undefined) work.held = work.held === take ? null : take;
+      else if (work.held !== null) this.drop(work, work.held, drop);
+    },
+    note: work => note ?? (work.held === null ? 'Drag it, or tap it first.' : 'Now tap where it goes.'),
+    table(work, done) {
+      const box = s => `<span class="put-box ${inside(work.on, s).length ? 'full' : ''}" data-drop="${s}" role="button" tabindex="0">${inside(work.on, s).map(i => done ? `<span class="put-chip">${chips[i]}</span>` : chip(work, i)).join('')}</span>`;
+      return line ? line(box) : `<div class="put-row ${tall ? 'tall' : ''}">${slots.map(([s, name]) => `<div class="put-place">${name ? `<b>${name}</b>` : ''}${box(s)}</div>`).join('')}</div>`;
+    },
+    tray: work => `<div class="put-tray ${tall ? 'tall' : ''}" data-drop="tray">${chips.map((_, i) => i in work.on ? '' : chip(work, i)).join('')}</div>`, ...more,
+  };
+};
+// Colour boxes in a field, with one slide: from the corner to the last box. rows, cols: how big the field is. want: [rows, cols]. up: from the bottom, like the bar of a graph
+// wrong(r, c): the line. field: how it looks, a class name. side: what stands next to every row, from the top. work.r, work.c: what is coloured
+const paintStep = ({ say, rows, cols, want: [r, c], wrong, field = '', up = false, side = null, note, ...more }) => ({
+  say, hand: true, paints: { rows, cols, want: [r, c], up }, ok: work => work.r === r && work.c === c, solve: work => Object.assign(work, { r, c }), empty: work => !work.r, after: work => Object.assign(work, { r: 0, c: 0 }), wrong: work => wrong(work.r, work.c),
+  cell(work, name) { [work.r, work.c] = name.split(',').map(Number); },
+  isOn: (work, name) => { const [y, x] = name.split(',').map(Number); return y <= work.r && x <= work.c; },
+  note: () => note ?? 'Slide from the corner to the last box.',
+  table(work, done) {
+    const ys = [...Array(rows).keys()].map(y => up ? rows - y : y + 1);
+    return `<div class="paint ${field}">${ys.map((y, i) => `<div>${side ? `<b>${side[i]}</b>` : ''}${[...Array(cols).keys()].map(x => `${y},${x + 1}`).map(name => done ? `<i class="${this.isOn(work, name) ? 'on' : ''}"></i>` : `<button data-cell="${name}" class="${this.isOn(work, name) ? 'on' : ''}" aria-label="${name.replace(',', ' and ')}"></button>`).join('')}</div>`).join('')}</div>`;
+  }, ...more,
+});
+
+if (typeof module !== 'undefined') module.exports = { newSteps, questionOf, stepOf, stepsCheck, stepsNext, placeStep, paintStep };
 
 // ---------- On the screen ----------
 // More of a lesson, for the screen only:
@@ -76,6 +118,7 @@ if (typeof module !== 'undefined') module.exports = { newSteps, questionOf, step
 //   stage(l, step) what is on the table. step.sum and step.unit stand before and after the number to write
 //   step.tray(work), step.note(work), step.empty(work)   what lies next to the table, what to do with it, and whether nothing was done yet
 //   step.tap(work, { take, drop }), step.drop(work, take, drop)   something was tapped, or dragged to a place. data-take: can be dragged. data-drop: a place
+//   step.table(work, done)   what the hands work on, when it is not next to the table (placeStep, paintStep)
 //   step.cell(work, name, first), step.isOn(work, name)           a finger went over [data-cell]. first: it came down there
 //   step.picture(l) for a question done alone, step.noPad (no box to draw in), step.explain       lines that say how it is done
 //   write(number or typed text), keys()   when a number is not just digits. wrote(number): how to say what the child chose

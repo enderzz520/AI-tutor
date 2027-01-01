@@ -204,12 +204,12 @@ const BIGTAKE = (() => {
     const x = digitsOf(p.a), y = digitsOf(p.b), ones = x[2] < y[2], zero = ones && !x[1], low = x[1] - (ones ? 1 : 0), hundred = low < y[1]; // low: tens left after one was opened
     return { x, y, ones, zero, hundred, topOnes: x[2] + (ones ? 10 : 0), topTens: low + (hundred ? 10 : 0), topHundreds: x[0] - (hundred ? 1 : 0), all: p.a - p.b };
   };
-  const table = (p, upTo, glow, open = true) => { const s = parts(p), d = digitsOf(s.all); return sumTable(p.a, p.b, '−', { top: open ? [s.hundred && (s.zero || upTo > 1) ? s.topHundreds : null, s.zero || s.ones && !(s.hundred && upTo > 1) ? (s.zero ? 9 : s.x[1] - 1) : s.hundred && upTo > 1 ? s.topTens : null, s.ones ? s.topOnes : null] : [], out: open ? [...(s.hundred && (s.zero || upTo > 1) ? [0] : []), ...(s.ones || s.hundred && upTo > 1 ? [1] : []), ...(s.ones ? [2] : [])] : [], result: [upTo > 2 ? d[0] : null, upTo > 1 ? d[1] : null, upTo > 0 ? d[2] : null], glow }); };
+  const table = (p, upTo, glow, open = true) => { const s = parts(p), d = digitsOf(s.all); return sumTable(p.a, p.b, '−', { top: open ? [s.hundred && (s.zero || upTo > 0) ? s.topHundreds : null, s.zero || s.ones && !s.hundred ? (s.zero ? 9 : s.x[1] - 1) : s.hundred && upTo > 0 ? s.topTens : null, s.ones ? s.topOnes : null] : [], out: open ? [...(s.hundred && (s.zero || upTo > 0) ? [0] : []), ...(s.ones || s.hundred && upTo > 0 ? [1] : []), ...(s.ones ? [2] : [])] : [], result: [upTo > 2 ? d[0] : null, upTo > 1 ? d[1] : null, upTo > 0 ? d[2] : null], glow }); };
   const turned = p => Number(digitsOf(p.a).map((d, i) => Math.abs(d - digitsOf(p.b)[i])).join(''));
   const whole = (p, s) => [[turned(p), 'bigtake-err-turned'], ...(s.ones ? [[s.all + (s.zero ? 100 : 10), s.zero ? 'bigtake-err-old-hundred' : 'bigtake-err-old-ten']] : []), ...(s.hundred ? [[s.all + 100, 'bigtake-err-old-hundred']] : []), [p.a + p.b, 'bigtake-err-added'], [s.all + 1, 'bigtake-err-close'], [s.all - 1, 'bigtake-err-close'], [s.all + 10, 'bigtake-err-close']];
   const ALL = { help: 'bigtake-help-all', told: 'bigtake-told-all' }, YESNO = [['yes', 'Yes'], ['no', 'No']];
   const onesStep = (p, s) => write('bigtake-step-ones', s.topOnes - s.y[2], [[s.y[2] - s.x[2], 'bigtake-err-turned'], [s.topOnes, 'bigtake-err-not-yet']], 'bigtake-err-count', { sum: `${s.topOnes} − ${s.y[2]} = `, help: 'bigtake-help-count', told: 'bigtake-told-ones', look: (help, done) => table(p, done ? 1 : 0, 2) });
-  const allStep = (p, s) => write('bigtake-step-all', s.all, whole(p, s), 'bigtake-err-all', { ...ALL, look: (help, done) => table(p, done ? 3 : help ? 2 : 1, done ? -1 : 1) });
+  const allStep = (p, s) => write('bigtake-step-all', s.all, whole(p, s), 'bigtake-err-all', { ...ALL, look: (help, done) => table(p, done ? 3 : 2, done ? -1 : 0) });
   const enough = p => choose('bigtake-step-enough', YESNO, 'no', [], 'bigtake-err-enough', { help: 'bigtake-help-enough', told: 'bigtake-told-enough', look: () => table(p, 0, 2, false) });
   const easy = p => { const s = parts(p); return [enough(p), onesStep(p, s), write('bigtake-step-tens', s.topTens - s.y[1], [[s.topTens - s.y[1] + 1, 'bigtake-err-old-ten']], 'bigtake-err-count', { sum: 'Tens: ', help: 'bigtake-help-tens', told: 'bigtake-told-tens', look: (help, done) => table(p, done ? 2 : 1, 1) }), allStep(p, s)]; };
   const zero = p => { const s = parts(p); return [choose('bigtake-step-where', [['tens', 'the tens'], ['hundreds', 'the hundreds']], 'hundreds', [['tens', 'bigtake-err-no-tens']], 'bigtake-err-no-tens', { help: 'bigtake-help-where', told: 'bigtake-told-where', look: () => table(p, 0, 1, false) }), onesStep(p, s), write('bigtake-step-nine', 9 - s.y[1], [[10 - s.y[1], 'bigtake-err-ten-gone'], [s.y[1], 'bigtake-err-turned']], 'bigtake-err-count', { sum: 'Tens: ', help: 'bigtake-help-tens', told: 'bigtake-told-nine', look: (help, done) => table(p, done ? 2 : 1, 1) }), allStep(p, s)]; };
@@ -251,7 +251,7 @@ const BIGTAKE = (() => {
       'err-old-hundred': 'One hundred was opened, so there is one hundred less at the top.',
       'err-added': 'You added. The sign says take away.',
       'err-close': 'You are very close. Check every place again.',
-      'err-all': 'Go one place at a time, and look at the small numbers at the top.',
+      'err-all': 'Go one place at a time. Start with the ones.',
       'help-all': 'Look at the small numbers at the top. They show what is left after we opened something.',
       'told-all': 'Here is the whole answer, one place at a time.',
       'alone': 'Now try one by yourself. *Look at the ones first. *Are there enough?',
@@ -336,7 +336,7 @@ const COMPARE = (() => {
 })();
 
 const PARTS = (() => {
-  const { P, pick, int, write, choose, alone, draw, eq, lesson, text } = KIT;
+  const { P, pick, int, write, choose, paint, alone, draw, eq, lesson, text } = KIT;
   const ON = '#f5a35c', OFF = '#fffdf8', INK = '#1d2f3f', NAMES = { 2: 'halves', 3: 'thirds', 4: 'quarters', 5: 'fifths', 6: 'sixths', 8: 'eighths' };
   // A pizza in n parts, k of them coloured. at: other places for the cuts, from 0 to 1
   const pie = (n, k, at = [...Array(n).keys()].map(i => i / n), r = 88) => { const spot = f => [100 + r * Math.sin(f * 2 * Math.PI), 100 - r * Math.cos(f * 2 * Math.PI)].map(v => v.toFixed(1)); return P.pic(200, 200, at.map((f, i) => { const g = at[i + 1] ?? 1; return `<path class="part" d="M100 100L${spot(f)}A${r} ${r} 0 ${g - f > .5 ? 1 : 0} 1 ${spot(g)}Z" fill="${i < k ? ON : OFF}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`; }).join('')); };
@@ -346,6 +346,7 @@ const PARTS = (() => {
   const bottom = p => write('parts-step-bottom', p.n, [[p.n - p.k, 'parts-err-white'], [p.k, 'parts-err-coloured']], 'parts-err-count', { ...BOTTOM, sum: 'Bottom number: ', look: (help, done) => show(p) + (done ? frac('?', p.n) : frac('?', '?')) });
   const top = p => write('parts-step-top', p.k, [[p.n, 'parts-err-all'], [p.n - p.k, 'parts-err-white-top']], 'parts-err-count-top', { ...TOP, sum: 'Top number: ', look: (help, done) => show(p) + frac(done ? p.k : '?', p.n) });
   const equal = p => choose('parts-step-equal', shuffled(pizza(p.n), pizza(p.n, p.cuts), p.first), p.first ? 'a' : 'b', [], 'parts-err-equal', { help: 'parts-help-equal', told: 'parts-told-equal', look: () => '' });
+  const colour = p => paint('parts-step-colour', { rows: 1, cols: p.n, want: [1, p.k], field: 'strip' }, (r, c) => c === p.n ? 'parts-err-colour-all' : 'parts-err-colour', { help: 'parts-help-colour', told: 'parts-told-colour', note: 'Slide along the cake.', look: () => `<p class="kit-big">${frac(p.k, p.n)}</p>` });
   const pizza = (n, cuts) => P.svg(pie(n, 0, cuts), 'A pizza in four parts');
   const shuffled = (even, uneven, first) => [['a', first ? even : uneven], ['b', first ? uneven : even]];
   const biggest = p => choose('parts-step-bigger', [['a', frac(1, p.a)], ['b', frac(1, p.b)]], p.a < p.b ? 'a' : 'b', [], 'parts-err-bigger', { help: 'parts-help-bigger', told: 'parts-told-bigger', look: help => help ? draw(bar(p.a, 1), 'One part of the first bar') + draw(bar(p.b, 1), 'One part of the second bar') : `<p class="kit-big">${frac(1, p.a)} or ${frac(1, p.b)}</p>` });
@@ -368,6 +369,11 @@ const PARTS = (() => {
       'err-equal': 'Look at the parts. Would you be happy with any one of them?',
       'help-equal': 'Look for the picture where every part is just as big as the next one.',
       'told-equal': 'Here all the parts are the same size.',
+      'step-colour': 'This long cake has equal parts. *Colour this much of it.',
+      'err-colour': 'Look at the top number again. It says how many parts to colour.',
+      'err-colour-all': 'That is the whole cake. Look at the top number again.',
+      'help-colour': 'The top number says how many parts to colour. Count them as you go.',
+      'told-colour': 'Now it is the same as the top number.',
       'step-bottom': '*How many equal parts are there altogether? That is the bottom number.',
       'err-white': 'Those are the white parts. Count the coloured ones as well.',
       'err-coloured': 'Those are the coloured parts. For the bottom number, count all of them.',
@@ -400,7 +406,7 @@ const PARTS = (() => {
       const n = shuffleWith([3, 5, 6, 8], rng), of = (n, round) => ({ n, k: int(rng, n === 3 ? 2 : 2, n - 1), round }), cuts = pick(rng, [[0, .12, .5, .62], [0, .35, .45, .8], [0, .2, .3, .6]]);
       const c = { n: 4, k: pick(rng, [1, 3]), round: true, cuts, first: rng() < .5 }, fit = q => q.k * 2 === q.n ? { ...q, k: q.k + 1 } : q;
       return {
-        together: [{ ...c, title: 'Equal parts', steps: p => [equal(p)] }, { ...fit(of(n[0], rng() < .5)), title: 'How much is coloured?', steps: p => [bottom(p), top(p)] }, { a: pick(rng, [2, 3, 4]), b: pick(rng, [5, 6, 8]), title: 'One piece of the cake', steps: p => [biggest(p)] }].map((p, i) => i === 2 && rng() < .5 ? { ...p, a: p.b, b: p.a } : p),
+        together: [{ ...c, title: 'Equal parts', steps: p => [equal(p), colour(p)] }, { ...fit(of(n[0], rng() < .5)), title: 'How much is coloured?', steps: p => [bottom(p), top(p)] }, { a: pick(rng, [2, 3, 4]), b: pick(rng, [5, 6, 8]), title: 'One piece of the cake', steps: p => [biggest(p)] }].map((p, i) => i === 2 && rng() < .5 ? { ...p, a: p.b, b: p.a } : p),
         alone: [mine('parts-alone', fit(of(n[1], true)), 'bottom'), mine('parts-alone-next', fit(of(n[2], false)), 'top'), mine('parts-alone-last', fit(of(n[3], false)), 'left')],
       };
     },

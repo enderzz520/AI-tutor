@@ -117,7 +117,7 @@ test('a hint that is shown in part says itself which sentence tells the child wh
   const shown = (id, most = 2) => { const line = LESSONS.find(l => l.lines[id]).lines[id], parts = FEEDBACK.sentences(line); return FEEDBACK.keepToDo(parts.length, most, SAYS_TO_DO[id]).map(i => parts[i]).join(' '); };
   assert.equal(shown('en-stop-help-where'), 'Read it aloud. Where does your voice stop?');
   assert.equal(shown('place-err-squares'), 'Look only at the big blue squares. Count in hundreds.');
-  assert.equal(shown('en-main-step-odd', 1), 'One sentence does not belong here.');
+  assert.equal(shown('en-main-step-odd', 1), 'Drag it out.');
 });
 
 test('the ten newest lessons: a card for the point, “For you” on their tab, and Today begins with one on the day after the second mistake', () => {

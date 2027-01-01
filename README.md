@@ -116,7 +116,7 @@ Listen and write 里先选一样：写词、听故事、Read aloud、Read words�
 - `exam.html`、`exam-page.js`、`exam.css`：考试的页面，从首页的卡片进。加 `?sample` 是给大人看样子的，记录单独存
 - `exam-book.js`、`exam-home.css`：小考什么时候来、错的题怎么进练习、首页的卡片、家长页的「小考」
 - `lessons.js`：Lessons 门：卡片页、各节小课共用的界面、什么时候显示「This one can help you.」。加一节课：写一个文件，里面用 `registerLesson` 登记一条，再在 `index.html` 里载入。要填什么写在文件开头
-- `lesson-kit.js`、`lesson-maths.js`、`lesson-maths-2.js`、`lesson-maths-3.js`：十九节数学小课（看钟、数列、三位数加减、比大小、分数、图形的边和角、周长、推口诀、应用题、图表、过了多久；用不到的数、除法的意思、加减相反、天平、量杯、估算、日历）和共用的写法。大纲在 [docs/lessons.md](docs/lessons.md)，还没录音的句子在 [docs/lesson-lines.md](docs/lesson-lines.md)
+- `lesson-kit.js`、`lesson-maths.js`、`lesson-maths-2.js`、`lesson-maths-3.js`、`lesson-maths-4.js`：二十三节数学小课（看钟、数列、三位数加减、比大小、分数、图形的边和角、周长、推口诀、应用题、图表、过了多久；用不到的数、除法的意思、加减相反、天平、量杯、估算、日历；单位、有余数的除法、倒着算开始时间、等号）和共用的写法。大纲在 [docs/lessons.md](docs/lessons.md)，还没录音的句子在 [docs/lesson-lines.md](docs/lesson-lines.md)
 - `maths-forms.js`、`maths-forms.css`：四种新答法：选几张卡片、排顺序、填表、找出错的那一步。`maths-again.js`：答错后「Try it with new numbers」，同一道题换新数字再做一次
 - `lesson.js`、`lesson-bar.js`、`lesson-share.js`：三节小课「两位数减法（退位）」「两步应用题画图」「一堆东西的几分之一」，各自包括老师说的每一句话、规则和界面。`lesson-common.js` 是编故事用的名字，`lessons.css` 是除第一节外的样式
 - `lesson-steps.js`、`lesson-place.js`、`lesson-times.js`、`lesson-pay.js`：后加的三节小课「位值：百、十、一」「乘法是什么」「付钱和找零」。怎么一步一步走、错了怎么办、怎么拖和点都在 `lesson-steps.js`，后三个文件只写自己的话、步骤和图。大纲见 [docs/lessons.md](docs/lessons.md)
