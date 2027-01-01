@@ -2,6 +2,51 @@
 // In the first list the words come after what they mean. In the second list are words made of two words.
 const LANGUAGE_GLOSS = {};
 `
+means every time :: always
+means talked in a cross way :: argued
+means without shoes :: barefoot
+means lovely to look at :: beautiful
+means that the skin is blue from a knock :: bruised
+is what a fire does :: burn
+means turn from red to blue, for example :: change colour
+are the children of your aunt or uncle :: cousins
+means full of people :: crowded
+is about how good it tastes :: delicious
+means that the water was taken out of it :: dried
+means put your head down fast :: duck
+is about being old :: elderly
+is a person who grows food or keeps animals :: farmer
+means put under water :: flooded
+means from another country :: foreign
+means that you often do not remember things :: forgetful
+means covered in soft hair :: furry
+are very big people in stories :: giants
+means that the law lets you do it :: legal
+means make it whole again :: mend
+means with too much on it :: overloaded
+is an animal that lives with people :: pet
+is how much you pay :: price
+means took it out with force :: pulled out
+is a colour, too :: purple
+is about wet weather :: rainy
+is the big, salty water :: sea
+means out of the sun :: shady
+means move quickly from side to side :: shake
+means not able to see far :: short-sighted
+means say it very loudly :: shout
+means that there is no sound :: silence
+means so smooth that you may fall :: slippery
+is about your nose :: smell
+is how fast it goes :: speed
+means hot in your mouth, like chilli :: spicy
+is how strong you are :: strength
+means glad about what somebody did :: thankful
+means on this day :: today
+means teach it to do something :: train
+means that you cannot do it :: unable
+is what you do in a job :: work
+means put down with a pen :: written
+means not right :: wrong
 is a colour :: blue | brown | green | grey | orange | pink | red | white | golden | bright green
 is about colours :: colourful | changed colour | got darker | painted blue | painted green | painted red | turned brown | written in red
 is about age :: old | oldest | young | newly built | brand-new

@@ -129,17 +129,17 @@ const LANGUAGE_TYPE = (() => {
     return typed({ ...rest, sentence: parts, choices: [{ text: right }, { text: wrong, slip: x.steps[0] }], answer: 0 }, code === 'h' ? 'The underlined word sounds right, but it is the wrong word. Type the right one.' : 'The underlined word is wrong. Type it the right way.');
   }
   const isWord = x => !(x.type || x.write || x.fix || x.tap || !/___|\*/.test(x.sentence));
-  const own = x => isWord(x) && TYPED[x.name]?.(x, Math.random) || null;
-  function written(x) {
+  const own = (x, rng = Math.random) => isWord(x) && TYPED[x.name]?.(x, rng) || null;
+  function written(x, rng) {
     if (x.name === 'spot' && !x.type) return wrongPart(x);
     if (isWord(x) && x.choices.some(c => c.text === '(nothing)')) return typed(x, 'Type “a” or “an”.');
     const text = isWord(x) && among(x, x.text.replace(/^Which (word|mark|one) (fits|goes)[^?]*\?$|\?$/, '').trim() && `${x.text} Type the one that fits`);
-    return own(x) ?? (text ? typed(x, text) : null);
+    return own(x, rng) ?? (text ? typed(x, text) : null);
   }
   // Two of them, or three when there are four questions or more. First those that name no words to choose from
-  function writeSome(items) {
+  function writeSome(items, rng = Math.random) {
     const mine = items.filter(i => i.kind === 'language' && !i.example), wanted = mine.length > 3 ? 3 : 2;
-    for (const change of [own, written]) for (const i of mine) { if (mine.filter(x => x.type || x.write).length >= wanted) return; const now = change(i); if (now) Object.assign(i, now); }
+    for (const change of [own, written]) for (const i of mine) { if (mine.filter(x => x.type || x.write).length >= wanted) return; const now = change(i, rng); if (now) Object.assign(i, now); }
   }
 
   // ---------- The rule for a word ----------
@@ -210,7 +210,7 @@ const LANGUAGE_TYPE = (() => {
     const given = (rng, level) => PASSAGE[id] && level >= 3 && rng() < .5 ? PASSAGE[id](rng, level) : /^spfi/.test(id) ? closer(make(rng, level)) : fillSlips(id, make(rng, level));
     kind.make = (rng, wanted) => {
       const level = Math.min(wanted, top);
-      if (TYPED[id] && rng() < (level >= 3 && HALF.has(id) ? .5 : 1 / 3)) {
+      if (TYPED[id] && !(id === 'end' && level === 1) && rng() < (level >= 3 && HALF.has(id) ? .5 : 1 / 3)) {
         if (id === 'end' && level >= 3) return mark(rng, level);
         for (let i = 0; i < 6; i++) { const x = TYPED[id](given(rng, level), rng); if (x) return x; } // a few tries only: the same few sentences would come again and again
       }

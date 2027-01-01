@@ -23,9 +23,14 @@ const LANGUAGE_4 = (() => {
   }
 
   // ---------- The same time ----------
+  // What a wrong form tells us, for the sentences of language-more-6.js
+  const timeOf = w => `${quote(cap(w))} ` + (/^will /.test(w) ? 'means that it has not happened yet' : /^would /.test(w) ? 'is for something that was still to come' : /^(was|were) .*ing$/.test(w) ? 'means that it was going on in the past' : /^(is|are|am) .*ing$/.test(w) ? 'means that it is going on right now'
+    : /ing$/.test(w) ? 'needs a helper in front of it' : /^had /.test(w) ? 'means that it was over before something else in the past' : /^(has|have) /.test(w) ? 'means that it began in the past and matters now' : /^(is|are|am|has|have)$|^does /.test(w) ? 'is for now'
+    : OVER.test(w) ? 'means that it is over' : 'is for now, or for something that happens again and again') + '.';
+  const OVER = /^(was|were|had|did.*|swam|lost|slept|came|flew|began|drank|saw|rode|stole|rose|hung|wore|won|hid|fell|knew|left|used|skated|cried|.*ed)$/;
   function tense(rng, level) {
-    const [line, why] = parts(oneOf(rng, D.tense[level - 1]));
-    return gapped(rng, level === 1 ? 'mt_enj1sMcfOT' : 'mt_Of-WsrRQ8B', `Which one goes with the rest of the ${level === 2 || /[.?!] /.test(line) ? 'story' : 'sentence'}?`, line, w => `${quote(cap(w))} does not go with the rest.`, [why]);
+    const whole = oneOf(rng, D.tense[level - 1]), own = LANGUAGE_DATA.of?.get(whole), [line, why] = parts(whole);
+    return gapped(rng, own ?? (level === 1 ? 'mt_enj1sMcfOT' : 'mt_Of-WsrRQ8B'), `Which one goes with the rest of the ${level === 2 || /[.?!] /.test(line) ? 'story' : 'sentence'}?`, line, w => own ? timeOf(w) : `${quote(cap(w))} does not go with the rest.`, [why]);
   }
 
   // ---------- Longer sentences ----------

@@ -712,14 +712,21 @@ Tap the word that needs|哪个词要大写？点出来|「哪个是人名、地�
 Which sentence|哪一句写得完全对？看名字的大写|「哪个是人名、地名、星期几？都大写了吗？不是名字的有没有多写？」`,
     mt_yBJyCfhtem: `
 **Tap the action|点出表示动作的词（动词）|「这句里谁在做什么？做的那个词是哪个？」
-**Tap the naming|点出人或东西的名字（名词）|「哪个词是看得到、摸得到的人或东西？」`,
+**Tap the naming|点出人或东西的名字（名词）|「哪个词是看得到、摸得到的人或东西？」
+Two things happen here.**Tap the word that tells|句子里有两件事，点出题目问的那个人做的动作|「题目问的是谁做的事？句子里有哪两个动作词？各是谁做的？」
+**Tap the one that is an action|同一个词出现两次，点出其中作动作（动词）的那一个|「这个词在两个地方意思一样吗？哪一边是说做什么？」
+**Tap the one that is a naming|同一个词出现两次，点出其中作名字（名词）的那一个|「这个词在两个地方意思一样吗？哪一边是东西的名字？」`,
     mt_qzwQAOfurw: `
 **Tap the describing|点出说“什么样子”的词（形容词）|「哪个词在说它是什么样子的？」
 Which word tells how|哪个词在说怎样做的|「他是怎样做的？句子里哪个词告诉你？」
 Which word tells when|哪个词在说什么时候|「是什么时候的事？句子里哪个词告诉你？」
 What (is|are) * like|哪个词在说它是什么样子的（形容词）|「题目问的是哪样东西？紧挨着它前面的是哪个词？」
 **Tap the action|点出表示动作的词（动词）|「这句里谁在做什么？」
-**Tap the naming|点出人或东西的名字（名词）|「哪个词是人或东西？」`,
+**Tap the naming|点出人或东西的名字（名词）|「哪个词是人或东西？」
+Two things happen here.**Tap the word that tells|句子里有两件事，点出题目问的那个人做的动作|「题目问的是谁做的事？句子里有哪两个动作词？各是谁做的？」
+**Tap the one that is a describing|同一个词出现两次，点出其中形容某样东西的那一个|「这个词在两个地方意思一样吗？哪一边在说是什么样子的？」
+**Tap the one that tells how|同一个词出现两次，点出其中说怎样做的那一个|「这个词在两个地方意思一样吗？哪一边在说怎样做的？」
+**Tap the one that tells when|同一个词出现两次，点出其中说什么时候的那一个|「这个词在两个地方意思一样吗？哪一边在说什么时候的？」`,
     mt_37QCuGOxFe: `
 The missing word sounds just like|空着的词和引号中的词读音一样，写出对的那个|「两个词读音一样，意思各是什么？这一句说的是哪个？」`,
     mt_sZXPK1FnRB: `
