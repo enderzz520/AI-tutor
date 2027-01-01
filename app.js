@@ -135,6 +135,8 @@ function fetchClips() {
   if (state.session) for (const q of state.session.items.slice(state.session.pos)) {
     if ((q.kind === 'word' || q.kind === 'dict') && SPELLING.recorded(q.id)) fetchClip(q.id);
     else if (q.kind === 'hear') for (const id of storyClips(q.id)) fetchClip(id);
+    else if (q.kind === 'language' && q.text) fetchClip(ASK_CLIPS.idOf(q.text));
+    else if (isRead(q)) fetchClip(ASK_CLIPS.idOf(readQuestion(q).text));
   }
 }
 // One recording, or several one after another with a quiet gap: a story, sentence by sentence.
@@ -182,6 +184,17 @@ function readAloud(q) {
     gap: 350, // the same short stop between sentences as the system voice gives a story
     fail: from => { readBySystem(q, from); if (noVoice) showNoVoice(); },
   });
+}
+// A question about a text, or about English, has its words recorded: ask-clips.js names the file from the words alone.
+// A file that cannot be played: the iPad's voice reads the words.
+const askSaid = q => q.kind === 'language' ? q.text : isRead(q) ? readQuestion(q).text : '';
+function readAsk(q) {
+  const text = askSaid(q), id = text && ASK_CLIPS.idOf(text);
+  if (!id) return false;
+  hush();
+  if (clips[id] === null) { fetchClip(id); if (voice()) say([ASK_CLIPS.clean(text)], 0.8); return true; } // the next tap may have the recording
+  playClips([id], { fail: () => { if (voice()) say([ASK_CLIPS.clean(text)], 0.8); } });
+  return true;
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); }); // coming back stays quiet
 // Voices can arrive late. Clear the "no voice" note once they do, and show Hear it if a question can now be read.
@@ -341,7 +354,7 @@ function roadView() {
 
 // ---------- Screens ----------
 const grownups = '<button class="grownups" data-hold>Grown-ups: hold for 3 seconds</button>';
-const grownupsBackup = () => BACKUP.isLate() ? grownups.replace('</button>', ' <span lang="zh-CN">该备份了</span></button>') : grownups;
+const grownupsBackup = () => BACKUP.isLate() ? grownups.replace('</button>', ' <span class="due">Backup due</span></button>') : grownups; // English only: children read this page
 const current = () => state.session.items[state.session.pos];
 
 function render() {
@@ -367,7 +380,7 @@ function workView() {
   if (rest) return restView(rest);
   let html = { math: mathView, think: mathView, made: madeView, challenge: madeView, quick: QUICK_SUMS.view, ...spellViews, language: languageView, read: readView, short: readView, lesson: lessonFirst, writing: writingFirst }[q.kind](q).replace('<div class="road"', '<button class="leave" data-do="home">Home</button>' + pickButton() + '<div class="road"');
   if (checking() && state.session.pos === 0) html = html.replace(/<section class="(?:show|ask)">/, '$&<p class="start-note">We are finding your starting place. We do not say right or wrong yet.</p>');
-  if (!isRead(q)) {
+  if (!isRead(q) && q.kind !== 'language') {
     const said = hearNow(q);
     const line = hearRow(voice() && said ? hearHtml(said) : '');
     if (line) html = html.replace('<section class="show">', `<section class="show">${line}`);
@@ -538,7 +551,7 @@ const actions = {
     finish(right);
   },
   hint() { const q = current(); q.told = (q.told ?? 0) + 1; if (q.told > 2) { delete q.trying; answer(false); } },
-  hear() { const line = hearNow(current()); if (line) say([line], 0.8); },
+  hear() { const q = current(); if (!readAsk(q)) { const line = hearNow(q); if (line) say([line], 0.8); } },
   drawing() { current().hinted = true; },
   unsure() { current().unsure = true; finish(false); },
   next() { if (!tellFirst(current())) advance(); },

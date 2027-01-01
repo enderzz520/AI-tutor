@@ -57,7 +57,6 @@ function helpOnPage() {
   if (voice()) {
     app.querySelector('.home header.card, .lessons header.card')?.insertAdjacentHTML('afterbegin', ear('page-ear'));
     app.querySelector(':is(.resting, .weekly) .do')?.insertAdjacentHTML('afterbegin', ear('page-ear'));
-    if (checking() && current().kind === 'read') app.querySelector('.ask .question')?.insertAdjacentHTML('beforebegin', '<button type="button" class="hear ask-ear" data-do="hear" aria-label="Hear it">Hear the question</button>');
   }
 }
 

@@ -45,6 +45,17 @@ function writingDone() {
   won = wonLine(items);
 }
 const toGo = () => { const s = [state.session, state.parked.today].find(s => s?.door === 'today'); return s.kind === 'check' ? '' : leftIn(s); };
+// Days in a row with Today done, today first. One day is counted once, however many practices it had
+const dayDone = day => state.log.some(e => e.done && e.date === day && (e.day || e.kind === 'check'));
+const daysInARow = () => { let n = 0, day = today(); while (dayDone(day) && n < 400) { n++; day = addDays(day, -1); } return n; };
+// Right after Today is done: one clear cheer, for a child who is seven. Not for a door, and not on the parent page
+const STAR = 'M50 7Q54 8 62 35Q65 37 92 38Q95 42 72 59Q71 63 80 89Q78 93 52 76Q48 76 23 92Q19 90 29 61Q28 57 6 41Q7 37 36 36Q39 34 47 8Z';
+const spark = () => `<svg class="spark" viewBox="0 0 100 100" aria-hidden="true"><path d="${STAR}"/></svg>`;
+function doneCheer() {
+  if (cheer !== 'today') return '';
+  const n = daysInARow();
+  return `<p class="cheer" role="status"><span class="sparks">${spark()}${spark()}${spark()}</span><span>Today done!</span>${n ? `<span class="days">${n} ${n === 1 ? 'day' : 'days'} in a row!</span>` : ''}</p>`;
+}
 // Under two names that say too little. Only as large as fits under them
 const DOOR_SAYS = { language: 'spelling, full stops', listen: 'listen, read aloud' };
 // The first time of all: a friend is picked before anything else (app.js)
@@ -60,7 +71,7 @@ function startView() {
   // One label at most, and only after Today. Before that, nothing calls louder than Today
   const door = id => `<button class="door ${id === then.door ? 'then' : ''}" ${id === 'map' ? 'data-do="stars"' : ['write', 'lessons'].includes(id) ? `data-do="${id}" data-door="${id}"` : `data-do="start" data-door="${id}"`}>${DOOR_ART[id]}<b>${DOOR_NAMES[id]}</b>${DOOR_SAYS[id] ? `<span class="what">${DOOR_SAYS[id]}</span>` : ''}${id === 'write' && id === then.door && writingDoor() ? writingDoor().replace('<small>', '<small class="help">') : id === then.door ? `<small class="help">${halfDone(id) ? 'Keep going' : 'Try this?'}</small>` : id === 'write' ? writingDoor().replace(/^<small.*/, '') : id !== 'map' && doneToday(id) ? '<i role="img" aria-label="done today">✓</i>' : ''}</button>`;
   return `<div class="plain island home" ${scene()}>
-    <header class="card"><div><h1>${title}</h1><p>${more}</p>${showLine()}</div>
+    <header class="card"><div><h1>${title}</h1><p>${more}</p>${doneCheer()}${showLine()}</div>
       <div class="heroes" role="group" aria-label="Pick a friend">${Object.entries(HEROES).map(([id, name]) => `<button data-hero="${id}" aria-pressed="${id === hero}" aria-label="${name}">${art('hero-' + id)}</button>`).join('')}</div></header>
     ${broken || saveFailed || inkFailed ? '<p class="warn">Please get a grown-up before you start. This iPad has a problem with saved work.</p>' : ''}
     <button class="go today" data-do="start" data-door="today">${TRIP.spot(TRIP.at(state), hero)}<span><b>${starting ? 'One moment …' : 'Today'}</b><small>${halfDone('today') ? `Keep going${toGo() ? `. ${toGo()} to go.` : ''}` : check ? 'Some questions will be hard. That is OK.' : doneToday('today') ? 'Done' : 'A mix of everything'}</small></span></button>

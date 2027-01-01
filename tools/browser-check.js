@@ -479,6 +479,11 @@ async function readingDay(browser, engine, size, base) {
   assert.match(await page.innerText('.part'), /Question 1 of 7/);
   assert.equal(await page.locator('.tools').count(), 0);
   await shot('reading-1-question');
+  // Hear it plays the question's own recording, named by its words. Nothing is played until it is tapped.
+  assert.equal(await page.locator('.work .hear').count(), 1, 'one Hear it on a question about a text');
+  assert.equal(await page.evaluate(() => played.length + spoken.length), 0, 'nothing is read out on its own');
+  await press('.work .hear');
+  assert.equal(await page.evaluate(() => { const src = played.at(-1); return Object.keys(clips).find(id => src === clips[id] || src === clipFile(id)); }), await page.evaluate(() => ASK_CLIPS.idOf(readQuestion(current()).text)));
   // "More" goes down, and the place in the text stays for the next question
   await press('.paper [data-more]'); await page.waitForTimeout(700); assert.ok(await pane() > 100);
   const kinds = new Set(); let looked = false;
@@ -498,7 +503,7 @@ async function readingDay(browser, engine, size, base) {
     assert.equal(await page.locator('[data-do=next]').count(), 0);
     await page.waitForFunction(() => { const p = document.querySelector('.pane').getBoundingClientRect(), l = document.querySelector('.lit').getBoundingClientRect(); return l.bottom > p.top && l.top < p.bottom; }, null, { timeout: 4000 }).catch(async () => assert.fail('the lit part cannot be seen: ' + await page.evaluate(() => JSON.stringify([current().id, current().n, document.querySelector('.pane').scrollTop, [...document.querySelectorAll('.lit')].map(l => [l.getBoundingClientRect().top, l.textContent])]))));
     await layout(`reading ${n} not yet`);
-    if (!looked) { await shot('reading-2-not-yet'); await page.reload(); await press('[data-do=start]'); assert.equal(await page.innerText('.verdict'), 'Not yet.'); assert.equal(await page.locator('.ask .wrong').count(), 2); assert.ok(await page.locator('.pane .lit').count()); await layout('not yet, page opened again'); }
+    if (!looked) { await shot('reading-2-not-yet'); await page.reload(); await press('[data-do=start]'); assert.equal(await page.innerText('.verdict'), 'Not yet.'); assert.equal(await page.locator('.ask .wrong').count(), 2); assert.ok(await page.locator('.pane .lit').count()); await layout('not yet, page opened again'); assert.equal(await page.evaluate(() => played.length), 0, 'nothing is played on its own when the page opens again'); }
     await t.step(n % 2 === 1); // the third try: sometimes right. Only the first one counts
     assert.match(await page.innerText('.verdict'), n % 2 ? /^Yes, that is right/ : /^(The answer is|Here is the right order)/);
     assert.ok((await page.innerText('.note')).length > 20); await layout(`reading ${n} explained`);
@@ -509,7 +514,7 @@ async function readingDay(browser, engine, size, base) {
   assert.ok(kinds.size >= 2, [...kinds].join());
   const [done] = Object.values((await saved()).reading.texts);
   assert.deepEqual([done.right, done.of], [2, 7]); assert.ok(done.missed.length);
-  assert.ok(!(await page.evaluate(() => window.spoken.length + played.length)), 'the text is not read out');
+  assert.ok(!(await page.evaluate(() => window.spoken.length)), 'the text is not read out');
   while (await page.evaluate(() => screen === 'work')) await t.step(true);
   assert.equal((await saved()).log.at(-1).day, 'reading'); await t.home('You made it! Today is done.', []);
   await t.openParent();
@@ -566,6 +571,12 @@ async function languageDay(browser, engine, size, base) {
     // Questions about English: right, and wrong with the reason
     async language(q, n) {
       assert.equal(await page.innerText('p.ask'), q.text); assert.ok(await page.isDisabled('[data-do=check]'));
+      if (!n) { // Hear it: the question's own recording, named by its words. Nothing plays until it is tapped
+        const was = await page.evaluate(() => played.length); assert.equal(await page.locator('.work .hear').count(), 1, 'one Hear it on a question about English');
+        await press('.work .hear');
+        assert.equal(await page.evaluate(() => played.length), was + 1);
+        assert.equal(await page.evaluate(() => { const src = played.at(-1); return Object.keys(clips).find(id => src === clips[id] || src === clipFile(id)); }), await page.evaluate(text => ASK_CLIPS.idOf(text), q.text));
+      }
       if (n) await layout('language'); else await t.shot('language-1-question');
       await t.step(n > 0);
       assert.match(await verdict(), n ? /^Yes, that is right\.$/ : /^(You chose|You typed|Not that one)/);
@@ -782,6 +793,11 @@ async function progress(browser, engine, size, base) {
   // Round six, on the fixed day 2026-12-29: with reading's longer texts (level 5 now has 16), the five-minute writing and the whole texts in twos this pretend child's weakest thing is units: the smaller the unit, the more of them (单位越小，数越大). The child's own missed questions still wait below in the folded weak points: the question, the child's answer and the right one
   assert.match(await page.locator('.parent').textContent(), /做错的原题[^]*孩子的答案[^]*对的答案/); // the child's own question and answer, not one of the same kind
   assert.match(await page.innerText('.first'), /现在最弱的一件事[^]*单位越小，数越大[^]*这周错了 2 次/);
+  // Round seven: 怎样算懂了 is about this very question (its own answer, or a line with no example at all), never a fixed example from the same point
+  {
+    const right = (await page.locator('.first .weakest .missed .gave .right').innerText()).trim(), say = (await page.innerText('.first')).match(/怎样算懂了：(.+)/)?.[1] ?? '';
+    assert.ok(!/夹子|铅笔/.test(say), say); assert.ok(say.includes(right) || say === '不看提示，能自己再做对一道同类的题，并说出是怎么想的。', `${say} / ${right}`);
+  }
   assert.ok(!/没有存下来/.test(text), 'every weak point has its question');
   assert.equal(await page.locator('.first section').count(), 3); assert.ok(await page.evaluate(() => { document.querySelectorAll('.first details').forEach(d => { d.open = false; }); scrollTo(0, 0); return document.querySelector('.first').getBoundingClientRect().bottom <= innerHeight; }), 'the three answers fit on the first screen'); // as a parent finds it: openParent opened the text of a reading question too
   assert.match(await page.innerText('.reading'), /短文\s*第一次就对\s*答错的问题/);
@@ -1607,6 +1623,43 @@ async function cutOff(browser, engine, size, base) {
   await t.close();
 }
 
+// Today goes on where it was: two questions answered, Home, the page opened again, and the very next question is the one that waited.
+// The same after the page itself is opened again in the same iPad, not only reloaded.
+async function homeSession(browser, engine, size, base) {
+  const t = await open(browser, engine, size, base), { page, press, saved } = t;
+  await page.evaluate(s => localStorage.setItem('ai-tutor', s), JSON.stringify(pretendChild())); await page.reload();
+  await press('[data-door=today]'); await page.waitForSelector('.work');
+  for (let n = 0; n < 2; n++) {
+    const at = await page.evaluate(() => state.session.pos), kind = await page.evaluate(() => current().kind);
+    for (let i = 0; i < 8 && await page.evaluate(a => state.session?.pos === a && screen === 'work', at); i++) await t.step(true);
+    assert.notEqual(await page.evaluate(a => state.session?.pos, at), at, `question ${n + 1} (${kind}) did not move on`);
+  }
+  const where = () => page.evaluate(() => JSON.stringify([state.session.pos, state.session.kind, current().kind, current().id, current().n, current().text, current().ok]));
+  const before = await where(), items = await page.evaluate(() => JSON.stringify(state.session.items.map(i => [i.kind, i.id, i.text ?? i.n ?? ''])));
+  assert.equal(await page.evaluate(() => state.session.items.filter(i => i.ok !== undefined).length), 2, 'two questions were answered');
+  await press('[data-do=home]'); await page.waitForSelector('.home');
+  assert.match(await page.innerText('[data-door=today]'), /Keep going/);
+  const stored = await saved(); assert.ok(stored.session && stored.session.items.every((i, at) => JSON.stringify([i.kind, i.id, i.text ?? i.n ?? '']) === JSON.stringify(JSON.parse(items)[at])), 'the session is in the records, away from Home');
+  // The page is loaded again, and then closed and opened again: the same question waits
+  for (const again of [() => page.reload(), async () => { await page.goto('about:blank'); await page.goto(base); }]) {
+    await again(); await page.waitForSelector('.home');
+    assert.match(await page.innerText('[data-door=today]'), /Keep going/);
+    assert.equal(await page.evaluate(() => JSON.stringify(state.session?.items.map(i => [i.kind, i.id, i.text ?? i.n ?? '']))), items, 'the same questions are kept');
+    await press('[data-door=today]'); await page.waitForSelector('.work');
+    assert.equal(await where(), before, 'Today goes on at the very same question');
+    await press('[data-do=home]'); await page.waitForSelector('.home');
+  }
+  // Today done: the cheer is on the page once, with the days in a row, and a door leaves no cheer behind
+  await page.evaluate(() => { state.session = null; state.log.push({ date: today(), seconds: 600, done: true, kind: 'practice', day: 'reading' }); cheer = 'today'; won = ''; save(); render(); });
+  assert.match(await page.innerText('.cheer'), /Today done!\s*\d+ days? in a row!/); assert.equal(await page.locator('.door').count(), 8);
+  assert.match(await page.innerText('h1'), /You made it! Today is done\./); assert.doesNotMatch(await page.innerText('.home header'), /Keep going/);
+  await t.layout('Today done'); await t.shot('today-done');
+  await press('[data-door=maths]'); await press('[data-do=home]'); await page.waitForSelector('.home');
+  assert.equal(await page.evaluate(() => cheer), null, 'a door leaves no cheer on the home page');
+  assert.equal(await page.locator('.cheer').count(), 0);
+  await t.close();
+}
+
 // The end of Today: the pair of this week, one more question, good news, and the line about the backup. And "I don't know yet" three times in "where to start"
 async function childAlone(browser, engine, size, base) {
   const t = await open(browser, engine, size, base), { page, press, saved } = t, day = n => C.addDays(C.dateStr(new Date()), n), shot = async n => { if (process.env.ALONE) await page.screenshot({ path: path.join(process.env.ALONE, `${engine}-${size}-${n}.png`) }); };
@@ -1624,11 +1677,11 @@ async function childAlone(browser, engine, size, base) {
   await t.home('You made it! Today is done.', []); assert.match(await page.innerText('.grown'), /3 questions done\. All of them right!/); assert.ok(await page.locator('.grown li').count() >= 2); await shot('news');
   assert.deepEqual((await saved()).math, before, 'one more changes no record'); assert.equal((await saved()).log.at(-1).of, 2);
   // The backup: the button for grown-ups says a backup is due, and the parent page makes the file. The child stays on the home page
-  assert.match(await page.innerText('.grownups'), /该备份了/); assert.equal(await page.locator('.door').count(), 8);
+  assert.match(await page.innerText('.grownups'), /Backup due/); assert.equal(await page.locator('.door').count(), 8);
   await page.evaluate(() => { navigator.canShare = undefined; }); await t.openParent();
   const [file] = await Promise.all([page.waitForEvent('download'), page.locator('.remind button').tap()]); assert.match(file.suggestedFilename(), /^practice-backup-/);
   await page.waitForFunction(() => /已下载/.test(document.querySelector('.remind').innerText));
-  await press('[data-do=home]'); await page.waitForSelector('.home'); assert.doesNotMatch(await page.innerText('.grownups'), /该备份了/, 'saved: the words are gone');
+  await press('[data-do=home]'); await page.waitForSelector('.home'); assert.doesNotMatch(await page.innerText('.grownups'), /Backup due/, 'saved: the words are gone');
   await t.layout('saved from the parent page');
   // Five weeks later the friend is somewhere, and the place can be seen on the Today button
   await page.evaluate(s => localStorage.setItem('ai-tutor', s), JSON.stringify(pretendChild())); await page.reload(); await page.waitForSelector('.today .spot'); await page.waitForFunction(() => [...document.querySelectorAll('.today .spot img')].every(i => i.complete));
@@ -1940,7 +1993,7 @@ async function lessonsDoor(browser, engine, size, base) {
   const after = await t.saved(); assert.deepEqual(after.lessons, [{ id: 'sub2d', date: day(0), right: 2, of: 2, passed: true }]); assert.equal(JSON.stringify(after.log), log);
   await press('[data-door=lessons]'); assert.deepEqual([await said(), await page.locator('.lesson-cards i').count()], [[], 1]); await shot('lessons-5-done');
   await press('[data-lesson=sub2d]'); assert.equal(await page.evaluate(() => lesson.part), 'watch'); await press('[data-do=home]');
-  await t.openParent(); assert.match(await page.innerText('.block.lessons'), /上过 1 节，共 \d+ 节[^]*两位数减法（退位）\s*2 \/ 2 题[^]*问孩子/); assert.ok(!/小课/.test(await page.innerText('.block.maths')));
+  await t.openParent(); assert.match(await page.innerText('.block.lessons'), /上过 1 节[^]*两位数减法（退位）\s*2 \/ 2 题[^]*问孩子/); assert.ok(!/小课/.test(await page.innerText('.block.maths')));
   assert.ok(await page.evaluate(() => [...new Set([...document.querySelectorAll('.block')].map(b => b.parentElement))].every(box => new Set([...box.querySelectorAll(':scope > .block > summary')].map(x => x.getBoundingClientRect().left)).size === 1)), 'all folds of one level line up');
   await layout('parent page with a lesson');
   await page.locator('.block.lessons').scrollIntoViewIfNeeded(); await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = d.dataset.block === 'lessons'; })); await shot('lessons-6-parent');
@@ -2718,7 +2771,7 @@ async function againNow(browser, engine, size, base) {
   const [only, onlySize, onlyPart] = process.argv.slice(2), browsers = {}; // some parts: node tools/browser-check.js webkit portrait smallLesson,writingOld
   if (only !== 'chromium') browsers.webkit = await webkit.launch();
   if (only !== 'webkit') browsers.chromium = await chromium.launch({ args: ['--mute-audio'] });
-  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, readingHelp, languageDay, progress, fits, childAlone, oneHand, english, drawings, movingHands, secondTry, mistakes, moreGaps, challenges, quickSums, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, tallSteps, silent, writingDoor, writingUnits, writingAlone, writingBurst, writingQuick, writingOld, writingTrouble, writingFull, writingAsk].filter(f => !onlyPart || onlyPart.split(',').includes(f.name)).map(async f => {
+  const jobs = Object.entries(browsers).flatMap(([name, b]) => Object.keys(SIZES).filter(size => !onlySize || size === onlySize).flatMap(size => [findStart, againNow, readingDay, readingHelp, languageDay, progress, fits, childAlone, homeSession, oneHand, english, drawings, movingHands, secondTry, mistakes, moreGaps, challenges, quickSums, sound, writing, everyRight, everyWrong, doorsRight, doorsWrong, openings, monthlyTest, doorToDoor, challengeDoor, cutOff, heroes, smallLesson, lessonsDoor, movingLessons, stepLessons, tallSteps, silent, writingDoor, writingUnits, writingAlone, writingBurst, writingQuick, writingOld, writingTrouble, writingFull, writingAsk].filter(f => !onlyPart || onlyPart.split(',').includes(f.name)).map(async f => {
     const from = Date.now();
     await f(b, name, size, base);
     console.log(`ok  ${name} ${size} ${f.name} ${Math.round((Date.now() - from) / 1000)}s`);

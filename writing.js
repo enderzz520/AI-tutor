@@ -132,12 +132,12 @@ function planHelp(p) {
   const t = topicOfPiece(p), [one, two] = p.picks.map(i => choicesOf(p)[i].text), who = t.who?.[p.who];
   return story(p) ? [`${who[0].toUpperCase()}${who.slice(1)}, ${t.where[p.where]}.`, one ?? 'What goes wrong?', 'What do they do about it?', 'How does it end?'] : [t.sides[p.side].idea, one ?? 'What is your best reason?', two ?? 'What is another reason? Think of your own.', 'What do you ask people to do?'];
 }
-const leastOf = p => [3, 6, 6][unitOf(p).level - 1], MOST_FIXED = 10; // places in one text that the page talks about. The rest is on the parent page
-// What the page says about a typed text now: one good thing or null, and one thing to mend or null. rest: there is more, but this is enough for one text
+const leastOf = p => [3, 6, 6][unitOf(p).level - 1], MOST_FIXED = 10, FIX_BATCH = 3; // places in one text that the page talks about. The rest is on the parent page. FIX_BATCH: places that it shows at one time, two or three (round seven)
+// What the page says about a typed text now: one good thing or null, and the places to mend, two or three at once. rest: there is more, but this is enough for one text
 function lookAt(p) {
   const { text = '', skip = [], looks = 0, fixed = 0 } = p.more, good = praisesOf(text), all = fixesOf(text, { least: leastOf(p), ask: unitOf(p).ask }).filter(f => !skip.includes(f.key));
-  const fix = all.find(f => fixed < MOST_FIXED || f.key.startsWith('typo:')) ?? null; // a word that is surely spelled wrong is always said
-  return { good: good[looks % (good.length || 1)] ?? null, fix, rest: !fix && all.length > 0 };
+  const fixes = all.filter(f => fixed < MOST_FIXED || f.key.startsWith('typo:')).slice(0, FIX_BATCH); // a word that is surely spelled wrong is always said
+  return { good: good[looks % (good.length || 1)] ?? null, fixes, rest: !fixes.length && all.length > 0 };
 }
 // How many lines of the paper have writing on them. Writing goes along the line and up and down; a stroke across the page or a scribble in one place does not
 const LEAST_LINES = 3;
@@ -170,7 +170,7 @@ const CLOCK = { think: 300, write: 1800, fix: 300 }, clockPart = p => ['', 'thin
 // The short clock of Today and of the ten minutes in one go. It only runs while the child writes
 const shortClock = p => p?.more?.spent !== undefined && (p.step === 3 || p.step === 2 && !!p.more.quick);
 
-if (typeof module !== 'undefined') module.exports = { sentencesIn, unitOf, LENGTHS, lengthOf, longestYet, testDue, nextMove, WRITE_STEPS, newPiece, openPiece, nextUnit, cardsOf, asksOf, choicesOf, picksNeeded, placeCard, togglePick, checkPicks, finishStep, planHelp, PLAN_BOXES, stageOf, chooseDrill, drillQuestion, bitsOf, drillTap, drillOpen, drillOf, aspectsOf, marked, lookAt, fewInBoxes, noSentence, oddCount, writtenLines, LEAST_LINES, isQuick, testNext, beginPiece, limitOf, leastOf, CLOCK, clockPart };
+if (typeof module !== 'undefined') module.exports = { sentencesIn, unitOf, LENGTHS, lengthOf, longestYet, testDue, nextMove, WRITE_STEPS, newPiece, openPiece, nextUnit, cardsOf, asksOf, choicesOf, picksNeeded, placeCard, togglePick, checkPicks, finishStep, planHelp, PLAN_BOXES, stageOf, chooseDrill, drillQuestion, bitsOf, drillTap, drillOpen, drillOf, aspectsOf, marked, lookAt, FIX_BATCH, fewInBoxes, noSentence, oddCount, writtenLines, LEAST_LINES, isQuick, testNext, beginPiece, limitOf, leastOf, CLOCK, clockPart };
 
 // ---------- The handwriting on this iPad ----------
 // IndexedDB, because localStorage is too small for it. One record for every page: 'piece/page-0' or 'piece/plan-0'. Nothing is ever deleted or sent.
@@ -237,6 +237,7 @@ let piece = null, kept = null, pageAt = '', rubbing = false, tipAt = null; // ke
 const MARKS = /^(?:stop|cap|part[1-3]|olda?)-/; // marks that the child made on the text, page by page. They never change the text
 const WARM = 'warm-0'; // the child's own sentence of the practice. It is not in the list `ink` of the records
 const ownOpen = p => drillOpen(p) && p.more.drill.got.length === DRILL_ASKS && !tried;
+const ownReady = p => p.more.drill.mode === 'type' ? wordsOf(p.more.drill.text ?? '').length >= 3 : hasInk(WARM); // the warm-up sentence: with the keyboard, three words are a sentence
 const typing = p => p.step > 2 && p.more?.mode === 'type';
 let tried = null; // the answer that is on the screen: { q, bits, placed, how, n }
 let begun = false, nudge = false, seenLook = null, sampleOpen = false; // begun: the first card of the practice was read. seenLook: what the page said last about the typed text
@@ -249,7 +250,7 @@ const planNames = p => stageOf(p) === 3 ? [PLANS[0]] : PLANS; // like the test: 
 const linesOn = names => names.reduce((n, name) => n + (kept.pages[name]?.length ?? 0), 0), pageNames = () => Object.keys(kept.pages).filter(n => n.startsWith('page'));
 const linesNow = () => writtenLines(pageNames().map(n => kept.pages[n]));
 const tooLittle = p => typing(p) ? fewWords(p.more.text ?? '') : p.step === 2 ? stageOf(p) < 3 && fewInBoxes(planNames(p).map(n => kept.pages[n] ?? [])) : p.step === 3 && linesNow() < LEAST_LINES;
-const inkReady = () => piece.step === 4 ? WRITE_BETTER.changed() : ownOpen(piece) ? hasInk(WARM) : typing(piece) ? !!piece.more.text?.trim() : piece.step === 2 ? planNames(piece).every(hasInk) : Object.keys(kept.pages).some(n => n.startsWith('page') && hasInk(n));
+const inkReady = () => piece.step === 4 ? WRITE_BETTER.changed() : ownOpen(piece) ? ownReady(piece) : typing(piece) ? !!piece.more.text?.trim() : piece.step === 2 ? planNames(piece).every(hasInk) : Object.keys(kept.pages).some(n => n.startsWith('page') && hasInk(n));
 
 // steps: from the button at the end of Today, see beginPiece
 // door: from the button on the home page. what: 'burst' or 'text', picked on the first screen of the door
@@ -270,7 +271,7 @@ function loadInk() {
   const p = piece, mine = kept = { state: 'loading', pages: {}, lost: [] };
   readInk(p.id).then(pages => {
     Object.assign(mine, { state: 'ready', pages, lost: p.ink.filter(n => !pages[n]) });
-    if (ownOpen(p) && p.more.drill.own && !pages[WARM]?.length) p.more.drill.own = false; // a backup without the handwriting: write the sentence again, or Go on would stay grey
+    if (ownOpen(p) && p.more.drill.own && p.more.drill.mode !== 'type' && !pages[WARM]?.length) p.more.drill.own = false; // a backup without the handwriting: write the sentence again, or Go on would stay grey
     p.pages = Math.max(p.pages, ...Object.keys(pages).filter(n => n.startsWith('page')).map(n => Number(n.slice(5)) + 1));
   }, () => { mine.state = 'failed'; }).then(() => {
     if (kept !== mine || screen !== 'writing') return;
@@ -371,8 +372,12 @@ const lookBack = () => finishedPieces().length > 1 ? '<button class="go back-to"
 function drillView(p) {
   const d = drillOf(p), { got, own: wrote } = p.more.drill;
   if (!got.length && !begun) return writer('drill', `<div class="middle"><p class="big"><b>${d.name}</b></p><p class="big">${d.teach}</p><div class="eg"><p><span>${d.eg[0]}</span></p><p class="better"><span>${d.eg[1]}</span></p></div><button class="go" data-do="begin">Start</button></div>`, lookBack());
-  if (ownOpen(p)) { writerHeard = wrote ? '' : tidy(ownSentence(p)[0]); return writer('drill own', `<p class="says ${nudge ? 'again' : ''}" role="status">${nudge ? 'Write a bit more first.' : wrote ? 'Here is one way to do it. Does yours do the same?' : 'Now you try.'}</p><p class="own-ask">${wrote ? `<i>${ownSentence(p)[1]}</i>` : ownSentence(p)[0]}</p>
-    <section class="sheet-side">${wrote ? '' : inkTools('<p></p>')}<div class="pad ruled" ${wrote ? 'data-fixed' : ''} data-sheet="${STRIP}" style="--rows:${STRIP[2]}"></div></section>`, `<button class="go" data-do="${wrote ? 'warm' : 'wrote'}" ${wrote ? '' : 'data-ready'} ${inkReady() ? '' : 'disabled'}>${wrote ? 'Go on' : 'I wrote it'}</button>`); }
+  if (ownOpen(p)) {
+    writerHeard = wrote ? '' : tidy(ownSentence(p)[0]);
+    const typed = p.more.drill.mode === 'type', said = p.more.drill.text ?? '', head = `<p class="says ${nudge ? 'again' : ''}" role="status">${nudge ? 'Write a bit more first.' : wrote ? 'Here is one way to do it. Does yours do the same?' : 'Now you try.'}</p><p class="own-ask">${wrote ? `<i>${ownSentence(p)[1]}</i>` : ownSentence(p)[0]}</p>`, next = `<button class="go" data-do="${wrote ? 'warm' : 'wrote'}" ${wrote ? '' : 'data-ready'} ${inkReady() ? '' : 'disabled'}>${wrote ? 'Go on' : 'I wrote it'}</button>`; // round seven: the keyboard is there, as for a whole text
+    if (typed) return writer('drill own typing', `${head}<section class="sheet-side"><div class="tools"><p id="drill-count">${countText(said)}</p>${wrote ? '' : '<button data-do="drillMode" data-n="">Use my pencil</button>'}</div>${wrote ? `<div class="typed" lang="en">${said}</div>` : `<textarea id="drillText" aria-label="Your sentence" maxlength="300" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Write here.">${said}</textarea>`}</section>`, next);
+    return writer('drill own', `${head}<section class="sheet-side">${wrote ? '' : inkTools('<button data-do="drillMode" data-n="type">With the keyboard</button>')}<div class="pad ruled" ${wrote ? 'data-fixed' : ''} data-sheet="${STRIP}" style="--rows:${STRIP[2]}"></div></section>`, next);
+  }
   const { q, bits, placed, how } = tried ??= { q: drillQuestion(p), bits: bitsOf(drillQuestion(p), p.seed + p.more.drill.from + got.length), placed: 0, how: p.more.drill.slips ? 'again' : '' };
   const over = ['right', 'told'].includes(how), n = got.length + !over, words = typeof q.tap === 'string';
   const says = how === 'right' ? 'Yes, that is right.' : how === 'told' ? 'Look at the right answer.' : how === 'again' ? `Not yet. ${q.hint}` : q.q;
@@ -416,15 +421,16 @@ const countText = text => { const w = wordsOf(text).length; return `${w} ${w ===
 const typeView = (p, panel) => writer(`paper-and-plan typing step-${p.step}`, `<aside>${panel}</aside><section class="sheet-side"><div class="tools"><p id="count">${countText(p.more.text ?? '')}</p>${p.step === 3 && !p.more.text?.trim() ? '<button data-do="mode" data-n="">Use my pencil</button>' : ''}</div>
   <textarea id="typed" aria-label="Your writing" maxlength="15000" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Write here.">${p.more.text ?? ''}</textarea></section>`, p.step === 3 ? writtenButtons(p) : '');
 function lookPanel(p) {
-  const { good, fix, again, rest, help } = seenLook ??= { ...lookAt(p), again: false }, head = again ? 'Look here again:' : 'Make this better:'; // again: this was said before. help: Show me was tapped
+  const { good, fixes = [], again, rest, help } = seenLook ??= { ...lookAt(p), again: false }, head = again ? 'Look here again:' : 'Make this better:'; // again: this was said before. help: Show me was tapped
   const all = good ? [] : WRITE_BETTER.didOf(p, p.more.text ?? ''), did = all[(p.more.looks ?? 0) % (all.length || 1)]; // nothing special in it: then what the child did all the same
-  const over = rest ? 'That is enough for one text. A grown-up can see the rest.' : 'I can only check a few things. Ask a grown-up to read it, too.';
-  writerHeard = tidy(`${help ? '' : good ? `Good: ${good.say}` : did ?? ''} ${fix ? `${head} ${fix.say} ${help ? fix.help : ''}` : over}`);
+  const over = rest ? 'That is enough for one text. A grown-up can see the rest.' : 'I can only check a few things. Ask a grown-up to read it, too.', one = f => `${f.quote ? `<q>${f.quote}</q>` : ''}<p class="how"><b>${f.say}</b></p>${help ? `<p class="how">${f.help}</p>` : ''}`, few = fixes.length > 1;
+  writerHeard = tidy(`${help ? '' : good ? `Good: ${good.say}` : did ?? ''} ${fixes.length ? `${head} ${fixes.map(f => `${f.say} ${help ? f.help : ''}`).join(' ')}` : over}`);
   return `<div role="status" class="look-panel">${good && !help ? `<p class="ask">Good:</p>${good.quote ? `<q>${good.quote}</q>` : ''}<p class="how">${good.say}</p>` : did && !help ? `<p class="ask">You did this:</p><p class="how">${did}</p>` : ''}
-    ${fix ? `<p class="ask mend">${head}</p>${fix.quote ? `<q>${fix.quote}</q>` : ''}<p class="how"><b>${fix.say}</b></p>${help ? `<p class="how">${fix.help}</p>` : ''}` : `<p class="how"><b>${over}</b></p>`}</div>
-    ${fix ? `<button class="go" data-do="look">Look again</button>${help ? '' : '<button data-do="showMe">Show me</button>'}${again || help ? '<button data-do="leave">Leave it like this</button>' : ''}` : '<button class="go" data-do="forward">Go on</button>'}`;
+    ${fixes.length ? `<p class="ask mend">${head}</p>${fixes.map(one).join('')}` : `<p class="how"><b>${over}</b></p>`}</div>
+    ${fixes.length ? `<button class="go" data-do="look">${few ? 'Look again' : 'Look again'}</button>${help ? '' : '<button data-do="showMe">Show me</button>'}${again || help ? '<button data-do="leave">Leave it like this</button>' : ''}` : '<button class="go" data-do="forward">Go on</button>'}`;
 }
 if (typeof document !== 'undefined') document.addEventListener('input', e => {
+  if (e.target.id === 'drillText') { piece.more.drill.text = keepText(e.target.value).slice(0, 300); document.getElementById('drill-count').textContent = countText(piece.more.drill.text); enough(); save(); return; } // the warm-up sentence, typed
   if (e.target.id !== 'typed') return;
   moreOf(piece).text = keepText(e.target.value);
   document.getElementById('count').textContent = countText(piece.more.text);
@@ -533,17 +539,19 @@ const writingActions = {
     if (first && how === 'again') BACKUP.noteOwn('write', { ask: q.q, said: text(Number(n)), right: q.order ? q.order.join(' → ') : text(0), ...(typeof q.tap === 'string' && { among: q.tap.replaceAll('*', '') }) });
   },
   nextAsk() { tried = null; if (ownOpen(piece)) loadInk(); },
-  wrote() { nudge = noSentence(strokes); if (!nudge) piece.more.drill.own = true; },
+  drillMode({ n }) { if (n === 'type') piece.more.drill.mode = 'type'; else delete piece.more.drill.mode; nudge = false; },
+  wrote() { const d = piece.more.drill; if (d.mode === 'type') { nudge = wordsOf(d.text ?? '').length < 3; if (!nudge) d.own = true; return; } nudge = noSentence(strokes); if (!nudge) piece.more.drill.own = true; },
   warm() { piece.more.drill.done = true; strokes = []; },
   mode({ n }) { if (n) moreOf(piece).mode = n; else delete piece.more.mode; if (n === 'pen') showPage('page-0'); },
   look() {
-    const m = piece.more, before = seenLook?.fix?.key;
+    const m = piece.more, was = (seenLook?.fixes ?? []).map(f => f.key);
     m.looks = (m.looks ?? 0) + 1; seenLook = lookAt(piece);
-    if (before && seenLook.fix?.key !== before) { m.fixed = (m.fixed ?? 0) + 1; seenLook = lookAt(piece); } // mended or left. Looking twice at the same place counts once
-    else seenLook.again = !!before;
+    const now = new Set(seenLook.fixes.map(f => f.key)), gone = was.filter(k => !now.has(k)).length;
+    if (was.length && gone) { m.fixed = (m.fixed ?? 0) + gone; seenLook = lookAt(piece); } // mended or left, one place each. Looking twice at the same places counts once
+    else seenLook.again = was.length > 0;
   },
   showMe() { seenLook.help = true; },
-  leave() { (piece.more.skip ??= []).push(seenLook.fix.key); writingActions.look(); },
+  leave() { (piece.more.skip ??= []).push(...(seenLook.fixes ?? []).map(f => f.key)); writingActions.look(); },
   openSample() { sampleOpen = true; },
   closeSample() { sampleOpen = false; },
   marks: openMarks, grow: openGrow,

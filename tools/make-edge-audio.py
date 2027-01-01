@@ -1,5 +1,6 @@
 """Makes the read-aloud recordings for the site with edge-tts: spelling words, dictation sentences, the lesson lines,
-the lines of the read-aloud pieces and the sentences of the listening stories.
+the lines of the read-aloud pieces, the sentences of the listening stories, and the words of the questions about a text
+or about English (ask-<hash>).
 
 edge-tts is the free online voice of Microsoft Edge: no key, no account, about 2 s a file.
 It is run through `uvx edge-tts` (uvx comes with uv); nothing is installed into this project.
@@ -22,9 +23,12 @@ One file is audio/<name>.mp3 (24 kHz, one channel, 48 kbit/s; edge-tts sends exa
   a lesson line        the line once
   a read-aloud line    one line of a piece, once (listen-read-<piece>-<line>)
   a listening sentence one sentence of a story, once (listen-story-<piece>-<sentence>)
+  a question text      the words of one question about a text or about English, once (ask-<12 hex of the words>)
 The names and the texts come from the same files as the page: words.js, words-2.js, dictation-2.js, the six
 LESSON*_LINES objects, the lessons in lesson-maths*.js and lesson-english*.js / lesson-reading.js / lesson-writing.js,
-and tools/listen-lines.js (which also makes the names for read-aloud-data.js and listening*.js). See docs/audio.md.
+tools/listen-lines.js (which also makes the names for read-aloud-data.js and listening*.js) and tools/ask-lines.js
+(reading-data*.js, reading-short.js, reading-more.js, reading-again.js and the language kinds, named by ask-clips.js).
+See docs/audio.md.
 """
 import argparse
 import json
@@ -57,6 +61,7 @@ NODE = r'''(() => {
     WORDS: w.WORDS, SENTENCES: w.SENTENCES, LINES: lines,
     MATHS: Object.fromEntries(maths), ENGLISH: Object.fromEntries(english.flatMap(l => Object.entries(l.lines))),
     READ_AND_LISTEN: require("./tools/listen-lines.js").LISTEN_LINES,
+    ASK: require("./tools/ask-lines.js").ASK_LINES,
   }));
 })();'''
 
@@ -83,6 +88,9 @@ def load_texts():
     for name, text in data['READ_AND_LISTEN'].items():
         texts[name] = text
         kinds[name] = 'read aloud lines' if name.startswith('listen-read-') else 'listening sentences'
+    for name, text in data['ASK'].items():
+        texts[name] = text
+        kinds[name] = 'question texts'
     return texts, kinds
 
 

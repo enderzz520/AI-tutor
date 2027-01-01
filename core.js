@@ -592,13 +592,23 @@ function plan({ ...state }, today, rng, some) {
   const lowCheck = some.more && finishedDays(state.log) % LOW_EVERY === 0 ? made.filter(id => sure(id) && low(id)).slice(0, 1) : [];
   const taughtNow = list => (some.taught ?? []).filter(id => list.includes(id)).slice(0, 1); // the question that follows the lesson of today
   const most = weak ? 1 : Infinity, easiest = list => mix(list).sort((a, b) => (INDEX.byId[SKILL_TOPIC[a] ?? a]?.level ?? 1) - (INDEX.byId[SKILL_TOPIC[b] ?? b]?.level ?? 1)), choose = weak ? (ids, records, rules, today) => pickEasy(ids, records, { ...rules, mix: easiest }, today, languageDays(state) % 2) : pick;
+  // Time, money and measuring take turns: a part that nobody asked for a week comes back, its point from longest ago first
+  const ROTATE_DAYS = 14, lastAsked = r => asked(r) ? addDays(r.due, -(r.far ? FAR[r.far] : GAPS[r.stage])) : '';
+  let rotate = null;
+  if (!weak && some.more && state.placement.date) for (const list of [AREAS.time, AREAS.money, AREAS.length]) {
+    const own = list.filter(id => state.topics[id] && asked(state.topics[id])), last = own.reduce((d, id) => lastAsked(state.topics[id]) > d ? lastAsked(state.topics[id]) : d, '');
+    if (!last || last > addDays(today, -ROTATE_DAYS)) continue;
+    const away = own.filter(id => MADE.includes(id) && fits(id) && ready4(id, state.topics[id]) && !justFound(state.topics[id]) && !resting(id, state.topics[id]) && state.topics[id].stage >= MASTERED && state.topics[id].stage <= KNOWN)
+      .sort((a, b) => lastAsked(state.topics[a]) < lastAsked(state.topics[b]) ? -1 : 1)[0];
+    if (away && (!rotate || last < rotate.last)) rotate = { id: away, last };
+  }
   const math = choose(awake, state.math, { first: [...taughtNow(SKILL_IDS), ...(must?.kind === 'math' && !(weak && sumWrong) ? [must.id] : sumTurn ? newSum : [])], fresh: newSum, size: size.math, mix: hard,
     back: SKILL_IDS.filter(id => back.includes(SKILL_TOPIC[id]) && state.math[id] && state.math[id] === ownRecord(state, SKILL_TOPIC[id])).concat(checks()), few: id => isHarder(SKILL_TOPIC[id]), max: Math.floor(harder / 2) }, today);
   return {
     // other: two guesses in one practice, one sum each
-    math, more, stuck, rest: [...new Set(WORD_IDS.map(id => WORD_TOPIC[id]))].filter(topic => resting(topic)), must: other && !start.includes(must?.topic) ? other : must?.id, skips, teach: teach?.topic, other: math.length === 1 && checks().includes(math[0].id) ? checks(2).find(id => id !== math[0].id) : null, isNew: topic => isNew(topic) && !state.topics[topic],
+    math, more, stuck, rotate: rotate?.id, rest: [...new Set(WORD_IDS.map(id => WORD_TOPIC[id]))].filter(topic => resting(topic)), must: other && !start.includes(must?.topic) ? other : must?.id, skips, teach: teach?.topic, other: math.length === 1 && checks().includes(math[0].id) ? checks(2).find(id => id !== math[0].id) : null, isNew: topic => isNew(topic) && !state.topics[topic],
     language: choose(talk, state.topics, { first: [...taughtNow(LANGUAGE_TOPICS), ...(LANGUAGE_TOPICS.includes(other) ? [other] : [])], fresh: few('language', lists.language.filter(may('language'))), confirm: language.filter(sure).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level), back: guess(LANGUAGE_TOPICS, state.topics), stuck: id => stuck.has(id), quick: noEnglish, size: size.language, mix }, today),
-    made: choose(awakeOf(MADE.filter(id => fits(id) && ready4(id, state.topics[id]) && !justFound(state.topics[id])), state.topics), state.topics, { first: [...taughtNow(MADE), ...(MADE.includes(other) ? [other] : must?.kind === 'made' && (!isNew(must.topic) || start.includes(must.topic)) ? [must.id] : lowCheck)], quick: amount >= PACE.most, stuck: id => stuck.has(id), back: [...MADE.filter(id => back.includes(id) && state.topics[id]), ...guess(MADE, state.topics)], few: isHarder, max: harder - 2 * math.filter(x => isHarder(SKILL_TOPIC[x.id])).length, fresh: [...Object.keys(skips), ...lists.made.filter(may('made'))].filter((id, i, all) => all.indexOf(id) === i).slice(0, Math.max(1, size.made - 3, amount - 1)), confirm: made.filter(id => sure(id) && !low(id)).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level).slice(0, 1), last: made.filter(id => sure(id) && low(id)), size: size.made + more, mix }, today),
+    made: choose(awakeOf(MADE.filter(id => fits(id) && ready4(id, state.topics[id]) && !justFound(state.topics[id])), state.topics), state.topics, { first: [...taughtNow(MADE), ...(MADE.includes(other) ? [other] : must?.kind === 'made' && (!isNew(must.topic) || start.includes(must.topic)) ? [must.id] : lowCheck)], quick: amount >= PACE.most, stuck: id => stuck.has(id), back: [...MADE.filter(id => back.includes(id) && state.topics[id]), ...guess(MADE, state.topics), ...(rotate ? [rotate.id] : [])], few: isHarder, max: harder - 2 * math.filter(x => isHarder(SKILL_TOPIC[x.id])).length, fresh: [...Object.keys(skips), ...lists.made.filter(may('made'))].filter((id, i, all) => all.indexOf(id) === i).slice(0, Math.max(1, size.made - 3, amount - 1)), confirm: made.filter(id => sure(id) && !low(id)).sort((a, b) => INDEX.byId[b].level - INDEX.byId[a].level).slice(0, 1), last: made.filter(id => sure(id) && low(id)), size: size.made + more, mix }, today),
     word: pick(someWords, state.words, { fresh: lists.word.filter(may('word')).slice(0, Math.max(2, size.word)), back: WORD_IDS.filter(id => state.words[id]?.guess && isDue(state.words[id], today)).reverse().sort((a, b) => state.words[a].due < state.words[b].due ? -1 : 1).slice(0, weak ? Infinity : 1), quick: !weak, stuck: id => stuck.has(WORD_TOPIC[id]), size: size.word, most, mix: hard }, today),
     think: pick(THINK_IDS.filter(id => !resting(id, think[id], THINK_TOPIC[id])), think, { first: taughtNow(THINK_IDS), fresh: lists.think.filter(may('think')), size: size.think, mix: list => mix(list).sort((a, b) => !think[a].stage - !think[b].stage) }, today), // the ones that wait for a week come last
     dict: size.dict ? pickSentence(state, lists.dict.filter(may('dict')), today) : null,
@@ -936,6 +946,17 @@ function startSession(state, today, rng = Math.random, door = 'today', before = 
   for (const x of day ? items.filter(i => i.kind === 'made' && !i.example && isHarder(i.id)).slice(1).reverse() : []) {
     const own = items.filter(i => !i.example && !i.extra), at = items.indexOf(x), n = items[at - 1]?.example ? 1 : 0;
     if (own.filter(i => isHarder(topicOf(i))).length > own.length * HARDER) items.splice(at - n, 1 + n);
+  }
+  // Time, money and measuring come back now and then: one question on what was known, when the day has room for it
+  if (day && !easy && chosen.rotate && real('made').length <= 2 && !real('made').some(i => i.id === chosen.rotate)) {
+    const own = { kind: 'made', id: chosen.rotate, fill: false }, draw = repeatable(Date.parse(today) / 864e5 + chosen.rotate.length);
+    let q;
+    for (let i = 0; i < 60 && (!q || items.some(x => x.text === q.text && (i < 40 || x.picture === q.picture))); i++) q = makeQuestion(chosen.rotate, levelFor(own), draw);
+    const about = { ...own, ...q };
+    if (estimate([...items.filter(i => !i.calm), about]) <= (state.session.space ?? LIMIT_SECONDS)) {
+      const at = items.findIndex(i => ['word', 'dict'].includes(i.kind) || i.calm);
+      items.splice(at < 0 ? items.length : at, 0, about);
+    }
   }
   if (quick && !day) items.unshift(quick);
   const opened = [...new Set(items.filter(i => !i.extra && !['read', 'short', 'challenge', 'lesson'].includes(i.kind) && (!i.calm || i.kind === 'dict')).map(topicOf).filter(topic => topic && chosen.isNew(topic)))];
@@ -1330,7 +1351,7 @@ const exportBackup = ({ session, parked, ...rest }) => JSON.stringify(rest);
 function cleanMore(m) {
   const isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x), int = (x, hi) => Number.isInteger(x) && x >= 0 && x <= hi, text = (x, most) => typeof x === 'string' && x.length <= most && !/[<>&]/.test(x);
   const out = {}, { drill: d, marks, clock: c } = isObj(m) ? m : {};
-  if (isObj(d) && text(d.id, 20) && int(d.from, 99) && Array.isArray(d.got) && d.got.length <= 9 && d.got.every(x => typeof x === 'boolean')) out.drill = { id: d.id, from: d.from, got: [...d.got], slips: int(d.slips, 9) ? d.slips : 0, own: d.own === true, done: d.done === true };
+  if (isObj(d) && text(d.id, 20) && int(d.from, 99) && Array.isArray(d.got) && d.got.length <= 9 && d.got.every(x => typeof x === 'boolean')) out.drill = { id: d.id, from: d.from, got: [...d.got], slips: int(d.slips, 9) ? d.slips : 0, own: d.own === true, done: d.done === true, ...(d.mode === 'type' && { mode: 'type' }), ...(text(d.text, 300) && { text: d.text }) }; // mode and text: the warm-up sentence typed (round seven)
   if (['pen', 'type'].includes(m?.mode)) out.mode = m.mode;
   if (text(m?.text, 20000)) out.text = m.text;
   if (int(m?.looks, 99)) out.looks = m.looks;

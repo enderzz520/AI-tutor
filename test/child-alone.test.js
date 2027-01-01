@@ -95,8 +95,21 @@ test('the Writing door says no step before a text is begun', () => {
 });
 test('the first time a friend is picked, and the button for grown-ups says a backup is due, before and after Today, with all eight doors open', () => {
   assert.match(home({ needHero: true }).view(), /Pick a friend[\s\S]*data-hero="a"[\s\S]*data-hero="b"/);
-  const h = home({ grownupsBackup: () => '<button data-hold>Grown-ups: hold for 3 seconds <span lang="zh-CN">该备份了</span></button>' });
-  for (const now of ['null', "'today'"]) { h.set(`cheer = ${now}`); assert.match(h.view(), /class="foot">.*Grown-ups: hold for 3 seconds <span lang="zh-CN">该备份了<\/span>/); assert.equal(h.view().match(/class="door /g).length, 8); }
+  const h = home({ grownupsBackup: () => '<button data-hold>Grown-ups: hold for 3 seconds <span class="due">Backup due</span></button>' });
+  for (const now of ['null', "'today'"]) { h.set(`cheer = ${now}`); assert.match(h.view(), /class="foot">.*Grown-ups: hold for 3 seconds <span class="due">Backup due<\/span>/); assert.equal(h.view().match(/class="door /g).length, 8); assert.doesNotMatch(h.view(), /[\u4e00-\u9fff]/, 'no Chinese on the page a child reads'); }
+  // The words on the button come from app.js: English, so a child can read them too
+  const src = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8').match(/const grownupsBackup = .*/)[0];
+  const say = new Function('BACKUP', 'grownups', src + '\nreturn grownupsBackup();')({ isLate: () => true }, '<button data-hold>Grown-ups: hold for 3 seconds</button>');
+  assert.match(say, /Backup due/); assert.doesNotMatch(say, /[\u4e00-\u9fff]/);
+});
+test('Today done: one clear cheer and the days in a row, once, and nothing for a door or a check-up', () => {
+  const h = home(); h.set("state.log = [{ date: today(), done: true, kind: 'practice', day: 'reading' }]");
+  for (const now of ['null', "'check'", "'door'", "'written'"]) { h.set(`cheer = ${now}`); assert.doesNotMatch(h.view(), /class="cheer"|Today done!/, now); }
+  h.set("cheer = 'today'"); assert.match(h.view(), /class="cheer"[^>]*>[\s\S]*Today done![\s\S]*<span class="days">1 day in a row!<\/span>/);
+  assert.equal((h.view().match(/class="spark"/g) ?? []).length, 3);
+  h.set("state.log.push({ date: addDays(today(), -1), done: true, kind: 'practice', day: 'language' }, { date: addDays(today(), -2), done: true, kind: 'check' }, { date: addDays(today(), -3), done: true, kind: 'practice', door: 'maths' })");
+  assert.match(h.view(), /<span class="days">3 days in a row!<\/span>/, 'a door alone is not a Today, and the run stops at the gap');
+  h.set("state.log.push({ date: today(), done: true, kind: 'practice', day: 'reading' })"); assert.match(h.view(), /3 days in a row!/, 'the same day counts once');
 });
 test('a question after a mistake does not make the road longer', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'), box = vm.createContext({ isRead: () => false, readOver: () => true, MATHS_TRY: { isDone: q => q.ok !== undefined }, READ_OUT: { extra: () => 0 } });
