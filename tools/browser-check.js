@@ -773,9 +773,9 @@ async function progress(browser, engine, size, base) {
   for (const part of ['问孩子：', '要会说：', '怎样算懂了：', 'Today 会练什么', '例题', '最近 8 周', '这周和上周比', '下周重点：', '先补前三块：', '还没学到', '没有网也能用', '离 Year 3 的 NAPLAN 还差哪几块', '打开星图']) assert.ok(text.includes(part), part);
   assert.ok(!/undefined|null|NaN|mt_|因为已经会了/.test(text));
   assert.match(await page.innerText('.first'), /这周练得怎样[^]*这周练了 4 天，够了[^]*做完 4 次[^]*现在最弱的一件事[^]*周末花 10 分钟这样帮/);
-  // Round six, on the fixed day 2026-12-29: this pretend child's weakest thing is reading sounds (看着字母读出音), which has its own list on the first screen. The child's own missed questions still wait below in the folded weak points: the question, the child's answer and the right one
+  // Round six, on the fixed day 2026-12-29: with the five-minute writing and the whole texts in twos this pretend child's weakest thing is finding answers in a text (在短文里找答案、推答案). The child's own missed questions still wait below in the folded weak points: the question, the child's answer and the right one
   assert.match(await page.locator('.parent').textContent(), /做错的原题[^]*孩子的答案[^]*对的答案/); // the child's own question and answer, not one of the same kind
-  assert.match(await page.innerText('.first'), /现在最弱的一件事[^]*看着字母读出音[^]*有 4 组音最近没念对/);
+  assert.match(await page.innerText('.first'), /现在最弱的一件事[^]*在短文里找答案、推答案[^]*两周里有 3 天做错/);
   assert.ok(!/没有存下来/.test(text), 'every weak point has its question');
   assert.equal(await page.locator('.first section').count(), 3); assert.ok(await page.evaluate(() => { document.querySelectorAll('.first details').forEach(d => { d.open = false; }); scrollTo(0, 0); return document.querySelector('.first').getBoundingClientRect().bottom <= innerHeight; }), 'the three answers fit on the first screen'); // as a parent finds it: openParent opened the text of a reading question too
   assert.match(await page.innerText('.reading'), /短文\s*第一次就对\s*答错的问题/);
