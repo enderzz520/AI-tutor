@@ -110,7 +110,7 @@ function say(texts, rate, gaps) {
 }
 function readBySystem(q, from = 0) {
   if (q.kind === 'word') say([q.id, WORDS[q.id], q.id], 0.8);
-  else if (q.kind === 'hear') say(speechParts(LISTENING.find(t => t.id === q.id).text).slice(from), 0.85, { sentence: 350, paragraph: 700 });
+  else if (q.kind === 'hear') say(storyParts(q.id).slice(from), 0.85, { sentence: 350 }); // the same split as the recordings, so a failed clip falls back in step
   else if (q.kind === 'lesson') say([taught.lines[q.id]], 0.6);
   else { const text = SPELLING.textOf(q.id).replace(/[“”]/g, '').replace(/’/g, "'"); say([text, text], 0.6); } // speech marks are not read out
 }
@@ -119,8 +119,9 @@ function readBySystem(q, from = 0) {
 const player = new Audio(), clips = {}; // id: address of the downloaded file, '' while it downloads, null when that failed
 let playing = null, waiting, waitingNext;
 const clipFile = id => `audio/${id}.mp3`;
-// A story to listen to has one recording for each sentence, split as the system voice splits it (spelling.js: spoken)
-const storyClips = id => SPELLING.spoken(LISTENING.find(t => t.id === id).text).map((_, i) => `listen-story-${id}-${i + 1}`);
+// A story to listen to has one recording for each sentence: the same split the system voice falls back to (spelling.js: spoken)
+const storyParts = id => SPELLING.spoken(LISTENING.find(t => t.id === id).text);
+const storyClips = id => storyParts(id).map((_, i) => `listen-story-${id}-${i + 1}`);
 async function fetchClip(id) {
   if ((clips[id] ?? null) !== null || location.protocol === 'file:') return; // a page opened by double click cannot fetch, but it can play
   clips[id] = '';
