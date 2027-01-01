@@ -84,7 +84,8 @@ const SPELLING = (() => {
       const known = g => Object.values(SOUNDS).includes(g) && g.year && !state.spell.taught[g.name] && g.words.some(w => state.words[w]?.guess) && g.words.every(w => OLD.has(w) || state.words[w]);
       const set = Object.values(SOUNDS).find(g => known(g) && !items.some(x => x.kind === 'sound' && x.id === g.name));
       if (set) {
-        while (left < teach) { const last = items.findLastIndex(i => i.kind === 'word'); if (last < 0) break; items.splice(last, 1); left += one; }
+        let freed = 0; while (freed < teach) { const last = items.findLastIndex(i => i.kind === 'word'); if (last < 0) break; items.splice(last, 1); freed += one; }
+        left += freed;
         if (left >= teach) { left -= teach; items.push({ kind: 'sound', id: set.name }, ...set.asks.map((a, n) => { const order = shuffled(rng, [0, 1, 2]); return { kind: 'which', id: set.name, n, order, answer: order.indexOf(0) }; })); }
       }
       if (pay(SECONDS.build)) {

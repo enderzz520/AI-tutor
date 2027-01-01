@@ -186,12 +186,11 @@ const REPORT = (() => {
     const { days } = span(state, addDays(today, -MONTH), today), base = { all, begun, fresh, days }, first = state.log.find(e => e.kind === 'practice')?.date;
     if (!first || first > addDays(today, 1 - MONTH)) return { ...base, why: 'short' };
     if (days < FEW) return { ...base, why: 'few' };
-    if (!fresh && begun < all) return { ...base, why: 'none' };
     const months = Math.max(0, (Date.UTC(TEST[0], TEST[1] - 1, 1) - Date.parse(today)) / 864e5 / MONTH);
     // Every area goes on at its own speed. What an area does not need any more goes to the others, as Today does it. short: how many of this area would not have come up by the test
     const own = list.map(a => Math.min(a.none, a.fresh * months)), sumOf = x => x.reduce((n, y) => n + y, 0), rest = sum('none') - sumOf(own), over = rest ? Math.min(1, (fresh * months - sumOf(own)) / rest) : 1;
     const parts = list.map((a, i) => ({ name: a.name, none: a.none, short: Math.round((a.none - own[i]) * (1 - over)) }));
-    return { ...base, now: begun / all, then: Math.min(1, (begun + fresh * months) / all), months, soon: Math.min(all, begun + Math.round(fresh * SOON / MONTH)), parts };
+    return { ...base, ...(!fresh && begun < all && { why: 'none' }), now: begun / all, then: Math.min(1, (begun + fresh * months) / all), months, soon: Math.min(all, begun + Math.round(fresh * SOON / MONTH)), parts };
   }
   // The last eight weeks, from the first practice on: how many days, and how many questions were right at once. Too few questions say nothing.
   function weeks(state, today) {
