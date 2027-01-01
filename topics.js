@@ -243,7 +243,7 @@ const LATE = ['mt_hR2Y7NhMSY'];
 const AREAS = {
   time: ['mt_0XxyaQLRhn', 'mt_HNOPGJYiRK'], money: ['mt_AF2BeFQwfX', 'mt_iQYPw8bMfN'], patterns: ['mt_W3VOAuFwVw', 'mt_OkSJfrmFb_', 'mt_aHAM29nidj'], groups: ['mt_GRWwTDZ3wD', 'mt_zOWwLxa77y'],
   fractions: ['mt_-hTTat0mBR', 'mt_g3W0mdADVu'], shapes: ['mt_sBcRdUfAzV', 'mt_zuOGOGFAKb'], length: ['mt_KaF0SQvaiu', 'mt_e7tLi9SCIE'], graphs: ['mt_VhBH8wrFC6', 'mt_c29FaCTNsx'],
-  steps: ['mt_yTWxkzzoOZ'], chance: ['mt_iFFKZd-Vgv'], tables: ['mt_HhuSDxwDNM'], squares: ['mt_61Pa4Eksva', 'mt_w4cUnN_SsQ', 'mt_HX8VtJRt0Y'],
+  chance: ['mt_iFFKZd-Vgv'], tables: ['mt_HhuSDxwDNM'], squares: ['mt_61Pa4Eksva', 'mt_w4cUnN_SsQ', 'mt_HX8VtJRt0Y'],
 };
 // The map puts dollars with cents before adding up a few coins. Here the coins come first: "How many cents are there altogether?" needs no dollars.
 const LINKS = MAP.links.map(l => l.from === 'mt_pbuhUQJjtt' && l.to === 'mt_AF2BeFQwfX' ? { ...l, strength: 'soft' } : l);
