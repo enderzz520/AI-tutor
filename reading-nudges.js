@@ -219,5 +219,8 @@ const READING_LOOK = {
   plumjam: { 0: 'How to keep it', 1: 'he was', 3: 'bring back', 4: 'the text|you' },
   booknote: { 0: 'I found this', 1: 'cried', 3: 'could not', 4: 'on the top shelf' },
   lasttram: { 0: 'to be quick' },
+  cicada: { 1: 'it drinks from the roots' },
+  tenmore: { 0: 'Nine of them did not play' },
+  twogardens: { 0: 'I know that because he wrote it down' },
 };
 if (typeof module !== 'undefined') module.exports = { READING_NUDGES, READING_NUDGES_ANY, READING_LOOK };

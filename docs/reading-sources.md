@@ -56,6 +56,16 @@
 | voiceoff | 一项研究测了 50 位司机，用导航越多的人，自己找路越差。叔叔、池塘和造船的人是编的 | nature.com/articles/s41598-020-62877-0 |
 | mothlamp | 高速摄像：昆虫不是直飞向灯，而是把背转向亮处，所以绕圈出不去；少开灯、灯光不要朝天 | nature.com/articles/s41467-024-44785-3；bbc.com（2024-02-15）；imperial.ac.uk |
 
+## 第九批（`reading-data-9.js`，第 3 档 12 篇，230 到 280 词）
+
+只列写事实的几篇。`fourbread`、`wallet`、`tenmore`、`twogardens`、`poolletter`、`lightweek`、`threelocks`、`ferry` 和 `planetest` 里的人、店、学校、渡轮和价钱都是编的。
+
+| 短文 | 事实 | 出处 |
+|---|---|---|
+| bower | 缎蓝园丁鸟（satin bowerbird）：雄鸟用树枝搭两道墙做「凉亭」，用嚼碎的植物和唾液把墙涂色；收集蓝色的东西（羽毛、花、瓶盖、吸管、衣夹）；雌鸟来看表演，之后自己去树上筑巢；雄鸟约七年才全身变蓝 | australian.museum；britannica.com；birdlife.org.au |
+| cicada | 澳洲蝉：在地下待六到七年，吸树根的汁；晚上爬上树或篱笆，背上的壳裂开，变成有翅的成虫；只有雄蝉叫；绿色的叫 Greengrocers；叫的时候把耳朵折起来 | australian.museum；britannica.com |
+| waterday | 四口之家一天的用水：淋浴最多（约 240 升），马桶约 110 升，菜园约 90 升，洗衣机约 80 升，厨房约 50 升；花洒一分钟约 9 升；装计时器、桶接冷水可以省水 | yourhome.gov.au；sydneywater.com.au；waterrating.gov.au |
+
 ## 短读（`reading-short.js`）
 
 | 编号 | 说的是什么 | 出处 |

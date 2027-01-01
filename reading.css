@@ -35,6 +35,8 @@
 .read .ask > * { flex: none; }
 .read .head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 22px 0; }
 .read .head button { min-height: 44px; padding: 3px 14px; font-size: 18px; }
+.read .head span { display: flex; gap: 10px; }
+.read .head [data-whole], .read:not(.whole) [data-whole] b + b, .read.whole [data-whole] b:first-child { display: none; } /* only held upright, see below */
 .read .question { font-size: 25px; font-weight: 650; line-height: 1.35; }
 .read .how { font-size: 19px; color: var(--soft); }
 .read .options { display: grid; gap: 9px; margin: 0; }
@@ -243,10 +245,24 @@
 @media (orientation: portrait) {
   .read { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
   .read .side { max-height: 48dvh; border-left: 0; border-top: 3px solid var(--line); }
+  .read:not(.method, .tell) .side { height: 40dvh; } /* always the same, so a hint does not change the pages of the text */
+  .read .head [data-whole] { display: block; }
+  .read .head [data-whole] b { font-weight: inherit; }
+  .read.whole .side { height: auto; }
+  .read.whole .side > :not(.head), .read.whole [data-back] { display: none; }
+  .read.whole .head { padding-bottom: 10px; }
   .read .ask { padding: 14px 32px; }
   .read .foot { padding-left: 32px; padding-right: 32px; }
   .read .options:not(.turns, .told) { grid-template-columns: 1fr 1fr; }
   .text .art { max-width: 460px; }
+}
+@media (orientation: portrait) and (min-width: 601px) { /* one bar under the text, not two */
+  .read .paper { display: grid; grid-template: minmax(0, 1fr) auto auto / auto minmax(0, 1fr); }
+  .read .paper > .pane, .read .paper > .meaning { grid-column: 1 / -1; }
+  .read .paper > .pane { grid-row: 1; }
+  .read .paper > .meaning { grid-row: 2; }
+  .read .paper > .listen { grid-area: 3 / 1; border: 0; border-top: 2px solid var(--line); min-height: 56px; padding: 3px 14px; }
+  .read .paper > .more { grid-area: 3 / 2; }
 }
 @media (max-width: 600px) {
   .menu { padding: 12px 14px 28px; }

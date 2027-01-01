@@ -140,7 +140,7 @@ async function open(browser, engine, size, base, voices = AU, more = {}) {
           if (parent || b.closest('.read .ask')) b.scrollIntoView({ block: 'center' });
           const r = b.getBoundingClientRect();
           if (b.closest('details:not([open]), [hidden]')) continue; // folded away
-          if (getComputedStyle(b).visibility === 'hidden') continue; // a card that lies in a box now
+          if (getComputedStyle(b).visibility === 'hidden' || !b.getClientRects().length) continue; // a card that lies in a box now, or is display:none (the portrait-only "See the whole text")
           for (const [x, y] of [[r.left + 8, r.top + r.height / 2], [r.right - 8, r.top + r.height / 2], [r.left + r.width / 2, r.top + 4], [r.left + r.width / 2, r.bottom - 4]])
             if (!b.contains(document.elementFromPoint(x, y))) out.push('covered: ' + b.textContent);
         }
@@ -479,6 +479,8 @@ async function readingDay(browser, engine, size, base) {
   await press('.paper [data-more]'); await page.waitForTimeout(700); assert.ok(await pane() > 100);
   const kinds = new Set(); let looked = false;
   for (const [n] of reads.entries()) {
+    // After two wrong answers to one question about the text: one more like it, about a short read. It is not one of the 7, and it changes nothing that is kept
+    if (await page.evaluate(() => { const c = state.session.items[state.session.pos]; return !!c && c.kind === 'short' && !!c.again; })) { await t.step(true); await layout(`reading ${n} one more like it`); await t.step(true); }
     const q = await page.evaluate(() => { const q = readQuestion(current()); return { choices: !!q.choices, tap: !!q.tap, order: !!q.order }; });
     kinds.add(Object.keys(q).find(k => q[k]));
     assert.ok(await page.isDisabled('[data-do=check]')); await layout(`reading ${n}`);

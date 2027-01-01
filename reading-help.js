@@ -44,7 +44,7 @@ function showHeard(scroll) {
   for (const s of pane.querySelectorAll('.s')) { const on = heard?.now === Number(s.dataset.s); s.classList.toggle('now', on); if (on) lit = s; }
   if (!scroll || !lit) return;
   const r = lit.getBoundingClientRect(), frame = pane.getBoundingClientRect();
-  if (r.top < frame.top + 8 || r.bottom > frame.bottom - 8) pane.scrollTop += r.top - frame.top - 40;
+  if (r.top < frame.top + 8 || r.bottom > frame.bottom - 8) pane.scrollTop = READING.lineAt(pane, pane.scrollTop + r.top - frame.top - 40);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && heard) { HEARING.stop(); showHeard(); } });
 if (window.speechSynthesis?.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => showHeard()); // voices can arrive late

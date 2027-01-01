@@ -127,11 +127,12 @@ Listen and write 里先选一样：写词、听故事、Read aloud、Read words�
 - `reading-data-6.js`：第六批 18 篇说明文、告示和图表文，多半要看图或看表才能答；事实的出处在 [docs/reading-sources.md](docs/reading-sources.md)
 - `reading-data-7.js`：第七批 24 篇第 4 档，298 到 376 词，每篇 7 道题；其中 6 篇是两篇放在一起比。说明文的出处也在 [docs/reading-sources.md](docs/reading-sources.md)
 - `reading-data-8.js`：第八批 12 篇。6 篇第 1 档，短而平常（日记、便条、告示、短信、标签），每篇 5 道题。6 篇第 5 档，297 到 338 词，每篇 7 道题，问主旨、作者为什么这样写、词在句中的意思、两篇比较。第 5 档只给第 4 档最近 4 篇里有 3 篇读得好的孩子（`core.js` 的 `steadyReader`），每隔一篇新短文出一篇；孩子自己的档最高还是 4，第 5 档做不好不降档
+- `reading-data-9.js`：第九批 12 篇第 3 档，230 到 280 词，每篇 7 题。第 3 档的短文读得好才多出这些长文：升第 4 档要最近 4 篇里有 3 篇好，而且最近 6 篇长的（230 词以上）里有 5 篇好；第 3 档的 47 篇里 29 篇是长的。配图 `art/read-*.svg`，由 `tools/make-reading-art-9.js` 画；难词在 `reading-words.js`，要点句的提示在 `reading-nudges.js` 的 `READING_LOOK`。事实的出处见 [docs/reading-sources.md](docs/reading-sources.md)
 - `reading-short.js`：短读 60 段，每档 15 段，4 到 6 句，每段 2 道题，约 2 分钟，没有配图。给没有长文的那天用：`READING.shortItem(state, rng)` 出一段没读过的，这一档读完出低一档的，都读完返回 null。结果算进阅读的知识点，不动阅读的档；读过的记在 `reading.short`
 - `reading-more.js`：后来给前五批补的题，接在每篇原来的题后面，旧题的编号不变。一篇里的题多过一次要做的数目（第 1 档 5 道，第 2 档 6 道，第 3、4 档 7 道）时，`reading.js` 的 `sitting` 每次挑一部分，必有一道词义题；挑了哪几道存在 `reading.now.asks`
 - `reading-words.js`：难词和按文中意思写的解释，第 1、2 档每篇 1 到 4 个，第 3 到 5 档 3 到 5 个，再加上考过的那个词，答完那道题才能点。`reading-nudges.js`：第一次答错后说的一句话，不说答案；`READING_LOOK`（第 1、2 档的题，和所有要点句子的题）写着回去找哪个词，在哪一段由 `reading.js` 算出来。排序题错了，排对的留着，放错的标成橙色再排；四选一第二次又错，先说这一项错在哪，再看标黄的那几句。`reading-methods.js`：9 类题的方法示范，每类 2 个，各带一道试做题
 - `reading-data-exam.js`：只给小考用的 18 篇短文，分六套（`exam: 1` 到 `6`），每套第 1、2、3 档各一篇，六套一样难。它们不在练习里，也不在 `reading.html` 的普通列表里，要看就打开 `reading.html?exam`
-- `reading.js`、`reading-art.js`、`reading-art-2.js`：出题、判对错，和前两批的配图。第三批到第八批和小考的配图是 `art/read-*.svg`，显示到那一篇才下载，由 `tools/make-reading-art.js`、`tools/make-reading-art-4.js`、`tools/make-reading-art-5.js`、`tools/make-reading-art-6.js`、`tools/make-reading-art-7.js` 和 `tools/make-reading-art-8.js` 画出来。返回的样子和带图数学题接近，多了短文和证据句。普通配图小小地放在标题旁边；要看图才能答的（`WIDE` 里那些：表、地图、标了字的图）放在标题下面
+- `reading.js`、`reading-art.js`、`reading-art-2.js`：出题、判对错，和前两批的配图。第三批到第九批和小考的配图是 `art/read-*.svg`，显示到那一篇才下载，由 `tools/make-reading-art.js`、`tools/make-reading-art-4.js`、`tools/make-reading-art-5.js`、`tools/make-reading-art-6.js`、`tools/make-reading-art-7.js`、`tools/make-reading-art-8.js` 和 `tools/make-reading-art-9.js` 画出来。返回的样子和带图数学题接近，多了短文和证据句。普通配图小小地放在标题旁边；要看图才能答的（`WIDE` 里那些：表、地图、标了字的图）放在标题下面
 - `reading.html`、`reading-page.js`、`reading.css`：看这些短文样子的页面，没有从别处链接，也不保存记录
 - `audio/`：拼写词、听写句子和小课的录音，`list.json` 记着每个文件读的是什么
 - `art/`：英雄、伙伴、怪物和 9 座岛的图片，来自 [SmartHog](https://github.com/enderzz520/smarthog-adventure) 的 `smarthog-v1` 分支，已压缩

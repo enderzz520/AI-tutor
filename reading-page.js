@@ -29,12 +29,12 @@ function open(id) {
   more();
 }
 // The bar under the text goes down one page at a time, and back to the top from the end.
-const atEnd = pane => pane.scrollTop + pane.clientHeight > pane.scrollHeight - 24;
 function more() {
   const pane = app.querySelector('.pane'), bar = app.querySelector('.paper .more');
   if (!pane) return;
   READING.fit(app.querySelector('.side'));
   bar.hidden = pane.scrollHeight <= pane.clientHeight + bar.offsetHeight;
+  READING.whole(pane);
   bar.textContent = READING.pages(pane).says;
 }
 const fresh = () => q.order ? READING.places(q, q.missed.at(-1)) : null;
@@ -99,7 +99,7 @@ app.addEventListener('click', e => {
   else if (turn) picked = READING.turn(picked, Number(turn), READING.places(q, q.missed.at(-1)));
   else if (action === 'menu') return menu();
   else if (action === 'moreAsk') return READING.turnPage(app.querySelector('.ask'));
-  else if (action === 'more') { const pane = app.querySelector('.pane'); return atEnd(pane) ? pane.scrollTo({ top: 0, behavior: 'smooth' }) : pane.scrollBy({ top: pane.clientHeight * .8, behavior: 'smooth' }); }
+  else if (action === 'more') return READING.turnPage(app.querySelector('.pane'));
   else if (action === 'check') return check();
   else if (action === 'next') return queue.indexOf(q) + 1 < queue.length ? ask(queue[queue.indexOf(q) + 1]) : menu();
   draw();

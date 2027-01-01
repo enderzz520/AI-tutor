@@ -59,12 +59,14 @@ test('after the lesson or after the 7 days it takes two new days', () => {
 });
 
 test('real practices: what is kept for the lessons does not change Today', () => {
-  const s = C.newState(), rng = seeded(3);
+  const s = C.newState(), rng = seeded(3), helps = sub.helps.flatMap(h => [h, T.SKILL_TOPIC[h], T.THINK_TOPIC[h]]);
+  // A lesson that helps a point that was wrong already is meant to bring it back (easierFirst): no promise that Today stays the same then
+  const unlocked = n => helps.some(topic => { const last = s.log.findLast(e => e.wrong?.includes(topic))?.date; return last && last < on(n); });
   for (let n = 0; n < 60; n++) {
     const withSums = copy(s), without = copy(s); // what went wrong is kept on the log for the lessons; older logs had none
     for (const e of without.log) delete e.sums;
     for (const x of [copy(s), withSums, without]) C.startSession(x, on(n), seeded(n)); // the first one only fills the list of levels without questions
-    if (![withSums, without].some(x => x.session.items[0].kind === 'lesson')) assert.deepEqual(withSums.session, without.session, 'what is kept for the lessons changes no question');
+    if (![withSums, without].some(x => x.session.items[0].kind === 'lesson') && !unlocked(n)) assert.deepEqual(withSums.session, without.session, 'what is kept for the lessons changes no question');
     live(s, on(n), i => i.id !== SUB, rng);
   }
   assert.ok(s.log.every(e => !e.sums || e.sums.every(x => x === SUB)));
