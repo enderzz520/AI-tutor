@@ -82,6 +82,13 @@ const ART = {
     + box(360, 40, 216, 190, '#fffdf8', INK, 4, 4) + words(468, 74, 'Year', 20) + words(468, 106, '1863', 22) + words(468, 140, '1890', 22) + words(468, 174, '1933', 22)
     + stroke('M380 84H556M380 116H556M380 150H556M380 184H556', '#8a97a6', 2)
     + range(8, i => c(70 + i * 40, 250, 4, '#7f8b96'))),
+  cornerlot: scene('', '#e7f0d8',
+    ground(250, '#9bbf7a') + c(510, 112, 62, '#5f9b4a', INK, 5) + box(498, 112, 24, 108, '#8a6a3c', INK, 4, 3)
+    + box(360, 176, 72, 14, '#c98d3e', INK, 3, 3) + stroke('M368 190v34M424 190v34', '#8a6a3c', 5) + stroke('M372 174v-34M420 174v-34', '#8a6a3c', 5)
+    + at(150, 206, box(-20, 0, 110, 44, '#5b8fb0', INK, 4, 8) + c(-10, 32, 14, '#3b4350', INK, 3) + c(80, 32, 14, '#3b4350', INK, 3) + box(4, 10, 30, 20, '#cfe8f5', INK, 2, 2) + box(44, 10, 30, 20, '#cfe8f5', INK, 2, 2))
+    + box(40, 40, 150, 106, '#fffdf8', INK, 4, 4) + range(5, i => stroke(`M58 ${58 + i * 16}H172`, '#b9b2a3', 3))
+    + box(300, 40, 150, 106, '#fffdf8', INK, 4, 4) + range(5, i => stroke(`M318 ${58 + i * 16}H432`, '#b9b2a3', 3))
+    + words(115, 168, 'car park', 18) + words(375, 168, 'garden', 18)),
 };
 for (const [id, art] of Object.entries(ART)) fs.writeFileSync(path.join(__dirname, `../art/read-${id}.svg`), art.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(' role="img" aria-label=""', ''));
 console.log(`${Object.keys(ART).length} drawings`);

@@ -104,3 +104,5 @@
 | barcode | 1948 年 Bernard Silver 听到店主想更快读价；他与 Norman Woodland 做条形码，Woodland 在沙滩上把摩尔斯点划拉成长线；1952 年获专利；1974 年 6 月 26 日俄亥俄州超市第一包 Wrigley 口香糖被扫码，即第一次收银台扫描，口香糖包装现在博物馆；扫描器用激光束；QR 码 1994 年由日本公司推出，坏了也能读 | tech.gov.sg（From Beach to Checkout: History of the Barcode）；smithsonianmag.com（barcode / Wrigley’s gum）；wearewacky.com（History of barcodes: a timeline） |
 | honey | 古埃及墓里几千年的蜂蜜没坏；蜂把花蜜带回家、传来传去、在蜂巢里扇翅膀去水、用蜡封房；水约 17–18%、偏酸、含微量过氧化氢，所以霉菌细菌长不起来；变颗粒是糖结晶不是坏；水太多会发酵；蜂蜜酒 mead 有数千年历史 | smithsonianmag.com（The Science Behind Honey’s Eternal Shelf Life）；britannica.com（honey） |
 | tunnel | 1840 年代伦敦街道拥挤；1863 年 1 月 10 日 Metropolitan Railway 开通（Paddington–Farringdon），世界第一条地下铁路，蒸汽机车冒烟；1890 年 City and South London Railway 开通，第一条深层电气化地铁，后来叫 the Tube；今天 250 多站；1933 年 Harry Beck 画直线地铁图；图里年份表 1863/1890/1933 | en.wikipedia.org/wiki/History_of_the_London_Underground；en.wikipedia.org/wiki/London_Underground；ltmuseum.co.uk（London Transport Museum） |
+
+| cornerlot | 虚构的两封信（文中已写明人物和镇子都是编的）：一封要街角建停车场，一封要保留绿地，用于比较两种观点；无事实出处 | 本篇为写作练习而编，没有外部事实 |
