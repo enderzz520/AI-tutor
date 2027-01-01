@@ -1,5 +1,5 @@
 // Confirms that after a first wrong answer every kind of reading question sends the child back to the text, and that every question has the sentence that proves it.
-// Run it: node tools/reading-back-check.js
+// Run it: node tools/reading-back.js
 const R = require('../reading.js');
 const seeded = a => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
