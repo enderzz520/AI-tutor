@@ -754,7 +754,7 @@ let longTexts = null; // the texts load after this file
 const isLongText = id => (longTexts ??= new Set(READING.TEXTS.filter(t => t.level === 3 && READING.sentences(t).join(' ').split(/\s+/).length >= 230).map(t => t.id))).has(id), goodOnes = ({ recent = [] }) => recent.filter(r => r === 2).length > 2;
 const openTexts = reading => Object.keys(TEXTS).filter(id => TEXTS[id][0] < 4 || reading.level === 4 && (TEXTS[id][0] === 4 || steadyReader(reading)));
 function nextText(state, rng) {
-  const { reading, session } = state, { texts } = reading, hard = steadyReader(reading) && Object.keys(texts).length % 2 && !(session?.door === 'today' && struggles(state)), ids = openTexts(reading), left = ids.filter(id => !texts[id]), level = hard ? 5 : reading.level, away = id => Math.abs(TEXTS[id][0] - level) + (TEXTS[id][0] > level ? .5 : 0) + (level === 3 && isLongText(id) !== goodOnes(reading) ? .25 : 0);
+  const { reading, session } = state, { texts } = reading, hard = steadyReader(reading) && Object.keys(texts).length % 2 && !(session?.door === 'today' && struggles(state)), ids = openTexts(reading), left = ids.filter(id => !texts[id]), level = hard ? 5 : reading.level, away = id => Math.abs(TEXTS[id][0] - level) + (TEXTS[id][0] > level ? .5 : 0);
   if (!left.length) return ids.reduce((a, b) => texts[b].date < texts[a].date ? b : a);
   // A text that asks about a point of reading that never came yet goes first: some points are in a few texts only
   const near = Math.min(...left.map(away)), all = left.filter(id => away(id) === near), asksNew = id => Array.from({ length: TEXTS[id][1] }, (_, n) => readQuestion({ id, n, seed: 0 }).topic).some(topic => !state.topics[topic]);
