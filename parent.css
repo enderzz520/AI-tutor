@@ -11,6 +11,11 @@
 .parent .first .weakest { background: #fbe9dc; }
 .parent .first .weekend { background: #fdf3cf; }
 .parent .first .wide { grid-column: 1 / -1; }
+.parent .first .next-step { margin-top: 4px; font-weight: 600; }
+.parent .first .fine { margin-top: 2px; }
+.parent .first .fine summary { font-size: 14px; color: var(--soft); cursor: pointer; }
+.parent .first .fine p { margin: 2px 0 0; font-size: 14px; color: var(--soft); }
+.parent .more-fold summary { min-height: 44px; padding: 6px 0; color: var(--soft); text-decoration: underline; cursor: pointer; }
 .parent .first h2 { font-size: 17px; font-weight: 600; color: var(--soft); }
 .parent .lead { font-size: 25px; font-weight: 700; line-height: 1.35; }
 .parent .test .lead { font-size: 20px; }
