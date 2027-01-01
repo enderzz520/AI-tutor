@@ -253,7 +253,7 @@ test('text contrast is at least 4.5 to 1, measured in sRGB', () => {
 test('the page wires the speaker, the blank, the tap and the progress without touching a sum, a word or a recording', () => {
   const app = read('app.js'), css = read('style.css'), html = read('index.html'), map = read('map.js'), mapHtml = read('map.html'), use = read('use.js');
   assert.match(app, /clickCounts\(action, Date\.now\(\) - renderedAt, checking\(\)\)/);
-  assert.match(app, /hear\(\) \{ const line = hearNow\(current\(\)\); if \(line\) say\(\[line\], 0\.8\); \}/);
+  assert.match(app, /hear\(\) \{ const q = current\(\); if \(!readAsk\(q\)\) \{ const line = hearNow\(q\); if \(line\) say\(\[line\], 0\.8\); \} \}/);
   assert.match(app, /class="slot blank"/);
   assert.match(app, /aria-label="Your answer"/);
   assert.match(app, /answered \? q\.given \?\? '' : typed/);

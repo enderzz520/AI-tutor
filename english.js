@@ -1,5 +1,5 @@
 // English questions and short texts in the daily practice. The questions come from language.js and reading.js, the rules are in core.js.
-// Nothing here is read aloud: the child has to read it.
+// The question's own words have a recording (ask-clips.js): Hear it plays it when the child taps it. The text itself, and the sentences, are not read aloud: the child has to read them.
 
 // ---------- Questions about English ----------
 // ask, then for spelling: write, type and fix (see spelling-page.js), then done
@@ -9,15 +9,17 @@ const nextButton = q => `<button class="go" data-do="next">${q.example ? 'My tur
 const checkButton = ready => `<button class="go" data-do="check" ${ready ? '' : 'disabled'}>${checking() ? 'Next question' : 'Check'}</button>`;
 
 function textFixView(q) {
-  return `<div class="work lang kind-fix ${languageStage(q)}">${roadView()}<section class="show">${tryLike(q)}<p class="ask">${q.text}</p>${LANGUAGE_FIX.text(q)}</section>
+  return `<div class="work lang kind-fix ${languageStage(q)}">${roadView()}<section class="show">${HEAR_IT}<p class="ask">${q.text}</p>${LANGUAGE_FIX.text(q)}</section>
     <section class="do">${LANGUAGE_FIX.side(q, q.example ? exampleSays : LANGUAGE_FIX.result(q))}${languageStage(q) === 'done' ? nextButton(q) : dontKnow()}</section></div>`;
 }
+// The question's words, in a recording of their own (ask-clips.js). A tap plays it; it never starts by itself.
+const HEAR_IT = '<button class="hear" data-do="hear" aria-label="Hear it">Hear it</button>';
 // The answer is typed with the letters on the screen (language-type.js).
 function typedView(q) {
   const done = languageStage(q) === 'done', answer = q.choices[q.answer].text;
   const act = !done ? LANGUAGE_TYPE.note(q) + LANGUAGE_TRY.say(q) + checkButton(typed.trim()) + dontKnow() : `<div role="status">${q.example ? exampleSays : LANGUAGE_TYPE.good(q, q.given) ? '<p class="verdict">Yes, that is right.</p>' : LANGUAGE_TYPE.result(q)}<ul class="why">${q.steps.map(s => `<li>${s}</li>`).join('')}</ul></div>${nextButton(q)}`;
   return `<div class="work lang kind-${q.name} typing ${done ? 'done' : 'ask'}">${roadView()}
-    <section class="show">${tryLike(q)}<p class="ask">${q.text}</p>${LANGUAGE_TYPE.sentence(q, done ? `<b>${q.example ? answer : LANGUAGE_TYPE.shown(q)}</b>` : typed)}${done ? '' : LANGUAGE_TYPE.keys()}</section>
+    <section class="show">${HEAR_IT}${tryLike(q)}<p class="ask">${q.text}</p>${LANGUAGE_TYPE.sentence(q, done ? `<b>${q.example ? answer : LANGUAGE_TYPE.shown(q)}</b>` : typed)}${done ? '' : LANGUAGE_TYPE.keys()}</section>
     <section class="do">${act}</section></div>`;
 }
 function languageView(q) {
@@ -46,7 +48,7 @@ function languageView(q) {
     act = `<div role="status">${found}</div>${typeButton(q)}${dontKnow()}`;
   }
   return `<div class="work lang kind-${q.name} ${stage}${lines && q.choices.some(c => c.text.length > 64) ? ' long' : ''}">${roadView()}
-    <section class="show">${tryLike(q)}<p class="ask">${ask}</p>${q.picture ? `<div class="picture">${q.picture}</div>` : ''}${lines ? `<div class="lines">${q.choices.map(pick).join('')}</div>` : languageSentence(q, stage, given, pick)}${more}</section>
+    <section class="show">${HEAR_IT}${tryLike(q)}<p class="ask">${ask}</p>${q.picture ? `<div class="picture">${q.picture}</div>` : ''}${lines ? `<div class="lines">${q.choices.map(pick).join('')}</div>` : languageSentence(q, stage, given, pick)}${more}</section>
     <section class="do">${act}</section></div>`;
 }
 // The sentence: words to tap, a gap, or one word underlined. After the answer the right word is in it.
@@ -115,7 +117,7 @@ function askView(item) {
     : again ? `<p class="verdict again">Not yet.</p><p class="look">${READING.nudge(q, missed, missedAgain)}</p>`
     : !done ? '' : q.choices ? `<p class="verdict again">The answer is: ${stop(cap(q.choices[q.answer].text))}</p><p><span class="yours">You chose “${stop(cap(q.choices[given].text))}”</span> ${READING.told(q, given)}</p>`
     : `<p class="verdict again">${q.tap ? 'The answer is the yellow sentence.' : 'Here is the right order.'}</p>`;
-  return `${checking() ? '' : `<div class="head"><p class="part">${item.again ? 'One more like it' : `Question ${(item.at ?? item.n) + 1} of ${item.of ?? textSize(item.id)}`}</p><span><button data-whole hidden><b>See the whole text</b><b>Back to the question</b></button>${done ? '' : '<button data-back hidden>Look back</button>'}</span></div>`}<section class="ask"><p class="question">${q.text}</p>
+  return `${checking() ? '' : `<div class="head"><p class="part">${item.again ? 'One more like it' : `Question ${(item.at ?? item.n) + 1} of ${item.of ?? textSize(item.id)}`}</p><span><button data-whole hidden><b>See the whole text</b><b>Back to the question</b></button>${done ? '' : '<button data-back hidden>Look back</button>'}</span></div>`}<section class="ask">${HEAR_IT}<p class="question">${q.text}</p>
     ${again ? `<div role="status" class="note">${says}</div>` : ''}${give}
     ${done ? `<div role="status" class="note">${says}<p>${q.steps.join(' ')}</p></div>` : ''}</section><button class="more" data-more="ask" hidden></button><div class="foot">${done ? readNext(item) : checkButton(ready) + dontKnow()}</div>`;
 }
