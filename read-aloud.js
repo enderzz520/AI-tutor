@@ -34,7 +34,8 @@ const READ_OUT = (() => {
   // ---------- Which one is due ----------
   function unsure(state) {
     const all = Object.values(state.spell.decode), right = all.reduce((n, r) => n + r.right, 0), of = all.reduce((n, r) => n + r.of, 0);
-    return state.placement.group < 8 && !(of >= 24 && right / of > .9) || of >= 8 && right / of < .75;
+    const recent = state.log.filter(e => e.done && e.of).slice(-6), slow = recent.length && recent.reduce((n, e) => n + e.right, 0) / recent.reduce((n, e) => n + e.of, 0) < .6;
+    return slow || state.placement.group < 8 && !(of >= 24 && right / of > .9) || of >= 8 && right / of < .8;
   }
   function forToday(state, today, rng = Math.random) {
     const { spell } = state, last = { decode: latest(spell.decode), hear: latest(spell.heard), aloud: latest(spell.read) };

@@ -33,7 +33,7 @@ const SHORT_REST = 4; // a few lines to read with two questions: on three of fou
 // The doors of the home page: always open, one kind of thing each. Reading: one short text.
 const DOORS = { maths: { made: 5 }, challenge: { challenge: 3 }, reading: {}, language: { language: 5 }, listen: { word: 5, dict: 1 } };
 // A guess at the seconds a slow child needs. Change them here when real times are known. What goes first when a day comes out too long is in startSession.
-const SECONDS = { math: 30, language: 36.5, write: 80, fix: 150, made: 75, think: 120, challenge: 120, word: 55, dict: 160, short: 120, example: 25 }; // write: find the wrong word and write it. fix: put 3 or 4 mistakes in a text right. word, dict: as long as by hand first, then typed. One hand is quicker: SPELLING.ONE_HAND
+const SECONDS = { math: 30, language: 40, write: 80, fix: 150, made: 75, think: 120, challenge: 120, word: 55, dict: 160, short: 120, example: 25 }; // write: find the wrong word and write it. fix: put 3 or 4 mistakes in a text right. word, dict: as long as by hand first, then typed. One hand is quicker: SPELLING.ONE_HAND
 const SOUND_SECONDS = 65; // kept free on language days: SPELLING.extend teaches a new sound in it
 const READ_SECONDS = { 1: { text: 110, ask: 32 }, 2: { text: 150, ask: 38 }, 3: { text: 220, ask: 40 }, 4: { text: 300, ask: 42 }, 5: { text: 280, ask: 44 } }; // by level: 60 to 100, 100 to 180, 180 to 280 and 280 to 380 words. 5: up to 350, and more to think about
 const CHALLENGE_GAP = { not: 3, help: 7, alone: 7 }; // days until the same kind of challenge question comes again in Today
@@ -413,7 +413,7 @@ const pausedOrStuckWeek = (state, id, today) => pausedPoints(state, today).has(i
 const REST = 7, easierPoints = topic => OFF_MAP[topic] ?? (DAILY_INDEX.byId[topic] ? needs(DAILY_INDEX, topic) : []);
 function easierFirst(state, topic, today) {
   const last = lastWrong(state, topic);
-  return addDays(last, REST) <= today || state.lessons.some(l => l.date > last && l.date < today && lessonList().find(x => x.id === l.id)?.helps.some(h => [h, SKILL_TOPIC[h], THINK_TOPIC[h]].includes(topic)))
+  return addDays(last, REST) <= today || state.lessons.some(l => l.date > last && lessonList().find(x => x.id === l.id)?.helps.some(h => [h, SKILL_TOPIC[h], THINK_TOPIC[h]].includes(topic)))
     || easierPoints(topic).some(id => state.log.some(e => e.date > last && e.good?.includes(id)));
 }
 // Year 4 waits until most of Year 2 in its subject is learnt: right again on a later day, or probably known.
@@ -735,7 +735,7 @@ function quietPart(state, today, day, rng) {
   if (item.kind === 'hear' && day === 'reading' && Object.values(state.spell.heard).some(r => r.date > addDays(today, -6)) && late) return { seconds: SECONDS.dict, item: { kind: 'dict', marks: [null, null, null], calm: true } };
   return { seconds: READ_OUT.secondsOf(item), item: { ...item, calm: true } };
 }
-const roomFor = seconds => TODAY_SECONDS - seconds - (seconds >= 600 ? 10 : 0); // a long step of writing leaves a little more room: these days ran over by seconds
+const roomFor = seconds => TODAY_SECONDS - seconds;
 // The step that Today was waiting for is done, whichever way the child came to it. Gives the questions of that Today, or null
 function wroteForToday(state, today) {
   const s = [state.session, state.parked.today].find(s => s?.door === 'today' && s.date === today && s.items[s.pos]?.kind === 'writing');
@@ -854,7 +854,7 @@ function startSession(state, today, rng = Math.random, door = 'today', before = 
   // A language day begins with a picture. Sums come late, listening comes last.
   if (day === 'language') { const first = items.findIndex(i => i.kind === 'made'); if (first > 0) items.unshift(...items.splice(first, 1)); }
   for (const id of puzzles) items.push({ kind: 'challenge', id, ...CHALLENGE.KINDS.find(k => k.id === id).make(rng) });
-  const spared = x => quick && day && day !== 'reading' && x.id !== chosen.must && (state.math[x.id]?.stage ?? 0) >= MASTERED, wouldSpare = x => quick && day && x.id !== chosen.must && (state.math[x.id]?.stage ?? 0) >= MASTERED; // a sum that the child knows: not at all when it is not due, else once and not twice. Reading days keep both sums: two pictures and two sums
+  const spared = x => quick && day && x.id !== chosen.must && (state.math[x.id]?.stage ?? 0) >= MASTERED && (day !== 'reading' || isHarder(SKILL_TOPIC[x.id] || '')), wouldSpare = x => quick && day && day === 'reading' && x.id !== chosen.must && (state.math[x.id]?.stage ?? 0) >= MASTERED && !isHarder(SKILL_TOPIC[x.id] || ''); // a sum that the child knows: not at all when it is not due, else once and not twice. Reading days keep both sums: two pictures and two sums
   for (const { id, fill } of chosen.math.filter(x => !(spared(x) && x.fill))) {
     const make = SKILLS.find(s => s.id === id).make;
     if (chosen.other) { for (const x of [id, chosen.other]) items.push({ kind: 'math', id: x, last: true, one: true, ...SKILLS.find(s => s.id === x).make(rng) }); continue; }
@@ -897,9 +897,6 @@ function startSession(state, today, rng = Math.random, door = 'today', before = 
   const wrongWord = Number(real('word').some(i => state.words[i.id]?.stage === 0)); // one word that was wrong keeps its place
   // Next to a text two pictures, two sums and the quick sums stay as long as they can
   if (day === 'reading') for (const [kind, n] of [['challenge', 0], ['lines', 0], ['word', 2], ['language', 2], ['word', 1], ['think', 0], ['made', 2], ['word', wrongWord], ['language', 1]]) few(kind, n);
-  // Two sums on a reading day even when one was known already: one word of the day makes room for it
-  if (day === 'reading' && chosen.math.some(wouldSpare) && real('word').length > 2) { const w = real('word').filter(i => i.id !== chosen.must).at(-1); if (w) { const at = items.indexOf(w); items.splice(at, 1); if (items[at - 1]?.example) items.splice(at - 1, 1); } }
-  drop(i => i.kind === 'math' && i.fill && i.id !== chosen.must);
   if (day) { few('language', 3); if (!weak) few('word', 2); }
   const english = real('language').sort((a, b) => again(a) - again(b)).slice(0, 1).flatMap(i => items[items.indexOf(i) - 1]?.example ? [items[items.indexOf(i) - 1], i] : [i]);
   if (day) {
