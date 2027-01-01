@@ -2112,8 +2112,8 @@ const inStore = page => page.evaluate(async () => Object.fromEntries((await inkS
 const written = page => page.waitForFunction(() => !saving && !unsaved.size);
 // Taps without the wait for a double tap; that wait has its own check
 const quick = t => ({ ...t, press: async sel => { await t.page.evaluate(() => { renderedAt = 0; }); await t.page.tap(sel); } });
-// When the door has two things to pick from, the first one is taken. Then one of the best, if it is shown before the writing
-const openWritingDoor = async ({ page, press }, sel) => { await press('[data-door=write]'); if (await page.locator('.offers').count()) await press('.offers .go'); if (await page.locator('[data-do=bestSeen]').count()) await press('[data-do=bestSeen]'); await page.waitForSelector(sel); };
+// When the door has two things to pick from, the first one is taken. Then one of the best, if it is shown before the writing, and the paper of the drawing may take a moment to open
+const openWritingDoor = async ({ page, press }, sel) => { await press('[data-door=write]'); if (await page.locator('.offers').count()) await press('.offers .go'); await page.waitForSelector(`${sel}, [data-do=bestSeen]`); if (await page.locator('[data-do=bestSeen]').count()) await press('[data-do=bestSeen]'); await page.waitForSelector(sel); };
 // The little practice before a text. slip: a wrong tap in every question. The page is closed once in the middle
 async function warmUp(t, slip) {
   const { page, press } = t;
