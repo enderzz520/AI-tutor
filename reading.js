@@ -160,7 +160,7 @@ const READING = (() => {
   // The text as a page. Each sentence is a <span class="s" data-s="number">.
   const LISTS = { li: 'ul', step: 'ol' }, TAGS = { title: 'h1', h: 'h2', board: 'h2', li: 'li', step: 'li' };
   // A picture with something to read in it: a table, a map, labels. It stands under the title. Any other picture stands small beside the title, so the text begins at the top of the screen.
-  const WIDE = ['snailparts', 'threebins', 'sunflower', 'cafe', 'pool', 'wanderer', 'spider', 'parkmap', 'thermo', 'planets', 'uv', 'crocs', 'raincycle', 'label', 'fifthleg', 'windscale', 'whichlight', 'compost', 'stormcount', 'beedance', 'bus', 'dogday', 'hearts', 'lights', 'myroom', 'papertown', 'shadow', 'sleepy', 'swap', 'turtles', 'waterclock', 'wonder'];
+  const WIDE = ['snailparts', 'threebins', 'sunflower', 'cafe', 'pool', 'wanderer', 'spider', 'parkmap', 'thermo', 'planets', 'uv', 'crocs', 'raincycle', 'label', 'fifthleg', 'windscale', 'whichlight', 'compost', 'stormcount', 'beedance', 'bus', 'dogday', 'hearts', 'lights', 'myroom', 'papertown', 'shadow', 'sleepy', 'swap', 'turtles', 'waterclock', 'wonder', 'planetest', 'waterday', 'ferry'];
   // words: true makes the hard words of reading-words.js something to tap, each one the first time it comes. The texts for the monthly check have none.
   // At levels 3 and 4 the words that a question asks about are there, too, in the sentence that the question is about, but not the ones in held: their question is not answered yet.
   const asked = ({ id, level, short }) => level < 3 || short ? [] : source(id).ask.filter(q => q.word);
