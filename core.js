@@ -1330,7 +1330,7 @@ const exportBackup = ({ session, parked, ...rest }) => JSON.stringify(rest);
 function cleanMore(m) {
   const isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x), int = (x, hi) => Number.isInteger(x) && x >= 0 && x <= hi, text = (x, most) => typeof x === 'string' && x.length <= most && !/[<>&]/.test(x);
   const out = {}, { drill: d, marks, clock: c } = isObj(m) ? m : {};
-  if (isObj(d) && text(d.id, 20) && int(d.from, 99) && Array.isArray(d.got) && d.got.length <= 9 && d.got.every(x => typeof x === 'boolean')) out.drill = { id: d.id, from: d.from, got: [...d.got], slips: int(d.slips, 9) ? d.slips : 0, own: d.own === true, done: d.done === true };
+  if (isObj(d) && text(d.id, 20) && int(d.from, 99) && Array.isArray(d.got) && d.got.length <= 9 && d.got.every(x => typeof x === 'boolean')) out.drill = { id: d.id, from: d.from, got: [...d.got], slips: int(d.slips, 9) ? d.slips : 0, own: d.own === true, done: d.done === true, ...(d.mode === 'type' && { mode: 'type' }), ...(text(d.text, 300) && { text: d.text }) }; // mode and text: the warm-up sentence typed (round seven)
   if (['pen', 'type'].includes(m?.mode)) out.mode = m.mode;
   if (text(m?.text, 20000)) out.text = m.text;
   if (int(m?.looks, 99)) out.looks = m.looks;

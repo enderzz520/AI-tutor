@@ -57,6 +57,17 @@ const WRONG = [
   ["We taked it.", 'typo:taked'],
   ["We buyed it.", 'typo:buyed'],
   ["We drawed it.", 'typo:drawed'],
+  // Round seven: then and than, there and their, to and too, went and gone
+  ['I think reading a book is better then watching a film.', 'than'],
+  ['Cats are faster then dogs.', 'than'],
+  ['I would rather then play outside.', 'than'],
+  ['I have went to the shop with Mum.', 'gone'],
+  ['We have saw a big whale.', 'gone'],
+  ['She has ate all of the cake.', 'gone'],
+  ['We put on there shoes and ran.', 'there'],
+  ['I saw my friend there dog.', 'there'],
+  ['The boy said it was to hard.', 'to'],
+  ['My bag is to heavy for me.', 'to'],
 ];
 const RIGHT = String.raw`Have we seen this film?
 One day my dog is lost. I look for him. He is under the bed.
@@ -184,6 +195,14 @@ I was glad you were there.
 You were late.
 They were happy because we were there.
 We were as quiet as mice.
+I think reading a book is better than watching a film.
+We have gone to the shop with Mum.
+We have seen a big whale.
+Their shoes are by the door.
+There are shoes by the door.
+It was too hard for me.
+I would rather play outside.
+I packed my bag to go to school.
 Has he seen my sock?
 Hasn’t she done well?
 Tom has seen it, and so have I.
