@@ -16,7 +16,7 @@ const text = `# 朗读示范和听力的录音（一行或一句一个文件）
 - 朗读示范：${ALOUD_TEXTS.length} 段，${rows('read').length} 行。
 - 这些一共大约 ${minutes(all)} 分钟的语音。
 ${words.length ? `- 还没有录音的词：${words.length} 个。\n` : `- 所有的 ${Object.keys(WORDS).length} 个词都有录音。\n`}${sentences.length ? `- 还没有录音的听写句：${sentences.length} 句。\n` : `- 所有的 ${SENTENCES.length} 句听写都有录音。\n`}
-还没有录音、继续用系统声音的：阅读短文（229 篇，约 3,336 句）、974 道题面，以及运行时现拼的数学题、语法词汇题、写作题和整页朗读。只改了短文或听力时，\`tools/make-edge-audio.py --all\` 会只补缺的文件；要再压到 32 kbit/s 就跑 \`--kbps 32\`。
+还没有录音、继续用系统声音的：阅读短文的正文（229 篇，约 3,336 句）、语言题里的句子和选项，以及运行时现拼的数学题、写作题和整页朗读。阅读和语言的题面有录音（\`ask-<hash>.mp3\`，见 docs/audio.md）。只改了短文或听力时，\`tools/make-edge-audio.py --all\` 会只补缺的文件（阅读或语言的题面改了字也一样，见 tools/ask-lines.js）；要再压到 32 kbit/s 就跑 \`--kbps 32\`。
 
 ## 听一小段
 

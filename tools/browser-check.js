@@ -479,6 +479,11 @@ async function readingDay(browser, engine, size, base) {
   assert.match(await page.innerText('.part'), /Question 1 of 7/);
   assert.equal(await page.locator('.tools').count(), 0);
   await shot('reading-1-question');
+  // Hear it plays the question's own recording, named by its words. Nothing is played until it is tapped.
+  assert.equal(await page.locator('.work .hear').count(), 1, 'one Hear it on a question about a text');
+  assert.equal(await page.evaluate(() => played.length + spoken.length), 0, 'nothing is read out on its own');
+  await press('.work .hear');
+  assert.equal(await page.evaluate(() => { const src = played.at(-1); return Object.keys(clips).find(id => src === clips[id] || src === clipFile(id)); }), await page.evaluate(() => ASK_CLIPS.idOf(readQuestion(current()).text)));
   // "More" goes down, and the place in the text stays for the next question
   await press('.paper [data-more]'); await page.waitForTimeout(700); assert.ok(await pane() > 100);
   const kinds = new Set(); let looked = false;
@@ -498,7 +503,7 @@ async function readingDay(browser, engine, size, base) {
     assert.equal(await page.locator('[data-do=next]').count(), 0);
     await page.waitForFunction(() => { const p = document.querySelector('.pane').getBoundingClientRect(), l = document.querySelector('.lit').getBoundingClientRect(); return l.bottom > p.top && l.top < p.bottom; }, null, { timeout: 4000 }).catch(async () => assert.fail('the lit part cannot be seen: ' + await page.evaluate(() => JSON.stringify([current().id, current().n, document.querySelector('.pane').scrollTop, [...document.querySelectorAll('.lit')].map(l => [l.getBoundingClientRect().top, l.textContent])]))));
     await layout(`reading ${n} not yet`);
-    if (!looked) { await shot('reading-2-not-yet'); await page.reload(); await press('[data-do=start]'); assert.equal(await page.innerText('.verdict'), 'Not yet.'); assert.equal(await page.locator('.ask .wrong').count(), 2); assert.ok(await page.locator('.pane .lit').count()); await layout('not yet, page opened again'); }
+    if (!looked) { await shot('reading-2-not-yet'); await page.reload(); await press('[data-do=start]'); assert.equal(await page.innerText('.verdict'), 'Not yet.'); assert.equal(await page.locator('.ask .wrong').count(), 2); assert.ok(await page.locator('.pane .lit').count()); await layout('not yet, page opened again'); assert.equal(await page.evaluate(() => played.length), 0, 'nothing is played on its own when the page opens again'); }
     await t.step(n % 2 === 1); // the third try: sometimes right. Only the first one counts
     assert.match(await page.innerText('.verdict'), n % 2 ? /^Yes, that is right/ : /^(The answer is|Here is the right order)/);
     assert.ok((await page.innerText('.note')).length > 20); await layout(`reading ${n} explained`);
@@ -509,7 +514,7 @@ async function readingDay(browser, engine, size, base) {
   assert.ok(kinds.size >= 2, [...kinds].join());
   const [done] = Object.values((await saved()).reading.texts);
   assert.deepEqual([done.right, done.of], [2, 7]); assert.ok(done.missed.length);
-  assert.ok(!(await page.evaluate(() => window.spoken.length + played.length)), 'the text is not read out');
+  assert.ok(!(await page.evaluate(() => window.spoken.length)), 'the text is not read out');
   while (await page.evaluate(() => screen === 'work')) await t.step(true);
   assert.equal((await saved()).log.at(-1).day, 'reading'); await t.home('You made it! Today is done.', []);
   await t.openParent();
@@ -566,6 +571,12 @@ async function languageDay(browser, engine, size, base) {
     // Questions about English: right, and wrong with the reason
     async language(q, n) {
       assert.equal(await page.innerText('p.ask'), q.text); assert.ok(await page.isDisabled('[data-do=check]'));
+      if (!n) { // Hear it: the question's own recording, named by its words. Nothing plays until it is tapped
+        const was = await page.evaluate(() => played.length); assert.equal(await page.locator('.work .hear').count(), 1, 'one Hear it on a question about English');
+        await press('.work .hear');
+        assert.equal(await page.evaluate(() => played.length), was + 1);
+        assert.equal(await page.evaluate(() => { const src = played.at(-1); return Object.keys(clips).find(id => src === clips[id] || src === clipFile(id)); }), await page.evaluate(text => ASK_CLIPS.idOf(text), q.text));
+      }
       if (n) await layout('language'); else await t.shot('language-1-question');
       await t.step(n > 0);
       assert.match(await verdict(), n ? /^Yes, that is right\.$/ : /^(You chose|You typed|Not that one)/);
