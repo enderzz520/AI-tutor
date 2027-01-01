@@ -146,6 +146,21 @@ test('hard words: 1 to 4 at levels 1 and 2, 3 to 5 at levels 3 and 4, each to be
   for (const t of READING.EXAM) assert.ok(!READING.page(t, true).includes('<dfn'), 'none in the monthly check');
 });
 
+test('every kind of question, after a first wrong answer, sends the child back to the text, and every question has the sentence that proves it', () => {
+  const kinds = {};
+  for (const t of [...READING.TEXTS, ...READING.SHORT, ...READING.EXAM]) {
+    const own = READING.ask(t, seeded(3)), all = READING.sentences(t);
+    for (const q of [own, ...own.then]) {
+      kinds[q.kind] ??= 0;
+      kinds[q.kind]++;
+      assert.ok(q.evidence.length && q.evidence.every(n => all[n]), `${t.id}: ${q.text}`);
+      const wrong = q.choices ? q.choices.map((_, i) => i).filter(i => i !== q.answer) : q.order ? [[...q.answer].reverse()] : [0];
+      for (const w of wrong) assert.match(READING.nudge(q, w), /(Go back|Look at|Look back|Look for|Look down|Look under|Read\b|Find\b|Start at)/i, `${t.id}: ${q.text}`);
+    }
+  }
+  assert.deepEqual(Object.keys(kinds).sort(), [...KINDS].sort());
+});
+
 test('for the parent page: every question has the one sentence that proves it, and what that sentence says in Chinese', () => {
   const LINES = require('../reading-lines.js');
   assert.deepEqual(Object.keys(LINES).sort(), READING.TEXTS.map(t => t.id).sort());
