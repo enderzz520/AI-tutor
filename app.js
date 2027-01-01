@@ -341,7 +341,7 @@ function roadView() {
 
 // ---------- Screens ----------
 const grownups = '<button class="grownups" data-hold>Grown-ups: hold for 3 seconds</button>';
-const grownupsBackup = () => BACKUP.isLate() ? grownups.replace('</button>', ' <span lang="zh-CN">该备份了</span></button>') : grownups;
+const grownupsBackup = () => BACKUP.isLate() ? grownups.replace('</button>', ' <span class="due">Backup due</span></button>') : grownups; // English only: children read this page
 const current = () => state.session.items[state.session.pos];
 
 function render() {
