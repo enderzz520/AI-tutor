@@ -37,14 +37,15 @@ test('the good thing: only a sentence without a mistake, and with a reason, a jo
   assert.deepEqual(K.praisesOf('We swam. It was wet.'), []); assert.deepEqual(K.praisesOf('we swam'), []);
   for (const [t, say] of [['“Who is it?” asked Mum.', /somebody said/], ['He said, "I am here."', /somebody said/], ['The moon was as big as a plate.', /as big as a plate/], ['We crept past the dog.', /crept/], ['I like dogs because they are soft.', /why/], ['She was tired, so she went to bed.', /“so”/], ['It was a long day but I liked it.', /“but”/], ['When I got home, he jumped on me.', /“when”/], ['Their leader had a tiny flag.', /“tiny flag”/]]) { assert.match(K.praisesOf(t)[0].say, say); assert.equal(K.praisesOf(t)[0].quote, t); }
 });
-test('one thing at a time; leaving it is allowed; it ends', () => {
+// Round seven: two or three places at one time, so that the check of a text with many mistakes does not take six taps
+test('two or three places at one time; leaving them is allowed; it ends', () => {
   const p = { ...newPiece('snail', 1), more: { mode: 'type', text: 'my dog is big. He is a old dog. I like him alot because he is soft.' } }, seen = [];
-  for (let i = 0; i < 20; i++) { const { good, fix } = W.lookAt(p); assert.equal(good, null, 'no sentence without a mistake'); if (!fix) break; seen.push(fix.key.split(':')[0]); (p.more.skip ??= []).push(fix.key); p.more.looks = i + 1; }
+  for (let i = 0; i < 20; i++) { const { good, fixes } = W.lookAt(p); assert.equal(good, null, 'no sentence without a mistake'); assert.ok(fixes.length <= W.FIX_BATCH, 'two or three at one time'); if (!fixes.length) break; for (const f of fixes) { seen.push(f.key.split(':')[0]); (p.more.skip ??= []).push(f.key); } p.more.looks = i + 1; }
   assert.deepEqual(seen, ['capital', 'typo', 'an']);
   const at = more => W.lookAt({ ...p, more: { ...p.more, skip: [], ...more } });
-  assert.match(at({ looks: 30 }).fix.key, /^capital/, 'looking often is not mending: old records with many looks go on');
-  assert.match(at({ fixed: 10 }).fix.key, /^typo:alot/, 'after ten places only the words that are surely spelled wrong');
-  assert.deepEqual([at({ fixed: 10, skip: ['typo:alot'] }).fix, at({ fixed: 10, skip: ['typo:alot'] }).rest], [null, true]);
+  assert.match(at({ looks: 30 }).fixes[0].key, /^capital/, 'looking often is not mending: old records with many looks go on');
+  assert.match(at({ fixed: 10 }).fixes[0].key, /^typo:alot/, 'after ten places only the words that are surely spelled wrong');
+  assert.deepEqual([at({ fixed: 10, skip: ['typo:alot'] }).fixes, at({ fixed: 10, skip: ['typo:alot'] }).rest], [[], true]);
   assert.equal(W.lookAt(p).rest, false, 'everything was left by the child');
 });
 test('signs that mean something to the page are kept as look-alikes; strange words do not break it', () => {
