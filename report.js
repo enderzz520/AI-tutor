@@ -144,6 +144,15 @@ const REPORT = (() => {
       looks: sum.maybe, progress };
   }
 
+  // ---------- What "understood" means for the question on the card ----------
+  // Only this question's own answer, or a line that names nothing at all. Never a fixed example (clips, pencils) from another question
+  const DONE_PLAIN = '不看提示，能自己再做对一道同类的题，并说出是怎么想的。', DONE_LONG = 40;
+  function doneFor(m) {
+    if (!m) return null;
+    const right = String(m.right ?? '').trim();
+    return right && right.length <= DONE_LONG ? `不看提示，能自己答对这一道（${right}），并说出是怎么想的。` : DONE_PLAIN;
+  }
+
   // ---------- What the next Today brings ----------
   // Made with a copy of the records, exactly as Today makes it. Its numbers are drawn again on the day, so this is the kind of question, not the question.
   function ahead(state, today) {
@@ -240,7 +249,7 @@ const REPORT = (() => {
     return 'on';
   }
 
-  return { ENOUGH, MOST, ROOM, OTHERS, otherOf, isKept, miss, misses, keep, bare, clean, take, originals, sample, how, ears, build, areas, pace, weeks, monthsLeft, practise, ahead };
+  return { ENOUGH, MOST, ROOM, OTHERS, otherOf, isKept, miss, misses, keep, bare, clean, take, originals, sample, how, ears, build, areas, pace, weeks, monthsLeft, practise, ahead, doneFor, DONE_PLAIN };
 })();
 
 if (typeof module !== 'undefined') module.exports = REPORT;

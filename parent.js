@@ -54,7 +54,8 @@ const askLine = (w, m) => {
   const line = said?.known && said.zh && right ? `<p class="say">孩子要会说：<b lang="en">${safe(right)}</b></p>` : '';
   return `<p class="say">问孩子：${m ? safe(QUESTION_WORDS.of(w.id, m.ask).ask) : POINT(w.id).ask}</p>${line}`;
 };
-const doneLine = w => `<p><b>怎样算懂了：</b>${POINT(w.id).done ?? INDEX.byId[w.id].done}</p>`;
+// With a question on the card, the standard is about that very question. Without one, the point's own line
+const doneLine = (w, m) => `<p><b>怎样算懂了：</b>${m ? safe(REPORT.doneFor(m)) : POINT(w.id).done ?? INDEX.byId[w.id].done}</p>`;
 const shownOf = w => w.asked[0] ?? (typeof LANGUAGE_3 === 'undefined' ? null : REPORT.sample(state, w.id, today()));
 const original = (w, m) => m ? `${m.sample ? '<p><small>上次做错的那道没有存下来，下面是同一种的一道：</small></p>' : `<p><small>做错的原题（${dayOf(m.date)}）：</small></p>`}${missed(m, w.id)}` : '<p><small>上次做错的那道没有存下来。下次再错，这里会写出来。</small></p>';
 const minutesOf = seconds => seconds < 60 ? '不到 1 分钟' : `${Math.round(seconds / 60)} 分钟`;
@@ -90,7 +91,7 @@ function firstScreen(r) {
     + card('weekend', '周末花 10 分钟这样帮', `<ol><li>${POINT(w.id).help}${askLine(w)}</li><li>${doneLine(w)}</li><li>再到网页上练一次，您坐在旁边：${earButton(w)}</li></ol>`);
   const two = LESSONS.find(l => l.id === lessonForTwo(state, today())), m = shownOf(w), sees = !!m, shown = original(w, m), hard = w.stuck || r.week.of >= 10 && r.week.right / r.week.of < .6; // hard: a grown-up is needed, so that comes first
   return weekText(r) + card('weakest', '现在最弱的一件事', `<p class="lead">${topicName(w.id)}</p><p>${often(w)}${w.stuck ? '' : '，还不算卡住'}。</p>${shown}`)
-    + card('weekend', '周末花 10 分钟这样帮', `${w.back ? `<p class="lead">这两周网页不出这种题，靠您陪</p>${pauseButton(w)}` : hard ? `<p class="lead">${two && w.lesson?.id === two.id ? '这节自己上过两次还没会，这周请坐下来陪着上' : `这周请坐下来陪做这一${w.lesson ? '节' : '种'}`}</p>${helpButton(w)}` : ''}<ol><li>${ofReading(w.id) && w.asked[0] ? '点开左边的「先看短文」一起读，再看那道题，不急着说答案。' : sees ? '一起看左边这道题，不急着说答案。' : ofReading(w.id) ? '一起读一篇短文，读几句就停下来问。' : '陪孩子做一道这一种的题，不急着说答案。'}${askLine(w, m)}</li><li>${doneLine(w)}</li>${hard ? '' : `<li>${w.lesson ? '再让孩子上这节小课，讲的就是这个：' : ofReading(w.id) ? '再一起读一篇别的，你在旁边听：' : '再让孩子自己做，你在旁边看：'}${helpButton(w)}</li>`}${two && w.lesson?.id !== two.id ? `<li>下次再陪一节：这节自己上过两次还没会。${helpButton({ lesson: two })}</li>` : ''}</ol>`);
+    + card('weekend', '周末花 10 分钟这样帮', `${w.back ? `<p class="lead">这两周网页不出这种题，靠您陪</p>${pauseButton(w)}` : hard ? `<p class="lead">${two && w.lesson?.id === two.id ? '这节自己上过两次还没会，这周请坐下来陪着上' : `这周请坐下来陪做这一${w.lesson ? '节' : '种'}`}</p>${helpButton(w)}` : ''}<ol><li>${ofReading(w.id) && w.asked[0] ? '点开左边的「先看短文」一起读，再看那道题，不急着说答案。' : sees ? '一起看左边这道题，不急着说答案。' : ofReading(w.id) ? '一起读一篇短文，读几句就停下来问。' : '陪孩子做一道这一种的题，不急着说答案。'}${askLine(w, m)}</li><li>${doneLine(w, m)}</li>${hard ? '' : `<li>${w.lesson ? '再让孩子上这节小课，讲的就是这个：' : ofReading(w.id) ? '再一起读一篇别的，你在旁边听：' : '再让孩子自己做，你在旁边看：'}${helpButton(w)}</li>`}${two && w.lesson?.id !== two.id ? `<li>下次再陪一节：这节自己上过两次还没会。${helpButton({ lesson: two })}</li>` : ''}</ol>`);
 }
 
 // ---------- Below it ----------
@@ -106,7 +107,7 @@ function stuckText({ weak, top: first }) {
   const row = w => {
     if (w.ear) return `<details class="weak-point"><summary><b>${topicName(w.id)}</b><span>${earSays(w).slice(0, -1)}</span></summary><div>${earList(w)}${w.asked.map(m => missed(m)).join('')}<p>${POINT(w.id).help}</p>${askLine(w)}${doneLine(w)}${earButton(w)}</div></details>`;
     const m = shownOf(w);
-    return fold(topicName(w.id), m, `<p><small>${often(w)}</small></p>${(q => original(w, q) + askLine(w, q))(m)}${doneLine(w)}${pauseButton(w)}`);
+    return fold(topicName(w.id), m, `<p><small>${often(w)}</small></p>${(q => original(w, q) + askLine(w, q))(m)}${doneLine(w, m)}${pauseButton(w)}`);
   };
   // Mistakes that belong to no knowledge point, from the last two weeks
   const store = BACKUP.questions(), own = Object.entries(REPORT.OTHERS).flatMap(([id, name]) => weak.some(w => w.id === id) ? [] : (store[id] ?? []).filter(m => m.date > addDays(today(), -14)).map(m => ({ ...m, name }))).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
