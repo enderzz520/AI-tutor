@@ -132,12 +132,12 @@ function planHelp(p) {
   const t = topicOfPiece(p), [one, two] = p.picks.map(i => choicesOf(p)[i].text), who = t.who?.[p.who];
   return story(p) ? [`${who[0].toUpperCase()}${who.slice(1)}, ${t.where[p.where]}.`, one ?? 'What goes wrong?', 'What do they do about it?', 'How does it end?'] : [t.sides[p.side].idea, one ?? 'What is your best reason?', two ?? 'What is another reason? Think of your own.', 'What do you ask people to do?'];
 }
-const leastOf = p => [3, 6, 6][unitOf(p).level - 1], MOST_FIXED = 10; // places in one text that the page talks about. The rest is on the parent page
-// What the page says about a typed text now: one good thing or null, and one thing to mend or null. rest: there is more, but this is enough for one text
+const leastOf = p => [3, 6, 6][unitOf(p).level - 1], MOST_FIXED = 10, FIX_BATCH = 3; // places in one text that the page talks about. The rest is on the parent page. FIX_BATCH: places that it shows at one time, two or three (round seven)
+// What the page says about a typed text now: one good thing or null, and the places to mend, two or three at once. rest: there is more, but this is enough for one text
 function lookAt(p) {
   const { text = '', skip = [], looks = 0, fixed = 0 } = p.more, good = praisesOf(text), all = fixesOf(text, { least: leastOf(p), ask: unitOf(p).ask }).filter(f => !skip.includes(f.key));
-  const fix = all.find(f => fixed < MOST_FIXED || f.key.startsWith('typo:')) ?? null; // a word that is surely spelled wrong is always said
-  return { good: good[looks % (good.length || 1)] ?? null, fix, rest: !fix && all.length > 0 };
+  const fixes = all.filter(f => fixed < MOST_FIXED || f.key.startsWith('typo:')).slice(0, FIX_BATCH); // a word that is surely spelled wrong is always said
+  return { good: good[looks % (good.length || 1)] ?? null, fixes, rest: !fixes.length && all.length > 0 };
 }
 // How many lines of the paper have writing on them. Writing goes along the line and up and down; a stroke across the page or a scribble in one place does not
 const LEAST_LINES = 3;
@@ -170,7 +170,7 @@ const CLOCK = { think: 300, write: 1800, fix: 300 }, clockPart = p => ['', 'thin
 // The short clock of Today and of the ten minutes in one go. It only runs while the child writes
 const shortClock = p => p?.more?.spent !== undefined && (p.step === 3 || p.step === 2 && !!p.more.quick);
 
-if (typeof module !== 'undefined') module.exports = { sentencesIn, unitOf, LENGTHS, lengthOf, longestYet, testDue, nextMove, WRITE_STEPS, newPiece, openPiece, nextUnit, cardsOf, asksOf, choicesOf, picksNeeded, placeCard, togglePick, checkPicks, finishStep, planHelp, PLAN_BOXES, stageOf, chooseDrill, drillQuestion, bitsOf, drillTap, drillOpen, drillOf, aspectsOf, marked, lookAt, fewInBoxes, noSentence, oddCount, writtenLines, LEAST_LINES, isQuick, testNext, beginPiece, limitOf, leastOf, CLOCK, clockPart };
+if (typeof module !== 'undefined') module.exports = { sentencesIn, unitOf, LENGTHS, lengthOf, longestYet, testDue, nextMove, WRITE_STEPS, newPiece, openPiece, nextUnit, cardsOf, asksOf, choicesOf, picksNeeded, placeCard, togglePick, checkPicks, finishStep, planHelp, PLAN_BOXES, stageOf, chooseDrill, drillQuestion, bitsOf, drillTap, drillOpen, drillOf, aspectsOf, marked, lookAt, FIX_BATCH, fewInBoxes, noSentence, oddCount, writtenLines, LEAST_LINES, isQuick, testNext, beginPiece, limitOf, leastOf, CLOCK, clockPart };
 
 // ---------- The handwriting on this iPad ----------
 // IndexedDB, because localStorage is too small for it. One record for every page: 'piece/page-0' or 'piece/plan-0'. Nothing is ever deleted or sent.
@@ -416,13 +416,13 @@ const countText = text => { const w = wordsOf(text).length; return `${w} ${w ===
 const typeView = (p, panel) => writer(`paper-and-plan typing step-${p.step}`, `<aside>${panel}</aside><section class="sheet-side"><div class="tools"><p id="count">${countText(p.more.text ?? '')}</p>${p.step === 3 && !p.more.text?.trim() ? '<button data-do="mode" data-n="">Use my pencil</button>' : ''}</div>
   <textarea id="typed" aria-label="Your writing" maxlength="15000" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Write here.">${p.more.text ?? ''}</textarea></section>`, p.step === 3 ? writtenButtons(p) : '');
 function lookPanel(p) {
-  const { good, fix, again, rest, help } = seenLook ??= { ...lookAt(p), again: false }, head = again ? 'Look here again:' : 'Make this better:'; // again: this was said before. help: Show me was tapped
+  const { good, fixes = [], again, rest, help } = seenLook ??= { ...lookAt(p), again: false }, head = again ? 'Look here again:' : 'Make this better:'; // again: this was said before. help: Show me was tapped
   const all = good ? [] : WRITE_BETTER.didOf(p, p.more.text ?? ''), did = all[(p.more.looks ?? 0) % (all.length || 1)]; // nothing special in it: then what the child did all the same
-  const over = rest ? 'That is enough for one text. A grown-up can see the rest.' : 'I can only check a few things. Ask a grown-up to read it, too.';
-  writerHeard = tidy(`${help ? '' : good ? `Good: ${good.say}` : did ?? ''} ${fix ? `${head} ${fix.say} ${help ? fix.help : ''}` : over}`);
+  const over = rest ? 'That is enough for one text. A grown-up can see the rest.' : 'I can only check a few things. Ask a grown-up to read it, too.', one = f => `${f.quote ? `<q>${f.quote}</q>` : ''}<p class="how"><b>${f.say}</b></p>${help ? `<p class="how">${f.help}</p>` : ''}`, few = fixes.length > 1;
+  writerHeard = tidy(`${help ? '' : good ? `Good: ${good.say}` : did ?? ''} ${fixes.length ? `${head} ${fixes.map(f => `${f.say} ${help ? f.help : ''}`).join(' ')}` : over}`);
   return `<div role="status" class="look-panel">${good && !help ? `<p class="ask">Good:</p>${good.quote ? `<q>${good.quote}</q>` : ''}<p class="how">${good.say}</p>` : did && !help ? `<p class="ask">You did this:</p><p class="how">${did}</p>` : ''}
-    ${fix ? `<p class="ask mend">${head}</p>${fix.quote ? `<q>${fix.quote}</q>` : ''}<p class="how"><b>${fix.say}</b></p>${help ? `<p class="how">${fix.help}</p>` : ''}` : `<p class="how"><b>${over}</b></p>`}</div>
-    ${fix ? `<button class="go" data-do="look">Look again</button>${help ? '' : '<button data-do="showMe">Show me</button>'}${again || help ? '<button data-do="leave">Leave it like this</button>' : ''}` : '<button class="go" data-do="forward">Go on</button>'}`;
+    ${fixes.length ? `<p class="ask mend">${head}</p>${fixes.map(one).join('')}` : `<p class="how"><b>${over}</b></p>`}</div>
+    ${fixes.length ? `<button class="go" data-do="look">${few ? 'Look again' : 'Look again'}</button>${help ? '' : '<button data-do="showMe">Show me</button>'}${again || help ? '<button data-do="leave">Leave it like this</button>' : ''}` : '<button class="go" data-do="forward">Go on</button>'}`;
 }
 if (typeof document !== 'undefined') document.addEventListener('input', e => {
   if (e.target.id !== 'typed') return;
@@ -537,13 +537,14 @@ const writingActions = {
   warm() { piece.more.drill.done = true; strokes = []; },
   mode({ n }) { if (n) moreOf(piece).mode = n; else delete piece.more.mode; if (n === 'pen') showPage('page-0'); },
   look() {
-    const m = piece.more, before = seenLook?.fix?.key;
+    const m = piece.more, was = (seenLook?.fixes ?? []).map(f => f.key);
     m.looks = (m.looks ?? 0) + 1; seenLook = lookAt(piece);
-    if (before && seenLook.fix?.key !== before) { m.fixed = (m.fixed ?? 0) + 1; seenLook = lookAt(piece); } // mended or left. Looking twice at the same place counts once
-    else seenLook.again = !!before;
+    const now = new Set(seenLook.fixes.map(f => f.key)), gone = was.filter(k => !now.has(k)).length;
+    if (was.length && gone) { m.fixed = (m.fixed ?? 0) + gone; seenLook = lookAt(piece); } // mended or left, one place each. Looking twice at the same places counts once
+    else seenLook.again = was.length > 0;
   },
   showMe() { seenLook.help = true; },
-  leave() { (piece.more.skip ??= []).push(seenLook.fix.key); writingActions.look(); },
+  leave() { (piece.more.skip ??= []).push(...(seenLook.fixes ?? []).map(f => f.key)); writingActions.look(); },
   openSample() { sampleOpen = true; },
   closeSample() { sampleOpen = false; },
   marks: openMarks, grow: openGrow,
