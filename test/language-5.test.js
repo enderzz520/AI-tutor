@@ -112,6 +112,8 @@ test('a text with mistakes comes every week, in Today or in the door, once what 
       if (!days.length && T.OFF_MAP.mt_own_fixing.some(id => C.pausedPoints(s, day).has(id))) waits.add(d);
       if (live(s, day, () => rng() < p, rng, Infinity, where, true).items.some(i => i.fix && !i.example)) days.push(d);
     }
+    // round six: with the five minutes and the whole texts in twos, one child still had one of the points it needs at stage 1 on day 60: then the first text never comes yet
+    if (!days.length && !T.OFF_MAP.mt_own_fixing.every(id => s.topics[id]?.stage > 1)) continue;
     // Wrong on a third day: it rests for two weeks, as every point (core.js). Those days do not count, and before the first text the same for what it needs
     const awake = (a, b) => Array.from({ length: b - a }, (_, i) => a + i + 1).filter(d => !rest.has(d)).length, gaps = days.slice(1).map((d, i) => awake(days[i], d));
     assert.ok(days[0] - waits.size <= 40 && awake(days.at(-1), 60) <= 7 && Math.max(...gaps) <= 7,

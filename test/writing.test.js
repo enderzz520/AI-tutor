@@ -160,16 +160,17 @@ test('a few lines are not a text, but whoever wrote is never stopped', () => {
 const wrote = (unit, date, stop) => piece(unit, { step: 4, date, more: { mode: 'pen', count: { stop } } }), later = n => addDays(DAY, n);
 test('how long the next text is: 4 sentences, 8 sentences, 3 paragraphs. Who wrote it in full goes up at once, else after two texts', () => {
   const next = (...pieces) => { const u = WRITING_UNITS.find(u => u.id === W.nextUnit([wrote('film', DAY, 0), ...pieces], DAY)); return [u.id, W.LENGTHS[W.lengthOf(u)]]; }; // film: a whole text was just done
-  assert.deepEqual(next(), ['snail', '4 sentences']); assert.deepEqual(next(wrote('snail', DAY, 4)), ['cake', '8 sentences'], 'one text is enough, and a story after an opinion');
+  assert.deepEqual(next(), ['door', 'a whole text'], 'round six: a whole text comes in twos, the other kind next'); assert.deepEqual(next(wrote('snail', DAY, 4)), ['cake', '8 sentences'], 'one text is enough, and a story after an opinion');
   assert.deepEqual(next(wrote('snail', DAY, 3)), ['boot', '4 sentences']); assert.deepEqual(next(wrote('snail', DAY, 0), wrote('boot', DAY, 1)), ['cushions', '8 sentences'], 'nobody stays at four');
   assert.deepEqual(next(wrote('snail', DAY, 9)), ['goat', '3 paragraphs'], 'who writes a lot'); assert.deepEqual(next(wrote('snail', DAY, 4), wrote('cake', DAY, 8)), ['tree', '3 paragraphs']);
-  assert.deepEqual(next(piece('snail', { date: DAY, step: 4, more: { mode: 'type', text: 'I ran. '.repeat(8) } })), ['goat', '3 paragraphs'], 'with the keyboard'); assert.deepEqual(next({ ...piece('snail'), unit: 'umbrella', step: 4, date: DAY, more: { count: { stop: 8 } } })[1], '3 paragraphs', 'ten minutes in one go count, too');
+  assert.deepEqual(next(piece('snail', { date: DAY, step: 4, more: { mode: 'type', text: 'I ran. '.repeat(8) } })), ['goat', '3 paragraphs'], 'with the keyboard'); assert.deepEqual(next(wrote('door', DAY, 0), { ...piece('snail'), unit: 'umbrella', step: 4, date: DAY, more: { count: { stop: 8 } } })[1], '3 paragraphs', 'five minutes in one go count, too');
 });
 test('a whole text like in the test: after the 4 sentences, then every two to three weeks, and all 24 units come', () => {
   assert.ok(!W.testDue([], DAY) && !W.testDue([wrote('snail', DAY, 2)], DAY)); assert.ok(W.testDue([wrote('snail', DAY, 4)], DAY)); assert.ok(W.testDue([wrote('snail', DAY, 1), wrote('boot', DAY, 1)], DAY), 'after two texts at the latest');
-  const one = [wrote('snail', DAY, 4), wrote('film', DAY, 6)]; assert.ok(!W.testDue(one, later(11)) && W.testDue(one, later(12)));
+  assert.ok(W.testDue([wrote('snail', DAY, 4), wrote('film', DAY, 6)], DAY), 'round six: a whole text is followed by another one');
+  const one = [wrote('film', DAY, 6), wrote('door', DAY, 0)]; assert.ok(!W.testDue(one, later(11)) && W.testDue(one, later(12)));
   const pieces = [], order = []; for (let i = 0; i < 60; i++) { const id = W.nextUnit(pieces, later(i * 4)); order.push(id); pieces.push(wrote(id, later(i * 4), 3)); assert.equal(W.openPiece(pieces), null); }
-  assert.equal(new Set(order).size, 24); const at = order.flatMap((id, i) => WRITING_UNITS.find(u => u.id === id).stage === 3 ? [i * 4] : []); at.slice(1).forEach((d, i) => assert.equal(d - at[i], 12));
+  assert.equal(new Set(order).size, 24); const at = order.flatMap((id, i) => WRITING_UNITS.find(u => u.id === id).stage === 3 ? [i * 4] : []); at.forEach((d, i) => { if (i) assert.equal(d - at[i - 1], i % 2 ? 4 : 12, 'the second of the two comes next, then two to three weeks to the next two'); });
   assert.ok(W.isQuick([], 'film') && !W.isQuick([], 'snail') && !W.isQuick([piece('film', { date: DAY })], 'film'), 'the second time it is the whole test');
   const limits = more => ['think', 'write', 'fix'].map(part => W.limitOf(piece('film', { more }), part) / 60); assert.deepEqual([limits({ quick: true }), limits({})], [[3, 20, 3], [5, 30, 5]]);
   assert.equal(W.openPiece([piece('gone')]), null, 'a unit that is no longer there');

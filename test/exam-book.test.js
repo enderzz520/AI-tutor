@@ -84,7 +84,7 @@ test('what was wrong is asked again in a few days, what was right counts as one 
 });
 
 test('the two challenge questions go into the record of their kinds', () => {
-  const s = pretendChild(DAY); for (const e of s.log) delete e.wrong; /* not catching up: then a challenge question can come every day */ s.challenge = { level: 2, run: [], kinds: { view: { date: later(-20), how: 'alone' } } };
+  const s = pretendChild(DAY); for (const e of s.log) delete e.wrong; s.writing = []; /* round six: a whole-text test would take the quiet part and the challenge question would not fit; this test is only about the challenge record */ s.challenge = { level: 2, run: [], kinds: { view: { date: later(-20), how: 'alone' } } };
   const t = EXAM.next(s.exam, DAY, seeded(1)); doPaper(t, 'maths', DAY, (x, n) => x.id !== 'view' && n > 1); BOOK.note(s); // four of the first six are right: the ten of the plan
   assert.deepEqual(s.challenge, { level: 2, run: ['spin'], kinds: { view: { date: DAY, how: 'not' }, spin: { date: DAY, how: 'alone' } } });
   s.log.push({ date: later(1), seconds: 1, done: true, kind: 'practice', day: 'language', think: { id: 'groupsPlus', ok: true } }); // a thinking question and a hard one take turns: now it is the hard one's

@@ -678,7 +678,11 @@ function nextDoor(state, today) {
 }
 
 // ---------- The quiet part at the end of Today: a step of a text, a story, a sentence to write, reading aloud or reading words ----------
-const wroteOn = state => state.log.filter(e => e.door === 'write' && e.done).map(e => e.date);
+// The days with a step of a text. The five minutes in one go (writing-burst.js) are small, so they do not count: the texts come as often as without them
+function wroteOn(state) {
+  const short = typeof WRITE_BURST === 'undefined' ? [] : state.writing.filter(p => p.date && p.more?.quick && WRITE_BURST.is(p)).map(p => p.date);
+  return state.log.filter(e => e.door === 'write' && e.done).map(e => e.date).filter(d => { const at = short.indexOf(d); if (at >= 0) short.splice(at, 1); return at < 0; });
+}
 // Today on a day with "where to start"
 const easyDay = (state, today) => state.log.some(e => e.kind === 'check' && e.date === today);
 function writingRests(state, today) {
@@ -708,8 +712,8 @@ function writingDue(state, today) {
   if (typeof WRITE_BETTER === 'undefined' || !state.placement.done || easyDay(state, today) || examDay(state, today)) return null;
   const text = state.log.findLast(e => e.day); // a text to read that was left in the middle comes again first
   if (text?.day === 'reading' && !text.done && state.reading.now?.got.length) return null;
-  if (writingRests(state, today)) return null;
-  return WRITE_BETTER.nextWriting(state, today);
+  const step = WRITE_BETTER.nextWriting(state, today);
+  return step.id !== 'burst' && writingRests(state, today) ? null : step; // burst: five minutes, once a week, on a day between two steps
 }
 // The next step of a text, two or three times a week. null: not today, or it is too long for Today
 function writingToday(state, today) {
@@ -744,7 +748,7 @@ function wroteForToday(state, today) {
 // The day after a finished reading day is a language day, and the other way round. A day with writing has no text to read, and neither has an easy one.
 // So is a day with a small lesson: something that was wrong twice does not wait, unless the last two days were language days already
 const lessonSoon = (state, today) => state.placement.done && lessonToday(state, today, 'language') && state.log.filter(e => e.done && e.day).slice(-2).some(e => e.day === 'reading');
-const nextDay = (state, today) => easyDay(state, today) || examDay(state, today) || writingToday(state, today) || lessonSoon(state, today) || state.log.findLast(e => e.done && e.day)?.day === 'reading' ? 'language' : 'reading';
+const nextDay = (state, today) => easyDay(state, today) || examDay(state, today) || ![undefined, 'burst'].includes(writingToday(state, today)?.id) || lessonSoon(state, today) || state.log.findLast(e => e.done && e.day)?.day === 'reading' ? 'language' : 'reading';
 
 // A text of the child's level that is not read yet, else of the nearest level. When all are read: the one from longest ago. Texts of level 4 wait until the child is there.
 // The ones of level 5 are a challenge for a child who reads level 4 well: 3 of the last 4 texts were good. Then every second new text is one of them, but not in Today when the child has a hard time: that day everything is easier. The child's own level stays 4, so a hard one that goes wrong never sends the child down.
@@ -1336,6 +1340,7 @@ function cleanMore(m) {
   for (const k of ['quick', 'read']) if (m?.[k] === true) out[k] = true; // newer. read: a grown-up heard it
   if (Number.isFinite(m?.spent) && m.spent >= 0 && m.spent <= 86400) out.spent = m.spent; // newer: seconds on the short clock
   if (isObj(m?.move) && ['why', 'detail', 'open', 'verb'].includes(m.move.id)) out.move = { id: m.move.id, ...(int(m.move.seen, 2) && { seen: m.move.seen }) }; // newer: the one thing this text gets better at, and what a grown-up said about it
+  if (isObj(m?.said)) out.said = Object.fromEntries(['main', 'end'].filter(k => text(m.said[k], 300)).map(k => [k, m.said[k]])); // newer: the reason (or the problem) and the ending, typed from the paper
   if (text(m?.copy, 900)) out.copy = m.copy; // newer: three sentences from the paper, typed
   if (Array.isArray(m?.skip)) out.skip = m.skip.filter(x => text(x, 100)).slice(0, 50);
   if (isObj(marks)) out.marks = Object.fromEntries(Object.entries(marks).filter(([k, x]) => /^[a-z]{1,20}$/.test(k) && int(x, 2)).slice(0, 20));
@@ -1465,5 +1470,5 @@ function importBackup(text, lost = null) {
 
 if (typeof module !== 'undefined') {
   Object.assign(globalThis, { levelOf, estimate, LIMIT_SECONDS, SKILL_IDS, repeatable, entryOf, backTo, isHarder, mathsLevel, pastEasy, struggles, pausedOrStuckWeek }); // maths-sitting.js and spelling.js need them
-  module.exports = { mathsLevel, pastEasy, doesTop, checkLeft, openTexts, steadyReader, pickChallenges, pausedPoints, thinkTurn, TODAY_SECONDS, enoughToday, easierFirst, easierPoints, catchingUp, backTo, lessonForTwo, firstLesson, struggles, speedOf, examDay, MOST_SECONDS, writingToday, wroteForToday, puzzlesToday, canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
+  module.exports = { mathsLevel, pastEasy, doesTop, checkLeft, openTexts, steadyReader, pickChallenges, pausedPoints, thinkTurn, TODAY_SECONDS, enoughToday, easierFirst, easierPoints, catchingUp, backTo, lessonForTwo, firstLesson, struggles, speedOf, examDay, MOST_SECONDS, writingToday, writingRests, wroteForToday, puzzlesToday, canHelp, nextDoor, lessonToday, stuckPoints, metAreas, mathsYear, isHarder, newTopics, DAYS, DOORS, CHALLENGE_GAP, openDoor, SECONDS, READ_SECONDS, estimate, nextDay, readQuestion, textSize, readAgain, levelOf, lineOf, SKILL_IDS, THINK_IDS, WORD_IDS, SENTENCE_IDS, KNOWN, LIMIT_SECONDS, dateStr, addDays, newState, INDEX, progressOf, summary, pick, startSession, record, next, freshNote, restartPlacement, exportBackup, importBackup, writingEntry, recordPlanning, repeatable, isDue, after, GOOD_TEXT, recordChallenge };
 }

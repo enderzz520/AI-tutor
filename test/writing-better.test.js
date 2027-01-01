@@ -94,7 +94,7 @@ test('one sentence of the last text made better: before every new one, once each
   assert.equal(B.dueAgain([]), null); const one = done('snail', DAY); assert.equal(B.dueAgain([one]), one, 'also on the same day');
   assert.equal(B.dueAgain([one, piece('boot')]), null, 'first the open one'); assert.equal(B.dueAgain([again(one, null)]), one, 'half done'); assert.equal(B.dueAgain([again(one, DAY)]), null);
   const two = [one, done('boot', DAY)]; assert.ok(W.testNext(two)); assert.equal(B.dueAgain(two), null, 'the next one is long enough');
-  const three = [...two, done('film', DAY)]; assert.equal(B.dueAgain(three), three[2]); assert.equal(B.dueAgain([...three, done('umbrella', DAY)]), three[2], 'ten minutes in one go is not a text of the units');
+  const three = [...two, done('film', DAY)]; assert.equal(B.dueAgain(three), null, 'round six: a whole text is followed by another one, so no old sentence first'); assert.equal(B.dueAgain([...three, done('umbrella', DAY)]), null, 'five minutes in one go is not a text of the units');
   assert.equal(B.againWhat(done('boot', DAY, { more: { count: { stop: 2 } } })), 'stop'); assert.equal(B.againWhat(done('boot', DAY)), 'end'); assert.equal(B.againWhat(done('snail', DAY)), 'detail');
 });
 test('a sentence that says why already is not asked for “because” again, also when it is spelled wrong', () => {
@@ -163,10 +163,10 @@ test('a weak text: first what the child really did, and nothing that is not ther
 });
 test('the door: two things to pick from when something new would begin, the best one first. Only one before the first text is finished', () => {
   const s = C.newState(), pick = () => B.doorChoices(s, DAY)?.map(x => [x.what, x.minutes]) ?? null, old = C.addDays(DAY, -9);
-  assert.deepEqual(pick(), [['text', 7]], 'the very first text'); s.writing = [done('snail', old)]; assert.deepEqual(pick(), [['burst', 10], ['text', 7]]); assert.match(B.doorChoices(s, DAY)[1].say, /one old sentence better/);
-  s.writing.push(piece('boot', { step: 2 })); assert.equal(pick(), null, 'a text that was begun goes on'); s.writing.splice(1, 0, { ...W.newPiece('umbrella', 1), step: 3 }); assert.deepEqual(pick()?.map(x => x[0]), ['text', 'burst'], 'both were begun: the child picks');
-  s.writing = [done('snail', old), done('umbrella', C.addDays(DAY, -1))]; assert.deepEqual(pick(), [['text', 7], ['burst', 10]]); s.writing[1].date = DAY; assert.deepEqual(pick(), [['text', 7]], 'one in a day');
-  s.writing = [done('snail', old), done('umbrella', C.addDays(DAY, -1)), done('boot', old)]; assert.deepEqual(pick(), [['text', 26], ['burst', 10]], 'like in a test');
+  assert.deepEqual(pick(), [['text', 7]], 'the very first text'); s.writing = [done('snail', old)]; assert.deepEqual(pick(), [['burst', 5], ['text', 7]]); assert.match(B.doorChoices(s, DAY)[1].say, /one old sentence better/);
+  s.writing.push(piece('boot', { step: 2 })); assert.deepEqual(pick(), [['text', 7], ['burst', 5]], 'a text that was begun goes on, or the short one this week'); s.writing.splice(1, 0, { ...W.newPiece('umbrella', 1), step: 3 }); assert.deepEqual(pick()?.map(x => x[0]), ['text', 'burst'], 'both were begun: the child picks');
+  s.writing = [done('snail', old), done('umbrella', C.addDays(DAY, -1))]; assert.deepEqual(pick(), [['text', 7], ['burst', 5]]); s.writing[1].date = DAY; assert.deepEqual(pick(), [['text', 7]], 'one in a day');
+  s.writing = [done('snail', old), done('umbrella', C.addDays(DAY, -1)), done('boot', old)]; assert.deepEqual(pick(), [['text', 26], ['burst', 5]], 'like in a test');
   s.writing = [done('snail', old), { ...W.newPiece('umbrella', 1), step: 3 }]; assert.equal(pick(), null, 'the ten minutes that were begun');
 });
 test('backup: the marks come back, broken ones are left out', () => {
