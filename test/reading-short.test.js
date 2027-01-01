@@ -6,7 +6,7 @@ const READING = require('../reading.js');
 const { NAMES } = require('../pictures.js').TOOLS;
 const { seeded } = require('../tools/pretend-child.js');
 const SHORT = require('../reading-short.js'), EXAM = require('../reading-data-exam.js'), MORE = require('../reading-more.js'), AGAIN = require('../reading-again.js'); // AGAIN: one more question for after two wrong answers
-const LONG = ['', '-2', '-3', '-4', '-5', '-6', '-7', '-8'].flatMap(n => require(`../reading-data${n}.js`)).map(t => ({ ...t, ask: [...t.ask, ...(MORE[t.id] ?? [])] }));
+const LONG = ['', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9'].flatMap(n => require(`../reading-data${n}.js`)).map(t => ({ ...t, ask: [...t.ask, ...(MORE[t.id] ?? [])] }));
 const START = '2027-02-01', plain = s => s.replace(/<[^>]+>/g, '');
 const child = level => { const s = C.newState(); s.placement.done = true; s.reading.level = level; return s; };
 // A session with one short read in it, as Today would put it there
@@ -119,7 +119,7 @@ test('the right choice is at each of the four places equally often, in every que
 
 test('the length does not give the right choice away: “always the longest” or “always the shortest” is hardly better than a guess', () => {
   const ranks = list => { const r = [0, 0, 0, 0]; for (const { q } of list) { const n = q.right.length, wrong = q.wrong.map(w => w[0].length); r[wrong.filter(x => x < n).length]++; } return r; };
-  for (const [name, list] of Object.entries({ long: LONG, short: SHORT, new: require('../reading-data-7.js'), last: require('../reading-data-8.js'), exam: EXAM })) {
+  for (const [name, list] of Object.entries({ long: LONG, short: SHORT, new: require('../reading-data-7.js'), last: require('../reading-data-8.js'), ninth: require('../reading-data-9.js'), exam: EXAM })) {
     const own = choose.filter(({ t }) => list.some(x => x.id === t.id)), r = ranks(own);
     for (const n of r) assert.ok(n / own.length < .38, `${name}: ${r}`);
   }

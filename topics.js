@@ -216,7 +216,18 @@ const TEXTS = { // id: [level, questions, title]
   voiceoff: [5, 7, 'Turn the Voice Off'],
   bestline: [5, 7, 'The Best Line'],
   lasttram: [5, 7, 'The Last Tram'],
-  mothlamp: [5, 7, 'The Moth and the Lamp'],
+  mothlamp: [5, 7, 'The Moth and the Lamp'],  bower: [3, 7, 'The Bird Who Loves Blue'],
+  cicada: [3, 7, 'Seven Years in the Dark'],
+  planetest: [3, 7, 'Which Paper Plane Is Best?'],
+  waterday: [3, 7, 'One Day of Water'],
+  fourbread: [3, 7, 'The Four O’Clock Bread'],
+  wallet: [3, 7, 'Wallet Comes Home After 41 Years'],
+  tenmore: [3, 7, 'Where Did Our Lunch Break Go?'],
+  twogardens: [3, 7, 'Two Gardens, One Wall'],
+  poolletter: [3, 7, 'Before You Jump In'],
+  lightweek: [3, 7, 'Five Days in a Round Room'],
+  threelocks: [3, 7, 'The Miller with Three Locks'],
+  ferry: [3, 7, 'The Gull Island Ferry'],
 };
 const READING_TOPICS = ['mt_E5KC4AnRLW', 'mt_ukLvUD8DFA', 'mt_WZnwITSWr8', 'mt_zlSoIKPyId', 'mt_w4wKFP3jud', 'mt_ZhUuT__i2H', 'mt_QB4qIGJIIj', 'mt_JcLwbDGGvJ', 'mt_aFvsj35QzC', 'mt_OltpfaX7l6', 'mt_sMAcZW6vWM'];
 // Points of the picture and English questions that are not on the map (test/daily.test.js finds any that are missing here). They are practised, but the map

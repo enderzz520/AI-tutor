@@ -157,6 +157,18 @@ const READING_WORDS = {
   voiceoff: { 'blame': 'to say that somebody did the wrong thing', 'crook·ed': 'not straight', 'ham·mer': 'to hit with a tool' },
   bestline: { 'judge': 'the person who picks the winner', 'tilt·ed': 'moved to one side', 'man·da·rin': 'a small, sweet fruit like an orange', 'blunt': 'not sharp' },
   lasttram: { 'groans': 'makes a long, low, sad noise', 'may·or': 'the person who leads the town', 'com·pa·ny': 'the people who own the trams and run them', 'brass': 'a yellow metal' },
-  mothlamp: { 'wan·der': 'to go here and there with no plan', 'odd': 'strange', 'trapped': 'caught, and not able to get away', 'mil·lions': 'a very, very big number' },
+  mothlamp: { 'wan·der': 'to go here and there with no plan', 'odd': 'strange', 'trapped': 'caught, and not able to get away', 'mil·lions': 'a very, very big number' },  // ---------- reading-data-9.js: twelve of level 3, 230 to 280 words ----------
+  bower: { 'feath·ers': 'the soft, light things that cover a bird', 'crook·ed': 'not straight', 'beak': 'the hard mouth of a bird', 'spit': 'the water in your mouth' },
+  cicada: { 'stem': 'the long thin part of a plant', 'roots': 'the parts of a plant that grow under the ground', 'splits': 'breaks open', 'shell': 'the hard skin that a young insect leaves' },
+  planetest: { 'chalk': 'a soft white stick for drawing lines', 'sneez·es': 'blows air out of your nose all at once', 'mea·sure': 'to find out how long or how far a thing is', 'sails': 'moves smoothly through the air' },
+  waterday: { 'litres': 'a way to measure how much liquid there is', 'buck·et': 'a deep, open container for carrying water', 'ceil·ing': 'the top inside part of a room', 'bar': 'a long block on a chart that stands for a number' },
+  fourbread: { 'dough': 'the soft mix that bread is made from', 'tray': 'a flat thing that holds things to bake', 'por·ridge': 'a hot breakfast made from oats and milk', 'whis·tled': 'made a small tune by blowing through the lips' },
+  wallet: { 'dust': 'the dry dirt that lies on things', 'li·brar·i·an': 'the person who looks after a library', 'cin·e·ma': 'a place where people go to watch films', 'pop·corn': 'corn that is heated until it pops' },
+  tenmore: { 'taps': 'the things you turn on to get water', 'drag·on': 'a game where one child chases the others', 'peel·ing': 'taking the skin off', 'fish tank': 'a glass box full of water for fish' },
+  twogardens: { 'chess·board': 'a board with 64 squares for a game', 'rows': 'lines of things side by side', 'la·bel': 'a small note that tells what a thing is', 'pump·kins': 'big orange vegetables' },
+  poolletter: { 'gog·gles': 'glasses that keep water out of your eyes', 'scratched': 'marked with thin lines', 'whis·tle': 'a small tool that makes a loud sound', 'ham·ster': 'a small furry animal kept as a pet' },
+  lightweek: { 'light·house': 'a tall tower with a lamp to guide ships', 'steps': 'the parts you put your feet on to go up', 'lamp': 'a thing that gives light', 'storm': 'very bad weather with strong wind and rain' },
+  threelocks: { 'miller': 'a person whose job is to grind grain into flour', 'flour': 'powder made from grain, used for bread', 'loaf': 'bread baked in one piece', 'for·est': 'a big place full of trees' },
+  ferry: { 'deck': 'the outside floor of a boat', 'jett·y': 'a long path on posts that goes out over the water', 'horn': 'a loud noise that a boat makes', 'rubb·ish': 'things you throw away' },
 };
 if (typeof module !== 'undefined') module.exports = READING_WORDS;

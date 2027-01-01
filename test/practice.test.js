@@ -297,7 +297,7 @@ test('when all texts are read, the one from longest ago comes again', () => {
 
 // ---------- Reading ----------
 test('a child who has read the 61 texts from before gets the new ones of the level first, and never one of the monthly check', () => {
-  const all = [...require('../reading-data-5.js'), ...require('../reading-data-6.js'), ...require('../reading-data-7.js'), ...require('../reading-data-8.js')], exam = READING.EXAM.map(t => t.id);
+  const all = [...require('../reading-data-5.js'), ...require('../reading-data-6.js'), ...require('../reading-data-7.js'), ...require('../reading-data-8.js'), ...require('../reading-data-9.js')], exam = READING.EXAM.map(t => t.id);
   assert.ok(!fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').includes('reading-data-exam'), 'the page does not even load them');
   for (const level of [1, 2, 3]) for (let seed = 1; seed <= 5; seed++) {
     const s = C.newState(), rng = seeded(seed), read = [];
