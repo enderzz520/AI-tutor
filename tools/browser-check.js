@@ -448,7 +448,11 @@ async function readingHelp(browser, engine, size, base) {
   await more.edit("s.session = null; s.reading.now = { id: 'wombat', seed: 5, got: [], asks: [5] };"); await more.press('[data-door=reading]'); await more.step(false);
   assert.deepEqual([await more.page.locator('.turns .moved').count(), await more.page.locator('.turns .right:disabled').count(), await more.page.locator('.pane .lit').count()], [2, 1, 0]);
   assert.match(await more.page.innerText('.look'), /^The orange ones are in the wrong place\./); await more.layout('an order, the wrong ones marked'); await more.shot('reading-12-order');
-  await more.step(false); assert.ok(await more.page.locator('.pane .lit').count()); await more.step(true); assert.match(await more.page.innerText('.verdict'), /^Yes/); await more.layout('read another'); assert.equal(await more.page.locator('[data-do=another]').count(), 1);
+  await more.step(false); assert.ok(await more.page.locator('.pane .lit').count()); await more.step(true); assert.match(await more.page.innerText('.verdict'), /^Yes/); await more.layout('read another');
+  // Round six: two wrong answers on one question bring one more of the same kind, about a short read, before anything else. So no Read another here
+  assert.equal(await more.page.locator('[data-do=another]').count(), 0, 'the short one of the same kind comes first');
+  await more.step(true); if (await more.page.locator('.read.tell').count()) { await more.press('[data-told="1"]'); await more.press('[data-do=next]'); } // the fourth text asks the child to tell a grown-up first
+  assert.match(await more.page.innerText('.part'), /^One more like it/);
   // A short read: two questions in one place on the road
   await more.page.evaluate(() => { state.session = { date: today(), door: 'today', at: 0, kind: 'practice', pos: 0, items: [READING.shortItem(state, () => .5)] }; state.log.push({ date: today(), seconds: 0, done: false, kind: 'practice' }); screen = 'work'; freshPick(current()); render(); });
   assert.match(await more.page.innerText('.part'), /Question 1 of 2/); await more.layout('short read'); await more.step(true); await more.step(true);
@@ -775,9 +779,9 @@ async function progress(browser, engine, size, base) {
   for (const part of ['问孩子：', '要会说：', '怎样算懂了：', 'Today 会练什么', '例题', '最近 8 周', '这周和上周比', '下周重点：', '先补前三块：', '还没学到', '没有网也能用', '离 Year 3 的 NAPLAN 还差哪几块', '打开星图']) assert.ok(text.includes(part), part);
   assert.ok(!/undefined|null|NaN|mt_|因为已经会了/.test(text));
   assert.match(await page.innerText('.first'), /这周练得怎样[^]*这周练了 4 天，够了[^]*做完 4 次[^]*现在最弱的一件事[^]*周末花 10 分钟这样帮/);
-  // Round six, on the fixed day 2026-12-29: with reading's new long texts, the five-minute writing and the whole texts in twos this pretend child's weakest thing is the 2, 5 and 10 times tables (2、5、10 的口诀). The child's own missed questions still wait below in the folded weak points: the question, the child's answer and the right one
+  // Round six, on the fixed day 2026-12-29: with reading's longer texts (level 5 now has 16), the five-minute writing and the whole texts in twos this pretend child's weakest thing is units: the smaller the unit, the more of them (单位越小，数越大). The child's own missed questions still wait below in the folded weak points: the question, the child's answer and the right one
   assert.match(await page.locator('.parent').textContent(), /做错的原题[^]*孩子的答案[^]*对的答案/); // the child's own question and answer, not one of the same kind
-  assert.match(await page.innerText('.first'), /现在最弱的一件事[^]*2、5、10 的口诀[^]*这周错了 2 次/);
+  assert.match(await page.innerText('.first'), /现在最弱的一件事[^]*单位越小，数越大[^]*这周错了 2 次/);
   assert.ok(!/没有存下来/.test(text), 'every weak point has its question');
   assert.equal(await page.locator('.first section').count(), 3); assert.ok(await page.evaluate(() => { document.querySelectorAll('.first details').forEach(d => { d.open = false; }); scrollTo(0, 0); return document.querySelector('.first').getBoundingClientRect().bottom <= innerHeight; }), 'the three answers fit on the first screen'); // as a parent finds it: openParent opened the text of a reading question too
   assert.match(await page.innerText('.reading'), /短文\s*第一次就对\s*答错的问题/);
@@ -1316,7 +1320,7 @@ async function writing(browser, engine, size, base) {
 
 // Today five times (finding the start on two days, the short first one, a day with writing, a reading day) or every door twice, all right or all wrong, never loading the page again.
 // Wherever there is a writing area, a finger writes, then the pen, then a finger again.
-const TODAY = ['check 1', 'language', 'check 2', 'language 2', 'reading'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made math quick', challenge: 'challenge', reading: 'read', language: 'language', listen: 'pick word dict sound which build hear' };
+const TODAY = ['check 1', 'language', 'check 2', 'language 2', 'reading'], DOORS = ['maths', 'challenge', 'reading', 'language', 'listen'], DOOR_KINDS = { maths: 'made math quick', challenge: 'challenge', reading: 'read short', language: 'language', listen: 'pick word dict sound which build hear' };
 async function everyDay(browser, engine, size, base, right, door) {
   const t = await open(browser, engine, size, base), { page, draw } = t, bad = [], kinds = {};
   let goneOn = false; // a short "where to start" goes straight on with the short practice
@@ -2108,8 +2112,8 @@ const inStore = page => page.evaluate(async () => Object.fromEntries((await inkS
 const written = page => page.waitForFunction(() => !saving && !unsaved.size);
 // Taps without the wait for a double tap; that wait has its own check
 const quick = t => ({ ...t, press: async sel => { await t.page.evaluate(() => { renderedAt = 0; }); await t.page.tap(sel); } });
-// When the door has two things to pick from, the first one is taken
-const openWritingDoor = async ({ page, press }, sel) => { await press('[data-door=write]'); if (await page.locator('.offers').count()) await press('.offers .go'); await page.waitForSelector(sel); };
+// When the door has two things to pick from, the first one is taken. Then one of the best, if it is shown before the writing
+const openWritingDoor = async ({ page, press }, sel) => { await press('[data-door=write]'); if (await page.locator('.offers').count()) await press('.offers .go'); if (await page.locator('[data-do=bestSeen]').count()) await press('[data-do=bestSeen]'); await page.waitForSelector(sel); };
 // The little practice before a text. slip: a wrong tap in every question. The page is closed once in the middle
 async function warmUp(t, slip) {
   const { page, press } = t;
@@ -2194,11 +2198,15 @@ async function teacher(t, name) {
     }
     else if (await there('[data-do=copyAgain]')) { if (/Look here again/.test(await page.innerText('aside'))) await press('[data-do=copyLeave]'); else await press('[data-do=copyAgain]'); }
     else if (await there('[data-do=copyGreen]')) await press('[data-do=copyGreen]');
+    else if (await there('[data-do=saidBoth]')) { // the two sentences that matter most, typed from the paper
+      if (await page.locator('.saying .note').count()) await press(await there('[data-do=saidAgain]') ? '[data-do=saidAgain]' : '[data-do=forward]');
+      else { const story = await page.evaluate(() => unitOf(piece).kind === 'story'); await page.fill('[data-said=main]', story ? 'But then the dog ran away.' : 'We can eat inside because it is too hot.'); await page.fill('[data-said=end]', story ? 'At last we found it and were happy.' : 'So please let us eat inside.'); await press('[data-do=saidBoth]'); }
+    }
     else if (await there('[data-do=like]:not([disabled])')) await press(`[data-do=like][data-n="${i % 2}"]`);
     else if (await there('[data-do=toOld]')) await press('[data-do=toOld]');
     else if (await there('[data-do=chosen]')) { await mark(); await press('[data-do=chosen]'); }
     else if (await there('#better')) { await page.fill('#better', 'We could slide to the bakery on Main Street.'); await press('[data-do=wroteBetter]'); }
-    else if (await there('[data-do=wroteBetter]')) { await t.write('we could slide', 'to the shops'); await press('[data-do=wroteBetter]'); await page.waitForSelector('.rewrite.both'); }
+    else if (await there('[data-do=wroteBetter]')) { await t.write('we could slide', 'to the shops'); await press('[data-do=wroteBetter]'); await page.waitForSelector('.rewrite.both, [data-do=step]'); }
     else if (await there('[data-do=askGrownUp]')) { await press('[data-do=askGrownUp]'); await t.layout(`${name}, ask a grown-up`); await press('[data-do=forward]'); }
     else if (await there('[data-do=swapped]')) { await press('[data-do=swapped]'); assert.match(await page.innerText('aside'), /Change one word first/); if (i % 2) await press('[data-do=forward]'); else { if (await there('#typed')) await page.fill('#typed', `${await page.inputValue('#typed')} It was tiny.`); else await t.draw('pen', [await across(page, '.pad canvas', 5)]); await press('[data-do=swapped]'); } }
     else await press('[data-do=forward]');
@@ -2246,12 +2254,17 @@ async function writingDoor(browser, engine, size, base) {
     assert.ok(await page.isDisabled('[data-pad=undo]')); await t.draw('pen', [await ring(0), await ring(2)]); assert.equal(await page.innerText('#tally'), 'You found 2.'); await t.layout('writing, circles'); await t.shot('writing-4-check');
     await written(page); await page.reload(); await openWritingDoor(t, '.step-4'); assert.equal(await page.innerText('#tally'), 'You found 2.', 'the marks are still there');
     await press('[data-do=counted]'); assert.match(await page.innerText('aside'), /You need 4 sentences or more\. You found 2 stops\.\s+Where does your voice stop\?/); assert.equal(await page.locator('[data-do=forward]').count(), 1, 'half of the plan: the child may say that is all'); await t.layout('writing, too few stops');
-    await press('[data-do=mend]'); await t.layout('writing, mend'); await t.draw('pen', [await ring(1)]); await press('[data-do=count]'); await t.draw('pen', [await ring(4), await ring(5)]); await press('[data-do=counted]'); assert.match(await page.innerText('aside'), /enough for your plan/); await press('[data-do=forward]');
-    assert.ok(await page.isDisabled('[data-do=found]')); await t.draw('pen', [await ring(1)]); await press('[data-do=found]');
-    await press('[data-do=add]'); await t.layout('writing, no second reason'); await press('[data-do=added]'); assert.match(await page.innerText('aside'), /Write a bit more first/); await press('[data-do=leaveOut]');
+    await press('[data-do=mend]'); await t.layout('writing, mend'); await t.draw('pen', [await ring(1)]); await press('[data-do=count]'); await t.draw('pen', [await ring(4), await ring(5)]); await press('[data-do=counted]');
+    // The stops fit the plan now, so it goes straight on to the two sentences that matter most (round six, by hand)
+    assert.equal((await t.saved()).writing[0].more.count.stop, 4); await page.waitForSelector('[data-said=main]'); await t.layout('writing, two sentences');
+    await press('[data-do=saidBoth]'); assert.match(await page.innerText('.saying'), /Type both sentences first/);
+    await page.fill('[data-said=main]', 'We should eat inside because some days are too hot.'); await page.fill('[data-said=end]', 'So please let us eat inside.');
+    await press('[data-do=saidBoth]'); assert.equal(await page.locator('.saying .note').count(), 2, 'what the page saw about each sentence');
+    while (await page.locator('[data-do=saidAgain]').count()) await press('[data-do=saidAgain]');
+    await press('[data-do=forward]');
     await teacher(t, 'writing'); await t.layout('writing, checked'); await written(page);
-    const store = await inStore(page), swapped = await page.evaluate(n => kept.pages['page-0'].length - n - 1, own['page-0']); assert.ok(swapped === 0 || swapped === 1, 'at most one more, for the plain word'); assert.deepEqual([store['page-0'], store['page-1'], store['plan-0'], store['warm-0']], [own['page-0'] + 1 + swapped, own['page-1'], own['plan-0'], own['warm-0']], 'the text has only the green lines more'); assert.equal(store['stop-0'], 4); assert.ok(store['part1-0'] && store['old-0'] && store['new-0']);
-    const m = (await t.saved()).writing[0].more; assert.equal(m.count.stop, 4); assert.deepEqual(m.parts.map(x => x.how), ['found', 'none']);
+    const store = await inStore(page), swapped = await page.evaluate(n => kept.pages['page-0'].length - n - 1, own['page-0']); assert.ok(swapped === 0 || swapped === 1, 'at most one more, for the plain word'); assert.deepEqual([store['page-0'], store['page-1'], store['plan-0'], store['warm-0']], [own['page-0'] + 1 + swapped, store['page-1'], own['plan-0'], own['warm-0']], 'the text has only the green lines more'); assert.equal(store['stop-0'], 4); assert.ok(store['new-0'], 'the sentence written again'); assert.ok(!store['old-0'], 'the old sentence is the one typed from the paper, so no line under it');
+    const m = (await t.saved()).writing[0].more; assert.equal(m.count.stop, 4); assert.equal(m.said.main, 'We should eat inside because some days are too hot.'); assert.equal(m.said.end, 'So please let us eat inside.');
     await press('[data-do=step]'); await t.home('Your writing is finished!', ['write']);
     assert.equal(await others(page), before, 'nothing else in the records has changed');
     const { log, writing } = await t.saved(); assert.equal(writing[0].date, C.dateStr(new Date())); assert.deepEqual(log.filter(e => e.door === 'write').map(e => e.done), [true, true, true, true, true]);
@@ -2266,7 +2279,7 @@ async function writingDoor(browser, engine, size, base) {
     const [file] = await Promise.all([page.waitForEvent('download'), page.locator('[data-picture]').tap()]); assert.match(file.suggestedFilename(), /^writing-snail-\w+\.png$/);
     const head = fs.readFileSync(await file.path()).subarray(0, 24); assert.equal(head.toString('latin1', 1, 4), 'PNG'); assert.equal(head.readUInt32BE(16), 1440);
     await page.evaluate(() => { screen = 'start'; render(); });
-    await press('[data-door=write]'); await page.waitForSelector('.offers'); assert.match(await page.innerText('.offers'), /Write a whole text today[^]*Next: a whole text/); await press('[data-what=text]'); await page.waitForSelector('.prompt'); assert.equal(await page.evaluate(() => piece.unit), 'film', 'four sentences in full: a whole text comes next');
+    await press('[data-door=write]'); await page.waitForSelector('.offers'); assert.match(await page.innerText('.offers'), /Write a whole text today[^]*Next: a whole text/); await press('[data-what=text]'); if (await page.locator('[data-do=bestSeen]').count()) await press('[data-do=bestSeen]'); await page.waitForSelector('.prompt'); assert.equal(await page.evaluate(() => piece.unit), 'film', 'four sentences in full: a whole text comes next');
     await t.close();
   }
 }
@@ -2330,7 +2343,7 @@ async function writingQuick(browser, engine, size, base) {
   await page.evaluate(() => { const day = addDays(today(), -8), e = (d, more) => ({ date: d, seconds: 300, done: true, kind: 'practice', ...more }); state.placement.done = true; state.session = null; state.parked = {}; state.log = [e(day, { day: 'language' }), e(day, { door: 'write' })]; save(); screen = 'start'; render(); });
   assert.equal(await page.locator('.door.then[data-door=write]').count(), 0);
   await press('[data-door=today]'); await page.evaluate(() => { const { session } = state; session.items.splice(0, session.items.length - 1); session.pos = 0; save(); render(); });
-  await press('.go[data-do=write]'); await page.waitForSelector('.prompt'); assert.deepEqual(await page.evaluate(() => [piece.unit, piece.more]), ['film', { move: { id: 'why' }, quick: true, spent: 0 }]); assert.match(await page.innerText('.prompt'), /12 minutes to write/); await t.layout('quick in Today, prompt');
+  await press('.go[data-do=write]'); if (await page.locator('[data-do=bestSeen]').count()) await press('[data-do=bestSeen]'); await page.waitForSelector('.prompt'); assert.deepEqual(await page.evaluate(() => [piece.unit, piece.more]), ['film', { move: { id: 'why' }, quick: true, spent: 0 }]); assert.match(await page.innerText('.prompt'), /12 minutes to write/); await t.layout('quick in Today, prompt');
   await press('[data-do=quick]'); await page.waitForSelector('.pad canvas'); assert.match(await page.innerText('.time'), /3 minutes left/); await t.layout('quick in Today, plan'); await press('[data-do=home]'); await page.evaluate(() => { piece.step = 1; piece.at = 0; save(); });
   await openWritingDoor(t, '.prompt'); assert.deepEqual(await page.evaluate(() => [piece.unit, piece.more]), ['film', { move: { id: 'why' }, quick: true }]); await t.layout('quick, prompt'); await t.shot('writing-9-quick');
   await press('[data-do=quick]'); await page.waitForSelector('.pad canvas'); assert.match(await page.innerText('.time'), /3 minutes left/); await t.layout('quick, plan'); await t.shot('writing-9-quick-plan'); await t.draw('pen', [await across(page, '.pad canvas')]); await press('[data-do=step]');
@@ -2462,7 +2475,7 @@ async function writingAsk(browser, engine, size, base) {
   for (const [name, more] of [['plan', {}], ['pen', { mode: 'pen' }], ['type', { mode: 'type', text: 'We should eat outside. It is warm. We can sit on the grass. The birds sing to us. I like it.' }]]) {
     await set(['snail', null, { step: 3, more: { move: { id: 'why' }, ...more } }]);
     if (name === 'pen') await page.evaluate(() => { const id = state.writing[0].id; return Promise.all(['page-0', 'plan-0', 'plan-1', 'plan-2', 'plan-3'].map(name => inkStore('readwrite', s => s.put({ piece: id, name, unit: 'snail', topic: 0, lines: Array.from({ length: 8 }, (_, i) => ({ p: Float32Array.from([20 + i * 50, 30, 24 + i * 50, 60, 40 + i * 50, 30]), fix: false })) }, `${id}/${name}`)))); });
-    await press('[data-door=write]'); await page.waitForSelector('.recap'); assert.match(await page.innerText('.recap'), name === 'plan' ? /How will you begin/ : /Read what you wrote/); await t.layout(`back, ${name}`); await t.shot(`writing-11-back-${name}`); await press('[data-do=goOn]'); await page.waitForSelector(name === 'plan' && !await page.locator('.sheet-side').count() ? '.mode' : '.sheet-side'); await press('[data-do=home]');
+    await press('[data-door=write]'); await page.waitForSelector('.recap'); assert.match(await page.innerText('.recap'), name === 'plan' ? /How will you begin/ : /Read what you wrote/); await t.layout(`back, ${name}`); await t.shot(`writing-11-back-${name}`); await press('[data-do=goOn]'); if (await page.locator('[data-do=bestSeen]').count()) await press('[data-do=bestSeen]'); await page.waitForSelector(name === 'plan' && !await page.locator('.sheet-side').count() ? '.mode' : '.sheet-side'); await press('[data-do=home]');
   }
   // The four moves: two samples each, and one question for the grown-up
   for (const id of ['why', 'detail', 'open', 'verb']) for (const unit of id === 'why' ? ['cushions'] : ['cushions', 'goat']) {
