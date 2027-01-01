@@ -1193,7 +1193,7 @@ async function sound(browser, engine, size, base) {
   await page.waitForTimeout(5200); assert.deepEqual(await spoken(), []);
 
   // Safari's engine can open recordings, straight from the server and downloaded ahead. Loaded only, never played.
-  // One in 32 of them: every one of the 3,811 at once is far more than an iPad ever holds, and takes minutes.
+  // One in 32 of them: every one of the 4,001 at once is far more than an iPad ever holds, and takes minutes.
   if (engine === 'webkit' && size === 'landscape') {
     const some = RECORDINGS.filter((_, i) => i % 32 === 0), lengths = await page.evaluate(names => Promise.all(names.flatMap(name => [false, true].map(async ahead => {
       const src = ahead ? URL.createObjectURL(await (await fetch(name)).blob()) : name;
@@ -1741,10 +1741,17 @@ async function smallLesson(browser, engine, size, base) {
     assert.equal(await count('.hint, .line, .row'), 0, 'no help when alone');
     const n = await t.solve();
     if (right) { await put(n, 'lesson-right'); assert.equal(await page.innerText('.verdict'), 'Yes, that is right.'); }
-    else { // a hint and the line with only the first jump, then all three jumps and their sums
+    else { // a hint and the line with only the first jump, then a smaller one, then all three jumps and their sums
       await put(n + 1, 'lesson-close'); assert.match(await hint(), /^You are very close\./); await page.tap('[data-show-me]'); assert.match(await hint(), new RegExp(`^You wrote ${n + 1}\\. You are very close`));
       assert.deepEqual([await count('.line .jump'), await count('.row'), await count('.keys')], [1, 0, 1]); assert.ok(!(await page.innerText('.sum')).includes(`= ${n}`));
       await layout('alone, hint'); await shot('lesson-alone-hint');
+      // Wrong for the second time: a smaller one first, in the system voice, with no recording of its own
+      await t.type(n + 1); await page.locator('[data-do=check]').tap();
+      assert.match(await page.innerText('.lesson'), /A smaller one first/); assert.equal(await count('.line'), 0);
+      await layout('alone, smaller one'); await shot('lesson-alone-small');
+      const tiny = await page.evaluate(() => taught.keep().small.q.want);
+      await t.type(tiny); await page.locator('[data-do=check]').tap(); assert.match(await page.innerText('.verdict'), /Yes, that is right\./);
+      await page.evaluate(() => { renderedAt = 0; }); await page.locator('[data-do=next]').tap(); assert.match(await hint(), /Count back in ones/);
       await put(n + 1, 'lesson-alone-wrong'); assert.deepEqual([await count('.line .jump'), await count('.row'), await count('.keys')], [3, 3, 0]);
       assert.ok((await page.innerText('.sum')).replace(/\s+/g, ' ').endsWith(`= ${n}`)); await shot('lesson-alone-told');
     }
@@ -1854,7 +1861,7 @@ async function smallLesson(browser, engine, size, base) {
   await page.waitForTimeout(1100); await same('later'); // the practice clock ticks every second
   await page.reload(); await same('reloaded');
   // The closed page was at the questions done alone, and there it goes on
-  await press('[data-door=lessons]'); assert.match(await page.innerText('[data-lesson=sub2d]'), /Keep going/); await press('[data-lesson=sub2d]'); assert.equal(await page.evaluate(() => lesson.part), 'alone'); await same('back again'); await press('[data-do=home]');
+  await press('[data-door=lessons]'); assert.match(await page.innerText('[data-lesson=sub2d]'), /Keep going/); await press('[data-lesson=sub2d]'); assert.equal(await page.evaluate(() => lesson.part), 'alone'); await same('back again'); if (await page.locator('[data-do=next]').count()) { await page.evaluate(() => { renderedAt = 0; }); await page.locator('[data-do=next]').tap(); } await press('[data-do=home]');
 
   // Less movement: nothing is animated, the jump is just there
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -2020,7 +2027,7 @@ async function stepLessons(browser, engine, size, base, voices = AU) {
   };
   for (const id of ['place', 'times', 'pay']) for (const right of voices.length ? [true, false] : [false]) {
     await doors(id);
-    for (let n = 0; !await count('.end'); n++) { assert.ok(n < 90, `${id} never ends`); await look(`${id} ${right ? 'right' : 'wrong'} ${(await now()).say}`); await onePage(right); }
+    for (let n = 0; !await count('.end:not(.lesson-cover)'); n++) { assert.ok(n < 90, `${id} never ends`); await look(`${id} ${right ? 'right' : 'wrong'} ${(await now()).say}`); await onePage(right); }
     await look(`${id} end`); const of = (await now()).alone;
     assert.deepEqual((await t.saved()).lessons.at(-1), { id, date: today, right: right ? of : 0, of, ...(right && { passed: true }) }, id);
     await press('[data-do=home]'); await t.home('Well done!', ['lessons']);
@@ -2031,7 +2038,7 @@ async function stepLessons(browser, engine, size, base, voices = AU) {
   // Left half way, by Stop and by closing the page: nothing goes into the records, and it goes on where it was
   for (const id of ['place', 'times', 'pay']) for (const leave of [() => press('[data-do=home]'), () => page.reload()]) {
     await doors(id); while ((await now()).part !== 'alone') await onePage(true);
-    await leave(); assert.equal((await t.saved()).lessons.length, kept); await doors(id); assert.equal((await now()).part, 'alone'); await press('[data-do=home]');
+    await leave(); assert.equal((await t.saved()).lessons.length, kept); await doors(id); assert.equal((await now()).part, 'alone'); if (await count('[data-do=next]')) await tap('[data-do=next]'); await press('[data-do=home]');
   }
   // With a finger, a pen and a mouse: dragged to its place, and slid over the dots
   const middle = async sel => { const b = await page.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
@@ -2057,7 +2064,7 @@ async function movingLessons(browser, engine, size, base) {
   const look = async where => t.layout(where).catch(e => bad.push(`${where} ${JSON.stringify(e.actual ?? e.message)}`));
   for (const id of ['bar', 'share']) for (const right of [true, false]) {
     await press('[data-door=lessons]'); await press(`[data-lesson=${id}]`);
-    for (let n = 0; !await count('.end'); n++) {
+    for (let n = 0; !await count('.end:not(.lesson-cover)'); n++) {
       assert.ok(n < 150, `${id} never ends`);
       const where = `${id} ${right ? 'right' : 'wrong'} ${await page.evaluate(() => taught.sayId())}`; await look(where);
       if (await count('[data-do=next]')) { await tap('[data-do=next]'); continue; }

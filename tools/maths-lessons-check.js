@@ -1,4 +1,4 @@
-// The nineteen lessons of lesson-maths.js, lesson-maths-2.js and lesson-maths-3.js on the screen: once all right and once all wrong, from the home page, then every step in every state for the room it needs.
+// The twenty-three lessons of lesson-maths.js, lesson-maths-2.js, lesson-maths-3.js and lesson-maths-4.js on the screen: once all right and once all wrong, from the home page, then every step in every state for the room it needs.
 // Usage: node tools/maths-lessons-check.js <folder for pictures> [landscape|portrait] [lesson id…]. Needs Playwright.
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const { chromium } = require('./quiet.js');

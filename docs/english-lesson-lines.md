@@ -1,6 +1,6 @@
 # 英文、阅读、写作小课的台词
 
-一共 742 句，每一句都有录音 `audio/<名字>.mp3`（见 docs/audio.md）。
+一共 746 句，每一句都有录音 `audio/<名字>.mp3`（见 docs/audio.md）。
 
 ## 一句话到哪里结束（Where a sentence ends）
 
@@ -494,6 +494,9 @@
 | en-list-told-count | There are three of them. |
 | en-list-err-few | You missed one. Look at the front of the list, too. |
 | en-list-err-many | That is too many. Only count what is in the list. |
+| en-list-step-comma | Put a comma where it belongs. You will not need both. |
+| en-list-help-comma | Read it aloud. The comma goes after the first one in the list. There is none next to and. |
+| en-list-told-comma | The comma goes here, after the first one in the list. |
 | en-list-step-where | Which word does the comma come after? Tap it. |
 | en-list-help-where | Read it aloud. Stop when the first one in the list is finished. |
 | en-list-told-where | The first one ends here. So here comes the comma. |
@@ -652,7 +655,7 @@
 | en-guess-help-swap | Put each one in the place of the new word. Then read the marked part again. |
 | en-guess-told-swap | This one makes sense in the whole text. |
 | en-guess-err-half | That could fit in the one sentence. Now read the sentence that helps us. |
-| en-guess-err-against | The text shows that it is not like that. Read the marked sentences again. |
+| en-guess-err-against | The text shows that it is not like that. Read the sentences around the word again. |
 | en-guess-err-looks | The two words look a bit alike. But does it make sense here? |
 | en-guess-step-alone | Now try one by yourself. Read what comes before the word and after it. |
 | en-guess-help-alone | The part that helps you is marked now. Put each one in the place of the word. |
@@ -683,7 +686,7 @@
 | en-main-help-key | Which sentence do all the others tell us more about? |
 | en-main-told-key | This is it. The others tell us more about it. |
 | en-main-err-part | That is only one part. Which sentence is about all the parts? |
-| en-main-step-odd | One sentence does not belong here. Tap it. |
+| en-main-step-odd | One sentence does not belong here. Drag it out. |
 | en-main-help-odd | Most of the sentences are about the same thing. Which one is not? |
 | en-main-told-odd | This one does not belong. The others are all about one thing. |
 | en-main-err-belongs | That one belongs. It is about the same thing as most of the others. |
@@ -826,11 +829,12 @@
 | en-ends-told-close | This one goes back to what the writer thinks. |
 | en-ends-err-more | That is a new reason. It belongs in the middle. |
 | en-ends-err-the-end | That says only that you stopped. What should the reader think or do now? |
-| en-ends-step-first | These sentences are mixed up. Tap the one that should come first. |
-| en-ends-help-first | Which one tells us who it is about, before anything goes wrong? |
-| en-ends-told-first | This one is the beginning. |
-| en-ends-err-then | Something must have happened before that. Which one starts it off? |
-| en-ends-err-over | That is how it ends. Look for the beginning. |
+| en-ends-step-first | These sentences are mixed up. Put them in order. |
+| en-ends-help-first | Start with the one that tells us who it is about. Then find what went wrong. |
+| en-ends-told-first | First the beginning, then the trouble, and then the end. |
+| en-ends-err-then | This is what goes wrong. It comes in the middle. |
+| en-ends-err-over | That is how it ends. It comes last. |
+| en-ends-err-begin | Look for the one that starts it off. It goes first. |
 | en-ends-step-alone | Now try one by yourself. Choose the best beginning for this story. |
 | en-ends-help-alone | Who is it about? And which one makes you want to read on? |
 | en-ends-told-alone | This beginning tells us who, and makes us want to read on. |

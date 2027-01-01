@@ -76,13 +76,15 @@ test('first mistake a hint, second the line, third the answer, then on to the ne
   }
 });
 
-test('alone: the first mistake gets a hint and another try, the second one the line. Only the first try counts', () => {
+test('alone: the first mistake gets a hint and another try, the second one the line and a smaller sum (lessons.js), the third one the answer. Only the first try counts', () => {
   const start = () => { const l = newLesson(); for (let n = 0; n < 5; n++) lessonNext(l); while (l.part !== 'alone') { l.step = 3; lessonNext(l); } return l; };
   for (const [slip, say] of [[1, 'lesson-close'], [10, 'lesson-other'], [100, 'lesson-up']]) {
     const l = start(); lessonCheck(l, l.sum.answer + slip);
     assert.deepEqual([aloneOver(l), l.say, l.right, l.wrong, l.of], [false, say, 0, 1, 1]);
     const fixed = structuredClone(l); lessonCheck(fixed, fixed.sum.answer);
     assert.deepEqual([aloneOver(fixed), fixed.say, fixed.right, fixed.wrong, fixed.of], [true, 'lesson-right', 0, 1, 1]);
+    lessonCheck(l, l.sum.answer + slip);
+    assert.deepEqual([aloneOver(l), l.say, l.right, l.wrong, l.of], [false, 'lesson-line-ones', 0, 1, 1]);
     lessonCheck(l, l.sum.answer + slip);
     assert.deepEqual([aloneOver(l), l.say, l.right, l.wrong, l.of], [true, 'lesson-alone-wrong', 0, 1, 1]);
     lessonNext(l); assert.deepEqual([aloneOver(l), l.misses], [false, 0]);
